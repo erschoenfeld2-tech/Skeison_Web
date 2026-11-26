@@ -12,6 +12,7 @@
           - site/assets/**
           - .github/workflows/pages.yml
           - README.md
+          - hosting/**
 
 "bereich: wunschliste":
   - changed-files:
