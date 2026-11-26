@@ -18,7 +18,7 @@ if (-not $konto) {
   $sec = ConvertTo-SecureString ([Convert]::ToBase64String($b) + 'aZ9!') -AsPlainText -Force
   [Array]::Clear($b, 0, $b.Length)
   $konto = New-LocalUser -Name $Name -Password $sec -FullName 'Skeison Dienst' `
-    -Description 'Skeison Web: Build, Deploy, Datenabruf (hosting/README.md)' `
+    -Description 'Skeison Web: Build, Deploy, Datenabruf' `
     -PasswordNeverExpires -UserMayNotChangePassword -AccountNeverExpires
   Remove-Variable sec
   Write-Host "Konto $Name angelegt."
