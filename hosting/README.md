@@ -2,7 +2,7 @@
 
 Skeison Web läuft heute über GitHub Pages (`.github/workflows/pages.yml`). Dieser Ordner beschreibt und enthält alles, damit die Seite künftig zusätzlich von einem eigenen Rechner ausgeliefert wird, mit **Produktion** und **Staging**. GitHub Pages bleibt bis zur Umstellung unverändert live.
 
-Stand: **Phase 4 (Entwicklung und Rauchtest)**. Domain, Cloudflare Tunnel und Umstellung folgen mit Phase 5 und 6.
+Stand: **Phase 6 begonnen (Wächter läuft)**. Domain und Cloudflare Tunnel folgen mit Phase 5, Backup und Umstellung mit Phase 6.
 
 ## Aufbau
 
@@ -244,51 +244,78 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 
 **Aufwand:** etwa ein halber Tag, sobald VT-x an ist. Umsetzung nur nach OK.
 
-## Phase 6: Plan (noch nicht umgesetzt)
+## Phase 6: Betrieb, Backup, Umstellung
 
-Umsetzung erst nach OK. Die Umstellung selbst braucht Phase 5 (Domain, Tunnel).
+Stand: **Wächter eingerichtet**. Backup über Tailscale ist geplant; die Umstellung braucht Phase 5 (Domain, Tunnel).
 
 ### Ausgangslage
 
 - **Eine einzige SSD** (NVMe 128 GB, gesund, 45 °C), kein zweites Laufwerk. Ein Backup auf dem Tiny selbst schützt also nur vor Bedienfehlern, nicht vor einem Ausfall.
 - **Was nur hier liegt:**
-  - `geheim\.env` und `caddy\staging-auth.caddy`
+  - `geheim\.env`, `geheim\waechter.env` und `caddy\staging-auth.caddy`
   - später die Zugangsdaten für den Cloudflare Tunnel
   - `cache\` (letzter Datenstand) und `logs\` mit dem Verlauf
   - zusammen unter 2 MB
 - **Alles andere ist aus dem Repo wiederherstellbar:** Skripte, Caddyfile, Releases.
-- **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase.
+- **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase und bleiben dort. Sie werden bewusst nicht auf den Tiny gesichert (Entscheidung vom 27.11.2026): Supabase verschlüsselt und sichert sie selbst, eine Kopie hier wäre schwerer abzusichern.
 - **Drei unerwartete Abschaltungen** im November (Ereignis 41 am 15.11. zweimal und am 16.11.), vermutlich Stromausfall oder Stecker. Danach blieb der Tiny aus, bis jemand ihn einschaltete. Deshalb wichtig: BIOS „After Power Loss: Power On“.
 - **Energie:** Standby ist aus.
 - **Updates:** Windows Update installiert um 03:00 und startet danach automatisch neu (Phase 1). Caddy, SSH und Tailscale starten von selbst wieder.
 
-### Backup
+### Wächter (eingerichtet)
+
+`hosting/waechter.ps1`, Aufgabe `\Skeison\Waechter`: alle 5 Minuten als SYSTEM. Eingerichtet und aktualisiert mit `hosting/windows/90-waechter.ps1` als Administrator.
+
+| Prüfung | Fehler, wenn |
+|---|---|
+| Caddy-Dienst, SSH, Tailscale | Dienst läuft nicht |
+| Produktion | `http://127.0.0.1:8080/` nicht 200, ohne Überschrift oder aktives Release fehlt (fehlende Sicherheits-Kopfzeilen: Warnung) |
+| Staging | `:8081` antwortet nicht mit 401 (200 ohne Passwort: Warnung) |
+| Speicher | unter 5 GB frei auf `C:` (unter 10 GB: Warnung) |
+| SSD | nicht „Healthy“ (ab 70 °C: Warnung) |
+| Staging-Auto | länger als 10 Minuten nicht gelaufen, oder seit 30 Minuten Fehler (einzelne Netzfehler sind normal) |
+| Daten | länger als 6 Stunden 40 Minuten nicht gelaufen, oder letzter Lauf mit Fehler (Build oder Rauchtest) |
+| Deploy-Sperre | Warnung, wenn länger als 90 Minuten gesperrt |
+| Abschaltungen | Warnung für 24 Stunden nach einer unerwarteten Abschaltung (Ereignis 41) |
+| Öffentlich (ab Phase 5) | `OEFFENTLICH_URL` aus `geheim\waechter.env` antwortet seit 15 Minuten nicht mit 200 |
+
+- **Stand:** `logs\waechter-status.txt`, auch in `deploy.cmd status`.
+- **Verlauf:** `logs\waechter.log`, nur Zustandswechsel wie `Produktion: ok -> fehler (…)`.
+- **Von Hand:** `powershell -File C:\srv\skeison\bin\waechter.ps1 -OhneMeldung`
+- Warum SYSTEM: Der Wächter liest Dienste, Aufgaben, SSD und Ereignisprotokoll. Das Skript liegt in `bin\`, wo nur Administratoren schreiben dürfen. `skeison` kann `waechter.env` nicht lesen.
+
+**Meldung nach außen (healthchecks.io):**
+- Der Tiny kann seinen eigenen Ausfall nicht melden. Deshalb meldet sich der Wächter alle 5 Minuten bei healthchecks.io.
+- Bleibt die Meldung länger als die Karenzzeit aus, schickt healthchecks.io eine E-Mail. Das deckt Stromausfall, Absturz, Netz, Tunnel und Caddy ab.
+- Bei einem Fehler meldet der Wächter an `…/fail`, und die E-Mail kommt sofort.
+
+Einrichten:
+1. Bei healthchecks.io ein Konto anlegen, kostenloser Tarif „Hobbyist“.
+2. Einen Check anlegen: Period 5 Minuten, Grace 15 Minuten, E-Mail als Benachrichtigung.
+3. Die Ping-Adresse (`https://hc-ping.com/<uuid>`) als `HEALTHCHECK_URL=` in `C:\srv\skeison\geheim\waechter.env` eintragen (`notepad` als Administrator).
+4. Beim nächsten Lauf erscheint der Check dort grün.
+
+Übermittelt wird nur der Text aus `waechter-status.txt`, also Prüfung, Stufe, Release-Namen, freier Speicher und Laufzeit. Inhalte der Seite oder Schlüssel werden nie gesendet. Wer die Ping-Adresse kennt, kann falsche Meldungen schicken, aber nichts lesen; sie bleibt deshalb in `geheim\`.
+
+Ein eigener Rauchtest gegen die laufende Produktion ist nicht nötig. `deploy daten` testet alle 6 Stunden genau das Release, das danach auf Produktion geht, und der Wächter prüft die Auslieferung durch Caddy.
+
+### Backup (geplant, über Tailscale auf deinen PC)
 
 | | |
 |---|---|
-| Inhalt | `C:\srv\skeison` ohne `releases\`, `prod`, `staging`, `repo\`, `bin\test\node_modules`; dazu `caddy-daten` nicht (wird neu erzeugt). Später zusätzlich die Tunnel-Konfiguration |
+| Inhalt | `C:\srv\skeison` ohne `releases\`, `prod`, `staging`, `repo\`, `bin\test\node_modules`, `caddy-daten`; später zusätzlich die Tunnel-Konfiguration |
 | Werkzeug | **restic** (eine Datei, verschlüsselt, mit Versionen). Download nur nach OK, Prüfsumme wie bei Caddy |
-| Ziel (Vorschlag) | **Cloudflare R2** (kostenlos bis 10 GB, das Konto kommt mit der Domain ohnehin). Alternativ dein PC über Tailscale oder ein USB-Stick am Tiny (schützt nicht vor Diebstahl oder Brand) |
-| Schlüssel | restic-Kennwort und R2-Zugang trägst du selbst in `geheim\.env` ein. Das restic-Kennwort zusätzlich in deinen Passwort-Manager: Ohne es ist das Backup wertlos |
-| Wann | täglich (Aufgabe `\Skeison\Backup`, als `skeison`), aufbewahrt 14 tägliche, 8 wöchentliche, 12 monatliche Stände |
+| Ziel | **dein PC (HYPERION-ROG) über Tailscale.** Dort läuft der restic **rest-server** im Modus `--append-only`: Der Tiny kann neue Stände ablegen, aber keine alten löschen oder überschreiben. Ein kaputter oder übernommener Tiny kann das Backup also nicht zerstören. Der Server lauscht nur auf der Tailscale-Adresse, und die Firewall auf deinem PC lässt nur den Tiny (`100.98.62.103`) durch. Aufräumen alter Stände (`restic forget --prune`) läuft auf deinem PC |
+| Schlüssel | Das restic-Kennwort trägst du selbst in `geheim\.env` ein, dazu Benutzer und Kennwort für den rest-server. Das restic-Kennwort zusätzlich in deinen Passwort-Manager: Ohne es ist das Backup wertlos. Verschlüsselt wird schon auf dem Tiny, dein PC sieht nur verschlüsselte Blöcke |
+| Wann | täglich, Aufgabe `\Skeison\Backup` als `skeison`. Ist dein PC aus, klappt es am nächsten Tag. Der Wächter warnt nach 3 Tagen ohne erfolgreiches Backup und meldet nach 7 Tagen einen Fehler |
+| Aufbewahrung | 14 tägliche, 8 wöchentliche, 12 monatliche Stände (bei weniger als 2 MB je Stand vernachlässigbar) |
 | Prüfung | monatlich `restic check` und eine Probe-Wiederherstellung in einen leeren Ordner |
 
-Optional (getrennte Entscheidung, berührt Supabase nur lesend): ein wöchentlicher `pg_dump` der Tabellen aus dem Projekt `skeison-whitelist` ins selbe Backup. Dafür bräuchte es das Datenbank-Kennwort in `.env`. Im kostenlosen Supabase-Tarif gibt es keine Sicherungen zum Herunterladen.
-
-### Überwachung
-
-Der Tiny kann seinen eigenen Ausfall nicht melden. Deshalb braucht es ein Totmannsignal von außen:
-
-- **Wächter auf dem Tiny** (Aufgabe `\Skeison\Waechter`, alle 5 Minuten, schreibt `logs\waechter.log`). Er prüft:
-  - Caddy läuft, und Produktion und Staging antworten lokal.
-  - Mindestens 10 GB frei, die SSD meldet „Healthy“.
-  - Die letzten Läufe von `Staging-Auto`, `Daten` und `Backup` waren erfolgreich.
-  - Ab Phase 5 kommt die öffentliche Adresse durch den Tunnel an.
-- **healthchecks.io** (kostenlos, Konto legst du selbst an):
-  - Der Wächter meldet sich nur, wenn alles in Ordnung ist. Fehlt die Meldung länger als 15 Minuten, bekommst du eine E-Mail.
-  - Der Wächter kann auch einen Fehler mit Text melden, z. B. „Backup seit 2 Tagen fehlgeschlagen“.
-  - Damit sind Stromausfall, Absturz, Netz, Tunnel und Caddy abgedeckt.
-- **Einmal täglich** läuft der Rauchtest gegen die laufende Produktion (`--url http://localhost:8080/`). So fallen auch Fehler auf, die erst durch neue Daten entstehen.
+**Auf deinem PC nötig (führst du dort selbst aus, ein Skript kommt mit):**
+- rest-server als Aufgabe beim Anmelden oder als Dienst.
+- Ein Ordner für das Backup.
+- Eine Firewall-Regel nur für den Tiny über Tailscale.
+- Ein Konto für den rest-server mit Kennwort.
 
 ### Umstellung (nach Phase 5)
 
@@ -321,9 +348,9 @@ Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse
    - Dann `deploy staging main`, Rauchtest, `deploy prod`, und die Notfall-Regel ausschalten. Jeder Schritt kommt mit Befehl in diese Anleitung.
 3. **Ersatzrechner:** Jeder Windows-PC reicht. Der Tunnel hängt an den Zugangsdaten, nicht an der IP. DHCP-Reservierung und Firewall-Regeln sind nur fürs LAN nötig.
 
-### Bauen nach OK (Reihenfolge)
+### Reihenfolge
 
-1. `90-waechter.ps1`: lokale Prüfungen und `logs\waechter.log`, zunächst ohne healthchecks.io.
-2. `85-backup.ps1`: restic einrichten, sobald das Ziel feststeht (Download nach OK).
-3. healthchecks.io anbinden: Du trägst die Ping-Adresse in `.env` ein.
+1. ~~`90-waechter.ps1`: lokale Prüfungen~~ erledigt (27.11.2026).
+2. healthchecks.io anbinden: Du legst das Konto an und trägst die Ping-Adresse in `geheim\waechter.env` ein.
+3. `85-backup.ps1` auf dem Tiny und ein Skript für den rest-server auf deinem PC. restic und rest-server werden nur nach OK geladen. Danach kommt die Backup-Prüfung in den Wächter.
 4. Phase 5, dann Notfall-Regel, Umstellung und Wiederherstellungsprobe.

@@ -197,6 +197,7 @@ cmd_status() {
   echo "Releases $(ls -1 "$W/releases" | grep -cE '^[0-9]{8}-') (behalten: $BEHALTEN), belegt $(du -sh "$W/releases" 2>/dev/null | cut -f1)"
   echo "Caddy    $(sc.exe query caddy | sed -n 's/.*STATE *: *[0-9]* *\([A-Z_]*\).*/\1/p')"
   [ -d "$SPERRE" ] && echo "Sperre   $(cat "$SPERRE/wer" 2>/dev/null)"
+  [ -f "$LOGS/waechter-status.txt" ] && { echo; tr -d '\r' < "$LOGS/waechter-status.txt"; }
   echo; echo "Letzte Eintraege (logs\\deploy.log):"; tail -n 8 "$LOGS/deploy.log" 2>/dev/null | sed 's/^/  /'
 }
 
