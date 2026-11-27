@@ -1,0 +1,12 @@
+{
+  "name": "skeison-hosting-test",
+  "private": true,
+  "description": "Rauchtest fuer Skeison Web (hosting/README.md, Phase 4)",
+  "type": "module",
+  "scripts": {
+    "rauchtest": "node rauchtest.mjs ../../site"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

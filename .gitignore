@@ -2,6 +2,8 @@
 .taste-skill/
 .valorant-cache/
 .stats-cache/
+# Hosting: Pakete fuer den Rauchtest (hosting/test/package-lock.json legt sie fest)
+hosting/test/node_modules/
 
 # 3D-Druck-Server: lokale Umgebung, Auftraege und Schluessel
 3d-server/.venv/
