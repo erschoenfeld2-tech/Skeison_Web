@@ -8,6 +8,9 @@
 #   caddy\         Caddyfile, Staging-Zugang (nur Administratoren aendern)       lesen     lesen
 #   caddy\aktiv\   welches Release prod und staging zeigen                       aendern   lesen
 #   caddy-daten\   Caddys eigener Speicher                                       -         aendern
+#   bin\           build.sh, deploy.sh, deploy.cmd (kopiert von 70-aufgaben.ps1)  lesen     -
+#   geheim\.env    Schluessel fuer den Datenabruf (Besitzer skeison)              lesen+schreiben  -
+#   caddy\staging-auth.caddy  bcrypt-Hash; skeison liest ihn fuer "caddy reload"  lesen     lesen
 #   prod, staging  Verknuepfungen (Junctions) auf das aktive Release, nur zum Nachsehen
 #   backup\        bleibt wie in Phase 1: nur Administratoren und SYSTEM
 # Das Caddy-Konto gibt es erst, wenn 60-caddy.ps1 den Dienst angelegt hat; das Skript ruft dieses danach selbst auf.
@@ -34,7 +37,7 @@ function Setze-Rechte([string]$pfad, [string[]]$regeln) {
 }
 function Caddy([string]$recht) { if ($caddy) { "${caddy}:$recht" } }
 
-foreach ($d in 'repo', 'releases', 'cache', 'logs', 'caddy', 'caddy\aktiv', 'caddy-daten') {
+foreach ($d in 'repo', 'releases', 'cache', 'logs', 'caddy', 'caddy\aktiv', 'caddy-daten', 'bin', 'geheim') {
   New-Item -ItemType Directory -Force (Join-Path $Wurzel $d) | Out-Null
 }
 
@@ -47,8 +50,16 @@ Setze-Rechte "$Wurzel\logs"        @("${Dienstkonto}:(OI)(CI)M", (Caddy '(OI)(CI
 Setze-Rechte "$Wurzel\caddy"       @("${Dienstkonto}:(OI)(CI)RX", (Caddy '(OI)(CI)RX'))
 Setze-Rechte "$Wurzel\caddy\aktiv" @("${Dienstkonto}:(OI)(CI)M", (Caddy '(OI)(CI)RX'))
 Setze-Rechte "$Wurzel\caddy-daten" @((Caddy '(OI)(CI)M'))
+Setze-Rechte "$Wurzel\bin"         @("${Dienstkonto}:(OI)(CI)RX")
+Setze-Rechte "$Wurzel\geheim"      @("${Dienstkonto}:(OI)(CI)RX")
+$env_ = "$Wurzel\geheim\.env"
+if (Test-Path $env_) {
+  # Entspricht "chmod 600, gehoert skeison": nur skeison liest und schreibt (Administratoren duerfen es immer)
+  Setze-Rechte $env_ @("${Dienstkonto}:(R,W)")
+  & icacls.exe $env_ /setowner $Dienstkonto /Q | Out-Null
+}
 $auth = "$Wurzel\caddy\staging-auth.caddy"
-if (Test-Path $auth) { Setze-Rechte $auth @((Caddy '(R)')) }   # Passwort-Hash: skeison braucht ihn nicht
+if (Test-Path $auth) { Setze-Rechte $auth @((Caddy '(R)'), "${Dienstkonto}:(R)") }   # bcrypt-Hash; "caddy reload" liest ihn mit
 Write-Host ("Ordner und Rechte unter $Wurzel gesetzt" + $(if ($caddy) { ' (mit Caddy-Konto).' } else { ' (Caddy-Konto folgt mit 60-caddy.ps1).' }))
 
 # Klon: alle Branches (main fuer die Seite, data fuer die Statistiken), Zeilenenden unveraendert wie bei Pages
