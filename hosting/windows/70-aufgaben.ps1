@@ -1,7 +1,10 @@
 # Phase 3: Build- und Deploy-Skripte installieren, .env-Vorlage, geplante Aufgaben (hosting/README.md). Als Administrator.
 #   .\70-aufgaben.ps1               Skripte nach C:\srv\skeison\bin kopieren, Aufgaben anlegen bzw. erneuern
 #   .\70-aufgaben.ps1 -OhneAufgaben nur Skripte und .env-Vorlage (z. B. zum Testen)
-# Aufgaben laufen als skeison mit S4U (kein gespeichertes Passwort, kein Netzlaufwerk; Internet geht):
+# SELBST AUSFUEHREN (setzt ein Kennwort): Aufgaben laufen als skeison mit Anmeldeart "Kennwort". S4U (ohne Kennwort)
+# lehnt Windows fuer ein anderes Konto mit "Zugriff verweigert" ab. Das Skript setzt dafuer ein neues Zufallskennwort
+# fuer skeison und uebergibt es direkt an die Aufgabenplanung (dort geschuetzt gespeichert); angezeigt oder in eine
+# Datei geschrieben wird es nie. Erneut ausfuehren setzt ein neues Kennwort und erneuert beide Aufgaben.
 #   Skeison-Staging-Auto   alle 2 Minuten   deploy auto    neuer Commit auf main -> Staging
 #   Skeison-Daten          alle 6 Stunden   deploy daten   Daten fuer prod und staging neu abrufen (xx:17 wie pages.yml)
 # Die Skripte unter bin\ darf skeison nur lesen: Wer den Dienst uebernimmt, kann seine eigenen Ablaeufe nicht aendern.
@@ -40,17 +43,25 @@ foreach ($u in 'prod', 'staging') {
 if ($OhneAufgaben) { return }
 
 # 4. Aufgaben
-$wer = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$Dienstkonto" -LogonType S4U -RunLevel Limited
+$konto = "$env:COMPUTERNAME\$Dienstkonto"
+$b = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$kw = [Convert]::ToBase64String($b) + 'aZ9!'; [Array]::Clear($b, 0, $b.Length)
+Set-LocalUser -Name $Dienstkonto -Password (ConvertTo-SecureString $kw -AsPlainText -Force)
 function Neue-Aufgabe($name, $befehl, $ausloeser, $grenze, $text) {
   $a = New-ScheduledTaskAction -Execute $bash -Argument "`"$Wurzel\bin\deploy.sh`" $befehl" -WorkingDirectory "$Wurzel\logs"
   $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit $grenze -StartWhenAvailable `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-  Register-ScheduledTask -TaskName $name -TaskPath '\Skeison\' -Action $a -Trigger $ausloeser -Principal $wer -Settings $s `
-    -Description $text -Force -ErrorAction Stop | Out-Null
+  $neu = New-ScheduledTask -Action $a -Trigger $ausloeser -Settings $s -Description $text
+  Register-ScheduledTask -TaskName $name -TaskPath '\Skeison\' -InputObject $neu -User $konto -Password $kw `
+    -Force -ErrorAction Stop | Out-Null
   Write-Host "Aufgabe \Skeison\$name angelegt."
 }
 $alle2 = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
 Neue-Aufgabe 'Staging-Auto' 'auto' $alle2 (New-TimeSpan -Minutes 30) 'Neuer Commit auf main -> Staging (hosting/README.md)'
 $alle6 = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(17) -RepetitionInterval (New-TimeSpan -Hours 6)
 Neue-Aufgabe 'Daten' 'daten' $alle6 (New-TimeSpan -Hours 1) 'Daten fuer prod und staging neu abrufen (hosting/README.md)'
+Remove-Variable kw
+# Gleich einmal als skeison laufen lassen, damit Fehler sofort auffallen (legt auch das Profil an)
+Start-ScheduledTask -TaskPath '\Skeison\' -TaskName 'Staging-Auto'
+Write-Host 'Staging-Auto einmal gestartet. Ergebnis in ein paar Sekunden: C:\srv\skeison\bin\deploy.cmd status'
 Get-ScheduledTask | Where-Object TaskPath -eq '\Skeison\' | Get-ScheduledTaskInfo | Select-Object TaskName, NextRunTime, LastRunTime, LastTaskResult | Format-Table -AutoSize

@@ -23,6 +23,8 @@ if (-not $konto) {
   Remove-Variable sec
   Write-Host "Konto $Name angelegt."
 } else { Write-Host "Konto $Name ist schon da." }
+# New-LocalUser setzt "Kennwort nicht erforderlich"; das Konto soll ohne Kennwort nie nutzbar sein
+& net.exe user $Name /passwordreq:yes | Out-Null
 
 # Nur Gruppe Benutzer, sicher nicht Administratoren
 $benutzer = Get-LocalGroup -SID 'S-1-5-32-545'

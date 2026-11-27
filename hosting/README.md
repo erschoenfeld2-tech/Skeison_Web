@@ -2,7 +2,7 @@
 
 Skeison Web läuft heute über GitHub Pages (`.github/workflows/pages.yml`). Dieser Ordner beschreibt und enthält alles, damit die Seite künftig zusätzlich von einem eigenen Rechner ausgeliefert wird, mit **Produktion** und **Staging**. GitHub Pages bleibt bis zur Umstellung unverändert live.
 
-Stand: **Phase 2 (Webserver, zwei Umgebungen)**. Build, Deploy, Rollback und zeitgesteuerte Aktualisierung folgen mit Phase 3.
+Stand: **Phase 3 (Build und Deploy)**. Rauchtest und Entwicklungsumgebung folgen mit Phase 4.
 
 ## Aufbau
 
@@ -107,3 +107,67 @@ Als Administrator im Repo arbeiten: `git -c safe.directory=* -C C:\srv\skeison\r
 | „Zugriff verweigert“ in `caddy.log` | Rechte neu setzen: `50-verzeichnisse.ps1` |
 | Falsches Release | `Get-Content C:\srv\skeison\caddy\aktiv\*.caddy`, Release-Infos in `releases\<id>\.release` |
 | Staging-Passwort vergessen | `65-staging-passwort.ps1` neu ausführen |
+
+## Phase 3: Build, Deploy, Rollback
+
+### Einrichten
+
+| Schritt | Skript | Was es tut |
+|---|---|---|
+| 1 | `75-node.ps1 -Zip <node-vX-win-x64.zip> -Pruefsummen <SHASUMS256.txt>` | Node.js (24 LTS) nach `C:\Program Files\nodejs`, SHA-256 geprüft, ohne PATH-Eintrag |
+| 2 | `70-aufgaben.ps1` (**selbst ausführen**) | `build.sh`, `deploy.sh`, `deploy.cmd` nach `C:\srv\skeison\bin` (skeison darf sie nur lesen), `.env`-Vorlage, Verlauf für Rollback, Aufgaben anlegen. Setzt dafür ein neues Zufallskennwort für `skeison`, das nur die Aufgabenplanung speichert. Nach jeder Änderung an `build.sh`/`deploy.sh` erneut ausführen (oder mit `-OhneAufgaben` nur die Skripte kopieren) |
+| 3 | `C:\srv\skeison\geheim\.env` ausfüllen | `STEAM_API_KEY`, `HENRIK_API_KEY`, `VALORANT_RIOT_ID`, `VALORANT_REGION` wie in den GitHub-Secrets und -Variablen. Bearbeiten in einer Administrator-Sitzung, z. B. `notepad C:\srv\skeison\geheim\.env`. Nie ins Repo, in den Chat oder in Logs |
+
+Warum nicht S4U (Aufgabe ohne gespeichertes Kennwort): Windows lehnt das für ein anderes Konto als das eigene mit „Zugriff verweigert“ ab, auch als SYSTEM und unabhängig von den Anmeldesperren. Mit der Anmeldeart „Kennwort“ bleiben die Sperren (lokal, RDP, Netz, SSH) bestehen; das Konto darf nur als Stapelverarbeitung laufen.
+
+### Aufgaben (Aufgabenplanung, Ordner `\Skeison\`, als `skeison`)
+
+| Aufgabe | Wann | Befehl |
+|---|---|---|
+| `Staging-Auto` | alle 2 Minuten | `deploy auto`: neuer Commit auf `main` → bauen → Staging. Still, wenn nichts Neues da ist |
+| `Daten` | alle 6 Stunden (00:17, 06:17, …) | `deploy daten`: gleicher Commit, Daten neu abrufen, neues Release für Staging und Produktion |
+
+Produktion bekommt neuen **Code** nur über `deploy prod`.
+
+### Deployen
+
+Alle Befehle als Administrator (SSH als `hm_2` reicht):
+
+```powershell
+C:\srv\skeison\bin\deploy.cmd status
+C:\srv\skeison\bin\deploy.cmd staging main            # oder ein Branch bzw. Commit
+C:\srv\skeison\bin\deploy.cmd prod                    # Release von Staging unverändert übernehmen
+C:\srv\skeison\bin\deploy.cmd rollback prod           # bzw. staging
+C:\srv\skeison\bin\deploy.cmd daten
+C:\srv\skeison\bin\deploy.cmd aufraeumen
+```
+
+- **`staging <ref>`:** holt `origin`, baut den Stand (`build.sh`) und stellt ihn auf Staging. Ein Branch-Deploy bleibt stehen, bis der nächste Commit auf `main` kommt.
+- **`prod`:** übernimmt **genau das Release von Staging** (gleiche Dateien, gleiche Daten). Zeigt vorher Commit, neue Commits und geänderte Dateien, warnt bei einem Rückschritt und fragt „ja/nein“. `--ja` überspringt die Frage (nur nach Zustimmung im Chat). Ab Phase 4 läuft vorher der Rauchtest; schlägt er fehl, bleibt Produktion unverändert.
+- **`rollback`:** zurück auf das vorige Release laut `logs\verlauf-<umgebung>.txt`. Zweimal hintereinander springt wieder vor.
+- **Umschalten:** `caddy\aktiv\<umgebung>.caddy` neu schreiben, `caddy reload` (ohne Unterbrechung). Scheitert das Neuladen, bleibt der alte Stand.
+- **Sperre:** Läuft schon ein Deploy, bricht ein zweiter mit Code 3 ab (`logs\.sperre`, nach 2 Stunden als verwaist freigegeben).
+- **Releases:** die letzten 10 bleiben, dazu immer die aktiven von Produktion und Staging.
+
+### Build (`hosting/build.sh`)
+
+Entspricht `pages.yml`: `site/` und `tools/` des Commits (Bytes unverändert) → Steam, Valorant, Skins, Statistik abrufen (je höchstens 5 Minuten; der letzte Stand liegt in `cache\` statt im Actions-Cache) → `?v=<commit>` an CSS/JS → Prüfungen (Hauptseiten vorhanden, Versionsnummern gesetzt, alle JSON gültig) → `.release` (Commit, Zeit, Betreff, Datenstand) → in einem Schritt nach `releases\<datum>-<zeit>-<commit>` umbenennen. Ein Fehler beim Datenabruf blockiert nie, eine fehlgeschlagene Prüfung verhindert das Release.
+
+### Protokolle
+
+| Datei | Inhalt |
+|---|---|
+| `logs\deploy.log` | jeder Deploy, Rollback, Build-Ergebnis, Fehler (ab 5 MB rotiert, 5 alte Dateien) |
+| `logs\build.log` | Ausgabe der Builds samt Zusammenfassung der Datenabrufe (ebenso rotiert) |
+| `logs\verlauf-prod.txt`, `verlauf-staging.txt` | welches Release wann aktiv wurde (Grundlage für Rollback) |
+| Aufgabenplanung | letzter Lauf und Ergebnis: `Get-ScheduledTask \| Where-Object TaskPath -eq '\Skeison\' \| Get-ScheduledTaskInfo` |
+
+### Fehlersuche Build und Deploy
+
+| Problem | Nachsehen |
+|---|---|
+| Staging bekommt neue Commits nicht | `deploy.cmd status` (main, zuletzt geholt), `logs\deploy.log`, Ergebnis der Aufgabe `Staging-Auto` |
+| Build fehlgeschlagen | `logs\build.log` (letzter Block `=====`); Umgebungen bleiben unverändert |
+| Daten fehlen oder sind alt | `deploy.cmd status` zeigt je Release `steam:ok` usw.; `.env` prüfen; letzter Stand in `cache\` |
+| „Ein anderer Deploy läuft gerade“ | `logs\.sperre\wer`; hängt ein Lauf wirklich, den Ordner `logs\.sperre` löschen |
+| Aufgabe startet nicht (Ergebnis 0x8007052E o. ä.) | Kennwort ungültig: `70-aufgaben.ps1` erneut ausführen |
