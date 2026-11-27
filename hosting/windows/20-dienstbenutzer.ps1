@@ -39,14 +39,22 @@ try {
   $alt = @{}
   Get-Content "$tmp\alt.inf" | ForEach-Object { if ($_ -match '^(Se\w+)\s*=\s*(.*)$') { $alt[$Matches[1]] = $Matches[2].Trim() } }
   $rechte = 'SeBatchLogonRight', 'SeDenyInteractiveLogonRight', 'SeDenyRemoteInteractiveLogonRight', 'SeDenyNetworkLogonRight'
+  # Der Export nennt manche Konten beim Namen (z. B. "skeison"), andere als *SID: alles auf *SID vereinheitlichen
+  function Als-Sid([string]$e) {
+    $e = $e.Trim(); if (-not $e -or $e.StartsWith('*')) { return $e }
+    try { '*' + (New-Object Security.Principal.NTAccount($e)).Translate([Security.Principal.SecurityIdentifier]).Value } catch { $e }
+  }
   $zeilen = foreach ($r in $rechte) {
-    $liste = @(); if ($alt[$r]) { $liste = $alt[$r] -split ',' | Where-Object { $_ } }
-    if ($liste -notcontains $sid) { $liste += $sid }
+    $liste = @(@($alt[$r] -split ',') | ForEach-Object { Als-Sid $_ } | Where-Object { $_ })
+    $liste = @($liste + $sid | Select-Object -Unique)
     "$r = " + ($liste -join ',')
   }
   @('[Unicode]', 'Unicode=yes', '[Version]', 'signature="$CHICAGO$"', 'Revision=1', '[Privilege Rights]') + $zeilen |
     Set-Content "$tmp\neu.inf" -Encoding Unicode
-  secedit /configure /db "$tmp\rechte.sdb" /cfg "$tmp\neu.inf" /areas USER_RIGHTS /quiet | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "secedit meldet $LASTEXITCODE" }
+  secedit /configure /db "$tmp\rechte.sdb" /cfg "$tmp\neu.inf" /areas USER_RIGHTS /log "$tmp\secedit.log" /quiet | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Get-Content "$tmp\neu.inf"; Get-Content "$tmp\secedit.log" -ErrorAction SilentlyContinue | Select-Object -Last 30
+    throw "secedit meldet $LASTEXITCODE (Vorlage und Protokoll siehe oben)"
+  }
   Write-Host 'Rechte gesetzt: Stapelverarbeitung ja; lokal, RDP und Netz nein.'
 } finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }

@@ -14,7 +14,8 @@ if ($k) {
   secedit /export /cfg $tmp /areas USER_RIGHTS /quiet | Out-Null
   $inf = Get-Content $tmp; Remove-Item $tmp -ErrorAction SilentlyContinue
   foreach ($r in 'SeBatchLogonRight', 'SeDenyInteractiveLogonRight', 'SeDenyRemoteInteractiveLogonRight', 'SeDenyNetworkLogonRight') {
-    Zeile ([bool]($inf | Where-Object { $_ -match "^$r\s*=.*\*$($k.SID.Value)(,|$)" })) "Recht $r"
+    # Der Export nennt das Konto mal als *SID, mal beim Namen
+    Zeile ([bool]($inf | Where-Object { $_ -match "^$r\s*=\s*(.*,\s*)?(\*$($k.SID.Value)|$([regex]::Escape($k.Name)))\s*(,|$)" })) "Recht $r"
   }
 }
 
