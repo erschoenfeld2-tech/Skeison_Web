@@ -243,3 +243,87 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 **Nicht betroffen:** das echte Supabase-Projekt. Es wird dafür nicht geändert.
 
 **Aufwand:** etwa ein halber Tag, sobald VT-x an ist. Umsetzung nur nach OK.
+
+## Phase 6: Plan (noch nicht umgesetzt)
+
+Umsetzung erst nach OK. Die Umstellung selbst braucht Phase 5 (Domain, Tunnel).
+
+### Ausgangslage
+
+- **Eine einzige SSD** (NVMe 128 GB, gesund, 45 °C), kein zweites Laufwerk. Ein Backup auf dem Tiny selbst schützt also nur vor Bedienfehlern, nicht vor einem Ausfall.
+- **Was nur hier liegt:**
+  - `geheim\.env` und `caddy\staging-auth.caddy`
+  - später die Zugangsdaten für den Cloudflare Tunnel
+  - `cache\` (letzter Datenstand) und `logs\` mit dem Verlauf
+  - zusammen unter 2 MB
+- **Alles andere ist aus dem Repo wiederherstellbar:** Skripte, Caddyfile, Releases.
+- **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase.
+- **Drei unerwartete Abschaltungen** im November (Ereignis 41 am 15.11. zweimal und am 16.11.), vermutlich Stromausfall oder Stecker. Danach blieb der Tiny aus, bis jemand ihn einschaltete. Deshalb wichtig: BIOS „After Power Loss: Power On“.
+- **Energie:** Standby ist aus.
+- **Updates:** Windows Update installiert um 03:00 und startet danach automatisch neu (Phase 1). Caddy, SSH und Tailscale starten von selbst wieder.
+
+### Backup
+
+| | |
+|---|---|
+| Inhalt | `C:\srv\skeison` ohne `releases\`, `prod`, `staging`, `repo\`, `bin\test\node_modules`; dazu `caddy-daten` nicht (wird neu erzeugt). Später zusätzlich die Tunnel-Konfiguration |
+| Werkzeug | **restic** (eine Datei, verschlüsselt, mit Versionen). Download nur nach OK, Prüfsumme wie bei Caddy |
+| Ziel (Vorschlag) | **Cloudflare R2** (kostenlos bis 10 GB, das Konto kommt mit der Domain ohnehin). Alternativ dein PC über Tailscale oder ein USB-Stick am Tiny (schützt nicht vor Diebstahl oder Brand) |
+| Schlüssel | restic-Kennwort und R2-Zugang trägst du selbst in `geheim\.env` ein. Das restic-Kennwort zusätzlich in deinen Passwort-Manager: Ohne es ist das Backup wertlos |
+| Wann | täglich (Aufgabe `\Skeison\Backup`, als `skeison`), aufbewahrt 14 tägliche, 8 wöchentliche, 12 monatliche Stände |
+| Prüfung | monatlich `restic check` und eine Probe-Wiederherstellung in einen leeren Ordner |
+
+Optional (getrennte Entscheidung, berührt Supabase nur lesend): ein wöchentlicher `pg_dump` der Tabellen aus dem Projekt `skeison-whitelist` ins selbe Backup. Dafür bräuchte es das Datenbank-Kennwort in `.env`. Im kostenlosen Supabase-Tarif gibt es keine Sicherungen zum Herunterladen.
+
+### Überwachung
+
+Der Tiny kann seinen eigenen Ausfall nicht melden. Deshalb braucht es ein Totmannsignal von außen:
+
+- **Wächter auf dem Tiny** (Aufgabe `\Skeison\Waechter`, alle 5 Minuten, schreibt `logs\waechter.log`). Er prüft:
+  - Caddy läuft, und Produktion und Staging antworten lokal.
+  - Mindestens 10 GB frei, die SSD meldet „Healthy“.
+  - Die letzten Läufe von `Staging-Auto`, `Daten` und `Backup` waren erfolgreich.
+  - Ab Phase 5 kommt die öffentliche Adresse durch den Tunnel an.
+- **healthchecks.io** (kostenlos, Konto legst du selbst an):
+  - Der Wächter meldet sich nur, wenn alles in Ordnung ist. Fehlt die Meldung länger als 15 Minuten, bekommst du eine E-Mail.
+  - Der Wächter kann auch einen Fehler mit Text melden, z. B. „Backup seit 2 Tagen fehlgeschlagen“.
+  - Damit sind Stromausfall, Absturz, Netz, Tunnel und Caddy abgedeckt.
+- **Einmal täglich** läuft der Rauchtest gegen die laufende Produktion (`--url http://localhost:8080/`). So fallen auch Fehler auf, die erst durch neue Daten entstehen.
+
+### Umstellung (nach Phase 5)
+
+Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse, `erschoenfeld2-tech.github.io/Skeison_Web/` bleibt daneben bestehen.
+
+| Wann | Schritt |
+|---|---|
+| vorher | Phase 5 fertig: Tunnel, Staging mit Schutz, Supabase-Auth-URLs um die Domain **ergänzt** (alte bleiben), auf dem 3D-PC `ALLOWED_ORIGINS` um `https://<DOMAIN>` **ergänzt** (alte bleibt), Wächter und Backup laufen seit ein paar Tagen grün |
+| Tag 0 | Rauchtest gegen `https://<DOMAIN>/` von außen, Anmeldung, Wunschliste und 3D-Auftrag einmal von Hand. Danach neue Adresse weitergeben |
+| Tag 0–14 | Beide Adressen laufen. GitHub Pages baut weiter bei jedem Merge auf `main` (`pages.yml` unverändert); der Tiny bekommt neuen Code über `deploy prod`. Täglich `waechter.log` ansehen |
+| Tag 14 | Entscheidung, wie GitHub Pages weiterläuft (siehe unten). Bis dahin ändert sich dort nichts |
+
+**Was Nutzer merken:**
+- Die neue Adresse ist ein neuer Ursprung, deshalb muss man sich dort einmal neu anmelden. Auch die installierte Wunschliste-App gehört zur alten Adresse.
+- Schon geteilte Links (`?liste=…`, `?profil=…`) zeigen auf `github.io`. Sie funktionieren weiter, solange GitHub Pages läuft.
+
+**Nach Tag 14:**
+- **Vorschlag:** GitHub Pages dauerhaft als Spiegel weiterlaufen lassen. Das kostet nichts, alte Links bleiben gültig, und es ist die eingebaute Notlösung.
+- **Alternative:** Pages leitet auf die Domain weiter. Dafür müsste `site/` oder `pages.yml` geändert werden, also nur mit deiner Zustimmung.
+
+### Wenn der Tiny ausfällt
+
+1. **Sofort (Minuten):**
+   - In Cloudflare eine vorbereitete, ausgeschaltete Weiterleitungsregel „Notfall“ einschalten: `<DOMAIN>/*` → `https://erschoenfeld2-tech.github.io/Skeison_Web/$1`. Die Seite läuft dann von GitHub Pages weiter, Supabase und 3D-Server kennen beide Adressen.
+   - Danach die Regel wieder ausschalten.
+2. **Wiederherstellen auf neuer Hardware (1–2 Stunden):**
+   - Windows 11 installieren, Repo klonen.
+   - Die Skripte `hosting/windows/` in dieser Reihenfolge ausführen: `10` bis `40`, `60` (ruft `50` auf), `65`, `75`, `70`, `80`.
+   - Mit `restic restore` `geheim\.env`, `staging-auth.caddy`, `cache\`, `logs\` und die Tunnel-Zugangsdaten zurückholen.
+   - Dann `deploy staging main`, Rauchtest, `deploy prod`, und die Notfall-Regel ausschalten. Jeder Schritt kommt mit Befehl in diese Anleitung.
+3. **Ersatzrechner:** Jeder Windows-PC reicht. Der Tunnel hängt an den Zugangsdaten, nicht an der IP. DHCP-Reservierung und Firewall-Regeln sind nur fürs LAN nötig.
+
+### Bauen nach OK (Reihenfolge)
+
+1. `90-waechter.ps1`: lokale Prüfungen und `logs\waechter.log`, zunächst ohne healthchecks.io.
+2. `85-backup.ps1`: restic einrichten, sobald das Ziel feststeht (Download nach OK).
+3. healthchecks.io anbinden: Du trägst die Ping-Adresse in `.env` ein.
+4. Phase 5, dann Notfall-Regel, Umstellung und Wiederherstellungsprobe.
