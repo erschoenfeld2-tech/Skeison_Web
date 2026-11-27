@@ -66,7 +66,9 @@ umschalten() {   # umschalten <umgebung> <id>: Caddy zeigt danach das Release; b
   [ -f "$W/releases/$id/.release" ] || fehler "Release $id gibt es nicht"
   printf 'root * %s/releases/%s\n' "$WM" "$id" > "$AKTIV/$u.caddy.neu" && mv -f "$AKTIV/$u.caddy.neu" "$AKTIV/$u.caddy" \
     || fehler "Kann $AKTIV/$u.caddy nicht schreiben"
-  if ! "$CADDY" reload --config "$WM/caddy/Caddyfile" --adapter caddyfile --address localhost:2019 >> "$LOGS/deploy.log" 2>&1; then
+  local aus   # Caddy meldet auch Erfolg nach stderr; ins Protokoll nur, wenn es schiefgeht
+  if ! aus=$("$CADDY" reload --config "$WM/caddy/Caddyfile" --adapter caddyfile --address localhost:2019 2>&1); then
+    printf '%s\n' "$aus" >> "$LOGS/deploy.log"
     [ -n "$alt" ] && printf 'root * %s/releases/%s\n' "$WM" "$alt" > "$AKTIV/$u.caddy"
     fehler "caddy reload fehlgeschlagen, $u bleibt auf $alt"
   fi
@@ -158,8 +160,15 @@ cmd_daten() {
     if [ "$u" = staging ]; then ziel_s=$neu; else ziel_p=$neu; fi
   done
   [ -n "$ziel_s" ] && umschalten staging "$ziel_s"
+  local rc=0
+  # Auch neue Daten kommen nur nach bestandenem Rauchtest auf Produktion (Ausgabe in logs\rauchtest.log)
+  if [ -n "$ziel_p" ] && [ -f "$BIN/rauchtest.sh" ] && ! bash "$BIN/rauchtest.sh" "$ziel_p" > /dev/null 2>&1; then
+    log "daten: Rauchtest fuer $ziel_p fehlgeschlagen, Produktion bleibt auf $(aktuell prod) (logs\\rauchtest.log)"
+    ziel_p=""; rc=1
+  fi
   [ -n "$ziel_p" ] && umschalten prod "$ziel_p"
   aufraeumen
+  return $rc
 }
 
 cmd_auto() {

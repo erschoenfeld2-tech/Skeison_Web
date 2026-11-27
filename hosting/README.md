@@ -2,7 +2,7 @@
 
 Skeison Web läuft heute über GitHub Pages (`.github/workflows/pages.yml`). Dieser Ordner beschreibt und enthält alles, damit die Seite künftig zusätzlich von einem eigenen Rechner ausgeliefert wird, mit **Produktion** und **Staging**. GitHub Pages bleibt bis zur Umstellung unverändert live.
 
-Stand: **Phase 3 (Build und Deploy)**. Rauchtest und Entwicklungsumgebung folgen mit Phase 4.
+Stand: **Phase 4 (Entwicklung und Rauchtest)**. Domain, Cloudflare Tunnel und Umstellung folgen mit Phase 5 und 6.
 
 ## Aufbau
 
@@ -13,8 +13,8 @@ Stand: **Phase 3 (Build und Deploy)**. Rauchtest und Entwicklungsumgebung folgen
 | Netz | LAN `192.168.178.82` (Fritz!Box), Tailscale `100.98.62.103`. Keine Ports im Router, von außen später nur über Cloudflare Tunnel |
 | Verzeichnisse | `C:\srv\skeison\` (statt `/srv/skeison/`): `repo\`, `releases\`, `prod`, `staging`, `cache\`, `logs\`, `caddy\`, `backup\` |
 | Webserver | Caddy als Dienst `caddy` (Konto `NT SERVICE\caddy`, kein Admin): Produktion `http://192.168.178.82:8080/`, Staging `http://192.168.178.82:8081/` (mit Passwort) |
-| Dienst-Benutzer | `skeison`: kein Admin, darf sich weder lokal noch per RDP, Netz oder SSH anmelden; Aufgaben laufen als S4U ohne gespeichertes Passwort |
-| Skripte | `hosting/windows/*.ps1` (Einrichtung, als Administrator), Build und Deploy später als Bash-Skripte (Git Bash, wie `pages.yml`) |
+| Dienst-Benutzer | `skeison`: kein Admin, darf sich weder lokal noch per RDP, Netz oder SSH anmelden; Aufgaben laufen mit einem Zufallskennwort, das nur die Aufgabenplanung kennt |
+| Skripte | `hosting/windows/*.ps1` (Einrichtung, als Administrator), Build, Deploy und Rauchtest als Bash-Skripte (Git Bash, wie `pages.yml`), Vorschau und Rauchtest in Node |
 
 Die PowerShell-Skripte enthalten nur ASCII (Windows PowerShell 5.1 liest Dateien ohne BOM sonst falsch), Kommentare also wie im übrigen Code ohne Umlaute.
 
@@ -125,7 +125,7 @@ Warum nicht S4U (Aufgabe ohne gespeichertes Kennwort): Windows lehnt das für ei
 | Aufgabe | Wann | Befehl |
 |---|---|---|
 | `Staging-Auto` | alle 2 Minuten | `deploy auto`: neuer Commit auf `main` → bauen → Staging. Still, wenn nichts Neues da ist |
-| `Daten` | alle 6 Stunden (00:17, 06:17, …) | `deploy daten`: gleicher Commit, Daten neu abrufen, neues Release für Staging und Produktion |
+| `Daten` | alle 6 Stunden (00:17, 06:17, …) | `deploy daten`: gleicher Commit, Daten neu abrufen, neues Release für Staging und Produktion. Produktion nur nach bestandenem Rauchtest, sonst bleibt sie auf dem alten Stand (Eintrag in `logs\deploy.log`) |
 
 Produktion bekommt neuen **Code** nur über `deploy prod`.
 
@@ -143,7 +143,7 @@ C:\srv\skeison\bin\deploy.cmd aufraeumen
 ```
 
 - **`staging <ref>`:** holt `origin`, baut den Stand (`build.sh`) und stellt ihn auf Staging. Ein Branch-Deploy bleibt stehen, bis der nächste Commit auf `main` kommt.
-- **`prod`:** übernimmt **genau das Release von Staging** (gleiche Dateien, gleiche Daten). Zeigt vorher Commit, neue Commits und geänderte Dateien, warnt bei einem Rückschritt und fragt „ja/nein“. `--ja` überspringt die Frage (nur nach Zustimmung im Chat). Ab Phase 4 läuft vorher der Rauchtest; schlägt er fehl, bleibt Produktion unverändert.
+- **`prod`:** übernimmt **genau das Release von Staging** (gleiche Dateien, gleiche Daten). Zeigt vorher Commit, neue Commits und geänderte Dateien, warnt bei einem Rückschritt und fragt „ja/nein“. `--ja` überspringt die Frage (nur nach Zustimmung im Chat). Vorher läuft der Rauchtest (Phase 4); schlägt er fehl, bleibt Produktion unverändert.
 - **`rollback`:** zurück auf das vorige Release laut `logs\verlauf-<umgebung>.txt`. Zweimal hintereinander springt wieder vor.
 - **Umschalten:** `caddy\aktiv\<umgebung>.caddy` neu schreiben, `caddy reload` (ohne Unterbrechung). Scheitert das Neuladen, bleibt der alte Stand.
 - **Sperre:** Läuft schon ein Deploy, bricht ein zweiter mit Code 3 ab (`logs\.sperre`, nach 2 Stunden als verwaist freigegeben).
@@ -170,4 +170,76 @@ Entspricht `pages.yml`: `site/` und `tools/` des Commits (Bytes unverändert) �
 | Build fehlgeschlagen | `logs\build.log` (letzter Block `=====`); Umgebungen bleiben unverändert |
 | Daten fehlen oder sind alt | `deploy.cmd status` zeigt je Release `steam:ok` usw.; `.env` prüfen; letzter Stand in `cache\` |
 | „Ein anderer Deploy läuft gerade“ | `logs\.sperre\wer`; hängt ein Lauf wirklich, den Ordner `logs\.sperre` löschen |
-| Aufgabe startet nicht (Ergebnis 0x8007052E o. ä.) | Kennwort ungültig: `70-aufgaben.ps1` erneut ausführen |
+| Aufgabe startet nicht (Ergebnis 0x8007052E o. ä.) | Kennwort ungültig: `70-aufgaben.ps1` erneut ausführen || Rauchtest schlägt fehl | `logs\rauchtest.log` (letzter Block `=====`), Bildschirmfotos in `logs\rauchtest\` |
+
+## Phase 4: Entwicklung und Rauchtest
+
+### Entwicklungsumgebung
+
+Der Dev-Klon liegt unter `C:\Users\HM_2\skeison-dev` (Konto `hm_2`), getrennt vom Repo des Dienstes unter `C:\srv\skeison\repo`. Dort wird gearbeitet, committet und gepusht; der Dienst holt nur.
+
+**Vorschau mit Live-Reload** (`hosting/dev/vorschau.mjs`, nur Node-Bordmittel, keine Pakete):
+
+```powershell
+& 'C:\Program Files\nodejs\node.exe' C:\Users\HM_2\skeison-dev\hosting\dev\vorschau.mjs
+```
+
+- liefert `site/` unter `http://localhost:5500/` aus (wie Caddy unter `/`), lädt bei jeder Änderung neu
+- nur auf dem Tiny selbst erreichbar (`127.0.0.1`), keine Firewall-Regel nötig. Vom eigenen PC über einen SSH-Tunnel: `ssh -L 5500:localhost:5500 hm_2@192.168.178.82`, dann `http://localhost:5500/`
+- Optionen: anderer Ordner als erstes Argument, `--port N`, `--ohne-reload`
+- Daten (`gaming/*.json` usw.) sind im Dev-Klon der Stand aus dem Repo; frische Daten gibt es auf Staging
+
+### Rauchtest (`hosting/test/rauchtest.mjs`)
+
+Prüft Hauptseite, Wunschliste, Gaming, 3D-Druck, Cobblemon und Cobblemon-Handbuch: HTTP 200, Überschrift sichtbar, Navigation vorhanden, keine unbehandelten Skriptfehler, keine fehlerhaften eigenen Dateien (CSS, JS, Bilder, JSON).
+
+- **Supabase wird abgefangen** (wie in `CLAUDE.md`): leere Antworten, nie ein echter Aufruf, also keine Anmeldung und kein Schreiben. Bilder fremder Seiten werden nicht geladen, öffentliche Daten (GitHub, valorant-api, jsDelivr) dürfen gelesen werden.
+- **Geprüft wird genau das Release**, das auf Produktion soll, über einen eigenen kleinen Server (nicht über Caddy, also ohne Staging-Passwort).
+- **Browser:** `playwright-core` (Version fest in `hosting/test/package-lock.json`, ohne Abhängigkeiten und Install-Skripte) mit dem installierten **Microsoft Edge**; Playwright lädt keinen eigenen Browser.
+- **Läuft automatisch** vor `deploy prod` und vor dem Umstellen von Produktion in `deploy daten`. Fehlt die Installation, verweigert `deploy prod` das Umstellen.
+- Dauer etwa 15 Sekunden.
+
+Einrichten (als Administrator, nach jeder Änderung an `rauchtest.mjs`, `vorschau.mjs`, `rauchtest.sh` oder der Paketliste erneut):
+
+```powershell
+C:\Users\HM_2\skeison-dev\hosting\windows\80-rauchtest.ps1
+```
+
+Kopiert die Skripte nach `C:\srv\skeison\bin` und installiert `playwright-core` mit `npm ci --ignore-scripts` genau in der Version aus `package-lock.json`.
+
+Von Hand:
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' C:/srv/skeison/bin/rauchtest.sh <release-id>     # ein Release
+cd C:\Users\HM_2\skeison-dev\hosting\test; & 'C:\Program Files\nodejs\node.exe' rauchtest.mjs ../../site   # Dev-Stand
+& 'C:\Program Files\nodejs\node.exe' rauchtest.mjs --url http://localhost:8080/          # laufende Seite
+```
+
+`--bilder <ordner>` legt Bildschirmfotos fehlgeschlagener Seiten ab. Eine neue Seite kommt in die Liste `SEITEN` oben in `rauchtest.mjs`; sie braucht eine `h1` und `#navLinks`.
+
+`playwright-core` aktualisieren: im Dev-Klon `npm install playwright-core@<version> --save-exact --ignore-scripts` in `hosting/test`, Rauchtest laufen lassen, `package.json` und `package-lock.json` committen, `80-rauchtest.ps1` ausführen.
+
+### Vorschlag: lokales Supabase für Staging (noch nicht umgesetzt)
+
+Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whitelist`). Wer auf Staging die Wunschliste ausprobiert, ändert echte Daten. Ein lokales Supabase würde das trennen.
+
+**Voraussetzungen:**
+- Supabase CLI und Docker Desktop (WSL 2). Dafür muss **im BIOS die Virtualisierung (VT-x) an** sein; heute ist sie aus.
+- Platz reicht: 16 GB RAM, davon braucht der Supabase-Stack etwa 2–3 GB, dazu rund 87 GB frei auf `C:`.
+- Docker Desktop läuft unter einem angemeldeten Konto, nicht als echter Dienst. Nach einem Neustart steht das lokale Supabase also erst nach einer Anmeldung von `hm_2` (oder einem Autostart mit automatischer Anmeldung) wieder.
+
+**Aufbau:**
+1. Supabase CLI installieren, im Dev-Klon `supabase init`, dann die Dateien unter `supabase/` in der Reihenfolge aus dem Haupt-`README.md` als Migrationen übernehmen. Edge Functions aus `supabase/functions/` laufen mit `supabase start` mit.
+2. Nur Testdaten (Seed-Datei), **keine Kopie der echten Daten**.
+3. Caddy reicht auf Staging `/supabase/*` an `localhost:54321` weiter (REST, Auth, Realtime, Storage). So braucht es **keinen neuen Port und keine Firewall-Regel**, und es funktioniert später genauso hinter dem Tunnel. Studio (`54323`) und die Datenbank (`54322`) bleiben nur lokal.
+4. **Build-Schalter:**
+   - `build.sh` bekommt `SUPABASE=lokal` (nur für Staging).
+   - Er ersetzt im Release die fest eingetragene URL `https://pumdupjmmvimlxqvuymg.supabase.co` und den Publishable Key durch `<staging-adresse>/supabase` und den lokalen Anon-Key.
+   - Betroffen sind heute: `wunschliste/api.js`, `cobblemon/app.js`, `3d/config.js`, `gaming/gaming.js` (Avatar-Bilder) und die CSP im `<meta>` von `wunschliste/index.html`.
+   - Kurslot (`lkxfxsadfxrxpsxnsqnb`) ist ein anderes Projekt und bliebe unverändert.
+5. **Folge für `deploy prod`:** Ein Staging-Release mit lokalem Supabase darf nicht unverändert auf Produktion. Entweder baut `deploy prod` dann denselben Commit ohne Schalter neu (Rauchtest wie gehabt), oder es werden je Commit zwei Releases gebaut. Vorschlag: neu bauen. „Genau dasselbe Release“ gilt dann für den Code, nicht mehr für die Datei mit der Supabase-Adresse.
+6. **Auth:** Anmeldelinks und Redirects zeigen im lokalen Stack auf die Staging-Adresse (`supabase/config.toml`). E-Mails fängt der lokale Mail-Catcher ab (Inbucket/Mailpit), es geht nichts an echte Adressen.
+
+**Nicht betroffen:** das echte Supabase-Projekt. Es wird dafür nicht geändert.
+
+**Aufwand:** etwa ein halber Tag, sobald VT-x an ist. Umsetzung nur nach OK.
