@@ -65,7 +65,9 @@ Write-Host 'sshd neu gestartet. Gueltig:'
 & "$env:SystemRoot\System32\OpenSSH\sshd.exe" -T 2>$null | Select-String -Pattern '^(passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|permitemptypasswords|maxauthtries|denyusers) ' | ForEach-Object { '  ' + $_.Line }
 
 # 4. Gegenprobe: Passwort-Anmeldung muss abgelehnt werden
-$p = & "$env:SystemRoot\System32\OpenSSH\ssh.exe" -o BatchMode=yes -o PreferredAuthentications=password -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o ConnectTimeout=5 localhost exit 2>&1
+# ssh schreibt nach stderr; mit 'Stop' wuerde PowerShell 5.1 das als Abbruch werten
+$ErrorActionPreference = 'Continue'
+$p = & "$env:SystemRoot\System32\OpenSSH\ssh.exe" -o BatchMode=yes -o PreferredAuthentications=password -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o LogLevel=ERROR -o ConnectTimeout=5 localhost exit 2>&1 | ForEach-Object { "$_" }
 if (($p -join ' ') -match 'Permission denied \(publickey') { Write-Host 'Gegenprobe ok: Passwort-Anmeldung wird abgelehnt.' } else { Write-Warning "Gegenprobe unklar: $p" }
 Write-Host ''
 Write-Host 'Jetzt vom eigenen PC testen:  ssh hm_2@192.168.178.82   bzw. ueber Tailscale  ssh hm_2@100.98.62.103'
