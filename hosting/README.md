@@ -2,7 +2,7 @@
 
 Skeison Web läuft heute über GitHub Pages (`.github/workflows/pages.yml`). Dieser Ordner beschreibt und enthält alles, damit die Seite künftig zusätzlich von einem eigenen Rechner ausgeliefert wird, mit **Produktion** und **Staging**. GitHub Pages bleibt bis zur Umstellung unverändert live.
 
-Stand: **Phase 1 (Grundabsicherung)**. Einrichten, Deployen, Rollback und Fehlersuche für Webserver und Builds folgen mit Phase 2 und 3.
+Stand: **Phase 2 (Webserver, zwei Umgebungen)**. Build, Deploy, Rollback und zeitgesteuerte Aktualisierung folgen mit Phase 3.
 
 ## Aufbau
 
@@ -11,7 +11,8 @@ Stand: **Phase 1 (Grundabsicherung)**. Einrichten, Deployen, Rollback und Fehler
 | Rechner | TINY-BACKUP, Lenovo ThinkCentre Tiny, i5-7400T, 16 GB, 128 GB NVMe |
 | System | **Windows 11 Pro, nativ** (kein WSL: Virtualisierung ist im BIOS aus) |
 | Netz | LAN `192.168.178.82` (Fritz!Box), Tailscale `100.98.62.103`. Keine Ports im Router, von außen später nur über Cloudflare Tunnel |
-| Verzeichnisse | `C:\srv\skeison\` (statt `/srv/skeison/`): `repo\`, `releases\`, `prod`, `staging`, `cache\`, `backup\` |
+| Verzeichnisse | `C:\srv\skeison\` (statt `/srv/skeison/`): `repo\`, `releases\`, `prod`, `staging`, `cache\`, `logs\`, `caddy\`, `backup\` |
+| Webserver | Caddy als Dienst `caddy` (Konto `NT SERVICE\caddy`, kein Admin): Produktion `http://192.168.178.82:8080/`, Staging `http://192.168.178.82:8081/` (mit Passwort) |
 | Dienst-Benutzer | `skeison`: kein Admin, darf sich weder lokal noch per RDP, Netz oder SSH anmelden; Aufgaben laufen als S4U ohne gespeichertes Passwort |
 | Skripte | `hosting/windows/*.ps1` (Einrichtung, als Administrator), Build und Deploy später als Bash-Skripte (Git Bash, wie `pages.yml`) |
 
@@ -60,3 +61,49 @@ In dieser Reihenfolge:
 - Fritz!Box: **feste IP** (DHCP-Reservierung) für TINY-BACKUP auf `192.168.178.82`.
 - BIOS: **„After Power Loss: Power On“**, damit der Tiny nach einem Stromausfall wieder startet. Für die lokale Supabase in Phase 4 zusätzlich **Intel Virtualization Technology (VT-x)** einschalten.
 - Öffentlichen SSH-Schlüssel vom eigenen PC bereitstellen (z. B. `ssh-keygen -t ed25519`, dann den Inhalt von `id_ed25519.pub`). Der öffentliche Teil ist nicht geheim, der private bleibt auf dem PC.
+
+## Phase 2: Webserver mit Produktion und Staging
+
+Skripte wieder als Administrator in `hosting\windows`:
+
+| Schritt | Skript | Was es tut |
+|---|---|---|
+| 1 | `50-verzeichnisse.ps1` | Ordner unter `C:\srv\skeison`, Rechte (Tabelle unten), Klon des Repos nach `repo\` |
+| 2 | `60-caddy.ps1 -Zip <caddy_X_windows_amd64.zip> -Pruefsummen <caddy_X_checksums.txt>` | SHA-512 prüfen, `caddy.exe` nach `C:\Program Files\Caddy`, Dienst `caddy` als `NT SERVICE\caddy`, Caddyfile aus `hosting/caddy/` kopieren, mit `caddy validate` prüfen, starten. Ohne Parameter: nur das Caddyfile übernehmen und neu laden |
+| 3 | `40-firewall.ps1 -NurEigeneRegeln -Rueckfall 30` | Eingehend zusätzlich 8080 und 8081, nur LAN und Tailscale |
+| 4 | `65-staging-passwort.ps1` | Zugang für Staging selbst setzen (Benutzer `vorschau`, Passwort verdeckt, nur der bcrypt-Hash wird gespeichert). Bis dahin ist Staging mit einem unbekannten Zufallspasswort gesperrt |
+
+Caddy aktualisieren: neues Release (Zip und `checksums.txt`) von github.com/caddyserver/caddy herunterladen und Schritt 2 mit den neuen Dateien wiederholen.
+
+### Ordner und Rechte
+
+| Ordner | Inhalt | `skeison` | Caddy |
+|---|---|---|---|
+| `repo\` | Klon von GitHub (öffentlich, anonym über HTTPS, nur lesen; erst bei einem privaten Repo braucht es einen Deploy-Schlüssel) | ändern (Besitzer) | – |
+| `releases\` | fertige Stände `<datum>-<zeit>-<commit>`, je mit `.release` (Commit, Zeit, Art) | ändern | lesen |
+| `cache\` | Steam-, Valorant- und Statistik-Stand zwischen den Builds | ändern | – |
+| `logs\` | Caddy (`caddy.log`, `prod-zugriffe.log`, `staging-zugriffe.log`, je 10 MB, rotiert) und später Build/Deploy | ändern | ändern |
+| `caddy\` | `Caddyfile`, `staging-auth.caddy` (nur Admins und Caddy) | lesen | lesen |
+| `caddy\aktiv\` | `prod.caddy`, `staging.caddy`: welches Release gilt | ändern | lesen |
+| `prod`, `staging` | Junctions auf das aktive Release, nur zum Nachsehen | ändern | – |
+
+Als Administrator im Repo arbeiten: `git -c safe.directory=* -C C:\srv\skeison\repo …` (der Ordner gehört `skeison`). Im Explorer ohne Administratorrechte ist `C:\srv\skeison` gesperrt, das ist gewollt.
+
+### Was Caddy ausliefert
+
+- **Umschalten:** Welches Release gilt, steht in `caddy\aktiv\*.caddy` (`root * C:/srv/skeison/releases/<id>`). Neu schreiben, dann `caddy reload` lädt ohne Unterbrechung neu (Phase 3 macht das per `deploy`).
+- **Beide:** `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` (Kamera, Mikrofon, Standort, Zahlung, USB aus; Zwischenablage und Teilen bleiben), kein `Server`-Header, auch auf Fehlerseiten. zstd/gzip. Content-Typen fest (nicht aus der Windows-Registry).
+- **Cache:** mit `?v=<commit>` ein Jahr `immutable`; HTML, JSON und Manifest `no-cache` (Prüfung per ETag); alles andere 10 Minuten wie bei GitHub Pages.
+- **Staging zusätzlich:** Basic-Auth, `X-Robots-Tag: noindex`, eigene `robots.txt` (alles gesperrt), `Content-Security-Policy-Report-Only`. Verstöße stehen in der Browser-Konsole. `'unsafe-inline'` für Skripte bleibt, bis `build.sh` Hashes für die kleinen Inline-Skripte erzeugt.
+- **HSTS** erst, wenn HTTPS über die eigene Domain läuft (Phase 5).
+- Die Seite läuft unter `/` (auf Pages unter `/Skeison_Web/`). Der Code nutzt nur relative Pfade, Änderungen waren nicht nötig.
+
+### Fehlersuche
+
+| Problem | Nachsehen |
+|---|---|
+| Seite nicht erreichbar | `Get-Service caddy`; `Get-NetTCPConnection -State Listen -LocalPort 8080,8081`; Firewall: `pruefen-grundschutz.ps1` und `C:\Windows\System32\LogFiles\Firewall\pfirewall.log` |
+| Caddy startet nicht | `C:\srv\skeison\logs\caddy.log`; Ereignisanzeige, Windows-Protokolle → System (Quelle Service Control Manager); `& 'C:\Program Files\Caddy\caddy.exe' validate --config C:\srv\skeison\caddy\Caddyfile` |
+| „Zugriff verweigert“ in `caddy.log` | Rechte neu setzen: `50-verzeichnisse.ps1` |
+| Falsches Release | `Get-Content C:\srv\skeison\caddy\aktiv\*.caddy`, Release-Infos in `releases\<id>\.release` |
+| Staging-Passwort vergessen | `65-staging-passwort.ps1` neu ausführen |

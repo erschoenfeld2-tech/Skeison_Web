@@ -59,7 +59,9 @@
 		hide .nojekyll .git .release
 	}
 
+	# Fehlerseiten laufen ueber einen eigenen Weg: Sicherheits-Header dort noch einmal setzen
 	handle_errors {
+		import sicherheit
 		respond "{err.status_code} {err.status_text}"
 	}
 }

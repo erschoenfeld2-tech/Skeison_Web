@@ -25,8 +25,10 @@ $caddy = if (Get-Service caddy -ErrorAction SilentlyContinue) { 'NT SERVICE\cadd
 
 function Setze-Rechte([string]$pfad, [string[]]$regeln) {
   # Erst alle ausdruecklichen Rechte weg, dann Vererbung von oben abschneiden und nur die genannten setzen
+  # Vererbungsflags (OI)(CI) gibt es nur bei Ordnern; bei Dateien verwirft icacls sonst die ganze Zuweisung
   & icacls.exe $pfad /reset /Q | Out-Null
-  $a = @($pfad, '/inheritance:r', '/grant', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F') + @($regeln | Where-Object { $_ })
+  $v = if (Test-Path $pfad -PathType Container) { '(OI)(CI)' } else { '' }
+  $a = @($pfad, '/inheritance:r', '/grant', "*S-1-5-32-544:${v}F", "*S-1-5-18:${v}F") + @($regeln | Where-Object { $_ })
   & icacls.exe @a | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "icacls $pfad meldet $LASTEXITCODE" }
 }

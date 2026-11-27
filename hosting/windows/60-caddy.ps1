@@ -39,9 +39,11 @@ if (-not (Test-Path $exe)) { throw "$exe fehlt. Zuerst mit -Zip und -Pruefsummen
 
 # 2. Dienst als virtuelles Konto; Caddy speichert seine Daten unter caddy-daten statt im Profil
 if (-not (Get-Service caddy -ErrorAction SilentlyContinue)) {
-  & sc.exe create caddy binPath= "`"$exe`" run --config `"$cfg`"" start= delayed-auto obj= 'NT SERVICE\caddy' DisplayName= 'Caddy (Skeison Web)' | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "sc create meldet $LASTEXITCODE" }
-  & sc.exe description caddy 'Skeison Web: Produktion :8080, Staging :8081 (hosting/README.md)' | Out-Null
+  # New-Service statt "sc create": PowerShell 5.1 verstuemmelt die Anfuehrungszeichen im binPath fuer sc.exe
+  New-Service -Name caddy -BinaryPathName "`"$exe`" run --config `"$cfg`"" -DisplayName 'Caddy (Skeison Web)' `
+    -Description 'Skeison Web: Produktion :8080, Staging :8081 (hosting/README.md)' -StartupType Automatic | Out-Null
+  & sc.exe config caddy start= delayed-auto obj= 'NT SERVICE\caddy' | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "sc config meldet $LASTEXITCODE" }
   Write-Host 'Dienst caddy angelegt (NT SERVICE\caddy).'
 }
 & sc.exe failure caddy reset= 86400 actions= restart/5000/restart/10000/restart/60000 | Out-Null
