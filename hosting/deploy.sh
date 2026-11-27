@@ -73,7 +73,10 @@ umschalten() {   # umschalten <umgebung> <id>: Caddy zeigt danach das Release; b
   # Junction zum Nachsehen (C:\srv\skeison\prod bzw. staging)
   local j t; j=$(cygpath -w "$W/$u"); t=$(cygpath -w "$W/releases/$id")
   cmd.exe //d //c "if exist $j rmdir $j" > /dev/null 2>&1
-  cmd.exe //d //c "mklink /J $j $t" > /dev/null 2>&1 || log "Hinweis: Junction $j nicht erneuert"
+  if cmd.exe //d //c "mklink /J $j $t" > /dev/null 2>&1; then
+    # Legt ein Administrator die Junction an, muss skeison sie beim naechsten Deploy trotzdem ersetzen koennen
+    MSYS_NO_PATHCONV=1 icacls.exe "$j" /L /grant "skeison:(M)" /Q > /dev/null 2>&1
+  else log "Hinweis: Junction $j nicht erneuert"; fi
   echo "$(date '+%F %T') $id" >> "$LOGS/verlauf-$u.txt"
   log "$u: $alt -> $id"
 }

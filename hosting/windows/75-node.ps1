@@ -21,4 +21,7 @@ if (-not (Test-Path "$($inhalt.FullName)\node.exe")) { throw 'node.exe nicht im 
 if (Test-Path $ziel) { Remove-Item -Recurse -Force $ziel }
 Move-Item $inhalt.FullName $ziel
 Remove-Item -Recurse -Force $tmp
+# Verschobene Dateien behalten die Rechte aus dem Temp-Ordner (nur dieser Admin); auf die von Program Files zuruecksetzen,
+# sonst kann skeison node.exe nicht starten
+& icacls.exe $ziel /reset /T /C /Q | Out-Null
 Write-Host "Installiert: $(& "$ziel\node.exe" --version) in $ziel"
