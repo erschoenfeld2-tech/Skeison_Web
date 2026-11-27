@@ -36,7 +36,7 @@ Alle Skripte in einer PowerShell **als Administrator** im Ordner `hosting\window
 1. **Sichern:** Firewall (`netsh advfirewall export`) und `sshd_config` nach `C:\srv\skeison\backup\rueckfall\<zeit>\`.
 2. **Scharf:** Eine einmalige Aufgabe `Skeison-Rueckfall` (als SYSTEM) spielt die Sicherung nach **10 Minuten** automatisch zurück.
 3. Zugang testen (neue RDP-Verbindung, `ssh hm_2@192.168.178.82`, über Tailscale `ssh hm_2@100.98.62.103`).
-4. Klappt alles: `.\rueckfall.ps1 -Entschaerfen`. Klappt etwas nicht: nichts tun, nach 10 Minuten ist der alte Stand zurück.
+4. Klappt alles: `.\rueckfall.ps1 -Entschaerfen`, und zwar **vor Ablauf der Zeit**, sonst wird trotz erfolgreichem Test zurückgespielt. Klappt etwas nicht: nichts tun, nach 10 Minuten ist der alte Stand zurück. Mehr Zeit zum Testen: `-Rueckfall 30`.
 
 ### Wieder reinkommen, falls etwas schiefgeht
 

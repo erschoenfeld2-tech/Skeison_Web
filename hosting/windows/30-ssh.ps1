@@ -72,3 +72,5 @@ if (($p -join ' ') -match 'Permission denied \(publickey') { Write-Host 'Gegenpr
 Write-Host ''
 Write-Host 'Jetzt vom eigenen PC testen:  ssh hm_2@192.168.178.82   bzw. ueber Tailscale  ssh hm_2@100.98.62.103'
 Write-Host "Klappt es:  $hier\rueckfall.ps1 -Entschaerfen     (sonst wird in $Rueckfall min automatisch zurueckgespielt)"
+# Exitcode der Gegenprobe (255) nicht als Fehler des Skripts melden
+exit 0
