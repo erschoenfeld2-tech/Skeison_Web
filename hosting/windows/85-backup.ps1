@@ -92,11 +92,16 @@ Remove-Variable p2
 # Zugang zum rest-server: zufaellig, muss sich niemand merken (bei Verlust einfach neu erzeugen)
 $z = New-Object byte[] 30; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($z)
 $rest = ([Convert]::ToBase64String($z) -replace '[+/=]', 'x'); [Array]::Clear($z, 0, $z.Length)
-$psi = New-Object Diagnostics.ProcessStartInfo $caddy, 'hash-password'
-$psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
-$pr = [Diagnostics.Process]::Start($psi); $pr.StandardInput.WriteLine($rest); $pr.StandardInput.Close()
-$hash = ($pr.StandardOutput.ReadToEnd() -split "`n" | Where-Object { $_ -match '^\$2' } | Select-Object -Last 1); $pr.WaitForExit()
+# Kodierung ausdruecklich UTF-8 ohne BOM, sonst landen bei einer UTF-8-Konsole drei unsichtbare Bytes im Hash
+$altEnc = [Console]::InputEncoding; [Console]::InputEncoding = New-Object Text.UTF8Encoding($false)
+try {
+  $psi = New-Object Diagnostics.ProcessStartInfo $caddy, 'hash-password'
+  $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+  $pr = [Diagnostics.Process]::Start($psi); $pr.StandardInput.Write("$rest`n"); $pr.StandardInput.Close()
+  $hash = ($pr.StandardOutput.ReadToEnd() -split "`n" | Where-Object { $_ -match '^\$2' } | Select-Object -Last 1); $pr.WaitForExit()
+} finally { [Console]::InputEncoding = $altEnc }
 if (-not $hash) { throw 'caddy hash-password lieferte keinen Hash.' }
+$hash = $hash.Trim()
 
 $alt = Get-Content $envDatei
 $repo = ($alt | Where-Object { $_ -match '^RESTIC_REPOSITORY=' } | Select-Object -First 1)

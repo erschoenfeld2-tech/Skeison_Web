@@ -40,8 +40,14 @@ if [ "$modus" != --jetzt ] && [ -f "$ZULETZT" ]; then
   [ "$alter" -lt 72000 ] && exit 0   # heute schon gesichert
 fi
 
-# Ziel erreichbar? (PC aus ist kein Fehler, sondern "spaeter nochmal")
-if ! aus=$("$RESTIC" cat config --no-lock -q 2>&1); then
+# Ziel erreichbar? (PC aus ist kein Fehler, sondern "spaeter nochmal"). Erst ein kurzer Verbindungstest,
+# sonst versucht restic minutenlang neu.
+if [[ $RESTIC_REPOSITORY =~ ^rest:https?://([^/:]+):([0-9]+)/ ]]; then
+  if ! timeout 5 bash -c ": > /dev/tcp/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}" 2> /dev/null; then
+    log "Ziel nicht erreichbar (PC aus?), naechster Versuch spaeter"; exit 2
+  fi
+fi
+if ! aus=$(timeout 120 "$RESTIC" cat config --no-lock -q 2>&1); then
   if grep -qiE 'connect|timeout|no such host|unreachable|refused' <<< "$aus"; then
     log "Ziel nicht erreichbar (PC aus?), naechster Versuch spaeter"; exit 2
   elif grep -qiE 'does not exist|not found|404|config file' <<< "$aus"; then

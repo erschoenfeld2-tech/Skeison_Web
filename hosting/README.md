@@ -107,6 +107,7 @@ Als Administrator im Repo arbeiten: `git -c safe.directory=* -C C:\srv\skeison\r
 | „Zugriff verweigert“ in `caddy.log` | Rechte neu setzen: `50-verzeichnisse.ps1` |
 | Falsches Release | `Get-Content C:\srv\skeison\caddy\aktiv\*.caddy`, Release-Infos in `releases\<id>\.release` |
 | Staging-Passwort vergessen | `65-staging-passwort.ps1` neu ausführen |
+| Staging-Passwort wird nicht angenommen | Vor dem 28.11.2026 konnte `65-staging-passwort.ps1` bei einer auf UTF-8 gestellten Konsole drei unsichtbare Bytes (BOM) mit hashen. Das Skript mit dem aktuellen Stand erneut ausführen |
 
 ## Phase 3: Build, Deploy, Rollback
 

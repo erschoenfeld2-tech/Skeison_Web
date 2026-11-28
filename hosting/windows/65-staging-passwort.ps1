@@ -21,13 +21,17 @@ if ($p1 -ne $p2) { throw 'Die Eingaben stimmen nicht ueberein, nichts geaendert.
 if ($p1.Length -lt 12) { throw 'Mindestens 12 Zeichen, nichts geaendert.' }
 Remove-Variable p2
 
-# Ueber die Standardeingabe statt als Argument, damit es nicht in der Prozessliste steht
-$psi = New-Object Diagnostics.ProcessStartInfo $exe, 'hash-password'
-$psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
-$pr = [Diagnostics.Process]::Start($psi)
-$pr.StandardInput.WriteLine($p1); $pr.StandardInput.Close()
-$hash = ($pr.StandardOutput.ReadToEnd() -split "`n" | Where-Object { $_ -match '^\$2' } | Select-Object -Last 1)
-$pr.WaitForExit(); Remove-Variable p1
+# Ueber die Standardeingabe statt als Argument, damit es nicht in der Prozessliste steht. Kodierung ausdruecklich
+# UTF-8 ohne BOM: Ist die Konsole auf UTF-8 mit BOM gestellt, landen sonst drei unsichtbare Bytes im Hash.
+$altEnc = [Console]::InputEncoding; [Console]::InputEncoding = New-Object Text.UTF8Encoding($false)
+try {
+  $psi = New-Object Diagnostics.ProcessStartInfo $exe, 'hash-password'
+  $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+  $pr = [Diagnostics.Process]::Start($psi)
+  $pr.StandardInput.Write("$p1`n"); $pr.StandardInput.Close()
+  $hash = ($pr.StandardOutput.ReadToEnd() -split "`n" | Where-Object { $_ -match '^\$2' } | Select-Object -Last 1)
+  $pr.WaitForExit()
+} finally { [Console]::InputEncoding = $altEnc; Remove-Variable p1 }
 if (-not $hash) { throw "caddy hash-password lieferte keinen Hash: $($pr.StandardError.ReadToEnd())" }
 
 Set-Content $auth @('# Zugang fuer Staging, gesetzt mit hosting/windows/65-staging-passwort.ps1', 'basic_auth {', "	$Benutzer $($hash.Trim())", '}') -Encoding ASCII
