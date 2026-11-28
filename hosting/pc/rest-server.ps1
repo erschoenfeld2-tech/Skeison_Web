@@ -1,5 +1,5 @@
-# Backup-Ziel auf dem PC (hosting/README.md, Phase 6). AUF DEM PC als Administrator ausfuehren, im Ordner, den
-# 85-backup.ps1 auf dem Tiny vorbereitet hat (C:\srv\skeison\backup\fuer-pc, per scp kopiert):
+# Backup-Ziel auf dem Backup-Rechner tiny-lab (HM_3) (hosting/README.md, Phase 6). DORT als Administrator ausfuehren,
+# im Ordner mit den Dateien, die 85-backup.ps1 auf dem Tiny vorbereitet hat (C:\srv\skeison\backup\fuer-pc, per Taildrop):
 #   .\rest-server.ps1                         Backup-Ordner C:\SkeisonBackup
 #   .\rest-server.ps1 -Ordner D:\SkeisonBackup
 # Richtet den restic rest-server ein:
@@ -8,7 +8,7 @@
 #     Backup-Ordner beschreiben), Modus --append-only: der Tiny kann neue Staende ablegen, aber keine alten
 #     loeschen oder ueberschreiben. --private-repos: das Konto tiny-backup sieht nur seinen eigenen Ordner.
 #   - Firewall: Port 8000 nur fuer den Tiny ueber Tailscale (100.98.62.103). Es wird nur eine Regel hinzugefuegt,
-#     bestehende Regeln und dein Zugang zum PC bleiben unveraendert. Entfernen: Remove-NetFirewallRule -DisplayName Skeison-Backup
+#     bestehende Regeln und dein Zugang zu diesem Rechner bleiben unveraendert. Entfernen: Remove-NetFirewallRule -DisplayName Skeison-Backup
 # Die Daten kommen verschluesselt vom Tiny; ohne das restic-Kennwort sind sie hier nicht lesbar.
 [CmdletBinding()]
 param([string]$Ordner = 'C:\SkeisonBackup', [int]$Port = 8000, [string]$TinyAdresse = '100.98.62.103')
@@ -16,6 +16,8 @@ $ErrorActionPreference = 'Stop'
 $hier = Split-Path -Parent $MyInvocation.MyCommand.Path
 $zipName = 'rest-server_0.14.0_windows_amd64.zip'
 $soll = '98e31e33816861722e0f04c7f56811a3ff2f37e006def217ad6eda8e438c9d82'
+$resticZip = 'restic_0.19.1_windows_amd64.zip'   # optional: restic fuer Wiederherstellen ohne Tiny und Aufraeumen
+$resticSoll = 'da948ad707ed690426473aaba2046cd61f8f90f6f0e7dab6be0d5796531de67d'
 $ziel = 'C:\Program Files\rest-server'
 $lokalerDienst = '*S-1-5-19'
 
@@ -39,6 +41,21 @@ Copy-Item $exe.FullName "$ziel\rest-server.exe" -Force
 Remove-Item -Recurse -Force $tmp
 & icacls.exe $ziel /reset /T /C /Q | Out-Null
 $prog = "$ziel\rest-server.exe"
+
+# restic (nur zum Wiederherstellen und Aufraeumen hier, laeuft nicht automatisch)
+$rz = Join-Path $hier $resticZip
+if (Test-Path $rz) {
+  if ((Get-FileHash $rz -Algorithm SHA256).Hash.ToLower() -ne $resticSoll) { throw "Pruefsumme falsch fuer $resticZip. Datei nicht verwenden." }
+  $tmp = Join-Path $env:TEMP ('restic-' + [guid]::NewGuid().ToString('N'))
+  Expand-Archive $rz $tmp
+  $rexe = Get-ChildItem $tmp -Recurse -Filter 'restic*.exe' | Select-Object -First 1
+  if (-not $rexe) { throw 'restic.exe nicht im Archiv gefunden.' }
+  New-Item -ItemType Directory -Force 'C:\Program Files\restic' | Out-Null
+  Copy-Item $rexe.FullName 'C:\Program Files\restic\restic.exe' -Force
+  Remove-Item -Recurse -Force $tmp
+  & icacls.exe 'C:\Program Files\restic' /reset /T /C /Q | Out-Null
+  Write-Host "Pruefsumme ok, installiert: C:\Program Files\restic\restic.exe"
+}
 
 # Backup-Ordner: nur Administratoren, SYSTEM und der lokale Dienst
 New-Item -ItemType Directory -Force $Ordner | Out-Null
@@ -70,4 +87,4 @@ try { $r = [Net.HttpWebRequest]::Create("http://127.0.0.1:$Port/tiny-backup/conf
 catch { $x = $_.Exception; while ($x.InnerException -and -not ($x -is [Net.WebException])) { $x = $x.InnerException }; if ($x.Response) { $status = [int]$x.Response.StatusCode } }
 if ($status -eq 401) { Write-Host "rest-server laeuft auf Port $Port (verlangt Anmeldung). Backup-Ordner: $Ordner" }
 else { Write-Warning "Unerwartete Antwort ($status). Aufgabe pruefen: Get-ScheduledTask | Where-Object TaskPath -eq '\Skeison\' | Get-ScheduledTaskInfo" }
-Write-Host 'Hinweis: Schlaeft oder ruht der PC, wartet der Tiny und sichert beim naechsten Mal (alle 2 Stunden ein Versuch).'
+Write-Host 'Hinweis: Schlaeft oder ruht dieser Rechner, wartet der Tiny und sichert beim naechsten Mal (alle 2 Stunden ein Versuch).'

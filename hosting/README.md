@@ -247,7 +247,7 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 
 ## Phase 6: Betrieb, Backup, Umstellung
 
-Stand: **Wächter eingerichtet, Backup vorbereitet**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
+Stand: **Wächter eingerichtet, Backup vorbereitet (Ziel tiny-lab)**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
 
 ### Ausgangslage
 
@@ -301,42 +301,43 @@ Einrichten:
 
 Ein eigener Rauchtest gegen die laufende Produktion ist nicht nötig. `deploy daten` testet alle 6 Stunden genau das Release, das danach auf Produktion geht, und der Wächter prüft die Auslieferung durch Caddy.
 
-### Backup (über Tailscale auf deinen PC)
+### Backup (über Tailscale auf tiny-lab)
 
 | | |
 |---|---|
 | Was | Alles, was sich nicht aus dem Repo neu bauen lässt: `caddy\` (Caddyfile, aktive Releases, Staging-Zugang), `cache\` (letzter Datenstand), `logs\` (Verlauf, ohne Bildschirmfotos), `geheim\.env`, später `cloudflared\`. Unter 2 MB |
 | Nicht | Releases, Repo, `bin\` (alles aus dem Repo), `caddy-daten`, `geheim\backup.env` (Zugang zum Backup selbst), `geheim\waechter.env` (liest `skeison` nicht; die Ping-Adresse steht bei healthchecks.io) |
-| Werkzeug | **restic 0.19.1** auf dem Tiny, **rest-server 0.14.0** auf dem PC (bewusst nicht die erst wenige Tage alten 0.20.0 bzw. 0.15.0). Prüfsummen fest in `85-backup.ps1` und `pc/rest-server.ps1` |
-| Ziel | rest-server auf dem PC `hyperion-rog` (`100.114.120.126:8000`), nur über Tailscale. Er läuft als „Lokaler Dienst“ (kein Admin) im Modus `--append-only`: Der Tiny kann neue Stände ablegen, aber keine alten löschen oder überschreiben. Die Firewall des PCs lässt nur den Tiny durch |
-| Verschlüsselung | restic verschlüsselt auf dem Tiny, der PC sieht nur verschlüsselte Blöcke. Unterwegs zusätzlich Tailscale (WireGuard) |
+| Werkzeug | **restic 0.19.1** auf dem Tiny, **rest-server 0.14.0** auf dem Backup-Rechner, dort zusätzlich restic für den Notfall (bewusst nicht die erst wenige Tage alten 0.20.0 bzw. 0.15.0). Prüfsummen fest in `85-backup.ps1` und `pc/rest-server.ps1` |
+| Ziel | rest-server auf dem zweiten Tiny `tiny-lab` (Benutzer HM_3, `100.96.103.53:8000`), nur über Tailscale. Geplant war zuerst der PC `hyperion-rog`; der zweite Tiny läuft durchgehend (Entscheidung vom 28.11.2026). Er läuft als „Lokaler Dienst“ (kein Admin) im Modus `--append-only`: Der Tiny kann neue Stände ablegen, aber keine alten löschen oder überschreiben. Die Firewall von tiny-lab lässt nur diesen Tiny durch |
+| Verschlüsselung | restic verschlüsselt auf dem Tiny, tiny-lab sieht nur verschlüsselte Blöcke. Unterwegs zusätzlich Tailscale (WireGuard) |
+| Grenze | Beide Tinys stehen am selben Ort. Gegen Brand, Diebstahl oder Überspannung hilft das nicht; dafür später gelegentlich eine Kopie von `C:\SkeisonBackup` woanders hin (verschlüsselt, kann also z. B. auf einen USB-Stick oder in einen Cloud-Speicher) |
 | Zugang | `geheim\backup.env` (nur `skeison` lesen und Administratoren): Adresse, zufälliger Zugang zum rest-server, restic-Kennwort. **Das restic-Kennwort gehört zusätzlich in deinen Passwort-Manager**, ohne es ist das Backup wertlos |
-| Wann | Aufgabe `\Skeison\Backup` alle 2 Stunden als `skeison`, gesichert wird höchstens einmal am Tag. Ist der PC aus oder im Ruhezustand, endet der Versuch mit Code 2 und es geht beim nächsten Mal weiter. Sonntags zusätzlich `restic check` |
+| Wann | Aufgabe `\Skeison\Backup` alle 2 Stunden als `skeison`, gesichert wird höchstens einmal am Tag. Ist tiny-lab aus oder im Ruhezustand, endet der Versuch mit Code 2 und es geht beim nächsten Mal weiter. Sonntags zusätzlich `restic check` |
 | Protokoll | `logs\backup.log`, letzter Erfolg in `logs\backup-zuletzt.txt`; der Wächter meldet nach 3 Tagen ohne Backup eine Warnung, nach 7 Tagen einen Fehler |
 
 **Einrichten** (einmalig):
 
 | Schritt | Wo | Was |
 |---|---|---|
-| 1 | Tiny, Administrator | `85-backup.ps1 -ResticZip <restic_0.19.1_windows_amd64.zip> -RestServerZip <rest-server_0.14.0_windows_amd64.zip>`: restic nach `C:\Program Files\restic`, `backup.sh` nach `bin`, Vorlage `geheim\backup.env`, Paket für den PC in `C:\srv\skeison\backup\fuer-pc` |
+| 1 | Tiny, Administrator | `85-backup.ps1 -ResticZip <restic_0.19.1_windows_amd64.zip> -RestServerZip <rest-server_0.14.0_windows_amd64.zip>`: restic nach `C:\Program Files\restic`, `backup.sh` nach `bin`, Vorlage `geheim\backup.env`, Paket für den Backup-Rechner in `C:\srv\skeison\backup\fuer-pc` (rest-server, restic, Einrichtungsskript). Anderes Ziel: `-ZielAdresse … -ZielName …` |
 | 2 | Tiny, **selbst** | `85-backup.ps1 -Zugang`: restic-Kennwort zweimal eintippen (mindestens 16 Zeichen, ohne Anführungszeichen). Der Zugang zum rest-server wird zufällig erzeugt; ins Paket kommt nur sein bcrypt-Hash (`.htpasswd`) |
-| 3 | PC, PowerShell | `scp -r hm_2@100.98.62.103:C:/srv/skeison/backup/fuer-pc $env:USERPROFILE\Downloads\skeison-backup` |
-| 4 | PC, **Administrator** | im kopierten Ordner `.\rest-server.ps1` (oder `-Ordner D:\SkeisonBackup`). Prüft die Datei, legt Ordner, Firewall-Regel `Skeison-Backup` und Aufgabe `\Skeison\Backup-Server` an. Es kommt nur eine Regel dazu, dein Zugang zum PC bleibt unverändert |
+| 3 | Tiny, Administrator | Paket per Taildrop an tiny-lab schicken (SSH auf diesem Tiny nimmt nur Schlüssel an, `scp` von tiny-lab ginge also nicht): `Get-ChildItem -Force C:\srv\skeison\backup\fuer-pc -File \| ForEach-Object { & 'C:\Program Files\Tailscale\tailscale.exe' file cp $_.FullName tiny-lab: }` |
+| 4 | tiny-lab, **Administrator** | Die Dateien kommen über Tailscale an (Downloads, sonst `tailscale file get $env:USERPROFILE\Downloads\skeison-backup`). Im Ordner mit den Dateien `Set-ExecutionPolicy -Scope Process Bypass`, dann `.\rest-server.ps1` (oder `-Ordner D:\SkeisonBackup`). Prüft die Dateien, installiert rest-server und restic, legt Ordner, Firewall-Regel `Skeison-Backup` und Aufgabe `\Skeison\Backup-Server` an. Es kommt nur eine Regel dazu, dein Zugang zu tiny-lab bleibt unverändert. Auf tiny-lab sollten Standby aus und im BIOS „After Power Loss: Power On“ sein |
 | 5 | Tiny, **selbst** | `70-aufgaben.ps1` erneut: legt die Aufgabe `Backup` an (neues Zufallskennwort für `skeison` wie gehabt) |
 | 6 | Tiny | erster Lauf: `& 'C:\Program Files\Git\bin\bash.exe' C:/srv/skeison/bin/backup.sh --jetzt` legt das Backup-Ziel an und sichert. Danach Probe-Wiederherstellung (unten) |
 
 **Wiederherstellen** (z. B. auf neuer Hardware, restic-Kennwort aus dem Passwort-Manager):
 
 ```powershell
-$env:RESTIC_REPOSITORY = 'rest:http://100.114.120.126:8000/tiny-backup/'
+$env:RESTIC_REPOSITORY = 'rest:http://100.96.103.53:8000/tiny-backup/'
 $env:RESTIC_REST_USERNAME = 'tiny-backup'; $env:RESTIC_REST_PASSWORD = '<aus backup.env oder neu erzeugt>'
 & 'C:\Program Files\restic\restic.exe' snapshots
 & 'C:\Program Files\restic\restic.exe' restore latest --target C:\wiederherstellung
 ```
 
-Ist der Tiny weg und damit auch `backup.env`, kannst du direkt auf dem PC wiederherstellen. restic braucht dort nur das Kennwort: `restic -r C:\SkeisonBackup\tiny-backup restore latest --target …`. Alternativ auf dem Tiny mit `85-backup.ps1 -Zugang` einen neuen Zugang erzeugen und das Paket neu auf den PC kopieren.
+Ist der Tiny weg und damit auch `backup.env`, kannst du direkt auf tiny-lab wiederherstellen (restic ist dort installiert). restic braucht dort nur das Kennwort: `& 'C:\Program Files\restic\restic.exe' -r C:\SkeisonBackup\tiny-backup restore latest --target …`. Alternativ auf dem Tiny mit `85-backup.ps1 -Zugang` einen neuen Zugang erzeugen und das Paket neu an tiny-lab schicken.
 
-**Aufräumen** (selten nötig, ein Stand hat unter 2 MB): Wegen `--append-only` geht das nur auf dem PC, z. B. einmal im Jahr: `restic -r C:\SkeisonBackup\tiny-backup forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune`.
+**Aufräumen** (selten nötig, ein Stand hat unter 2 MB): Wegen `--append-only` geht das nur auf tiny-lab, z. B. einmal im Jahr: `restic -r C:\SkeisonBackup\tiny-backup forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune`.
 
 ### Umstellung (nach Phase 5)
 

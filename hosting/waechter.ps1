@@ -119,8 +119,8 @@ if (Aufgabe 'Backup') {   # erst, wenn das Backup eingerichtet ist (85-backup.ps
     if (-not (Test-Path $f)) { return @('warnung', 'noch kein erfolgreiches Backup (logs\backup.log)') }
     $h = [int]($jetzt - (Get-Item $f).LastWriteTime).TotalHours
     $snap = ((Get-Content $f) -match '^snapshot=') -replace '^snapshot=', ''
-    if ($h -ge 168) { @('fehler', "letztes Backup vor $h Stunden, Snapshot $snap (PC aus? logs\backup.log)") }
-    elseif ($h -ge 72) { @('warnung', "letztes Backup vor $h Stunden, Snapshot $snap (PC aus? logs\backup.log)") }
+    if ($h -ge 168) { @('fehler', "letztes Backup vor $h Stunden, Snapshot $snap (tiny-lab aus? logs\backup.log)") }
+    elseif ($h -ge 72) { @('warnung', "letztes Backup vor $h Stunden, Snapshot $snap (tiny-lab aus? logs\backup.log)") }
     else { @('ok', "letztes Backup vor $h Stunden, Snapshot $snap") }
   } 10080   # "noch kein Backup" nach 7 Tagen als Fehler
 }

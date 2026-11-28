@@ -63,7 +63,7 @@ $alle6 = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(17) -Repe
 Neue-Aufgabe 'Daten' 'deploy.sh' 'daten' $alle6 (New-TimeSpan -Hours 1) 'Daten fuer prod und staging neu abrufen (hosting/README.md)'
 if (Test-Path 'C:\Program Files\restic\restic.exe') {
   $alle2h = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(45) -RepetitionInterval (New-TimeSpan -Hours 2)
-  Neue-Aufgabe 'Backup' 'backup.sh' '' $alle2h (New-TimeSpan -Minutes 30) 'Backup mit restic auf den PC, hoechstens einmal am Tag (hosting/README.md, Phase 6)'
+  Neue-Aufgabe 'Backup' 'backup.sh' '' $alle2h (New-TimeSpan -Minutes 30) 'Backup mit restic auf tiny-lab, hoechstens einmal am Tag (hosting/README.md, Phase 6)'
 } else { Write-Host 'restic fehlt, Aufgabe Backup nicht angelegt (85-backup.ps1).' }
 Remove-Variable kw
 # Gleich einmal als skeison laufen lassen, damit Fehler sofort auffallen (legt auch das Profil an)

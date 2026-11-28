@@ -1,10 +1,10 @@
-# Phase 6: Backup mit restic auf den PC ueber Tailscale (hosting/README.md). Als Administrator.
+# Phase 6: Backup mit restic auf den Backup-Rechner tiny-lab (HM_3) ueber Tailscale (hosting/README.md). Als Administrator.
 #   .\85-backup.ps1 -ResticZip <restic_..._windows_amd64.zip> -RestServerZip <rest-server_..._windows_amd64.zip>
 #       restic pruefen und nach C:\Program Files\restic, backup.sh nach bin, Vorlage geheim\backup.env,
-#       Paket fuer den PC in C:\srv\skeison\backup\fuer-pc (rest-server und Einrichtungsskript)
+#       Paket fuer den Backup-Rechner in C:\srv\skeison\backup\fuer-pc (rest-server und Einrichtungsskript)
 #   .\85-backup.ps1 -Zugang      SELBST AUSFUEHREN: restic-Kennwort eintippen (kommt in deinen Passwort-Manager),
 #       Zugang zum rest-server wird zufaellig erzeugt. Schreibt geheim\backup.env und fuer-pc\.htpasswd (nur Hash).
-# Danach: Ordner fuer-pc auf den PC kopieren und dort pc\rest-server.ps1 ausfuehren, dann 70-aufgaben.ps1
+# Danach: Inhalt von fuer-pc per Taildrop an tiny-lab schicken und dort pc\rest-server.ps1 ausfuehren, dann 70-aufgaben.ps1
 # (legt die Aufgabe Backup an). Die Pruefsummen sind hier fest eingetragen und werden zusaetzlich gegen die
 # SHA256SUMS des Releases geprueft, falls angegeben.
 [CmdletBinding(DefaultParameterSetName = 'Installieren')]
@@ -12,7 +12,8 @@ param(
   [Parameter(ParameterSetName = 'Installieren', Mandatory)][string]$ResticZip,
   [Parameter(ParameterSetName = 'Installieren', Mandatory)][string]$RestServerZip,
   [Parameter(ParameterSetName = 'Zugang', Mandatory)][switch]$Zugang,
-  [string]$PcAdresse = '100.114.120.126',   # hyperion-rog im Tailnet
+  [Alias('PcAdresse')][string]$ZielAdresse = '100.96.103.53',   # Backup-Rechner tiny-lab (HM_3) im Tailnet
+  [string]$ZielName = 'tiny-lab',
   [int]$Port = 8000,
   [string]$Wurzel = 'C:\srv\skeison', [string]$Dienstkonto = 'skeison'
 )
@@ -60,7 +61,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Installieren') {
   if (-not (Test-Path $envDatei)) {
     [IO.File]::WriteAllText($envDatei, (@(
       '# Backup (hosting/README.md, Phase 6). Wird von 85-backup.ps1 -Zugang geschrieben. Nur skeison (lesen) und Administratoren.',
-      "RESTIC_REPOSITORY=rest:http://${PcAdresse}:$Port/tiny-backup/",
+      "RESTIC_REPOSITORY=rest:http://${ZielAdresse}:$Port/tiny-backup/",
       'RESTIC_REST_USERNAME=tiny-backup',
       'RESTIC_REST_PASSWORD=',
       'RESTIC_PASSWORD='
@@ -68,11 +69,12 @@ if ($PSCmdlet.ParameterSetName -eq 'Installieren') {
   }
   Rechte-Env
 
-  # Paket fuer den PC: rest-server und Einrichtungsskript (ohne Kennwoerter; .htpasswd kommt mit -Zugang)
+  # Paket fuer den Backup-Rechner: rest-server und Einrichtungsskript (ohne Kennwoerter; .htpasswd kommt mit -Zugang)
   New-Item -ItemType Directory -Force $fuerPc | Out-Null
   Copy-Item $RestServerZip $fuerPc -Force
+  Copy-Item $ResticZip $fuerPc -Force   # restic auch dort: Wiederherstellen ohne Tiny, Aufraeumen
   Copy-Item "$quelle\pc\rest-server.ps1" $fuerPc -Force
-  Write-Host "Paket fuer den PC liegt in $fuerPc."
+  Write-Host "Paket fuer den Backup-Rechner liegt in $fuerPc."
   Write-Host 'Weiter: .\85-backup.ps1 -Zugang (selbst ausfuehren).'
   return
 }
@@ -105,7 +107,7 @@ $hash = $hash.Trim()
 
 $alt = Get-Content $envDatei
 $repo = ($alt | Where-Object { $_ -match '^RESTIC_REPOSITORY=' } | Select-Object -First 1)
-if (-not $repo) { $repo = "RESTIC_REPOSITORY=rest:http://${PcAdresse}:$Port/tiny-backup/" }
+if ($PSBoundParameters.ContainsKey('ZielAdresse') -or -not $repo) { $repo = "RESTIC_REPOSITORY=rest:http://${ZielAdresse}:$Port/tiny-backup/" }   # ausdruecklich angegeben geht vor
 [IO.File]::WriteAllText($envDatei, (@(
   '# Backup (hosting/README.md, Phase 6). Geschrieben von 85-backup.ps1 -Zugang. Nur skeison (lesen) und Administratoren.',
   $repo, 'RESTIC_REST_USERNAME=tiny-backup', "RESTIC_REST_PASSWORD=$rest", "RESTIC_PASSWORD=$p1"
@@ -115,5 +117,7 @@ Rechte-Env
 New-Item -ItemType Directory -Force $fuerPc | Out-Null
 [IO.File]::WriteAllText("$fuerPc\.htpasswd", "tiny-backup:$($hash.Trim())`n", $utf8)
 Write-Host "Zugang gesetzt. geheim\backup.env geschrieben, $fuerPc\.htpasswd enthaelt nur den Hash."
-Write-Host 'Weiter auf dem PC (PowerShell): scp -r hm_2@100.98.62.103:C:/srv/skeison/backup/fuer-pc $env:USERPROFILE\Downloads\skeison-backup'
-Write-Host 'Dort als Administrator: .\rest-server.ps1 ; danach hier: .\70-aufgaben.ps1'
+# Weitergabe per Taildrop (Tailscale, nur an eigene Geraete): SSH hier erlaubt nur Schluessel, die hat der Backup-Rechner nicht
+Write-Host "Weiter: Paket per Taildrop an $ZielName schicken (hier, PowerShell als Administrator):"
+Write-Host "  Get-ChildItem -Force $fuerPc -File | ForEach-Object { & 'C:\Program Files\Tailscale\tailscale.exe' file cp `$_.FullName ${ZielName}: }"
+Write-Host "Auf $ZielName als Administrator im Ordner mit den Dateien: .\rest-server.ps1 ; danach hier: .\70-aufgaben.ps1"
