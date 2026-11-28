@@ -4,9 +4,10 @@
 # SELBST AUSFUEHREN (setzt ein Kennwort): Aufgaben laufen als skeison mit Anmeldeart "Kennwort". S4U (ohne Kennwort)
 # lehnt Windows fuer ein anderes Konto mit "Zugriff verweigert" ab. Das Skript setzt dafuer ein neues Zufallskennwort
 # fuer skeison und uebergibt es direkt an die Aufgabenplanung (dort geschuetzt gespeichert); angezeigt oder in eine
-# Datei geschrieben wird es nie. Erneut ausfuehren setzt ein neues Kennwort und erneuert beide Aufgaben.
+# Datei geschrieben wird es nie. Erneut ausfuehren setzt ein neues Kennwort und erneuert alle Aufgaben.
 #   Skeison-Staging-Auto   alle 2 Minuten   deploy auto    neuer Commit auf main -> Staging
 #   Skeison-Daten          alle 6 Stunden   deploy daten   Daten fuer prod und staging neu abrufen (xx:17 wie pages.yml)
+#   Skeison-Backup         alle 2 Stunden   backup.sh      hoechstens einmal am Tag sichern (nur wenn restic da ist, 85-backup.ps1)
 # Die Skripte unter bin\ darf skeison nur lesen: Wer den Dienst uebernimmt, kann seine eigenen Ablaeufe nicht aendern.
 [CmdletBinding()]
 param([string]$Wurzel = 'C:\srv\skeison', [string]$Dienstkonto = 'skeison', [switch]$OhneAufgaben)
@@ -19,7 +20,7 @@ if (-not (Test-Path $bash)) { throw "$bash fehlt (Git for Windows)." }
 
 # 1. Ordner und Rechte, dann Skripte (Zeilenenden LF, sonst stolpert bash ueber \r)
 & "$hier\50-verzeichnisse.ps1" -Wurzel $Wurzel -Dienstkonto $Dienstkonto | Out-Null
-foreach ($f in 'build.sh', 'deploy.sh') {
+foreach ($f in 'build.sh', 'deploy.sh', 'backup.sh') {
   $t = [IO.File]::ReadAllText("$quelle\$f") -replace "`r`n", "`n"
   [IO.File]::WriteAllText("$Wurzel\bin\$f", $t, (New-Object Text.UTF8Encoding($false)))
 }
@@ -47,8 +48,8 @@ $konto = "$env:COMPUTERNAME\$Dienstkonto"
 $b = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $kw = [Convert]::ToBase64String($b) + 'aZ9!'; [Array]::Clear($b, 0, $b.Length)
 Set-LocalUser -Name $Dienstkonto -Password (ConvertTo-SecureString $kw -AsPlainText -Force)
-function Neue-Aufgabe($name, $befehl, $ausloeser, $grenze, $text) {
-  $a = New-ScheduledTaskAction -Execute $bash -Argument "`"$Wurzel\bin\deploy.sh`" $befehl" -WorkingDirectory "$Wurzel\logs"
+function Neue-Aufgabe($name, $skript, $befehl, $ausloeser, $grenze, $text) {
+  $a = New-ScheduledTaskAction -Execute $bash -Argument ("`"$Wurzel\bin\$skript`" $befehl").TrimEnd() -WorkingDirectory "$Wurzel\logs"
   $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit $grenze -StartWhenAvailable `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
   $neu = New-ScheduledTask -Action $a -Trigger $ausloeser -Settings $s -Description $text
@@ -57,9 +58,13 @@ function Neue-Aufgabe($name, $befehl, $ausloeser, $grenze, $text) {
   Write-Host "Aufgabe \Skeison\$name angelegt."
 }
 $alle2 = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
-Neue-Aufgabe 'Staging-Auto' 'auto' $alle2 (New-TimeSpan -Minutes 30) 'Neuer Commit auf main -> Staging (hosting/README.md)'
+Neue-Aufgabe 'Staging-Auto' 'deploy.sh' 'auto' $alle2 (New-TimeSpan -Minutes 30) 'Neuer Commit auf main -> Staging (hosting/README.md)'
 $alle6 = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(17) -RepetitionInterval (New-TimeSpan -Hours 6)
-Neue-Aufgabe 'Daten' 'daten' $alle6 (New-TimeSpan -Hours 1) 'Daten fuer prod und staging neu abrufen (hosting/README.md)'
+Neue-Aufgabe 'Daten' 'deploy.sh' 'daten' $alle6 (New-TimeSpan -Hours 1) 'Daten fuer prod und staging neu abrufen (hosting/README.md)'
+if (Test-Path 'C:\Program Files\restic\restic.exe') {
+  $alle2h = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(45) -RepetitionInterval (New-TimeSpan -Hours 2)
+  Neue-Aufgabe 'Backup' 'backup.sh' '' $alle2h (New-TimeSpan -Minutes 30) 'Backup mit restic auf den PC, hoechstens einmal am Tag (hosting/README.md, Phase 6)'
+} else { Write-Host 'restic fehlt, Aufgabe Backup nicht angelegt (85-backup.ps1).' }
 Remove-Variable kw
 # Gleich einmal als skeison laufen lassen, damit Fehler sofort auffallen (legt auch das Profil an)
 Start-ScheduledTask -TaskPath '\Skeison\' -TaskName 'Staging-Auto'

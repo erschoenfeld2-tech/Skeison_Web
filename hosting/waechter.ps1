@@ -113,6 +113,18 @@ Pruefe 'SSD' {
 Pruefe 'Staging-Auto' { Pruefe-Aufgabe 'Staging-Auto' 10 $false } 30   # einzelne Netzfehler sind normal
 Pruefe 'Daten' { Pruefe-Aufgabe 'Daten' 400 $true }                      # alle 6 Stunden; 1 = Build oder Rauchtest fehlgeschlagen
 
+if (Aufgabe 'Backup') {   # erst, wenn das Backup eingerichtet ist (85-backup.ps1, 70-aufgaben.ps1)
+  Pruefe 'Backup' {
+    $f = Join-Path $logs 'backup-zuletzt.txt'
+    if (-not (Test-Path $f)) { return @('warnung', 'noch kein erfolgreiches Backup (logs\backup.log)') }
+    $h = [int]($jetzt - (Get-Item $f).LastWriteTime).TotalHours
+    $snap = ((Get-Content $f) -match '^snapshot=') -replace '^snapshot=', ''
+    if ($h -ge 168) { @('fehler', "letztes Backup vor $h Stunden, Snapshot $snap (PC aus? logs\backup.log)") }
+    elseif ($h -ge 72) { @('warnung', "letztes Backup vor $h Stunden, Snapshot $snap (PC aus? logs\backup.log)") }
+    else { @('ok', "letztes Backup vor $h Stunden, Snapshot $snap") }
+  } 10080   # "noch kein Backup" nach 7 Tagen als Fehler
+}
+
 Pruefe 'Deploy-Sperre' {
   $s = Join-Path $logs '.sperre'
   if (-not (Test-Path $s)) { return @('ok', 'frei') }
