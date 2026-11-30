@@ -390,6 +390,6 @@ Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse
 ### Reihenfolge
 
 1. ~~`90-waechter.ps1`: lokale Prüfungen~~ erledigt (27.11.2026).
-2. healthchecks.io anbinden: Du legst das Konto an und trägst die Ping-Adresse in `geheim\waechter.env` ein.
+2. Alarm über ntfy auf tiny-lab: Skripte fertig und gegen einen lokalen Test-Server geprüft (`92-ntfy.ps1`, `lab/ntfy-einrichten.ps1`, `lab/pruefer.ps1`), Zugang für den Wächter gesetzt, Paket liegt auf tiny-lab (30.11.2026). Offen: Einrichten auf tiny-lab und Handy.
 3. ~~Backup~~ eingerichtet (30.11.2026): erster Lauf, Probe-Wiederherstellung (13 von 13 Dateien gleich) und Sperre gegen Löschen vom Tiny aus (403) geprüft. Aufgabe `Backup` läuft als `skeison`, der Wächter prüft sie.
 4. Phase 5, dann Notfall-Regel, Umstellung und Wiederherstellungsprobe.
