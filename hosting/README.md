@@ -247,7 +247,7 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 
 ## Phase 6: Betrieb, Backup, Umstellung
 
-Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
+Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet, Alarm über ntfy vorbereitet**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
 
 ### Ausgangslage
 
@@ -286,18 +286,35 @@ Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet**.
 - **Von Hand:** `powershell -File C:\srv\skeison\bin\waechter.ps1 -OhneMeldung`
 - Warum SYSTEM: Der Wächter liest Dienste, Aufgaben, SSD und Ereignisprotokoll. Das Skript liegt in `bin\`, wo nur Administratoren schreiben dürfen. `skeison` kann `waechter.env` nicht lesen.
 
-**Meldung nach außen (healthchecks.io):**
-- Der Tiny kann seinen eigenen Ausfall nicht melden. Deshalb meldet sich der Wächter alle 5 Minuten bei healthchecks.io.
-- Bleibt die Meldung länger als die Karenzzeit aus, schickt healthchecks.io eine E-Mail. Das deckt Stromausfall, Absturz, Netz, Tunnel und Caddy ab.
-- Bei einem Fehler meldet der Wächter an `…/fail`, und die E-Mail kommt sofort.
+### Alarm aufs Handy (ntfy auf tiny-lab)
 
-Einrichten:
-1. Bei healthchecks.io ein Konto anlegen, kostenloser Tarif „Hobbyist“.
-2. Einen Check anlegen: Period 5 Minuten, Grace 15 Minuten, E-Mail als Benachrichtigung.
-3. Die Ping-Adresse (`https://hc-ping.com/<uuid>`) als `HEALTHCHECK_URL=` in `C:\srv\skeison\geheim\waechter.env` eintragen (`notepad` als Administrator).
-4. Beim nächsten Lauf erscheint der Check dort grün.
+Entscheidung vom 30.11.2026: lokal über ntfy statt healthchecks.io. Der Tiny kann seinen eigenen Ausfall nicht melden, deshalb schaut ein zweiter Rechner (tiny-lab) von außen zu.
 
-Übermittelt wird nur der Text aus `waechter-status.txt`, also Prüfung, Stufe, Release-Namen, freier Speicher und Laufzeit. Inhalte der Seite oder Schlüssel werden nie gesendet. Wer die Ping-Adresse kennt, kann falsche Meldungen schicken, aber nichts lesen; sie bleibt deshalb in `geheim\`.
+| | |
+|---|---|
+| Server | **ntfy 2.37.2** auf tiny-lab (`http://100.96.103.53:8090`), Aufgabe `\Skeison\ntfy` als „Lokaler Dienst“, Daten in `C:\ProgramData\ntfy`. Firewall-Regel `Skeison-ntfy`: Port 8090 nur aus dem Tailnet. Bewusst nicht die erst 3 Tage alte 2.38.3 |
+| Zugänge | Ohne Anmeldung kein Zugriff (`deny-all`). `waechter` (Web-Tiny) darf nur senden, `pruefer` (tiny-lab) sendet Alarm und liest das Lebenszeichen, `handy` darf nur lesen. Zum Web-Tiny kommt nur der bcrypt-Hash des Wächter-Kennworts; das Kennwort steht in `geheim\waechter.env` (nur Administratoren und SYSTEM) |
+| Wächter (hier) | sendet bei jedem Lauf ein Lebenszeichen (Thema `skeison-puls`) und bei jedem Zustandswechsel eine Meldung (Thema `skeison-alarm`): Fehler dringend, Warnung normal, wieder ok leise. Nicht zugestellte Meldungen holt er beim nächsten Lauf nach |
+| Prüfer (tiny-lab) | `\Skeison\Pruefer` alle 5 Minuten als SYSTEM (`hosting/lab/pruefer.ps1`): Produktion über Tailscale erreichbar, Lebenszeichen vom Wächter in den letzten 20 Minuten. Alarm erst nach 10 Minuten (Neustart nach Updates), dann einmal, Entwarnung sofort. Sonntags ab 10 Uhr eine leise Wochenmeldung als Zeichen, dass der Alarmweg funktioniert. Protokoll `C:\ProgramData\skeison-pruefer\pruefer.log` |
+| iPhone | Ohne Weckruf über ntfy.sh kommen Meldungen auf dem iPhone teils Stunden später. `ntfy-einrichten.ps1 -IPhone` trägt `upstream-base-url: https://ntfy.sh` ein; ntfy.sh bekommt dann nur eine Kennung der Nachricht, keinen Inhalt |
+| Grenze | Fällt zu Hause Strom oder Internet aus, kann keiner der beiden Tinys dein Handy erreichen (unterwegs). Ist tiny-lab aus, schweigt der Alarm; das zeigt sich am ausbleibenden Backup und an der fehlenden Wochenmeldung |
+
+**Einrichten:**
+
+| Schritt | Wo | Was |
+|---|---|---|
+| 1 | Web-Tiny, Administrator | `92-ntfy.ps1 -NtfyZip <ntfy_2.37.2_windows_amd64.zip>`: Zugang für den Wächter in `waechter.env`, Paket in `C:\srv\skeison\ntfy\fuer-lab` (ntfy, `lab\ntfy-einrichten.ps1`, `lab\pruefer.ps1`, Hash) |
+| 2 | Web-Tiny | Paket per Taildrop an tiny-lab (Befehl gibt Schritt 1 aus) |
+| 3 | tiny-lab, Administrator | im Ordner mit den Dateien `powershell -ExecutionPolicy Bypass -File .\ntfy-einrichten.ps1` (iPhone: `-IPhone`). Prüft die Datei, richtet Server, Konten, Firewall-Regel und Prüfer ein |
+| 4 | Handy | Tailscale und ntfy-App einrichten (unten) |
+| 5 | tiny-lab, **selbst** | `.\ntfy-einrichten.ps1 -Handy`: Kennwort für die App festlegen, dann Probemeldung mit `pruefer.ps1 -Test` |
+
+**Handy:**
+1. **Tailscale** aus App Store oder Play Store, mit demselben Konto wie die Tinys anmelden, VPN erlauben. In der Liste müssen `tiny-backup` und `tiny-lab` erscheinen. Dauerhaft an: iPhone in der App „VPN On Demand“; Android unter Netzwerk → VPN → Tailscale „Durchgehend aktives VPN“ und Akku-Optimierung für Tailscale aus.
+2. **ntfy** (Entwickler Philipp Heckel) installieren, Mitteilungen erlauben, auf Android Akku-Optimierung aus.
+3. In der App **+**, Thema `skeison-alarm`, „Anderen Server verwenden“: `http://100.96.103.53:8090`, Benutzer `handy` mit dem Kennwort aus Schritt 5.
+
+**Zusätzlich healthchecks.io (optional):** Trägt man in `waechter.env` `HEALTHCHECK_URL=` ein, meldet sich der Wächter zusätzlich dort (Period 5, Grace 15 Minuten). Das würde auch einen Ausfall von Strom oder Internet zu Hause per E-Mail melden. Übermittelt wird nur der Text aus `waechter-status.txt`.
 
 Ein eigener Rauchtest gegen die laufende Produktion ist nicht nötig. `deploy daten` testet alle 6 Stunden genau das Release, das danach auf Produktion geht, und der Wächter prüft die Auslieferung durch Caddy.
 
@@ -306,7 +323,7 @@ Ein eigener Rauchtest gegen die laufende Produktion ist nicht nötig. `deploy da
 | | |
 |---|---|
 | Was | Alles, was sich nicht aus dem Repo neu bauen lässt: `caddy\` (Caddyfile, aktive Releases, Staging-Zugang), `cache\` (letzter Datenstand), `logs\` (Verlauf, ohne Bildschirmfotos), `geheim\.env`, später `cloudflared\`. Unter 2 MB |
-| Nicht | Releases, Repo, `bin\` (alles aus dem Repo), `caddy-daten`, `geheim\backup.env` (Zugang zum Backup selbst), `geheim\waechter.env` (liest `skeison` nicht; die Ping-Adresse steht bei healthchecks.io) |
+| Nicht | Releases, Repo, `bin\` (alles aus dem Repo), `caddy-daten`, `geheim\backup.env` (Zugang zum Backup selbst), `geheim\waechter.env` (liest `skeison` nicht; Zugänge lassen sich neu erzeugen) |
 | Werkzeug | **restic 0.19.1** auf dem Tiny, **rest-server 0.14.0** auf dem Backup-Rechner, dort zusätzlich restic für den Notfall (bewusst nicht die erst wenige Tage alten 0.20.0 bzw. 0.15.0). Prüfsummen fest in `85-backup.ps1` und `pc/rest-server.ps1` |
 | Ziel | rest-server auf dem zweiten Tiny `tiny-lab` (Benutzer HM_3, `100.96.103.53:8000`), nur über Tailscale. Geplant war zuerst der PC `hyperion-rog`; der zweite Tiny läuft durchgehend (Entscheidung vom 28.11.2026). Er läuft als „Lokaler Dienst“ (kein Admin) im Modus `--append-only`: Der Tiny kann neue Stände ablegen, aber keine alten löschen oder überschreiben. Die Firewall von tiny-lab lässt nur diesen Tiny durch |
 | Verschlüsselung | restic verschlüsselt auf dem Tiny, tiny-lab sieht nur verschlüsselte Blöcke. Unterwegs zusätzlich Tailscale (WireGuard) |

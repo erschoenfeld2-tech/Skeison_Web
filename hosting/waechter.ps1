@@ -3,9 +3,10 @@
 # SSD, Aufgaben, SSH, Tailscale, unerwartete Abschaltungen.
 #   logs\waechter-status.txt   aktueller Stand aller Pruefungen (auch in "deploy status")
 #   logs\waechter.log          nur Zustandswechsel (ok -> fehler usw.)
-# Ist in geheim\waechter.env HEALTHCHECK_URL eingetragen, meldet er sich dort: "ok" bzw. ".../fail" mit der Liste
+# Ist in geheim\waechter.env NTFY_URL eingetragen (92-ntfy.ps1), schickt er Zustandswechsel an ntfy auf tiny-lab
+# (Handy) und bei jedem Lauf ein Lebenszeichen; bleibt das aus, meldet der Pruefer auf tiny-lab.
+# Ist HEALTHCHECK_URL eingetragen (optional), meldet er sich zusaetzlich dort: "ok" bzw. ".../fail" mit der Liste
 # der Pruefungen. Uebermittelt wird nur dieser Text (Release-Namen, freier Speicher usw.), keine Daten der Seite.
-# Bleibt die Meldung aus (Stromausfall, Absturz, kein Netz), schickt healthchecks.io eine E-Mail.
 # Von Hand: powershell -File C:\srv\skeison\bin\waechter.ps1 [-OhneMeldung]
 [CmdletBinding()]
 param([string]$Wurzel = 'C:\srv\skeison', [switch]$OhneMeldung,
@@ -162,10 +163,44 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 $log = Join-Path $logs 'waechter.log'
 if ((Test-Path $log) -and (Get-Item $log).Length -gt 5MB) { Move-Item $log "$log.1" -Force }
 $neu = @{}
+$wechsel = @()
 foreach ($e in $ergebnis) {
   $vorher = if ($alt[$e.Name]) { $alt[$e.Name].Stufe } else { $null }
-  if ($vorher -ne $e.Stufe -and ($vorher -or $e.Stufe -ne 'ok')) { [IO.File]::AppendAllText($log, ('{0} {1}: {2} -> {3} ({4})' -f $jetzt.ToString('yyyy-MM-dd HH:mm:ss'), $e.Name, $(if ($vorher) { $vorher } else { 'neu' }), $e.Stufe, $e.Text) + "`r`n", $utf8) }
+  if ($vorher -ne $e.Stufe -and ($vorher -or $e.Stufe -ne 'ok')) {
+    $w = '{0}: {1} -> {2} ({3})' -f $e.Name, $(if ($vorher) { $vorher } else { 'neu' }), $e.Stufe, $e.Text
+    [IO.File]::AppendAllText($log, $jetzt.ToString('yyyy-MM-dd HH:mm:ss') + " $w`r`n", $utf8); $wechsel += $w
+  }
   $neu[$e.Name] = @{ Stufe = $e.Stufe; Seit = $e.Seit.ToString('o') }
+}
+
+# Meldung an ntfy auf tiny-lab (NTFY_URL, NTFY_BENUTZER, NTFY_KENNWORT in geheim\waechter.env, 92-ntfy.ps1):
+# bei jedem Lauf ein Lebenszeichen (Thema skeison-puls, das prueft tiny-lab), bei Zustandswechseln eine Meldung
+# aufs Handy (Thema skeison-alarm). Nicht zugestellte Wechsel werden beim naechsten Lauf nachgeholt.
+function Sende-Ntfy([string]$thema, [string]$titel, [int]$prio, [string]$tags, [string]$text) {   # '' oder Fehlertext
+  try {
+    $a = [Net.HttpWebRequest]::Create("$($einst['NTFY_URL'].TrimEnd('/'))/$thema"); $a.Method = 'POST'; $a.Timeout = 10000
+    $a.Headers['Authorization'] = 'Basic ' + [Convert]::ToBase64String($utf8.GetBytes("$($einst['NTFY_BENUTZER']):$($einst['NTFY_KENNWORT'])"))
+    $a.Headers['Title'] = $titel; $a.Headers['Priority'] = "$prio"; $a.Headers['Tags'] = $tags
+    $b = $utf8.GetBytes($text); $a.ContentType = 'text/plain; charset=utf-8'; $s = $a.GetRequestStream(); $s.Write($b, 0, $b.Length); $s.Close()
+    $a.GetResponse().Close(); ''
+  } catch { $x = $_.Exception; while ($x.InnerException) { $x = $x.InnerException }; $x.Message }
+}
+if ($einst['NTFY_URL'] -and -not $OhneMeldung) {
+  $offen = @(@(if ($alt['_ntfy_offen'] -and $alt['_ntfy_offen'].Stufe) { $alt['_ntfy_offen'].Stufe -split "`n" }) + $wechsel | Select-Object -Last 30)
+  if ($einst['NTFY_URL'] -notmatch '^(https://|http://(100\.\d+\.\d+\.\d+|127\.0\.0\.1)(:\d+)?/?$)') { $fehler = 'NTFY_URL muss https:// oder eine Tailscale-Adresse sein' }
+  else {
+    $fehler = Sende-Ntfy 'skeison-puls' 'Puls' 1 '' $zeilen[0]
+    if (-not $fehler -and $offen.Count) {
+      $prio, $tags = if ($offen -match '-> fehler') { 4, 'rotating_light' } elseif ($offen -match '-> warnung') { 3, 'warning' } else { 2, 'white_check_mark' }
+      $fehler = Sende-Ntfy 'skeison-alarm' "Skeison Waechter: $($gesamt.ToUpper())" $prio $tags (($offen -join "`n") + "`n(gemeldet vom Web-Tiny)")
+      if (-not $fehler) { $offen = @() }
+    }
+  }
+  $meldung = if ($fehler) { "fehlgeschlagen: $fehler" } else { 'ok' }
+  $vorher = if ($alt['_ntfy']) { $alt['_ntfy'].Stufe } else { 'ok' }
+  if ($meldung -ne $vorher) { [IO.File]::AppendAllText($log, ('{0} Meldung an ntfy: {1}' -f $jetzt.ToString('yyyy-MM-dd HH:mm:ss'), $meldung) + "`r`n", $utf8) }
+  $neu['_ntfy'] = @{ Stufe = $meldung; Seit = $jetzt.ToString('o') }
+  $neu['_ntfy_offen'] = @{ Stufe = ($offen -join "`n"); Seit = $jetzt.ToString('o') }
 }
 
 # Meldung an healthchecks.io
