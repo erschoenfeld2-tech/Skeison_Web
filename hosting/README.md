@@ -2,7 +2,7 @@
 
 Skeison Web läuft heute über GitHub Pages (`.github/workflows/pages.yml`). Dieser Ordner beschreibt und enthält alles, damit die Seite künftig zusätzlich von einem eigenen Rechner ausgeliefert wird, mit **Produktion** und **Staging**. GitHub Pages bleibt bis zur Umstellung unverändert live.
 
-Stand: **Phase 6 begonnen (Wächter läuft)**. Domain und Cloudflare Tunnel folgen mit Phase 5, Backup und Umstellung mit Phase 6.
+Stand: **Phase 6 begonnen (Wächter läuft, Backup auf tiny-lab eingerichtet)**. Domain und Cloudflare Tunnel folgen mit Phase 5, Backup und Umstellung mit Phase 6.
 
 ## Aufbau
 
@@ -247,7 +247,7 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 
 ## Phase 6: Betrieb, Backup, Umstellung
 
-Stand: **Wächter eingerichtet, Backup vorbereitet (Ziel tiny-lab)**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
+Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
 
 ### Ausgangslage
 
@@ -374,5 +374,5 @@ Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse
 
 1. ~~`90-waechter.ps1`: lokale Prüfungen~~ erledigt (27.11.2026).
 2. healthchecks.io anbinden: Du legst das Konto an und trägst die Ping-Adresse in `geheim\waechter.env` ein.
-3. Backup: Skripte fertig (`85-backup.ps1`, `backup.sh`, `pc/rest-server.ps1`, Prüfung im Wächter), Einrichten siehe oben.
+3. ~~Backup~~ eingerichtet (30.11.2026): erster Lauf, Probe-Wiederherstellung (13 von 13 Dateien gleich) und Sperre gegen Löschen vom Tiny aus (403) geprüft. Offen: Aufgabe `Backup` über `70-aufgaben.ps1`.
 4. Phase 5, dann Notfall-Regel, Umstellung und Wiederherstellungsprobe.
