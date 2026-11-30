@@ -59,7 +59,7 @@ In dieser Reihenfolge:
 ### Selbst erledigen (nicht per Skript)
 
 - Fritz!Box: **feste IP** (DHCP-Reservierung) für TINY-BACKUP auf `192.168.178.82`.
-- BIOS: **„After Power Loss: Power On“**, damit der Tiny nach einem Stromausfall wieder startet. Für die lokale Supabase in Phase 4 zusätzlich **Intel Virtualization Technology (VT-x)** einschalten.
+- BIOS: **„After Power Loss: Power On“**, damit der Tiny nach einem Stromausfall wieder startet (gesetzt, laut Besitzer am 30.11.2026). Für die lokale Supabase in Phase 4 zusätzlich **Intel Virtualization Technology (VT-x)** einschalten.
 - Öffentlichen SSH-Schlüssel vom eigenen PC bereitstellen (z. B. `ssh-keygen -t ed25519`, dann den Inhalt von `id_ed25519.pub`). Der öffentliche Teil ist nicht geheim, der private bleibt auf dem PC.
 
 ## Phase 2: Webserver mit Produktion und Staging
@@ -259,7 +259,7 @@ Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet**.
   - zusammen unter 2 MB
 - **Alles andere ist aus dem Repo wiederherstellbar:** Skripte, Caddyfile, Releases.
 - **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase und bleiben dort. Sie werden bewusst nicht auf den Tiny gesichert (Entscheidung vom 27.11.2026): Supabase verschlüsselt und sichert sie selbst, eine Kopie hier wäre schwerer abzusichern.
-- **Drei unerwartete Abschaltungen** im November (Ereignis 41 am 15.11. zweimal und am 16.11.), vermutlich Stromausfall oder Stecker. Danach blieb der Tiny aus, bis jemand ihn einschaltete. Deshalb wichtig: BIOS „After Power Loss: Power On“.
+- **Drei unerwartete Abschaltungen** im November (Ereignis 41 am 15.11. zweimal und am 16.11.), vermutlich Stromausfall oder Stecker. Danach blieb der Tiny aus, bis jemand ihn einschaltete. Deshalb ist im BIOS jetzt „After Power Loss: Power On“ gesetzt (30.11.2026).
 - **Energie:** Standby ist aus.
 - **Updates:** Windows Update installiert um 03:00 und startet danach automatisch neu (Phase 1). Caddy, SSH und Tailscale starten von selbst wieder.
 
