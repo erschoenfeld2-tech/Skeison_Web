@@ -130,7 +130,7 @@ New-Item -ItemType Directory -Force $pruef | Out-Null
 Copy-Item (Join-Path $hier 'pruefer.ps1') "$pruef\pruefer.ps1" -Force
 [IO.File]::WriteAllText("$pruef\pruefer.env", "# Zugang des Pruefers zu ntfy (ntfy-einrichten.ps1)`r`nNTFY_BENUTZER=pruefer`r`nNTFY_KENNWORT=$pk`r`n", $utf8)
 Remove-Variable pk
-& icacls.exe $pruef /reset /T /C /Q | Out-Null   # Dateien erben die Rechte des Ordners
+& icacls.exe "$pruef\*" /reset /T /C /Q | Out-Null   # nur der Inhalt erbt die Rechte des Ordners; /reset am Ordner selbst wuerde ihn wieder von C:\ProgramData erben lassen (alle Benutzer lesen)
 
 # Pruefer-Aufgabe
 $s2 =New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 4) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew

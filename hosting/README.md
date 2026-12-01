@@ -247,7 +247,7 @@ Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whiteli
 
 ## Phase 6: Betrieb, Backup, Umstellung
 
-Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet, Alarm über ntfy vorbereitet**. Die Umstellung braucht Phase 5 (Domain, Tunnel).
+Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet, Alarm über ntfy auf tiny-lab eingerichtet (Handy offen)**. Die Umstellung braucht Phase 5 (Domain, Tunnel, Ausfallsicherung mit Worker).
 
 ### Ausgangslage
 
@@ -293,6 +293,7 @@ Entscheidung vom 30.11.2026: lokal über ntfy statt healthchecks.io. Der Tiny ka
 | | |
 |---|---|
 | Server | **ntfy 2.37.2** auf tiny-lab (`http://100.96.103.53:8090`), Aufgabe `\Skeison\ntfy` als „Lokaler Dienst“, Daten in `C:\ProgramData\ntfy`. Firewall-Regel `Skeison-ntfy`: Port 8090 nur aus dem Tailnet. Bewusst nicht die erst 3 Tage alte 2.38.3 |
+| ntfy-Update | Neue Version: Prüfsumme in `92-ntfy.ps1` und `lab/ntfy-einrichten.ps1` eintragen, dann wie beim Einrichten. **Smart App Control** kann den ersten Start der neuen `ntfy.exe` sperren (Aufgabe endet mit `0x800711C7`). Nichts tun: Die Aufgabe `\Skeison\ntfy` startet nach einer Minute selbst neu, dann läuft sie (so beim Einrichten am 30.11.2026) |
 | Zugänge | Ohne Anmeldung kein Zugriff (`deny-all`). `waechter` (Web-Tiny) darf nur senden, `pruefer` (tiny-lab) sendet Alarm und liest das Lebenszeichen, `handy` darf nur lesen. Zum Web-Tiny kommt nur der bcrypt-Hash des Wächter-Kennworts; das Kennwort steht in `geheim\waechter.env` (nur Administratoren und SYSTEM) |
 | Wächter (hier) | sendet bei jedem Lauf ein Lebenszeichen (Thema `skeison-puls`) und bei jedem Zustandswechsel eine Meldung (Thema `skeison-alarm`): Fehler dringend, Warnung normal, wieder ok leise. Nicht zugestellte Meldungen holt er beim nächsten Lauf nach |
 | Prüfer (tiny-lab) | `\Skeison\Pruefer` alle 5 Minuten als SYSTEM (`hosting/lab/pruefer.ps1`): Produktion über Tailscale erreichbar, Lebenszeichen vom Wächter in den letzten 20 Minuten. Alarm erst nach 10 Minuten (Neustart nach Updates), dann einmal, Entwarnung sofort. Sonntags ab 10 Uhr eine leise Wochenmeldung als Zeichen, dass der Alarmweg funktioniert. Protokoll `C:\ProgramData\skeison-pruefer\pruefer.log` |
@@ -364,7 +365,7 @@ Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse
 |---|---|
 | vorher | Phase 5 fertig: Tunnel, Staging mit Schutz, Supabase-Auth-URLs um die Domain **ergänzt** (alte bleiben), auf dem 3D-PC `ALLOWED_ORIGINS` um `https://<DOMAIN>` **ergänzt** (alte bleibt), Wächter und Backup laufen seit ein paar Tagen grün |
 | Tag 0 | Rauchtest gegen `https://<DOMAIN>/` von außen, Anmeldung, Wunschliste und 3D-Auftrag einmal von Hand. Danach neue Adresse weitergeben |
-| Tag 0–14 | Beide Adressen laufen. GitHub Pages baut weiter bei jedem Merge auf `main` (`pages.yml` unverändert); der Tiny bekommt neuen Code über `deploy prod`. Täglich `waechter.log` ansehen |
+| Tag 0–14 | Beide Adressen laufen. Der Tiny bekommt neuen Code über `deploy prod`. GitHub Pages baut ab der Umstellung nur noch den freigegebenen Stand (siehe Ausfallsicherung), vorher wie heute bei jedem Merge auf `main`. Täglich `waechter.log` ansehen |
 | Tag 14 | Entscheidung, wie GitHub Pages weiterläuft (siehe unten). Bis dahin ändert sich dort nichts |
 
 **Was Nutzer merken:**
@@ -375,21 +376,45 @@ Es gibt keine DNS-Umstellung weg von GitHub: Die Seite bekommt eine neue Adresse
 - **Vorschlag:** GitHub Pages dauerhaft als Spiegel weiterlaufen lassen. Das kostet nichts, alte Links bleiben gültig, und es ist die eingebaute Notlösung.
 - **Alternative:** Pages leitet auf die Domain weiter. Dafür müsste `site/` oder `pages.yml` geändert werden, also nur mit deiner Zustimmung.
 
+### Ausfallsicherung mit Cloudflare Worker (Plan für Phase 5, noch nicht umgesetzt)
+
+Entscheidung vom 01.12.2026: Fällt der Tiny aus, sehen Besucher sofort eine statische Kopie, nicht erst nach einem Alarm. Die Seite ist ohnehin statisch (Anmeldung, Wunschliste, Profile und 3D-Aufträge laufen im Browser gegen Supabase), die Kopie kann also fast alles. Es fehlt nur Staging.
+
+| | |
+|---|---|
+| Kopie | GitHub Pages (`erschoenfeld2-tech.github.io/Skeison_Web/`), gebaut von `pages.yml` |
+| Worker | liegt vor `<DOMAIN>/*`. Fragt zuerst den Tiny (Tunnel). Antwortet der mit 500 oder mehr (Tunnel weg: 530/Fehler 1033, Caddy weg: 502) oder nicht innerhalb von etwa 5 Sekunden, liefert er dieselbe Datei aus der Kopie. Er entscheidet bei jeder Anfrage neu, es gibt keinen Schalter zum Zurücklegen. Gleiche Domain heißt gleicher Ursprung: Anmeldungen bleiben gültig, geteilte Links zeigen weiter auf die Domain |
+| `X-Quelle` | Der Worker setzt auf jede Antwort `X-Quelle: tiny` oder `X-Quelle: kopie` |
+| Kosten | kostenloser Tarif: 100.000 Anfragen am Tag, jede Datei zählt |
+
+**Geplante Änderungen** (Umsetzung nur nach OK; `pages.yml` erst am Tag 0 der Umstellung, vorher ist `github.io` die Live-Seite und soll jeden Merge bekommen):
+
+1. **`pages.yml` baut nur den freigegebenen Stand:** `deploy prod` setzt den Branch (oder Tag) `produktion` auf den Commit, der auf Produktion geht. `pages.yml` baut nur noch davon, nicht mehr bei jedem Merge auf `main`; der Datenabruf alle 6 Stunden bleibt. So zeigt die Kopie denselben Code wie der Tiny und nie einen ungeprüften Stand. Offen:
+   - Wie `produktion` zu GitHub kommt: Der Klon auf dem Tiny liest heute anonym. Entweder ein Deploy-Schlüssel mit Schreibrecht in `geheim\` (dann `main` per Regel gegen Pushes schützen), oder `pages.yml` liest den freigegebenen Commit aus `https://<DOMAIN>/build.json` (kein Schreibrecht auf dem Tiny nötig).
+   - Die Umgebung `github-pages` erlaubt heute nur `main`. Entweder dort `produktion` zulassen, oder der Lauf startet auf `main` und checkt `produktion` aus.
+2. **`/build.json` in jedem Stand:** `build.sh` und `pages.yml` schreiben `build.json` mit Commit, Bauzeit, Quelle (`tiny` oder `pages`) und Datenstand (`steam: ok` usw.). Caddy und Pages liefern JSON ohnehin ohne langen Cache aus.
+3. **Prüfer auf tiny-lab erweitern:**
+   - Kopie eingefroren: `build.json` der Kopie (direkt von `github.io`, nicht über den Worker) älter als 7 Stunden ist eine Warnung, älter als 13 Stunden ein Fehler. Grund: GitHub schaltet zeitgesteuerte Workflows in öffentlichen Repos nach 60 Tagen ohne Aktivität ab.
+   - Commit der Kopie weicht länger als einen Tag von dem der Produktion ab: Warnung.
+   - Öffentlich: `https://<DOMAIN>/` antwortet, und `X-Quelle` zeigt, ob gerade die Kopie einspringt (`kopie` länger als 10 Minuten: Alarm wie beim Ausfall).
+4. **Wächter:** Die Prüfung `OEFFENTLICH_URL` zählt nur mit `X-Quelle: tiny` als ok. Sonst hielte er die Kopie für die eigene Seite.
+5. **Worker im Detail:** nur GET und HEAD fallen auf die Kopie zurück; Weiterleitungen von GitHub Pages (Ordner ohne `/` am Ende) schreibt er auf die Domain um; `robots.txt` und Sicherheits-Kopfzeilen wie bei Caddy. Der Code kommt nach `hosting/cloudflare/`.
+
+Die tägliche Neustartpause um 03:00 deckt der Worker gleich mit ab, ohne Alarm. Der Prüfer alarmiert erst nach 10 Minuten.
+
 ### Wenn der Tiny ausfällt
 
-1. **Sofort (Minuten):**
-   - In Cloudflare eine vorbereitete, ausgeschaltete Weiterleitungsregel „Notfall“ einschalten: `<DOMAIN>/*` → `https://erschoenfeld2-tech.github.io/Skeison_Web/$1`. Die Seite läuft dann von GitHub Pages weiter, Supabase und 3D-Server kennen beide Adressen.
-   - Danach die Regel wieder ausschalten.
+1. **Sofort:** Nichts tun, der Worker liefert die Kopie aus (siehe Ausfallsicherung). Der Prüfer auf tiny-lab meldet den Ausfall nach 10 Minuten aufs Handy. Spinnt der Worker selbst, die Route in Cloudflare abschalten; dann geht `<DOMAIN>` wieder direkt an den Tunnel. Supabase und 3D-Server kennen beide Adressen.
 2. **Wiederherstellen auf neuer Hardware (1–2 Stunden):**
    - Windows 11 installieren, Repo klonen.
    - Die Skripte `hosting/windows/` in dieser Reihenfolge ausführen: `10` bis `40`, `60` (ruft `50` auf), `65`, `75`, `70`, `80`.
    - Mit `restic restore` `geheim\.env`, `staging-auth.caddy`, `cache\`, `logs\` und die Tunnel-Zugangsdaten zurückholen.
-   - Dann `deploy staging main`, Rauchtest, `deploy prod`, und die Notfall-Regel ausschalten. Jeder Schritt kommt mit Befehl in diese Anleitung.
+   - Dann `deploy staging main`, Rauchtest, `deploy prod`. Der Worker nimmt den Tiny von selbst wieder, sobald er antwortet. Jeder Schritt kommt mit Befehl in diese Anleitung.
 3. **Ersatzrechner:** Jeder Windows-PC reicht. Der Tunnel hängt an den Zugangsdaten, nicht an der IP. DHCP-Reservierung und Firewall-Regeln sind nur fürs LAN nötig.
 
 ### Reihenfolge
 
 1. ~~`90-waechter.ps1`: lokale Prüfungen~~ erledigt (27.11.2026).
-2. Alarm über ntfy auf tiny-lab: Skripte fertig und gegen einen lokalen Test-Server geprüft (`92-ntfy.ps1`, `lab/ntfy-einrichten.ps1`, `lab/pruefer.ps1`), Zugang für den Wächter gesetzt, Paket liegt auf tiny-lab (30.11.2026). Offen: Einrichten auf tiny-lab und Handy.
+2. Alarm über ntfy auf tiny-lab: Skripte fertig und gegen einen lokalen Test-Server geprüft (`92-ntfy.ps1`, `lab/ntfy-einrichten.ps1`, `lab/pruefer.ps1`), Zugang für den Wächter gesetzt, Paket liegt auf tiny-lab (30.11.2026). Auf tiny-lab eingerichtet: ntfy und Prüfer laufen, das Lebenszeichen vom Wächter kommt an. Offen: Handy und Probemeldung.
 3. ~~Backup~~ eingerichtet (30.11.2026): erster Lauf, Probe-Wiederherstellung (13 von 13 Dateien gleich) und Sperre gegen Löschen vom Tiny aus (403) geprüft. Aufgabe `Backup` läuft als `skeison`, der Wächter prüft sie.
-4. Phase 5, dann Notfall-Regel, Umstellung und Wiederherstellungsprobe.
+4. Phase 5 mit Ausfallsicherung (Worker, `build.json`, `pages.yml` auf `produktion`), dann Umstellung und Wiederherstellungsprobe.
