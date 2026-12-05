@@ -220,6 +220,22 @@ cd C:\Users\HM_2\skeison-dev\hosting\test; & 'C:\Program Files\nodejs\node.exe' 
 
 `playwright-core` aktualisieren: im Dev-Klon `npm install playwright-core@<version> --save-exact --ignore-scripts` in `hosting/test`, Rauchtest laufen lassen, `package.json` und `package-lock.json` committen, `80-rauchtest.ps1` ausführen.
 
+### Lokale Supabase zum Testen (eingerichtet 05.12.2026)
+
+VT-x ist an, WSL 2 und Docker Desktop laufen (nur solange `hm_2` angemeldet ist). Die Supabase CLI kommt über `npx` (Version fest im Skript). Alles in `hosting/dev/lokal-db/`, **nie gegen das echte Projekt**:
+
+```powershell
+C:\Users\HM_2\skeison-dev\hosting\dev\lokal-db\lokal-db.ps1                  # Migrationen aus supabase/*.sql (README-Reihenfolge), Testdaten, Tests
+C:\Users\HM_2\skeison-dev\hosting\dev\lokal-db\lokal-db.ps1 -RueckwegTesten   # Rückweg in einer Transaktion prüfen, danach zurückrollen
+C:\Users\HM_2\skeison-dev\hosting\dev\lokal-db\lokal-db.ps1 -Stopp
+```
+
+- `testdaten.sql`: 9 Testkonten (`<name>@skeison.test`, Passwort in der Datei) im Stand **vor** einer neuen Datei, damit auch die Übernahme des Bestands geprüft wird.
+- `tests.sql`, `rueckweg-tests.sql`: Prüfungen in einer Transaktion, die zurückgerollt wird.
+- `seite-lokal.mjs <anon-key>`: kopiert `site/`, stellt sie auf die lokale Supabase um und klickt die Abläufe mit Edge durch (Anon-Key aus `lokal-db.ps1`-Ausgabe, lokaler Demo-Schlüssel).
+- Studio: `http://127.0.0.1:54323`, E-Mails landen in Mailpit `http://127.0.0.1:54324`.
+- Neue SQL-Datei: in `$reihe` in `lokal-db.ps1` eintragen (sonst bricht das Skript ab).
+
 ### Vorschlag: lokales Supabase für Staging (noch nicht umgesetzt)
 
 Heute spricht **auch Staging mit dem echten Supabase-Projekt** (`skeison-whitelist`). Wer auf Staging die Wunschliste ausprobiert, ändert echte Daten. Ein lokales Supabase würde das trennen.

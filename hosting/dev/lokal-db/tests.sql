@@ -1,6 +1,7 @@
 -- Tests fuer freunde_bekannte_v2.sql auf der lokalen Supabase (Testdaten aus testdaten.sql).
 -- Laeuft in einer Transaktion und wird am Ende zurueckgerollt: die Testdaten bleiben unveraendert.
 \set ON_ERROR_STOP 1
+\o /dev/null
 begin;
 create schema t;  -- Hilfsfunktionen, verschwinden mit dem rollback
 
@@ -106,7 +107,7 @@ select t.ok(t.f('Eric','Emil') = 'accepted/friend', 'Emil nimmt an: Freunde');
 select t.als('Eric'); set local role authenticated;
 select public.wl_remove_friend(t.id('Finn'));
 reset role;
-select t.ok((select count(*) from public.wl_unfriended where owner = t.id('Eric') and person = t.id('Finn')) = 0, 'Bekanntschaft beenden sperrt nicht');
+select t.ok((select count(*) from public.wl_unfriended where owner = t.id('Eric') and person = t.id('Finn')) = 1, 'Beenden (auch Bekannte): Finn kommt nicht ueber Erics Links zurueck');
 select t.ok((select count(*) from public.gp_known where t.id('Finn') in (requester, addressee)) = 0, 'wl_remove_friend raeumt gp_known auf');
 
 select t.als('Eric'); set local role authenticated;

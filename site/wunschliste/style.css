@@ -737,6 +737,6 @@ html[data-mode="light"] { --sale: #d6164a; }
 .fc-acts, .ml-inline { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .ml-plist li { flex-wrap: wrap; }
 .ml-plist li > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.ml-filters { margin: 0 0 8px; }
+.ml-filters { margin: 0 0 8px; } .ml-filters input { min-width: min(100%, 300px); }
 .lvl-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 5px; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border: 1px solid #ffcb05; color: var(--text); }
 .lvl-tag.f { background: #ffcb05; color: #1a1500; }
