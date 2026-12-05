@@ -1,0 +1,20 @@
+# Hetzner Webhosting (skeison.de). GitHub Pages beachtet diese Datei nicht.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Immer https ohne www
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://skeison.de%{REQUEST_URI} [R=301,L]
+  RewriteCond %{HTTP_HOST} ^www\.skeison\.de$ [NC]
+  RewriteRule ^ https://skeison.de%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(html|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

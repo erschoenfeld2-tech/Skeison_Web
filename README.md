@@ -1,6 +1,6 @@
 # Skeison Web
 
-Hauptwebseite (GitHub Pages, Ordner `site/`): Übersicht aller Projekte und Seiten. Unterseiten: Wunschliste, Gaming-Profil und – als Teil des Gaming-Profils – der Cobblemon Server.
+Hauptwebseite (Ordner `site/`, Umzug von GitHub Pages auf Hetzner: siehe `HETZNER.md`): Übersicht aller Projekte und Seiten. Unterseiten: Wunschliste, Gaming-Profil und – als Teil des Gaming-Profils – der Cobblemon Server.
 
 | Pfad | Inhalt |
 | --- | --- |
@@ -8,7 +8,7 @@ Hauptwebseite (GitHub Pages, Ordner `site/`): Übersicht aller Projekte und Seit
 | `site/gaming/` | Gaming-Profile für alle mit Skeison Account (Anmeldung wie die Wunschliste): „Bühne“ mit Valorant, Steam, Minecraft, Statistik über alle Spiele, eigenen Reitern und „Zusammen spielen“ (gemeinsame Spiele mit Freunden), Leiste mit verknüpften Konten (mehrere je Anbieter), Editor, Freigaben wie bei Wunschlisten, öffentliches Profil mit Ausstellung, Gaming-Bekannte und Kreise. Ohne Anmeldung: Anmeldeseite mit Beispiel-Vorschau und Weg zum Cobblemon Server |
 | `site/cobblemon/` | Cobblemon-Server-Seite (Status, Zeitplan, Ranglisten, Whitelist) inkl. `data/`, `download/`, `announcements.json` |
 | `site/wunschliste/` | Wunschliste für Freunde & Familie: Konten, Freunde per `Name#CODE`, private Rollen/Tags, Gruppen, Listen mit 12 Designs (hell und dunkel), Reservieren, verknüpfte Wünsche über mehrere Listen |
-| `site/3d/` | 3D-Druck: Beschreibung oder Foto rein, druckfertige STL/3MF raus (mit 3D-Vorschau). Das Hauptdesign in voller Stärke: Schwarz, Grau und Gold, eckig, Haarlinien, weiche Einblendungen (`3d.css`). Aufträge gehen über Supabase an den Server-PC (`supabase/druck3d.sql`, dann `druck3d_server.sql` und `druck3d_settings.sql`; Verbindung in `site/3d/config.js`). Auf der Startseite als neuer Abschnitt unter der Wunschliste |
+| `site/3d/` | 3D-Druck: Beschreibung oder Foto rein, druckfertige STL/3MF raus (mit 3D-Vorschau). Das Hauptdesign in voller Stärke: Schwarz, Grau und Gold, eckig, Haarlinien, weiche Einblendungen (`3d.css`). Aufträge gehen über Supabase an den Server-PC (`supabase/druck3d.sql`, dann `druck3d_server.sql`, `druck3d_settings.sql` und `druck3d_warteschlange.sql`; Verbindung in `site/3d/config.js`). Auf der Startseite als neuer Abschnitt unter der Wunschliste |
 | `3d-server/` | Worker für `site/3d/` (Python: Claude für die Beschreibung, Meshy für das Modell, Blender headless für die Druckvorbereitung). Läuft auf dem Windows-Server-PC neben Minecraft unter `C:\MinecraftHosting\3d-druck` und holt die Aufträge aus Supabase ab, ohne offenen Port und ohne Tunnel. Standard: Claude modelliert selbst in Blender, nur über das Claude-Abo (Meshy optional). Claude wahlweise über das lokal angemeldete Claude Code (wie der KI-Bot) oder einen API-Key. Einrichtung als fertige Prompts für Claude Code in `3d-server/SERVER-SETUP.md` |
 | `site/skin/skeison.png` | Minecraft-Skin für die 3D-Ansicht |
 | `site/assets/fx.css`, `fx.js` | Gemeinsame Effekte aller Seiten: Navigation, Pixel-Partikel im Hintergrund, Scroll-Animationen, rollender Countdown, Toast |

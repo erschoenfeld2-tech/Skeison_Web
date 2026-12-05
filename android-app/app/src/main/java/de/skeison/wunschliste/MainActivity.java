@@ -83,8 +83,8 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends Activity {
 
-    static final String ORIGIN = "https://erschoenfeld2-tech.github.io";
-    static final String APP_PATH = "/Skeison_Web/wunschliste";
+    static final String ORIGIN = "https://skeison.de";
+    static final String APP_PATH = "/wunschliste";
     static final String HOME = ORIGIN + APP_PATH + "/";
     static final String REPO = "erschoenfeld2-tech/Skeison_Web";
     static final String RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases/tags/app-latest";
@@ -225,11 +225,11 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ Navigation
 
-    /** Alles unter /Skeison_Web/wunschliste bleibt in der App, alles andere oeffnet der Browser bzw. die passende App. */
+    /** Alles unter /wunschliste bleibt in der App, alles andere oeffnet der Browser bzw. die passende App. */
     static boolean isAppUrl(Uri u) {
         if (u == null) return false;
         String path = u.getPath() == null ? "" : u.getPath();
-        return "https".equals(u.getScheme()) && "erschoenfeld2-tech.github.io".equalsIgnoreCase(u.getHost())
+        return "https".equals(u.getScheme()) && "skeison.de".equalsIgnoreCase(u.getHost())
                 && (path.equals(APP_PATH) || path.startsWith(APP_PATH + "/"));
     }
 

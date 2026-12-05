@@ -257,15 +257,18 @@ async function checkHealth() {
   const n = $("notice");
   try {
     health = await backend.health();
-    if (!health?.online) throw new Error("offline");
+    if (!health) throw new Error("offline");
     if (health.needs_code) { $("codeField").hidden = false; $("code").value = store.get("s3d-code") || ""; }
     if (health.demo) { n.hidden = false; n.className = "notice warn"; n.textContent = "Demo-Modus: Es wird eine Beispiel-Vase erzeugt, keine echte KI."; }
     $("limitInfo").textContent = `Bis zu ${health.limit_per_day} Modelle pro Tag · Dauer meist 2–5 Minuten`;
     $("genInfo").hidden = health.generator !== "claude";
+    if (!health.online) { n.hidden = false; n.className = "notice warn"; n.textContent = "Der Rechner für den 3D-Druck ist gerade aus. Dein Auftrag wartet, bis er wieder läuft."; }
+    else if (!health.demo) n.hidden = true;
+    if ($("go").textContent === "Nicht erreichbar") { $("go").disabled = false; $("go").innerHTML = 'Modell erstellen <span class="arr">→</span>'; }
   } catch {
     n.hidden = false; n.className = "notice bad";
-    n.textContent = "Der 3D-Server ist gerade offline. Bitte später nochmal versuchen.";
-    if (!state.jobId) { $("go").disabled = true; $("go").textContent = "Server offline"; }
+    n.textContent = "Der 3D-Druck ist gerade nicht erreichbar. Bitte später nochmal versuchen.";
+    if (!state.jobId) { $("go").disabled = true; $("go").textContent = "Nicht erreichbar"; }
   }
 }
 

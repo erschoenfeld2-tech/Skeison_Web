@@ -271,7 +271,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
 </header>
 
 <main class="wrap" id="main" tabindex="-1">
-  <noscript><p>Diese Anleitung braucht JavaScript. Die Wunschliste finden Sie unter <a href="https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/">erschoenfeld2-tech.github.io/Skeison_Web/wunschliste</a>, die App unter <a href="https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/app.html">app.html</a>.</p></noscript>
+  <noscript><p>Diese Anleitung braucht JavaScript. Die Wunschliste finden Sie unter <a href="https://skeison.de/wunschliste/">skeison.de/wunschliste</a>, die App unter <a href="https://skeison.de/wunschliste/app.html">app.html</a>.</p></noscript>
 </main>
 
 <nav class="nav" id="nav" aria-label="Schritte" hidden>
@@ -281,10 +281,12 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
   </div>
 </nav>
 
+<div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
+
 <script>
 (function () {
   'use strict';
-  var BASE = 'https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/';
+  var BASE = 'https://skeison.de/wunschliste/';
   var APK = 'https://github.com/erschoenfeld2-tech/Skeison_Web/releases/download/app-latest/Wunschliste.apk';
   var DISCORD = 'https://discord.gg/tjVKFGMRw7';
   var main = document.getElementById('main'), nav = document.getElementById('nav');
@@ -341,20 +343,20 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
         '<p>Auf der Seite der Wunschliste heißt der Knopf <span class="q">App herunterladen (APK)</span>.</p>',
       a: '<a class="btn" href="' + APK + '">⬇ App herunterladen</a><a class="btn ghost" href="' + BASE + 'app.html">Seite der App öffnen</a>',
       h: '<p>Die App ist schon auf dem Handy? Dann geht es weiter mit dem <a href="#android-8" class="skip-link">Anmelden</a>.</p>',
-      s: screen(st() + url('erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/app.html') +
+      s: screen(st() + url('skeison.de/wunschliste/app.html') +
         '<div class="m-body"><span class="m-eye">Für dein Handy</span><span class="m-h">Die Wunschliste als App</span>' +
         '<div class="m-card"><b>🤖 Android</b><span class="m-btn tap">App herunterladen (APK)</span><span class="m-p" style="margin-top:26px">1. Knopf antippen, die Datei Wunschliste.apk wird geladen.</span></div></div>'),
       alt: 'Handy mit der Seite der Wunschliste-App. Der Knopf „App herunterladen (APK)“ ist markiert.' },
     { t: 'Herunterladen bestätigen',
       b: '<p>Das Handy fragt nach, ob es die Datei wirklich laden soll. Tippen Sie auf <span class="q">Herunterladen</span>.</p>' +
         '<p>Steht dort <b>„Datei trotzdem herunterladen?“</b>, tippen Sie ebenfalls auf <span class="q">Herunterladen</span>. Diese Frage kommt bei jeder App, die nicht aus dem Play Store stammt.</p>',
-      s: screen(st() + url('erschoenfeld2-tech.github.io/…/app.html') + '<div class="m-body"><span class="m-h">Die Wunschliste als App</span><div class="m-card"><b>🤖 Android</b><span class="m-btn">App herunterladen (APK)</span></div></div>' +
+      s: screen(st() + url('skeison.de/app.html') + '<div class="m-body"><span class="m-h">Die Wunschliste als App</span><div class="m-card"><b>🤖 Android</b><span class="m-btn">App herunterladen (APK)</span></div></div>' +
         '<div class="m-dim"></div><div class="m-sheet"><b>Datei herunterladen?</b><span class="m-p">Wunschliste.apk</span><div class="m-row end" style="margin-bottom:22px"><span class="m-tbtn">Abbrechen</span><span class="m-tbtn tap">Herunterladen</span></div></div>'),
       alt: 'Unten erscheint die Frage „Datei herunterladen?“. Der Knopf „Herunterladen“ ist markiert.' },
     { t: 'Die Datei öffnen',
       b: '<p>Ist die Datei geladen, erscheint unten kurz eine Meldung. Tippen Sie dort auf <span class="q">Öffnen</span>.</p>',
       h: '<p>Die Meldung ist schon weg? Wischen Sie vom oberen Rand des Bildschirms nach unten und tippen Sie auf <b>Wunschliste.apk</b>. Oder in Chrome oben rechts auf die drei Punkte <b>⋮</b> und dann auf <b>Downloads</b>.</p>',
-      s: screen(st() + url('erschoenfeld2-tech.github.io/…/app.html') + '<div class="m-body"><span class="m-h">Die Wunschliste als App</span><div class="m-card"><b>🤖 Android</b><span class="m-btn">App herunterladen (APK)</span></div></div>' +
+      s: screen(st() + url('skeison.de/app.html') + '<div class="m-body"><span class="m-h">Die Wunschliste als App</span><div class="m-card"><b>🤖 Android</b><span class="m-btn">App herunterladen (APK)</span></div></div>' +
         '<div class="m-snack"><span>Wunschliste.apk heruntergeladen</span><span class="m-tbtn tap up">Öffnen</span></div>'),
       alt: 'Unten steht die Meldung „Wunschliste.apk heruntergeladen“. Der Knopf „Öffnen“ ist markiert.' },
     { t: 'Die Installation erlauben',
@@ -385,7 +387,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
       b: '<p>Auf dem iPhone gibt es keine eigene App. Sie legen die Wunschliste stattdessen wie eine App auf den Home-Bildschirm. Das geht nur mit <b>Safari</b>, dem Browser mit dem blauen Kompass.</p>' +
         '<p>Tippen Sie auf dem iPhone auf diesen Knopf:</p>',
       a: '<a class="btn" href="' + BASE + '">Wunschliste in Safari öffnen</a>',
-      h: '<p>Öffnet sich die Seite in WhatsApp oder einer anderen App? Tippen Sie dort auf <b>⋯</b> oder auf das Kompass-Symbol und wählen Sie <b>In Safari öffnen</b>.</p><p>Die Adresse zum Abtippen: <span class="url">erschoenfeld2-tech.github.io/Skeison_Web/wunschliste</span></p>' +
+      h: '<p>Öffnet sich die Seite in WhatsApp oder einer anderen App? Tippen Sie dort auf <b>⋯</b> oder auf das Kompass-Symbol und wählen Sie <b>In Safari öffnen</b>.</p><p>Die Adresse zum Abtippen: <span class="url">skeison.de/wunschliste</span></p>' +
         '<p>Die Wunschliste ist schon auf dem Home-Bildschirm? Dann geht es weiter mit dem <a href="#iphone-6" class="skip-link">Anmelden</a>.</p>',
       s: screen(homeScreen('safari')),
       alt: 'Home-Bildschirm des iPhones. Das Symbol „Safari“ ist markiert.' },
@@ -393,18 +395,18 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
       b: '<p>Die Wunschliste ist jetzt in Safari geöffnet. Tippen Sie unten auf das Teilen-Symbol: ein <span class="q">Quadrat mit einem Pfeil nach oben</span>.</p>',
       h: '<p>Sie sehen unten kein solches Symbol? Tippen Sie zuerst auf die drei Punkte <b>⋯</b> neben der Adresse und dann auf <b>Teilen</b>. Liegt die Adresszeile oben, ist das Symbol oben rechts.</p>',
       s: screen(st() + wlNav() + '<div class="m-body"><span class="m-eye">Für Freunde &amp; Familie</span><span class="m-h">Wünsche teilen, Überraschungen behalten.</span><span class="m-btn">Anmelden</span><span class="m-btn ghost">Neu hier? Konto erstellen</span></div>' +
-        '<div class="m-sbar"><div class="m-url">erschoenfeld2-tech.github.io</div><div class="m-tools"><span>‹</span><span>›</span><span class="tap up">' + SVG.share + '</span><span>' + SVG.book + '</span><span>' + SVG.tabs + '</span></div></div>'),
+        '<div class="m-sbar"><div class="m-url">skeison.de</div><div class="m-tools"><span>‹</span><span>›</span><span class="tap up">' + SVG.share + '</span><span>' + SVG.book + '</span><span>' + SVG.tabs + '</span></div></div>'),
       alt: 'Safari mit der Wunschliste. Unten ist das Teilen-Symbol markiert.' },
     { t: '„Zum Home-Bildschirm“ wählen',
       b: '<p>Es öffnet sich eine Liste. Wischen Sie darin etwas nach oben, bis Sie <span class="q">Zum Home-Bildschirm</span> sehen, und tippen Sie darauf.</p>',
-      s: screen(st() + wlNav() + '<div class="m-body"></div><div class="m-dim"></div><div class="m-sheet"><div class="m-row" style="gap:10px"><span class="m-appic" style="width:34px;height:34px;font-size:18px">🎁</span><span><b>Wunschliste · Skeison</b><br><span class="m-p">erschoenfeld2-tech.github.io</span></span></div>' +
+      s: screen(st() + wlNav() + '<div class="m-body"></div><div class="m-dim"></div><div class="m-sheet"><div class="m-row" style="gap:10px"><span class="m-appic" style="width:34px;height:34px;font-size:18px">🎁</span><span><b>Wunschliste · Skeison</b><br><span class="m-p">skeison.de</span></span></div>' +
         '<div class="m-share"><span>Kopieren ' + SVG.copy + '</span><span>Zur Leseliste hinzufügen ' + SVG.book + '</span><span>Zu Favoriten hinzufügen ' + SVG.star + '</span><span class="tap">Zum Home-Bildschirm ' + SVG.addhome + '</span></div><div style="height:28px"></div></div>'),
       alt: 'Das Teilen-Menü von Safari. Der Eintrag „Zum Home-Bildschirm“ ist markiert.' },
     { t: '„Hinzufügen“ tippen',
       b: '<p>Sie sehen das Symbol und den Namen <b>Wunschliste</b>. Tippen Sie oben rechts auf <span class="q">Hinzufügen</span>.</p>',
       h: '<p>Gibt es einen Schalter <b>„Als Web-App öffnen“</b>, lassen Sie ihn eingeschaltet.</p>',
       s: screen(st() + '<div class="m-ios-top"><span class="m-tbtn">Abbrechen</span><b>Zum Home-Bildschirm</b><span class="m-tbtn tap">Hinzufügen</span></div>' +
-        '<div class="m-body" style="margin-top:22px"><div class="m-card"><div class="m-row" style="gap:10px"><span class="m-appic">🎁</span><span><b>Wunschliste</b><br><span class="m-p">erschoenfeld2-tech.github.io</span></span></div></div>' +
+        '<div class="m-body" style="margin-top:22px"><div class="m-card"><div class="m-row" style="gap:10px"><span class="m-appic">🎁</span><span><b>Wunschliste</b><br><span class="m-p">skeison.de</span></span></div></div>' +
         '<div class="m-set"><span>Als Web-App öffnen</span><span class="m-sw on"></span></div></div>'),
       alt: 'Seite „Zum Home-Bildschirm“. Oben rechts ist „Hinzufügen“ markiert.' },
     { t: 'Die Wunschliste öffnen',
@@ -532,7 +534,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
     main.innerHTML = '<article class="step nofig"><div class="txt">' +
       '<h1 tabindex="-1">Die Wunschliste aufs Handy holen</h1>' +
       '<p class="lead">Diese Anleitung zeigt Ihnen Schritt für Schritt, wie Sie die Wunschliste auf Ihr Handy holen und benutzen. Nehmen Sie sich ein paar Minuten Zeit. Sie können jederzeit zurückgehen.</p>' +
-      '<p class="hint desk-note" id="deskNote" hidden>Sie lesen am Computer? Öffnen Sie diese Seite am besten auf dem Handy: <span class="url">erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/anleitung.html</span></p>' +
+      '<p class="hint desk-note" id="deskNote" hidden>Sie lesen am Computer? Öffnen Sie diese Seite am besten auf dem Handy: <span class="url">skeison.de/wunschliste/anleitung.html</span></p>' +
       '<h2>Welches Handy haben Sie?</h2>' +
       '<div class="choice">' + pick('android', '🤖', 'Android-Handy', 'Samsung, Xiaomi, Google Pixel, Motorola, Huawei und fast alle anderen') +
       pick('iphone', '🍎', 'iPhone', 'von Apple, mit dem Apfel auf der Rückseite') + '</div>' +
