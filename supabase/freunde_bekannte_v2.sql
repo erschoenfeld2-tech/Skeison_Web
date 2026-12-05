@@ -501,29 +501,5 @@ grant execute on function private.wl_link(uuid, uuid), public.wl_request_upgrade
   public.wl_downgrade(uuid), public.wl_my_people(), public.wl_request(uuid, text), public.gp_known_request(uuid, text),
   private.wl_sizes_visible(uuid, uuid), public.wl_set_sizes_for_known(boolean) to authenticated;
 
--- ---------------------------------------------------------------- Rueckweg (nur bei Bedarf, von Hand)
--- Die alte Seite funktioniert mit dem neuen Stand weiter; zurueck geht es so:
--- 1) Neue Seite zuruecknehmen (Release auf Produktion zurueckrollen).
--- 2) wl_trust ist durch den Trigger aktuell. Trigger und neue Funktionen entfernen:
---      drop trigger wl_sync_trust on public.wl_friendships; drop function private.wl_sync_trust();
---      drop function public.wl_request_upgrade(uuid), public.wl_answer_upgrade(uuid, boolean), public.wl_downgrade(uuid),
---        public.wl_my_people(), public.wl_request(uuid, text), public.gp_known_request(uuid, text);
--- 3) Alte Funktionen in dieser Reihenfolge neu einspielen (nur die genannten create-Bloecke):
---      wunschliste_sharing.sql: wl_can_view, wl_set_level
---      wunschliste_profile_suggestions.sql: wl_is_friend_level (als create or replace)
---      wunschliste_fixes.sql: wl_remove_friend, wl_add_friend, wl_accept_friend, wl_redeem, wl_friends_of, wl_request_via
---      wunschliste_friend_links.sql: wl_friend_link_preview, wl_friend_link_redeem
---      gaming.sql: gp_redeem; gaming_ausbau.sql: gp_known_ok, gp_known_request(uuid), gp_known_answer, gp_known_remove, gp_known_list
---      gp_view: die beiden Ersetzungen oben umgekehrt ausfuehren; danach gaming_profilbild.sql (avatar_url) fuer gp_known_list
---    Bei allen mit "create or replace"; gp_known_request vorher: drop function public.gp_known_request(uuid, text);
--- 4) Bekannte, die nur hier entstanden sind, zurueck nach gp_known (sonst bleiben sie Bekannte in der Wunschliste):
---      insert into public.gp_known (requester, addressee, status, created_at)
---        select requester, addressee, status, created_at from public.wl_friendships where level = 'known' on conflict do nothing;
--- 4b) Groessen wieder fuer alle Verbundenen:
---      drop policy "Groessen: ich, Freunde, Bekannte nur mit Freigabe" on public.wl_profile_sizes;
---      create policy "Groessen: ich und alle Verbundenen" on public.wl_profile_sizes for select to authenticated
---        using (profile = (select auth.uid()) or private.wl_are_friends(profile, (select auth.uid())));
---      drop function public.wl_set_sizes_for_known(boolean), private.wl_sizes_visible(uuid, uuid);
---      alter table public.wl_profile_private drop column sizes_for_known;
--- 5) Erst zum Schluss: drop function private.wl_link(uuid, uuid), private.wl_connect_known(uuid, uuid);
---      alter table public.wl_friendships drop constraint wl_friendships_upgrade_check, drop column upgrade_requested_by, drop column level;
+-- ---------------------------------------------------------------- Rueckweg
+-- Ausfuehrbar in supabase/freunde_bekannte_v2_rueckweg.sql (lokal getestet mit hosting/dev/lokal-db/lokal-db.ps1 -RueckwegTesten).
