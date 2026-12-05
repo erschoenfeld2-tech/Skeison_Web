@@ -349,6 +349,20 @@
     return dlg;
   }
   function dlgHead(title) { return '<div class="dlg-head"><h2>' + title + '</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></div>'; }
+  // Hinweis vor der Freigabe der Groessen fuer Bekannte (Profil); liefert true bei Zustimmung
+  function sizesInfo() {
+    return new Promise(function (resolve) {
+      openDlg(dlgHead('Größen auch Bekannten zeigen?') +
+        '<p>Dann sehen <b>alle deine Bekannten</b> deine Größen, nicht nur deine Freunde. Bekannte sind auch Leute, die über einen geteilten Link ' +
+        '(Wunschliste oder Gaming-Profil) mit dir verbunden sind oder die du von Freund auf Bekannt zurückgestuft hast.</p>' +
+        '<ul class="muted small"><li>Sichtbar werden nur die Größen (z. B. Schuhe, Kleidung), nicht Geburtstag, „Über mich“ oder Vorlieben.</li>' +
+        '<li>Wer deine Größen einmal gesehen hat, kann sie sich gemerkt haben.</li><li>Du kannst es jederzeit wieder ausschalten; es gilt nach dem Speichern.</li></ul>' +
+        '<div class="dlg-actions"><button type="button" class="btn ghost" data-close>Nur Freunde</button><button type="button" class="btn" id="szOk">Auch Bekannten zeigen</button></div>', 'small');
+      var answered = false;
+      $('#szOk', dlg).addEventListener('click', function () { answered = true; dlg.close(); resolve(true); });
+      dlg.addEventListener('close', function once() { dlg.removeEventListener('close', once); if (!answered) resolve(false); });
+    });
+  }
   function confirmDlg(text, ok) {
     return new Promise(function (resolve) {
       openDlg(dlgHead('Sicher?') + '<p>' + esc(text) + '</p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><button type="button" class="btn danger" id="cfOk">' + esc(ok) + '</button></div>', 'small');
@@ -592,7 +606,7 @@
       p.level = f.level || 'friend';
       p.link = { status: f.status, level: p.level, out: f.requester === me.id,
         upgrade: f.upgrade_requested_by ? (f.upgrade_requested_by === me.id ? 'sent' : 'received') : null };
-      // Persönliches sieht man nur als Freund; Größen sehen auch Bekannte
+      // Persoenliches und Groessen sieht man als Freund; Groessen als Bekannter nur, wenn die Person sie freigibt
       var pr = priv[other]; p.restricted = !pr;
       p.bio = pr ? pr.bio : ''; p.birthday = pr ? pr.birthday : null; p.likes = pr ? pr.likes : ''; p.dislikes = pr ? pr.dislikes : '';
       p.sizesList = sizes[other] || [];
@@ -607,6 +621,7 @@
   async function loadMyExtras() {
     var r = await Promise.all([Api.get('wl_profile_private', 'id=eq.' + me.id), Api.get('wl_profile_sizes', 'profile=eq.' + me.id + '&order=sort.asc,created_at.asc')]);
     var pr = r[0][0] || {};
+    me.sizesForKnown = !!pr.sizes_for_known;
     me.bio = pr.bio || ''; me.birthday = pr.birthday || null; me.likes = pr.likes || ''; me.dislikes = pr.dislikes || ''; me.sizesList = r[1];
   }
   function loadGroups() { return Api.get('wl_groups', 'select=*,wl_group_members(member)&order=created_at'); }
@@ -1690,8 +1705,8 @@
     }
 
     view(ctx,
-      '<header class="page-head"><p class="eyebrow">Freunde und Bekannte</p><h1>Meine Leute &amp; Gruppen</h1>' +
-      '<p class="muted">Freunde sehen alles, was du für „Alle Freunde“ freigibst. Bekannte (z. B. über einen geteilten Link) sehen nur, was du ihnen gezielt freigibst. Freund werdet ihr nur, wenn beide es wollen; zurückstufen kann jeder allein.</p></header>' +
+      '<header class="page-head"><p class="eyebrow">Freunde und Bekannte</p><h1>Personen &amp; Gruppen</h1>' +
+      '<p class="muted">Freunde sehen alles, was du für „Alle Freunde“ freigibst, dazu deine Größen und dein Persönliches. Bekannte (z. B. über einen geteilten Link) sehen nur, was du ihnen gezielt freigibst; deine Größen nur, wenn du das im <a href="./?seite=profil">Profil</a> einschaltest. Freund werdet ihr nur, wenn beide es wollen; zurückstufen kann jeder allein.</p></header>' +
       '<div class="friends-top" data-stagger>' +
       '<div class="panel handle-box"><p class="eyebrow">Dein Freundescode</p><button type="button" class="handle-big" data-act="copy-handle">' + handle(me, true) + ' <small>kopieren</small></button>' +
       '<p class="muted small">Schick ihn Freunden und Familie. Sie geben ihn bei sich ein, du bestätigst die Anfrage, fertig. Die Codes deiner Freunde siehst du nicht, damit niemand sie weitergeben kann.</p>' +
@@ -1825,7 +1840,7 @@
       (p.contact.note ? '<p class="note">📝 ' + esc(p.contact.note) + '</p>' : '') +
       '<button type="button" class="btn small ghost" data-act="label">🏷 Bearbeiten</button>' +
       '<h3>Stufe</h3>' + MeineLeute.badge(p) + '<p class="muted small">' + ({
-        friend: 'Ihr seid <b>Freunde</b>: ' + esc(p.name) + ' sieht alle Listen, die du für „Alle Freunde“ freigibst, und dein Persönliches. Zurückstufen gilt für euch beide.',
+        friend: 'Ihr seid <b>Freunde</b>: ' + esc(p.name) + ' sieht alle Listen, die du für „Alle Freunde“ freigibst, deine Größen und dein Persönliches. Zurückstufen gilt für euch beide.',
         known: esc(p.name) + ' ist <b>Bekannt</b> und sieht nur Listen, die du gezielt freigibst (z. B. per Link), nicht „Alle Freunde“. Freunde werdet ihr, wenn ihr beide zustimmt.',
         'known-out': 'Ihr seid <b>Bekannte</b>. Deine Freundschaftsanfrage wartet auf ' + esc(p.name) + '.',
         'known-in': esc(p.name) + ' möchte mit dir <b>befreundet</b> sein. Bis du annimmst, seid ihr Bekannte.'
@@ -1936,10 +1951,12 @@
       '<fieldset><legend>Avatar</legend>' + richPicker('avatar', me.avatar) + '</fieldset>' +
       '<fieldset><legend>Farbe</legend>' + colorPicker('color', me.color) + '</fieldset>' +
       '<fieldset><legend>Design deiner Profilkarte und Seiten</legend>' + themePicker('theme', me.theme) + '</fieldset>' +
-      '<fieldset class="priv-sec"><legend>👕 Größen <small class="muted">sichtbar für alle, die du kennst (Bekannte und Freunde)</small></legend>' +
+      '<fieldset class="priv-sec"><legend>👕 Größen <small class="muted">sichtbar für deine Freunde</small></legend>' +
       '<div id="sizeRows">' + (me.sizesList || []).map(sizeRow).join('') + '</div>' +
       '<datalist id="sizeLabels">' + SIZE_LABELS.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>' +
-      '<button type="button" class="btn small ghost" data-act="add-size">+ Größe hinzufügen</button></fieldset>' +
+      '<button type="button" class="btn small ghost" data-act="add-size">+ Größe hinzufügen</button>' +
+      '<label class="check"><input type="checkbox" name="sizes_known"' + (me.sizesForKnown ? ' checked' : '') + '> Größen auch Bekannten zeigen ' +
+      '<small class="muted">Standard: aus. Dann sehen nur Freunde deine Größen.</small></label></fieldset>' +
       '<fieldset class="priv-sec"><legend>🔒 Persönliches <small class="muted">nur für deine Freunde sichtbar, nicht für Bekannte</small></legend>' +
       '<div class="row2"><label>Geburtstag<input name="birthday" type="date" value="' + esc(me.birthday || '') + '"></label>' +
       '<label>Über mich<input name="bio" maxlength="160" value="' + esc(me.bio) + '" placeholder="z. B. Kaffee, Bücher und Bergtouren"></label></div>' +
@@ -1974,7 +1991,11 @@
     function prev() { var d = draft(); $('#pcPrev').innerHTML = profileCard(d, { self: true }); setTheme(d.theme); }
     prev();
     app.oninput = function (e) { if (e.target.form === f) prev(); };
-    app.onchange = app.oninput;
+    app.onchange = async function (e) {
+      // Groessen fuer Bekannte: erst erklaeren, was die Freigabe bewirkt; ohne Zustimmung bleibt es aus
+      if (e.target.name === 'sizes_known' && e.target.checked && !me.sizesForKnown && !(await sizesInfo())) e.target.checked = false;
+      app.oninput(e);
+    };
     app.onsubmit = async function (e) {
       e.preventDefault();
       if (e.target.id === 'pwForm') {
@@ -1989,6 +2010,7 @@
           return Api.rpc('wl_save_profile', { p_name: d.name, p_avatar: d.avatar, p_color: d.color, p_theme: d.theme, p_bio: d.bio, p_birthday: d.birthday,
             p_likes: d.likes, p_dislikes: d.dislikes, p_sizes: d.sizesList.map(function (s) { return { label: s.label, value: s.value }; }), p_discoverable: !!d.discoverable });
         });
+        if (!!d.sizes_known !== !!me.sizesForKnown) { await Api.rpc('wl_set_sizes_for_known', { p_on: !!d.sizes_known }); me.sizesForKnown = !!d.sizes_known; }
         me = Object.assign(me, out, { code: me.code, bio: d.bio, birthday: d.birthday, likes: d.likes, dislikes: d.dislikes, sizesList: d.sizesList }); $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
         say(m, 'Gespeichert ✓', true); FX.toast('Profil gespeichert');
       } catch (err) { say(m, errText(err), false); }

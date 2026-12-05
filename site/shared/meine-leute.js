@@ -1,9 +1,9 @@
-// Meine Leute: gemeinsamer Baustein fuer Freunde und Bekannte (Wunschliste, Gaming und spaeter weitere Seiten).
+// Personen (frueher "Meine Leute"): gemeinsamer Baustein fuer Freunde und Bekannte (Wunschliste, Gaming und spaeter weitere Seiten).
 // Braucht window.Api (wunschliste/api.js) und die Datenbank-Funktionen aus supabase/freunde_bekannte_v2.sql.
 // Stufen: Freund (beide wollen es) oder Bekannt. Freund werden geht nur mit Zustimmung beider, zurueckstufen darf jeder allein.
 //
 //   MeineLeute.open({ tab, href, onChange })   Fenster mit Reitern Freunde / Bekannte / Anfragen
-//   MeineLeute.navButton(el, opts)             Knopf "Meine Leute" mit Zaehler offener Anfragen in eine Navigation haengen
+//   MeineLeute.navButton(el, opts)             Knopf "Personen" mit Zaehler offener Anfragen in eine Navigation haengen
 //   MeineLeute.load(force)                     alle Verbindungen (wl_my_people), kurz zwischengespeichert
 //   MeineLeute.state(p) / badge(p) / actions(p) / run(act, p)   fuer eigene Ansichten (Profilseiten, Auswahllisten)
 //   MeineLeute.request(id, level)              Anfrage an jemanden, dessen Profil man sehen darf (Gaming)
@@ -131,7 +131,7 @@
   };
   var HELP = {
     freunde: 'Freunde sehen alles, was ihr für „Freunde“ freigebt. Zurückstufen gilt für beide und geht ohne Rückfrage.',
-    bekannte: 'Bekannte sehen nur, was ihr ihnen gezielt freigebt (z. B. per Link) und was ihr für „Bekannte“ freigebt.',
+    bekannte: 'Bekannte sehen nur, was ihr ihnen gezielt freigebt (z. B. per Link) und was ihr für „Bekannte“ freigebt. Größen und Persönliches sehen standardmäßig nur Freunde.',
     anfragen: 'Freundschaft und Bekanntschaft brauchen immer die Zustimmung beider.'
   };
 
@@ -140,7 +140,7 @@
     var tabs = [['freunde', 'Freunde'], ['bekannte', 'Bekannte'], ['anfragen', 'Anfragen']];
     var shown = g[tab].filter(function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; });
     var n = incoming(list);
-    dlg.innerHTML = '<div class="ml-head"><div><p class="ml-eyebrow">Skeison</p><h2 id="mlTitle">Meine Leute</h2></div>' +
+    dlg.innerHTML = '<div class="ml-head"><div><p class="ml-eyebrow">Skeison</p><h2 id="mlTitle">Personen</h2></div>' +
       '<button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div>' +
       '<div class="ml-tabs" role="tablist">' + tabs.map(function (t) {
         var c = g[t[0]].length, extra = t[0] === 'anfragen' && n ? '<b class="ml-dot">' + n + '</b>' : '<small>' + c + '</small>';
@@ -219,7 +219,7 @@
     load(true).then(function (l) {
       if (!opts || !opts.tab) cur.tab = incoming(l) ? 'anfragen' : 'freunde';
       paint(l);
-    }).catch(function () { dlg.innerHTML = '<div class="ml-head"><h2 id="mlTitle">Meine Leute</h2><button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div><p class="ml-empty">Konnte gerade nicht geladen werden.</p>'; });
+    }).catch(function () { dlg.innerHTML = '<div class="ml-head"><h2 id="mlTitle">Personen</h2><button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div><p class="ml-empty">Konnte gerade nicht geladen werden.</p>'; });
   }
 
   function paintButtons() {
@@ -228,7 +228,7 @@
   }
   function navButton(where, opts) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ml-nav';
-    b.innerHTML = '<span aria-hidden="true">👥</span> Meine Leute <b class="ml-dot" hidden></b>';
+    b.innerHTML = '<span aria-hidden="true">👥</span> Personen <b class="ml-dot" hidden></b>';
     b.addEventListener('click', function () { open(opts); });
     where.appendChild(b); buttons.push(b);
     load().catch(function () {});

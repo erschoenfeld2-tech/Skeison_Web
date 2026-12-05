@@ -1,4 +1,4 @@
-/* Meine Leute (shared/meine-leute.js): Design der Hauptseite, schwarzer Grund und gelbe Unterteilungen.
+/* Personen (shared/meine-leute.js): Design der Hauptseite, schwarzer Grund und gelbe Unterteilungen.
    Eigene Variablen, damit der Baustein in Wunschliste (Designs) und Gaming gleich aussieht. */
 .ml-dlg, .ml-badge, .ml-nav, .ml-btn { --ml-bg: #050608; --ml-panel: #0d0f14; --ml-line: #ffcb05; --ml-soft: rgba(255,203,5,.22); --ml-text: #f3f4f8; --ml-muted: #a3a8b8; --ml-ok: #3ddc84; --ml-bad: #ff6b6b; }
 .ml-dlg { width: min(640px, calc(100vw - 24px)); max-height: min(86vh, 820px); padding: 0; border: 1px solid var(--ml-line); border-radius: 14px; background: var(--ml-bg); color: var(--ml-text);

@@ -11,6 +11,7 @@
 -- Freund werden: Code, Einladungslink, Freunde von Freunden oder Freundschaftsanfrage an einen Bekannten; immer mit
 -- Zustimmung beider Seiten. Zurueckstufen (wl_downgrade) darf jede Seite allein, es gilt fuer beide.
 --
+-- Groessen sehen ab jetzt nur Freunde; Bekannte nur, wenn man es im Profil freigibt (Abschnitt unten).
 -- Abwaertskompatibel (die Live-Seite laeuft bis zum Merge mit dem alten Code weiter):
 -- - wl_trust bleibt und wird per Trigger aus level gespiegelt (alte Seite liest daraus "Bekannt").
 -- - wl_set_level: 'known' stuft beide zurueck, 'friend' stellt eine Freundschaftsanfrage.
@@ -153,7 +154,7 @@ begin
   if not found then raise exception 'no_access'; end if;
 end $$;
 
--- Alle meine Verbindungen und Anfragen (fuer den Baustein "Meine Leute")
+-- Alle meine Verbindungen und Anfragen (fuer den Baustein "Personen", shared/meine-leute.js)
 create function public.wl_my_people() returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'name', w.name, 'avatar', w.avatar, 'avatar_url', w.avatar_url, 'color', w.color,
       'theme', w.theme, 'status', f.status, 'level', f.level, 'out', f.requester = auth.uid(),
@@ -469,12 +470,36 @@ begin
   execute d;
 end $$;
 
+-- ---------------------------------------------------------------- Groessen: Standard nur Freunde, Bekannte nur mit Freigabe
+-- Bisher sah jede bestaetigte Verbindung (auch Bekannte) die Groessen. Jetzt nur Freunde, ausser man schaltet im Profil
+-- "Groessen auch Bekannten zeigen" ein (wl_profile_private.sizes_for_known; die Seite erklaert vorher, was das bewirkt).
+alter table public.wl_profile_private add column sizes_for_known boolean not null default false;
+
+-- Als security definer: Bekannte duerfen wl_profile_private selbst nicht lesen
+create function private.wl_sizes_visible(p_profile uuid, p_viewer uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select p_profile = p_viewer or private.wl_is_friend_level(p_profile, p_viewer)
+    or (private.wl_are_friends(p_profile, p_viewer)
+        and coalesce((select v.sizes_for_known from public.wl_profile_private v where v.id = p_profile), false));
+$$;
+drop policy "Groessen: ich und alle Verbundenen" on public.wl_profile_sizes;
+create policy "Groessen: ich, Freunde, Bekannte nur mit Freigabe" on public.wl_profile_sizes for select to authenticated
+  using (private.wl_sizes_visible(profile, (select auth.uid())));
+
+create function public.wl_set_sizes_for_known(p_on boolean) returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  insert into public.wl_profile_private (id, sizes_for_known) values (me, coalesce(p_on, false))
+    on conflict (id) do update set sizes_for_known = excluded.sizes_for_known;
+end $$;
+
 -- ---------------------------------------------------------------- Rechte
 revoke all on function private.wl_sync_trust(), private.wl_link(uuid, uuid), private.wl_connect_known(uuid, uuid),
   public.wl_request_upgrade(uuid), public.wl_answer_upgrade(uuid, boolean), public.wl_downgrade(uuid), public.wl_my_people(),
-  public.wl_request(uuid, text), public.gp_known_request(uuid, text) from public, anon;
+  public.wl_request(uuid, text), public.gp_known_request(uuid, text), private.wl_sizes_visible(uuid, uuid), public.wl_set_sizes_for_known(boolean) from public, anon;
 grant execute on function private.wl_link(uuid, uuid), public.wl_request_upgrade(uuid), public.wl_answer_upgrade(uuid, boolean),
-  public.wl_downgrade(uuid), public.wl_my_people(), public.wl_request(uuid, text), public.gp_known_request(uuid, text) to authenticated;
+  public.wl_downgrade(uuid), public.wl_my_people(), public.wl_request(uuid, text), public.gp_known_request(uuid, text),
+  private.wl_sizes_visible(uuid, uuid), public.wl_set_sizes_for_known(boolean) to authenticated;
 
 -- ---------------------------------------------------------------- Rueckweg (nur bei Bedarf, von Hand)
 -- Die alte Seite funktioniert mit dem neuen Stand weiter; zurueck geht es so:
@@ -494,5 +519,11 @@ grant execute on function private.wl_link(uuid, uuid), public.wl_request_upgrade
 -- 4) Bekannte, die nur hier entstanden sind, zurueck nach gp_known (sonst bleiben sie Bekannte in der Wunschliste):
 --      insert into public.gp_known (requester, addressee, status, created_at)
 --        select requester, addressee, status, created_at from public.wl_friendships where level = 'known' on conflict do nothing;
+-- 4b) Groessen wieder fuer alle Verbundenen:
+--      drop policy "Groessen: ich, Freunde, Bekannte nur mit Freigabe" on public.wl_profile_sizes;
+--      create policy "Groessen: ich und alle Verbundenen" on public.wl_profile_sizes for select to authenticated
+--        using (profile = (select auth.uid()) or private.wl_are_friends(profile, (select auth.uid())));
+--      drop function public.wl_set_sizes_for_known(boolean), private.wl_sizes_visible(uuid, uuid);
+--      alter table public.wl_profile_private drop column sizes_for_known;
 -- 5) Erst zum Schluss: drop function private.wl_link(uuid, uuid), private.wl_connect_known(uuid, uuid);
 --      alter table public.wl_friendships drop constraint wl_friendships_upgrade_check, drop column upgrade_requested_by, drop column level;

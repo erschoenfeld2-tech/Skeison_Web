@@ -86,7 +86,7 @@
   async function loadPeople() {
     try { list = await Api.rpc('gp_people'); }
     catch (e) { try { list = await Api.rpc('gp_visible_profiles'); } catch (e2) { list = []; note(errText(e2)); } }
-    // Stufe der Verbindung (Freund oder Bekannt, fuer beide gleich) aus "Meine Leute"; tier sagt nur, was man sieht
+    // Stufe der Verbindung (Freund oder Bekannt, fuer beide gleich) aus "Personen"; tier sagt nur, was man sieht
     links = {};
     if (window.MeineLeute) {
       try { (await MeineLeute.load(true)).forEach(function (x) { links[x.id] = x; }); } catch (e) { /* alte Datenbank: nur tier */ }
@@ -108,7 +108,7 @@
     // ?u= darf auch ein oeffentliches Profil aus der Ausstellung sein; gp_view entscheidet
     open(wanted && wanted !== me ? wanted : me);
     if (window.MeineLeute && !mlBtn) {
-      // "Meine Leute": Freunde, Bekannte und Anfragen (shared/meine-leute.js), gleich wie in der Wunschliste
+      // "Personen": Freunde, Bekannte und Anfragen (shared/meine-leute.js), gleich wie in der Wunschliste
       mlBtn = MeineLeute.navButton($('btnKnown').parentNode, mlOpts());
       $('btnKnown').parentNode.insertBefore(mlBtn, $('btnKnown'));
     }
@@ -119,7 +119,7 @@
     return { tab: tab, href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
       onChange: function () { loadPeople().then(function () { paintBar(); if (current) open(current); }); } };
   }
-  // Offene Anfragen an mich (neue Verbindungen und Freundschaftsanfragen von Bekannten): Hinweis mit Weg zu "Meine Leute"
+  // Offene Anfragen an mich (neue Verbindungen und Freundschaftsanfragen von Bekannten): Hinweis mit Weg zu "Personen"
   function checkRequests() {
     if (!window.MeineLeute) return;
     MeineLeute.load(true).then(function (l) {
@@ -183,7 +183,7 @@
         });
         sec.appendChild(grid); box.appendChild(sec);
       });
-      if (!box.children.length) box.appendChild(el('p', 'muted', s ? 'Niemand mit diesem Namen.' : 'Noch keine Freunde oder Bekannten mit Gaming-Profil. Über „Meine Leute“ fügst du Freunde per Code hinzu, auf öffentlichen Profilen fragst du Freundschaft an.'));
+      if (!box.children.length) box.appendChild(el('p', 'muted', s ? 'Niemand mit diesem Namen.' : 'Noch keine Freunde oder Bekannten mit Gaming-Profil. Über „Personen“ fügst du Freunde per Code hinzu, auf öffentlichen Profilen fragst du Freundschaft an.'));
     }
     q.addEventListener('input', paint); paint();
     if (!peopleDlg.open) peopleDlg.showModal();

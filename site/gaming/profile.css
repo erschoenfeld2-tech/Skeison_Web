@@ -551,7 +551,7 @@ body.is-in .me-nav { display: block; }
 .file-btn { cursor: pointer; } .file-btn.busy { opacity: .6; pointer-events: none; }
 .file-btn input { display: none; }
 
-/* Verbindung zum gezeigten Profil (Freund/Bekannt, Anfragen) und Knopf "Meine Leute" in der Profil-Leiste (shared/meine-leute.js) */
+/* Verbindung zum gezeigten Profil (Freund/Bekannt, Anfragen) und Knopf "Personen" in der Profil-Leiste (shared/meine-leute.js) */
 .rel-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rel-box:empty { display: none; }
 /* schwarzer Streifen mit gelbem Rand wie der Baustein, in Hell und Dunkel gleich */
