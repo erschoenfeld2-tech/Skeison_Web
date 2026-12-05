@@ -1,0 +1,159 @@
+/* Bearbeiten-Fenster des Gaming-Profils (Dialog #gdlg mit Klasse .ged, editor.js) und das Menue "Dein Profil" oben rechts.
+   Stil der Hauptseite (home.css): dunkles Anthrazit, eine Akzentfarbe (Skeison-Gelb) fuer Linien, Markierungen und
+   den Hauptknopf, Systemschrift, kleine Beschriftungen in Monospace. Abgerundet und als Fenster, das nicht die ganze
+   Seite fuellt (am Handy ganzer Bildschirm). Immer dunkel: die Farben werden hier fuer den Editor gesetzt. */
+.gdlg.ged, .me-menu {
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --line: #2c2c29; --text: #ecebe6; --muted: #a09e96;
+  --accent: #ffcb05; --acc: #ffcb05; --gold: #ffcb05; --gold-line: rgba(255, 203, 5, .45); --gold-soft: rgba(255, 203, 5, .1);
+  --ok: #3ddc84; --bad: #ff6b6b; --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+}
+.gdlg.ged {
+  width: min(1180px, calc(100vw - 48px)); max-width: none; height: min(880px, calc(100dvh - 48px)); max-height: none; padding: 0;
+  border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--bg); color: var(--text); color-scheme: dark;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  font: 16px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; font-feature-settings: "ss01", "cv11";
+}
+.gdlg.ged[open] { display: flex; flex-direction: column; }
+.gdlg.ged::backdrop { background: rgba(8, 8, 7, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.ged :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- Kopf */
+.ged-top { flex: none; display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--gold-line); background: var(--panel); }
+.ged-title { flex: 1; min-width: 0; }
+.ged-eyebrow { margin: 0 0 2px; font: 500 .76rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ged-eyebrow::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 2px; background: var(--gold); vertical-align: .05em; }
+.ged-title h2 { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--text); }
+.ged-who { flex: none; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .95rem; color: var(--text); }
+.ged-who .gh-av { width: 36px; height: 36px; font-size: 1.05rem; }
+.ged-back { order: 3; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 10px; }
+.ged-back:hover { border-color: var(--gold); }
+
+/* ---------------------------------------------------------------- Bereiche links */
+.ged-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.ged-nav { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 20px; border-right: 1px solid var(--line); background: var(--panel); scrollbar-width: thin; }
+.ged-group { margin: 16px 8px 6px; padding-bottom: 6px; border-bottom: 1px solid var(--gold-line); font: 600 .72rem/1.3 var(--mono); letter-spacing: .08em; color: var(--gold); text-transform: uppercase; }
+.ged-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; cursor: pointer; text-align: left;
+  font: inherit; font-weight: 600; font-size: .92rem; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 10px; transition: background .15s, color .15s; }
+.ged-nav button:hover { color: var(--text); background: var(--panel2); }
+.ged-nav button.on { color: var(--text); background: var(--gold-soft); border-color: var(--gold-line); box-shadow: inset 3px 0 0 var(--gold); }
+.ged-nav .ti { flex: none; width: 22px; font: 500 .78rem/1 var(--mono); color: var(--muted); }
+.ged-nav button.on .ti { color: var(--gold); }
+.ged-nav .tl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ged-nav .tc { flex: none; min-width: 24px; padding: 1px 7px; font: 600 .74rem/1.5 var(--mono); font-style: normal; text-align: center; color: var(--muted); background: var(--panel2); border-radius: 999px; }
+.ged-nav button.on .tc { color: #1a1500; background: var(--gold); }
+.ged-nav .tc[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- Bereich rechts */
+.ged-body { overflow-y: auto; min-height: 0; padding: 0 28px 32px; overscroll-behavior: contain; background: var(--bg); }
+.ged-body > * { max-width: 900px; }
+.ged .ed-head { display: flex; align-items: flex-start; gap: 14px; padding: 22px 0 16px; border-bottom: 1px solid var(--gold-line); }
+.ged .ed-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ged .ed-step { margin: 0 0 2px; font: 500 .74rem/1.3 var(--mono); color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
+.ged .ed-head h3 { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; color: var(--text); }
+.ged .ed-head p.muted { margin: 4px 0 0; font-size: .93rem; max-width: 68ch; }
+.ged .ed-content { display: grid; gap: 16px; padding-top: 18px; }
+
+/* Abschnitte: Karten mit feiner Linie, Ueberschrift mit gelber Markierung */
+.ged .ecard { gap: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.ged .ecard > h3, .ged .gform.ecard > h3, .ged .ecard fieldset > legend, .ged .vis legend {
+  display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 0 10px; width: 100%;
+  font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; color: var(--text); border-bottom: 1px solid var(--line); }
+.ged .ecard > h3::before, .ged .gform.ecard > h3::before, .ged .vis legend::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 2px; background: var(--gold); }
+.ged .ecard h4, .ged .gform h4 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
+.ged .ed-help { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ged .ed-help summary { font-weight: 600; font-size: .9rem; color: var(--muted); }
+.ged .ed-help summary::before { color: var(--gold); }
+
+/* Beschriftungen und Felder */
+.ged .gform label, .ged label { color: var(--muted); }
+.ged .gform > label, .ged .ecard > label, .ged .gform .row2 > label { font-size: .86rem; font-weight: 600; color: var(--text); }
+.ged input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), .ged select, .ged textarea {
+  font: inherit; font-size: .97rem; color: var(--text); background: var(--bg); border: 1px solid #3a3935; border-radius: 10px; padding: 9px 12px; min-height: 42px; }
+.ged input:not([type="checkbox"]):not([type="radio"]):hover, .ged select:hover, .ged textarea:hover { border-color: #56544d; }
+.ged input:focus, .ged select:focus, .ged textarea:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: var(--gold); }
+.ged input::placeholder, .ged textarea::placeholder { color: #6f6c63; }
+.ged input[type="checkbox"], .ged input[type="radio"] { accent-color: var(--gold); width: 18px; height: 18px; }
+.ged .radio { background: var(--bg); border-color: var(--line); border-radius: 12px; }
+.ged .radio b { font-weight: 700; color: var(--text); }
+.ged .radio:has(input:checked) { border-color: var(--gold-line); background: var(--gold-soft); }
+.ged .pick { background: var(--bg); }
+.ged .pick:has(input:checked) { border-color: var(--gold-line); background: var(--gold-soft); }
+.ged .acc-edit, .ged .acc-tile { background: var(--bg); }
+.ged .muted { color: var(--muted); }
+.ged a { color: var(--text); text-decoration-color: var(--gold-line); text-underline-offset: 3px; } .ged a:hover { text-decoration-color: var(--gold); }
+.ged .link-btn { color: var(--muted); } .ged .link-btn:hover { color: var(--text); } .ged .danger-text { color: var(--bad); }
+
+/* Knoepfe */
+.ged .btn { box-shadow: none; font-weight: 700; border-radius: 10px; }
+.ged .btn:not(.ghost) { color: #1a1500; background: var(--gold); border-color: var(--gold); }
+.ged .btn:not(.ghost):hover { background: #ffd83d; color: #1a1500; }
+.ged .btn.ghost { color: var(--text); background: transparent; border-color: #3a3935; }
+.ged .btn.ghost:hover { border-color: var(--gold); }
+.ged .btn:disabled { opacity: .55; cursor: default; }
+
+/* Meldungen */
+.ged .msg { border-radius: 10px; background: var(--bg); }
+.ged .draft-note { border: 1px dashed var(--gold-line); border-radius: 10px; background: var(--gold-soft); }
+
+/* Bereichs-Formulare speichert die Leiste unten: ihr eigener Speichern-Knopf entfaellt, die Knopfleiste in der Karte klebt nicht */
+.ged .ged-managed button[type="submit"] { display: none; }
+.ged .ged-managed .sticky-actions { position: static; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.ged .ged-managed .dlg-actions:not(:has(> :not(button[type="submit"]))) { display: none; }
+.ged .sticky-actions { background: var(--bg); border-top: 1px solid var(--line); }
+.ged .vp-top { background: var(--bg); border-bottom: 1px solid var(--line); }
+
+/* ---------------------------------------------------------------- Leiste unten: Stand, Abbrechen, Speichern */
+.ged-bar { flex: none; display: flex; align-items: center; gap: 16px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--gold-line); background: var(--panel); transition: background .2s; }
+.ged-state { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; font-size: .88rem; font-weight: 600; }
+.ged .gdlg-status { font: inherit; white-space: normal; max-width: none; color: var(--muted); }
+.ged .gdlg-status.idle { font-weight: 500; }
+.ged .gdlg-status.saved { color: var(--ok); } .ged .gdlg-status.error { color: var(--bad); } .ged .gdlg-status.saving, .ged .gdlg-status.pending { color: var(--gold); }
+.ged-dirty { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); }
+.ged-dirty[hidden] { display: none; }
+.ged-acts { flex: none; display: flex; gap: 10px; }
+.ged-acts .btn { min-height: 44px; padding: 10px 22px; font-size: .97rem; }
+.ged-acts [data-act="save"] { min-width: 150px; }
+.ged.is-dirty .ged-acts [data-act="save"] { box-shadow: 0 0 0 4px rgba(255, 203, 5, .22); }
+.ged-bar.flash-ok { animation: ged-flash-ok .9s ease-out; }
+.ged-bar.flash-err { animation: ged-flash-err .9s ease-out; }
+@keyframes ged-flash-ok { 0% { background: rgba(61, 220, 132, .2); } 100% { background: var(--panel); } }
+@keyframes ged-flash-err { 0% { background: rgba(255, 107, 107, .2); } 100% { background: var(--panel); } }
+@media (prefers-reduced-motion: reduce) { .ged-bar.flash-ok, .ged-bar.flash-err { animation: none; } }
+
+/* ---------------------------------------------------------------- Menue "Dein Profil" oben rechts im gleichen Stil */
+.me-menu { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); padding: 6px; }
+.me-menu .me-head { padding: 10px 10px 12px; border-bottom: 1px solid var(--gold-line); }
+.me-menu .me-head small { font-family: var(--mono); letter-spacing: .04em; color: var(--muted); }
+.me-menu > button { color: var(--text); border-radius: 10px; }
+.me-menu > button:hover, .me-menu > button:focus-visible { background: var(--panel2); box-shadow: inset 3px 0 0 var(--gold); }
+.me-menu .pm-ic { border-radius: 8px; background: var(--panel2); color: var(--gold); }
+.me-menu small { color: var(--muted); }
+.me-menu hr { border-top-color: var(--line); }
+
+/* ---------------------------------------------------------------- Handy und schmale Fenster: ganzer Bildschirm */
+@media (max-width: 760px) {
+  .gdlg.ged { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .ged-top { gap: 10px; padding: 10px 12px; }
+  .ged-title h2 { font-size: 1.1rem; }
+  .ged-who { display: none; }
+  .ged-back { padding: 6px 12px; }
+  .ged-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .ged-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .ged-nav::-webkit-scrollbar { display: none; }
+  .ged-group { display: none; }
+  .ged-nav button { flex: none; width: auto; min-height: 38px; padding: 4px 12px; border-color: var(--line); border-radius: 999px; font-size: .86rem; }
+  .ged-nav button.on { box-shadow: none; border-color: var(--gold); }
+  .ged-nav .ti { display: none; }
+  .ged-body { padding: 0 14px 24px; }
+  .ged .ed-head { padding: 14px 0 12px; gap: 10px; } .ged .ed-ic { width: 36px; height: 36px; font-size: 1.05rem; }
+  .ged .ed-head h3 { font-size: 1.1rem; }
+  .ged .ed-content { padding-top: 12px; }
+  .ged .ecard { padding: 14px; }
+  .ged-bar { flex-wrap: wrap; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .ged-state { flex-basis: 100%; font-size: .82rem; }
+  .ged-acts { flex: 1; }
+  .ged-acts .btn { flex: 1; min-width: 0; padding: 10px 12px; }
+  .ged-acts [data-act="save"] { flex: 1.6; min-width: 0; }
+}

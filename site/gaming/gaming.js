@@ -42,14 +42,22 @@
   // Avatar einer Person: eigenes Profilbild (wl_profiles.avatar_url, Bucket "avatars"), sonst das Emoji in der Profilfarbe
   var AV_BASE = 'https://pumdupjmmvimlxqvuymg.supabase.co/storage/v1/object/public/avatars/';
   function hasPic(p) { return !!(p && p.avatar_url && String(p.avatar_url).indexOf(AV_BASE) === 0); }
+  // Symbole aus der Wunschliste koennen eine Farbe tragen ("☯|#f5f5f5", wie glyph() in wunschliste/app.js):
+  // nur das Zeichen zeigen, in dieser Farbe. Vorher stand der ganze Text samt Farbcode im Kreis und ragte heraus.
+  function glyph(a, v) {
+    v = String(v || '🎮'); var i = v.indexOf('|');
+    a.textContent = '';
+    if (i > 0 && /^#[0-9a-fA-F]{6}$/.test(v.slice(i + 1))) { var g = el('i', 'g', v.slice(0, i)); g.style.color = v.slice(i + 1); g.style.fontStyle = 'normal'; a.appendChild(g); }
+    else a.textContent = v;
+  }
   function avatar(p, cls) {
     p = p || {};
     var a = el('span', 'av' + (cls ? ' ' + cls : '')); a.style.setProperty('--c', p.color || '#5b85ff');
     if (hasPic(p)) {
       var i = el('img'); i.src = p.avatar_url; i.alt = ''; i.decoding = 'async';
-      i.onerror = function () { a.classList.remove('pic'); a.textContent = p.avatar || '🎮'; };
+      i.onerror = function () { a.classList.remove('pic'); glyph(a, p.avatar); };
       a.classList.add('pic'); a.appendChild(i);
-    } else a.textContent = p.avatar || '🎮';
+    } else glyph(a, p.avatar);
     return a;
   }
 

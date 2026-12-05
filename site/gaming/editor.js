@@ -89,6 +89,11 @@
     apply();
     var keep = function () { var v = formValues(f); setDraft(key, same(v, start) ? null : v); };
     f.addEventListener('input', keep); f.addEventListener('change', keep);
+    // Fuer die Leiste unten: "Speichern" schickt alle geaenderten Formulare ab, "Abbrechen" verwirft ihre Entwuerfe
+    if (st) {
+      (st.forms = st.forms || []).push({ f: f, key: key, dirty: function () { return !same(formValues(f), start); } });
+      if (f.id) f.classList.add('ged-managed');   // ganze Bereichs-Formulare: eigener Speichern-Knopf entfaellt
+    }
     return {
       saved: function () { start = formValues(f); setDraft(key, null); if (note) { note.remove(); note = null; } },
       more: function () { var v = formValues(f); Object.keys(v).forEach(function (k) { if (!(k in start)) start[k] = v[k]; }); apply(); }
@@ -132,7 +137,7 @@
   // wieder geoeffneten Editor leeren). Offene Speicherungen abschliessen, danach die Seite neu zeichnen (onSaved setzt changed).
   function finish() {
     var s = st; st = null;
-    dlg.textContent = ''; dlg.classList.remove('wide', 'nudge'); dlg.onclick = null;
+    dlg.textContent = ''; dlg.classList.remove('wide', 'nudge', 'ged'); dlg.onclick = null;
     flushAll().then(function () { if (s && s.onDone && s.changed) s.onDone(); });
   }
   function close() { if (!dlg.open) return; finish(); dlg.close(); }
@@ -166,27 +171,80 @@
   function open(p, onDone, tab) {
     st = { p: JSON.parse(JSON.stringify(p)), me: Api.user.id, changed: false, tab: TABS.some(function (t) { return t[0] === tab; }) ? tab : 'profil', onDone: onDone };
     meId = st.me;
-    dlg.classList.add('wide');
-    var o = st.p.owner || {}, group = '';
-    // Kopf: Titel und wessen Profil; links die Bereiche in Gruppen; unten Speicherstand und "Fertig"
+    dlg.classList.add('ged');
+    var o = st.p.owner || {}, group = '', num = 0;
+    // Fenster im Stil der Hauptseite: oben Titel, wessen Profil und "Schliessen", links die Bereiche in Gruppen (mit gelben
+    // Ueberschriften), rechts der Bereich, unten eine feste Leiste mit Speicherstand, "Abbrechen" und "Speichern".
     var G = window.Gaming && window.Gaming.u, headAv = G ? G.avatar(o, 'gh-av').outerHTML.replace('<span ', '<span aria-hidden="true" ') : '<span class="gh-av av" aria-hidden="true">' + esc(o.avatar || '🎮') + '</span>';
-    dlg.innerHTML = '<div class="gdlg-head">' + headAv +
-      '<div class="gh-t"><h2 id="gdlgTitle">Gaming-Profil bearbeiten</h2><small class="muted">' + esc(o.name || '') + '</small></div>' +
-      '<button type="button" class="gdlg-x" data-close aria-label="Schließen">✕</button></div>' +
-      '<div class="gdlg-main"><nav class="gdlg-tabs" role="tablist" aria-label="Bereiche">' + TABS.map(function (t) {
-        var g = t[3] !== group ? '<p class="gt-group" aria-hidden="true">' + esc(t[3]) + '</p>' : ''; group = t[3];
-        return g + '<button type="button" role="tab" data-tab="' + t[0] + '"><span class="ti" aria-hidden="true">' + t[1] + '</span><span class="tl">' + esc(t[2]) + '</span><i class="tc" hidden></i></button>'; }).join('') + '</nav>' +
-      '<div class="gdlg-body" id="gdlgBody"></div></div>' +
-      '<div class="gdlg-foot"><span class="gdlg-status idle" id="gdlgStatus" aria-live="polite"></span><button type="button" class="btn" data-close>Fertig</button></div>';
-    $('.gdlg-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== st.tab) show(b.dataset.tab); });
+    dlg.innerHTML = '<header class="ged-top"><button type="button" class="ged-back" data-close aria-label="Schließen">✕ <span>Schließen</span></button>' +
+      '<div class="ged-title"><p class="ged-eyebrow">Gaming-Profil</p><h2 id="gdlgTitle">Bearbeiten</h2></div>' +
+      '<div class="ged-who">' + headAv + '<span>' + esc(o.name || '') + '</span></div></header>' +
+      '<div class="ged-main"><nav class="ged-nav" role="tablist" aria-label="Bereiche">' + TABS.map(function (t) {
+        var g = t[3] !== group ? '<p class="ged-group" aria-hidden="true">' + esc(t[3]) + '</p>' : ''; group = t[3]; num++;
+        return g + '<button type="button" role="tab" data-tab="' + t[0] + '"><span class="ti" aria-hidden="true">' + (num < 10 ? '0' : '') + num + '</span><span class="tl">' + esc(t[2]) + '</span><i class="tc" hidden></i></button>'; }).join('') + '</nav>' +
+      '<div class="ged-body" id="gdlgBody"></div></div>' +
+      '<footer class="ged-bar"><div class="ged-state"><span class="gdlg-status idle" id="gdlgStatus" aria-live="polite"></span><span class="ged-dirty" id="gedDirty" hidden>● Ungespeicherte Änderungen</span></div>' +
+      '<div class="ged-acts"><button type="button" class="btn ghost" data-act="cancel">Abbrechen</button><button type="button" class="btn" data-act="save">Speichern</button></div></footer>';
+    $('.ged-nav').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== st.tab) show(b.dataset.tab); });
+    $('[data-act="save"]').addEventListener('click', function (e) { saveAll(e.currentTarget); });
+    $('[data-act="cancel"]').addEventListener('click', cancel);
+    $('.ged-body').addEventListener('input', paintDirty); $('.ged-body').addEventListener('change', paintDirty);
     if (!dlg.open) dlg.showModal();
     status('idle');
     show(st.tab);
   }
+
+  // ---------------------------------------------------------------- Leiste unten: Speichern und Abbrechen
+  // Speichern: alle geaenderten Formulare (Profil, Konten, Server, Account …) ueber ihren eigenen Speichern-Weg abschicken
+  // (gleiche Aufrufe wie bisher) und offene automatische Speicherungen abschliessen. Danach Rueckmeldung in der Leiste.
+  function dirtyForms() { return st ? (st.forms || []).filter(function (r) { return r.dirty(); }) : []; }
+  function paintDirty() {
+    var d = $('#gedDirty'); if (!d || !st) return;
+    var n = dirtyForms().length; d.hidden = !n;
+    dlg.classList.toggle('is-dirty', !!n);
+  }
+  // Wartet, bis ein abgeschicktes Formular fertig ist: gespeichert (nicht mehr geaendert) oder mit Fehlermeldung
+  function settle(r) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function tick() {
+        if (!r.dirty()) return res(true);
+        var err = r.f.querySelector('.msg.err:not([hidden])'), busyBtn = r.f.querySelector('button[type="submit"][disabled]');
+        if ((err && !busyBtn) || Date.now() - t0 > 30000 || !r.f.isConnected) return res(false);
+        setTimeout(tick, 150);
+      })();
+    });
+  }
+  async function saveAll(btn) {
+    if (!st || btn.disabled) return;
+    var all = dirtyForms(), forms = all.filter(function (r) { return r.f.isConnected; }), others = all.length - forms.length;
+    btn.disabled = true; btn.textContent = 'Speichert …'; status('saving');
+    try {
+      forms.forEach(function (r) { $$('.msg.err', r.f).forEach(function (m) { m.hidden = true; }); r.f.requestSubmit(); });
+      var res = await Promise.all(forms.map(settle).concat([flushAll().then(function () { return true; }, function () { return false; })]));
+      if (!st) return;
+      if (res.some(function (x) { return !x; })) {
+        status('error', 'Nicht alles gespeichert – bitte die rot markierten Hinweise prüfen.'); flash('err');
+        var e = $('.ged-body .msg.err:not([hidden])'); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } else {
+        status('saved', others ? 'Gespeichert ✓ – in anderen Bereichen sind noch Änderungen offen.' : forms.length ? 'Gespeichert ✓' : 'Alles ist gespeichert ✓');
+        flash('ok'); toast('Gespeichert ✓');
+      }
+    } finally { btn.disabled = false; btn.textContent = 'Speichern'; paintDirty(); }
+  }
+  function flash(kind) { var b = $('.ged-bar'); if (!b) return; b.classList.remove('flash-ok', 'flash-err'); void b.offsetWidth; b.classList.add('flash-' + kind); }
+  // Abbrechen: nicht gespeicherte Eingaben verwerfen und zurueck zum Profil. Was sich selbst speichert (Skins,
+  // Lieblingsspiele, Reihenfolge), ist schon gespeichert und bleibt.
+  function cancel() {
+    var d = dirtyForms();
+    if (d.length && !window.confirm('Nicht gespeicherte Änderungen verwerfen?\n\nSkins, Lieblingsspiele und Reihenfolgen sind bereits automatisch gespeichert und bleiben erhalten.')) return;
+    d.forEach(function (r) { setDraft(r.key, null); });
+    close();
+  }
   // Zaehler in der Navigation (Konten, Reiter, Skins …) nach jedem Wechsel auffrischen
   function paintNav() {
     TABS.forEach(function (t) {
-      var c = $('.gdlg-tabs [data-tab="' + t[0] + '"] .tc'); if (!c) return;
+      var c = $('.ged-nav [data-tab="' + t[0] + '"] .tc'); if (!c) return;
       var n = t[5] ? t[5](st.p) : 0; c.hidden = !n; c.textContent = n || '';
     });
   }
@@ -194,17 +252,20 @@
     flushAll();
     st.tab = tab;
     var t = TABS.filter(function (x) { return x[0] === tab; })[0] || TABS[0];
-    $$('.gdlg-tabs [data-tab]').forEach(function (b) {
+    $$('.ged-nav [data-tab]').forEach(function (b) {
       var on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
       if (on && b.scrollIntoView && window.matchMedia('(max-width: 760px)').matches) b.scrollIntoView({ block: 'nearest', inline: 'center' });
     });
     paintNav();
     var body = $('#gdlgBody'); body.textContent = ''; body.scrollTop = 0;
     body.setAttribute('data-tab', tab);
-    body.innerHTML = '<header class="ed-head"><span class="ed-ic" aria-hidden="true">' + t[1] + '</span><div><h3>' + esc(t[2]) + '</h3><p class="muted">' + esc(t[4]) + '</p></div></header><div class="ed-content"></div>';
+    st.forms = [];   // Formulare des alten Bereichs sind weg; ihre Eingaben bleiben als Entwurf im Browser
+    var i = TABS.indexOf(t) + 1;
+    body.innerHTML = '<header class="ed-head"><span class="ed-ic" aria-hidden="true">' + t[1] + '</span><div><p class="ed-step">' + (i < 10 ? '0' : '') + i + ' / ' + esc(t[3]) + '</p><h3>' + esc(t[2]) + '</h3><p class="muted">' + esc(t[4]) + '</p></div></header><div class="ed-content"></div>';
     var X = window.EditorExtra || {};
     var fn = ({ profil: tabProfil, konten: tabKonten, valorant: tabValorant, minecraft: tabMinecraft, steam: tabSteam, oeffentlich: X.oeffentlich, reiter: X.reiter, account: X.account })[tab] || tabProfil;
     fn($('.ed-content', body));
+    paintDirty();
   }
 
   // ---------------------------------------------------------------- Profil & Freigabe
@@ -701,7 +762,7 @@
     try { var rows = await Api.get('gp_share_links', 'select=token'); token = rows[0] && rows[0].token; } catch (e) { return toast(errText(e)); }
     function paint() {
       var url = token && urlOf(token);
-      dlg.classList.remove('wide');
+      dlg.classList.remove('wide', 'ged');
       dlg.innerHTML = '<div class="gdlg-head"><h2 id="gdlgTitle">Gaming-Profil teilen</h2><button type="button" class="gdlg-x" data-close aria-label="Schließen">✕</button></div><div class="gdlg-body">' +
         '<p class="muted">Wer den Link öffnet, sieht <b>ohne Anmeldung nur eine Vorschau</b> (Name und welche Konten verknüpft sind). Nach der Anmeldung ist man bei dir <b>Bekannt</b> und sieht dein Gaming-Profil.</p>' +
         (url ? '<div class="share-box"><div class="share-qr" aria-label="QR-Code zum Scannen">' + qrSvg(url) + '</div><div class="share-side"><label>Dein Link<input readonly value="' + esc(url) + '"></label>' +
