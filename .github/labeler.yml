@@ -7,6 +7,8 @@
           - site/main.css
           - site/main.js
           - site/home.css
+          - site/impressum/**
+          - site/datenschutz/**
           - site/favicon.svg
           - site/apple-touch-icon.png
           - site/assets/**
