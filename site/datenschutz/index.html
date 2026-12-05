@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung · Skeison</title>
+<meta name="description" content="Datenschutzerklärung von skeison.de.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../assets/mode.js"></script>
+<link rel="stylesheet" href="../assets/fx.css">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="../home.css">
+<style>
+/* Datenschutz (wie Impressum): Hauptdesign (home.css), Abschnitte mit gelber Haarlinie oben */
+/* main#inhalt.legal: schlaegt die graue Haarlinie aus home.css */
+main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; border-top: 1px solid var(--accent); }
+.legal h2 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin-bottom: 12px; }
+.legal h3 { margin: 20px 0 6px; font-size: 1.05rem; }
+.legal h2, .legal h3, .legal p, .legal li, .legal address, .legal .facts { max-width: 760px; }
+.legal p, .legal li { color: var(--muted); max-width: 68ch; }
+.legal p { margin: 0 0 12px; }
+.legal ul { margin: 0 0 12px; padding-left: 20px; }
+.legal b, .legal address { color: var(--text); }
+.legal address { font-style: normal; margin: 0 0 12px; }
+/* Noch auszufuellende Angaben deutlich sichtbar */
+.ph { color: #141410; background: var(--accent); padding: 0 6px; font-family: var(--mono); font-size: .85em; font-weight: 600; }
+.legal .facts { margin-top: 4px; }
+.legal .facts div { grid-template-columns: 110px 1fr; }
+@media (max-width: 560px) { .legal .facts div { grid-template-columns: 1fr; gap: 0; } }
+/* Aufklappbare Anbieterangaben: Haarlinie, gelbes Quadrat als Marker */
+.legal details { margin-top: 18px; max-width: 760px; border: 1px solid var(--line); }
+.legal details[open] { border-color: var(--accent); }
+.legal summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 16px; cursor: pointer; font-weight: 700; list-style: none; }
+.legal summary::-webkit-details-marker { display: none; }
+.legal summary::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--accent); }
+.legal summary::after { content: "+"; margin-left: auto; font-family: var(--mono); color: var(--accent); }
+.legal details[open] summary::after { content: "\2212"; }
+.legal summary:hover { background: var(--panel); }
+.legal .det-body { padding: 4px 16px 16px 36px; }
+.legal .det-body h3:first-child { margin-top: 8px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<div class="nav-bar">
+  <nav class="nav wrap" aria-label="Hauptnavigation">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+    <div class="links" id="navLinks">
+      <a href="../">Startseite</a>
+    </div>
+  </nav>
+</div>
+
+<header class="intro wrap" id="top">
+  <p class="eyebrow">Rechtliches</p>
+  <h1>Datenschutzerklärung</h1>
+  <p class="lead">Welche Daten skeison.de und die Unterseiten (Wunschliste, 3D-Druck, Gaming-Profil, Cobblemon Server) verarbeiten.</p>
+</header>
+
+<main class="wrap legal" id="inhalt">
+
+  <section id="hosting">
+    <h2>Hosting</h2>
+    <p>Die Seite liegt bei der Hetzner Online GmbH. Beim Aufruf verarbeitet der Server technisch notwendige Zugriffsdaten (u. a. IP-Adresse, Zeitpunkt, aufgerufene Datei, Browserkennung). IP-Adressen werden dabei nur anonymisiert gespeichert, die Protokolle nach 7 Tagen gelöscht. Rechtsgrundlage ist das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Mit Hetzner besteht ein Vertrag zur Auftragsverarbeitung.</p>
+  </section>
+
+  <section id="konten">
+    <h2>Konten, Wunschliste und Gaming-Profile</h2>
+    <p>Anmeldung, Datenbank und Dateispeicher laufen über Supabase (Region Frankfurt, eu-central-1). Gespeichert werden E-Mail-Adresse, Name und die Inhalte, die du selbst anlegst. Die Anmeldung wird im lokalen Speicher deines Browsers gehalten. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Daten bleiben gespeichert, bis du sie oder dein Konto löschen lässt.</p>
+  </section>
+
+  <section id="druck3d">
+    <h2>3D-Druck</h2>
+    <p>Beschreibungen und Fotos werden über Supabase an einen eigenen Rechner übertragen und dort mit Hilfe von Claude (Anthropic) verarbeitet. Zur Begrenzung der Aufträge wird ein Hashwert der IP-Adresse gespeichert. Nicht bearbeitete Aufträge werden nach spätestens 7 Tagen gelöscht, bearbeitete nach 24 Stunden. Das Aufräumen läuft, sobald der Rechner eingeschaltet ist.</p>
+  </section>
+
+  <section id="drittanbieter">
+    <h2>Inhalte von anderen Anbietern</h2>
+    <p>Je nach Seite lädt dein Browser Daten direkt von: GitHub, Steam, valorant-api.com, jsDelivr, mc-heads.net, minotar.net, PokeAPI (über GitHub), enka.network, Discord und einem zweiten Supabase-Projekt für Kursdaten (Region London). Produktbilder in Wunschlisten kommen direkt von den jeweiligen Shops. Dabei erfährt der Anbieter deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Inhalte (Art. 6 Abs. 1 lit. f DSGVO).</p>
+  </section>
+
+  <section id="rechte">
+    <h2>Deine Rechte</h2>
+    <p>Du kannst Auskunft, Berichtigung, Löschung, Einschränkung und Übertragung deiner Daten verlangen, der Verarbeitung widersprechen und dich bei einer Datenschutzaufsicht beschweren. Schreib dafür an <a href="mailto:impressum@skeison.de">impressum@skeison.de</a>.</p>
+  </section>
+
+  <!-- Kontaktblock bleibt immer der letzte Abschnitt der Seite -->
+  <section id="kontakt">
+    <h2>Kontakt</h2>
+    <dl class="facts">
+      <div><dt>E-Mail</dt><dd><a href="mailto:impressum@skeison.de">impressum@skeison.de</a></dd></div>
+    </dl>
+
+    <details>
+      <summary>Verantwortlich · Anbieter und Anschrift (§ 5 DDG)</summary>
+      <div class="det-body">
+        <h3>Angaben gemäß § 5 DDG</h3>
+        <address>
+          Eric Schoenfeld<br>
+          Am Neugraben 52<br>
+          79112 Freiburg im Breisgau<br>
+          Deutschland
+        </address>
+        <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
+        <address>
+          Eric Schoenfeld<br>
+          Anschrift wie oben
+        </address>
+        <!-- Umsatzsteuer-ID nach § 27a UStG: nur eintragen, falls vorhanden:
+        <h3>Umsatzsteuer-ID</h3>
+        <p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: …</p> -->
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+      <p class="muted">Projekte, Tools und Seiten.</p>
+    </div>
+    <nav class="foot-links" aria-label="Fußzeile">
+      <a href="../">Startseite</a><a href="../wunschliste/">Wunschliste</a><a href="../3d/">3D-Druck</a><a href="../gaming/">Gaming-Profil</a><a href="../cobblemon/">Cobblemon Server</a><a href="../impressum/">Impressum</a>
+    </nav>
+  </div>
+  <div class="wrap foot-bottom muted">© 2026 Skeison</div>
+</footer>
+</body>
+</html>
