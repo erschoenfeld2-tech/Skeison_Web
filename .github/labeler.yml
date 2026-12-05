@@ -49,3 +49,5 @@
       - any-glob-to-any-file:
           - supabase/functions/wl-signup/**
           - supabase/functions/wl-account/**
+          - site/shared/**
+          - supabase/freunde_bekannte*.sql

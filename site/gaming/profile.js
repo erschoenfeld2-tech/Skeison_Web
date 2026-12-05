@@ -86,6 +86,12 @@
   async function loadPeople() {
     try { list = await Api.rpc('gp_people'); }
     catch (e) { try { list = await Api.rpc('gp_visible_profiles'); } catch (e2) { list = []; note(errText(e2)); } }
+    // Stufe der Verbindung (Freund oder Bekannt, fuer beide gleich) aus "Meine Leute"; tier sagt nur, was man sieht
+    links = {};
+    if (window.MeineLeute) {
+      try { (await MeineLeute.load(true)).forEach(function (x) { links[x.id] = x; }); } catch (e) { /* alte Datenbank: nur tier */ }
+    }
+    list.forEach(function (p) { var l = links[p.id]; p.level = l && l.status === 'accepted' ? l.level : null; });
     if (!list.some(function (p) { return p.id === me; })) list.unshift({ id: me, name: 'Ich', avatar: '🎮', color: '#5b85ff', me: true });
   }
   async function app() {
@@ -101,13 +107,24 @@
     loadTeam(true);
     // ?u= darf auch ein oeffentliches Profil aus der Ausstellung sein; gp_view entscheidet
     open(wanted && wanted !== me ? wanted : me);
+    if (window.MeineLeute && !mlBtn) {
+      // "Meine Leute": Freunde, Bekannte und Anfragen (shared/meine-leute.js), gleich wie in der Wunschliste
+      mlBtn = MeineLeute.navButton($('btnKnown').parentNode, mlOpts());
+      $('btnKnown').parentNode.insertBefore(mlBtn, $('btnKnown'));
+    }
     checkRequests();
   }
-  // Offene Bekannten-Anfragen an mich: Hinweis mit Weg in den Editor
+  var mlBtn = null, links = {};
+  function mlOpts(tab) {
+    return { tab: tab, href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
+      onChange: function () { loadPeople().then(function () { paintBar(); if (current) open(current); }); } };
+  }
+  // Offene Anfragen an mich (neue Verbindungen und Freundschaftsanfragen von Bekannten): Hinweis mit Weg zu "Meine Leute"
   function checkRequests() {
-    Api.rpc('gp_known_list').then(function (l) {
-      var n = (l || []).filter(function (x) { return x.state === 'received'; }).length;
-      if (n && current === me) note(n === 1 ? 'Eine neue Bekannten-Anfrage.' : n + ' neue Bekannten-Anfragen.', ['Ansehen', function () { edit('oeffentlich'); }]);
+    if (!window.MeineLeute) return;
+    MeineLeute.load(true).then(function (l) {
+      var n = l.filter(function (x) { var s = MeineLeute.state(x); return s === 'in' || s === 'known-in'; }).length;
+      if (n && current === me) note(n === 1 ? 'Eine offene Anfrage.' : n + ' offene Anfragen.', ['Ansehen', function () { MeineLeute.open(mlOpts('anfragen')); }]);
     }).catch(function () {});
   }
   // Eigenes Profil oben rechts: Profilbild (sonst Emoji) und Name
@@ -145,27 +162,28 @@
         if (e.target.closest('[data-show]')) { peopleDlg.close(); showcase(true); $('ausstellung').scrollIntoView({ behavior: 'smooth' }); }
       });
     }
-    peopleDlg.innerHTML = '<div class="gdlg-head"><div class="gh-t"><h2 id="pplTitle">Alle Profile</h2><small class="muted">Freunde und Gaming-Bekannte, deren Profil du sehen darfst</small></div>' +
+    peopleDlg.innerHTML = '<div class="gdlg-head"><div class="gh-t"><h2 id="pplTitle">Alle Profile</h2><small class="muted">Freunde und Bekannte, deren Profil du sehen darfst</small></div>' +
       '<button type="button" class="gdlg-x" data-close aria-label="Schließen">✕</button></div>' +
       '<div class="ppl-body"><input type="search" class="ppl-q" placeholder="Name suchen" aria-label="Name suchen"><div class="ppl-groups"></div></div>' +
       '<div class="gdlg-foot"><button type="button" class="btn ghost small" data-show>🏛 Ausstellung: öffentliche Profile</button><button type="button" class="btn" data-close>Fertig</button></div>';
     var q = peopleDlg.querySelector('.ppl-q'), box = peopleDlg.querySelector('.ppl-groups');
     function paint() {
       var s = q.value.trim().toLowerCase(), ppl = list.filter(function (p) { return !p.me && p.id !== me && (!s || String(p.name).toLowerCase().indexOf(s) >= 0); });
-      var groups = [['friend', 'Freunde'], ['known', 'Gaming-Bekannte']];
+      var groups = [['friend', 'Freunde'], ['known', 'Bekannte']];
       box.textContent = '';
       groups.forEach(function (g) {
-        var l = ppl.filter(function (p) { return (p.tier || 'friend') === g[0]; }); if (!l.length) return;
+        // nach Stufe der Verbindung gruppieren (ohne Verbindungsdaten wie bisher nach tier)
+        var l = ppl.filter(function (p) { return (p.level || p.tier || 'friend') === g[0]; }); if (!l.length) return;
         var sec = el('div', 'ppl-group'); sec.appendChild(el('p', 'gt-group', g[1] + ' · ' + l.length));
         var grid = el('div', 'ppl-grid');
         l.forEach(function (p) {
           var c = el('button', 'ppl-card' + (p.id === current ? ' on' : '')); c.type = 'button'; c.setAttribute('data-open', p.id); c.style.setProperty('--c', p.color);
-          c.appendChild(Gaming.u.avatar(p, 'big')); var t = el('span'); t.appendChild(el('b', '', p.name)); t.appendChild(el('small', '', p.id === current ? 'wird gerade gezeigt' : TIER[p.tier || 'friend'])); c.appendChild(t);
+          c.appendChild(Gaming.u.avatar(p, 'big')); var t = el('span'); t.appendChild(el('b', '', p.name)); t.appendChild(el('small', '', p.id === current ? 'wird gerade gezeigt' : p.level && p.level !== p.tier ? 'Profil: ' + (p.tier === 'friend' ? 'für Freunde' : 'für Bekannte') : TIER[p.tier || 'friend'])); c.appendChild(t);
           grid.appendChild(c);
         });
         sec.appendChild(grid); box.appendChild(sec);
       });
-      if (!box.children.length) box.appendChild(el('p', 'muted', s ? 'Niemand mit diesem Namen.' : 'Noch keine Freunde oder Bekannten mit Gaming-Profil. Freunde fügst du in der Wunschliste hinzu, Bekannte im Editor unter „Öffentlich & Bekannte“.'));
+      if (!box.children.length) box.appendChild(el('p', 'muted', s ? 'Niemand mit diesem Namen.' : 'Noch keine Freunde oder Bekannten mit Gaming-Profil. Über „Meine Leute“ fügst du Freunde per Code hinzu, auf öffentlichen Profilen fragst du Freundschaft an.'));
     }
     q.addEventListener('input', paint); paint();
     if (!peopleDlg.open) peopleDlg.showModal();
@@ -174,7 +192,7 @@
   async function open(id) {
     current = id; note(''); Gaming.team(undefined, id);
     var mine = id === me;
-    $('btnEdit').hidden = !mine; $('btnShare').hidden = !mine; $('asWrap').hidden = !mine; $('btnKnown').hidden = true;
+    $('btnEdit').hidden = !mine; $('btnShare').hidden = !mine; $('asWrap').hidden = !mine; $('btnKnown').hidden = true; if (relBox) relBox.textContent = '';
     if (!mine) { asView = ''; $('asSel').value = ''; }
     history.replaceState(null, '', location.pathname + (mine ? '' : '?u=' + id) + location.hash);
     var p;
@@ -188,10 +206,34 @@
     draw(p);
     if (!p.preview) refresh(false);
   }
-  // Knopf "Als Bekannte anfragen" auf fremden Profilen, die keine Freundes-Profile sind
+  // Verbindung zum gezeigten Profil: "Freundschaft anfragen", annehmen, zurueckstufen ... (shared/meine-leute.js).
+  // Liefert die Datenbank noch kein link (alter Stand), bleibt der alte Knopf "Als Bekannte anfragen".
+  var relBox = null;
   function relation(p) {
     var b = $('btnKnown'), r = p.relation;
-    b.hidden = p.mine || p.tier === 'friend';
+    if (!relBox) { relBox = el('span', 'rel-box'); b.parentNode.insertBefore(relBox, b); }
+    relBox.textContent = ''; relBox.onclick = null;
+    if (p.mine || p.preview) { b.hidden = true; return; }
+    if (p.link && window.MeineLeute) {
+      b.hidden = true;
+      var who = Object.assign({ id: p.owner.id, name: p.owner.name }, MeineLeute.fromLink(p.link));
+      if (MeineLeute.state(who) === 'none') {
+        var q = el('button', 'btn small', 'Freundschaft anfragen'); q.type = 'button';
+        q.onclick = async function () {
+          q.disabled = true;
+          try { toast(await MeineLeute.request(p.owner.id, 'friend')); await loadPeople(); open(p.owner.id); } catch (e) { q.disabled = false; toast(errText(e)); }
+        };
+        relBox.appendChild(q);
+        return;
+      }
+      relBox.innerHTML = MeineLeute.badge(who) + MeineLeute.buttons(who);
+      relBox.onclick = async function (e) {
+        var a = e.target.closest('[data-ml-act]'); if (!a) return;
+        if (await MeineLeute.act(a, [who])) { await loadPeople(); open(p.owner.id); }
+      };
+      return;
+    }
+    b.hidden = p.tier === 'friend';
     if (b.hidden) return;
     b.disabled = r === 'sent' || r === 'known';
     b.textContent = r === 'sent' ? 'Anfrage gesendet' : r === 'received' ? 'Bekannten-Anfrage annehmen' : r === 'known' ? 'Bekannt ✓' : 'Als Bekannte anfragen';

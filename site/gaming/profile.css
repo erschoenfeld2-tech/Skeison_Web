@@ -550,3 +550,16 @@ body.is-in .me-nav { display: block; }
 .pic-act { flex: 1 1 240px; display: grid; gap: 10px; }
 .file-btn { cursor: pointer; } .file-btn.busy { opacity: .6; pointer-events: none; }
 .file-btn input { display: none; }
+
+/* Verbindung zum gezeigten Profil (Freund/Bekannt, Anfragen) und Knopf "Meine Leute" in der Profil-Leiste (shared/meine-leute.js) */
+.rel-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rel-box:empty { display: none; }
+/* schwarzer Streifen mit gelbem Rand wie der Baustein, in Hell und Dunkel gleich */
+.rel-box:not(:empty) { padding: 4px 6px; border: 1px solid #ffcb05; border-radius: 10px; background: #050608; color: #f3f4f8; }
+.pbar-act .ml-nav { min-height: 36px; padding: 5px 11px; }
+/* Schmal: Aktionen umbrechen, die Verbindung bekommt eine eigene Zeile */
+@media (max-width: 720px) {
+  .pbar-act { flex-wrap: wrap; }
+  .pbar-act .rel-box:not(:empty) { order: -1; flex: 1 1 100%; }
+  .pbar-act .ml-nav { white-space: nowrap; }
+}
