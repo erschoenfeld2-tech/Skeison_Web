@@ -40,7 +40,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="erschoenfeld2-tech.github.io" android:pathPrefix="/Skeison_Web/wunschliste" />
+                <data android:scheme="https" android:host="skeison.de" android:pathPrefix="/wunschliste" />
             </intent-filter>
         </activity>
 
