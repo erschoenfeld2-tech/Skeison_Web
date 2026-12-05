@@ -1,6 +1,6 @@
 # Umzug auf Hetzner (skeison.de, Webhosting S)
 
-GitHub bleibt Code-Ablage und Baumaschine, ausgeliefert wird von Hetzner. GitHub Pages läuft vorerst weiter.
+GitHub bleibt Code-Ablage und Baumaschine, ausgeliefert wird von Hetzner. GitHub Pages leitet nur noch auf skeison.de weiter (`tools/pages-redirect.js`).
 
 ## Reihenfolge (vor dem Merge nach `main`)
 1. konsoleH: SSL Manager, Let's Encrypt für `skeison.de` und `www.skeison.de`.

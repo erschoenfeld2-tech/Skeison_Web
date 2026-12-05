@@ -91,10 +91,13 @@ jobs:
           v="${GITHUB_SHA::7}"
           find site -name '*.html' -exec sed -i -E "s#(href|src)=\"([A-Za-z0-9_./-]+\.(css|js))\"#\1=\"\2?v=${v}\"#g" {} +
           echo "Version ${v}:"; grep -rhoE '(href|src)="[^"]+\?v=[0-9a-f]+"' site --include='*.html' | sort -u | head -20
+      # GitHub Pages zeigt seit dem Umzug nur noch Weiterleitungen auf skeison.de; die Seite selbst geht unten an Hetzner.
+      - name: Weiterleitungen fuer GitHub Pages bauen
+        run: node tools/pages-redirect.js pages-redirect
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pages-redirect
       # Gelegentlich meldet GitHub direkt nach dem Hochladen "Found 0 artifact(s)" (Lauf #96, ein Aussetzer auf GitHubs Seite;
       # das Artefakt war hochgeladen). Dann nach kurzer Pause ein zweiter Versuch, statt das ganze Deployment scheitern zu lassen.
       - id: deployment
