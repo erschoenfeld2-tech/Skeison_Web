@@ -1,5 +1,5 @@
 -- Freunde und Bekannte v2: EIN System fuer Wunschliste und Gaming, Stufe "Freund" nur beidseitig.
--- ENTWURF, NOCH NICHT ANGEWENDET. Erst auf einer lokalen Supabase (Testdaten) pruefen, dann mit Freigabe live.
+-- Eingespielt am 05.12.2026 nach Freigabe (vorher lokal getestet, Sicherung im Schema sicherung_20261205).
 -- Setzt alle bisherigen Dateien voraus (README: Wunschliste-Ergaenzungen, danach gaming*.sql).
 --
 -- Bisher: wl_friendships (Verbindung) + wl_trust (Stufe je Richtung, known/friend) + gp_known (eigene Gaming-Bekannte).
