@@ -132,6 +132,8 @@ section { margin: 80px 0; }
 .teaser h3 { margin: 0; font-size: 1.2rem; } .teaser p { margin: 2px 0 0; font-weight: 400; } .teaser > div { flex: 1; }
 .face { width: 56px; height: 56px; flex: none; border-radius: 8px; image-rendering: pixelated; background: var(--panel2); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); opacity: .3; transition: opacity .5s; }
 .face.ready { opacity: 1; }
+/* Ohne Anmeldung oder ohne Skin: Controller statt Skin-Gesicht (main.js) */
+.face-ctrl { display: grid; place-items: center; color: var(--accent); image-rendering: auto; }
 .go { font-size: 1.6rem; color: var(--accent); }
 .addon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0 24px; padding: 10px 16px; border-radius: 10px; border: 1px dashed var(--line); color: var(--text); text-decoration: none; font-weight: 400; transition: border-color .2s; }
 .addon:hover { color: var(--text); border-color: var(--accent); }

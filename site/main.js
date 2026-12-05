@@ -161,12 +161,42 @@
     return box;
   }
 
-  // Gesicht des Minecraft-Skins (Kopf + Hut-Ebene) als Pixelbild im Gaming-Teaser
+  // Bild im Gaming-Teaser: angemeldet das Gesicht des eigenen Minecraft-Skins (Kopf + Hut-Ebene), sonst ein Controller.
+  // Frueher stand hier fuer alle der Skin von Skeison. Die Anmeldung ist dieselbe wie Wunschliste und Gaming-Profil
+  // (wl-session); dann wird wunschliste/api.js nachgeladen, das die Sitzung bei Bedarf erneuert.
   var face = $('face');
-  if (face && face.getContext) {
+  function controller() {
+    if (!face || !face.parentNode) return;
+    var s = document.createElement('span'); s.className = 'face face-ctrl ready'; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a3 3 0 0 1-5.3 1.3L14.5 15h-5L8 17.3A3 3 0 0 1 2.7 16l-.6-3A5 5 0 0 1 7 7z"/><path d="M7 10v3M5.5 11.5h3"/><circle cx="16" cy="10.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
+    face.replaceWith(s); face = null;
+  }
+  function drawSkin(src) {
     var img = new Image();
-    img.onload = function () { var c = face.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); c.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); face.classList.add('ready'); };
-    img.src = 'skin/skeison.png';
+    img.onload = function () { if (!face) return; var c = face.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); c.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); face.classList.add('ready'); };
+    img.onerror = controller;
+    img.src = src;
+  }
+  // Aktiver Skin wie im Gaming-Profil (profile.js): gewaehlter hochgeladener Skin, sonst der Skin des Minecraft-Kontos, sonst der erste
+  function ownSkin(p) {
+    var pr = p.profile || {}, c = p.cache || {}, up = p.mc_skins || [], acc = (p.accounts || []).filter(function (a) { return /^minecraft(-[2-5])?$/.test(a.kind); });
+    var fromAcc = acc.map(function (a) { return c[a.kind] && c[a.kind].data && c[a.kind].data.skin; }).filter(Boolean);
+    var pick = up.filter(function (s) { return s.id === pr.mc_active_skin; })[0];
+    return (pick && pick.png) || fromAcc[0] || (up[0] && up[0].png) || '';
+  }
+  if (face && face.getContext) {
+    var sess = null;
+    try { sess = JSON.parse(localStorage.getItem('wl-session')); } catch (e) { /* gesperrt */ }
+    if (!sess || !sess.user || !sess.user.id) controller();
+    else {
+      var sc = document.createElement('script'); sc.src = 'wunschliste/api.js';
+      sc.onload = function () {
+        if (!window.Api || !Api.user) return controller();
+        Api.rpc('gp_view', { p_owner: Api.user.id, p_as: null }).then(function (p) { var s = p && ownSkin(p); if (s) drawSkin(s); else controller(); }, controller);
+      };
+      sc.onerror = controller;
+      document.head.appendChild(sc);
+    }
   }
 
   // Cobblemon Server als Zusatz: Starttermin bzw. Online-Status

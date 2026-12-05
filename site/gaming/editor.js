@@ -173,10 +173,10 @@
     meId = st.me;
     dlg.classList.add('ged');
     var o = st.p.owner || {}, group = '', num = 0;
-    // Aufbau wie eine eigene Seite: oben Titel und "Zurueck zum Profil", links die Bereiche in Gruppen (mit gelben
+    // Fenster im Stil der Hauptseite: oben Titel, wessen Profil und "Schliessen", links die Bereiche in Gruppen (mit gelben
     // Ueberschriften), rechts der Bereich, unten eine feste Leiste mit Speicherstand, "Abbrechen" und "Speichern".
     var G = window.Gaming && window.Gaming.u, headAv = G ? G.avatar(o, 'gh-av').outerHTML.replace('<span ', '<span aria-hidden="true" ') : '<span class="gh-av av" aria-hidden="true">' + esc(o.avatar || '🎮') + '</span>';
-    dlg.innerHTML = '<header class="ged-top"><button type="button" class="ged-back" data-close>← <span>Zurück zum Profil</span></button>' +
+    dlg.innerHTML = '<header class="ged-top"><button type="button" class="ged-back" data-close aria-label="Schließen">✕ <span>Schließen</span></button>' +
       '<div class="ged-title"><p class="ged-eyebrow">Gaming-Profil</p><h2 id="gdlgTitle">Bearbeiten</h2></div>' +
       '<div class="ged-who">' + headAv + '<span>' + esc(o.name || '') + '</span></div></header>' +
       '<div class="ged-main"><nav class="ged-nav" role="tablist" aria-label="Bereiche">' + TABS.map(function (t) {
