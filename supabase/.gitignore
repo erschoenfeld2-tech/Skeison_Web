@@ -1,0 +1,11 @@
+# Supabase
+.branches
+.temp
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local
+
+# Lokale Supabase: Migrationen erzeugt hosting/dev/lokal-db.ps1 aus den Dateien hier
+migrations/

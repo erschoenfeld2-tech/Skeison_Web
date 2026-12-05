@@ -349,6 +349,20 @@
     return dlg;
   }
   function dlgHead(title) { return '<div class="dlg-head"><h2>' + title + '</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></div>'; }
+  // Hinweis vor der Freigabe der Groessen fuer Bekannte (Profil); liefert true bei Zustimmung
+  function sizesInfo() {
+    return new Promise(function (resolve) {
+      openDlg(dlgHead('Größen auch Bekannten zeigen?') +
+        '<p>Dann sehen <b>alle deine Bekannten</b> deine Größen, nicht nur deine Freunde. Bekannte sind auch Leute, die über einen geteilten Link ' +
+        '(Wunschliste oder Gaming-Profil) mit dir verbunden sind oder die du von Freund auf Bekannt zurückgestuft hast.</p>' +
+        '<ul class="muted small"><li>Sichtbar werden nur die Größen (z. B. Schuhe, Kleidung), nicht Geburtstag, „Über mich“ oder Vorlieben.</li>' +
+        '<li>Wer deine Größen einmal gesehen hat, kann sie sich gemerkt haben.</li><li>Du kannst es jederzeit wieder ausschalten; es gilt nach dem Speichern.</li></ul>' +
+        '<div class="dlg-actions"><button type="button" class="btn ghost" data-close>Nur Freunde</button><button type="button" class="btn" id="szOk">Auch Bekannten zeigen</button></div>', 'small');
+      var answered = false;
+      $('#szOk', dlg).addEventListener('click', function () { answered = true; dlg.close(); resolve(true); });
+      dlg.addEventListener('close', function once() { dlg.removeEventListener('close', once); if (!answered) resolve(false); });
+    });
+  }
   function confirmDlg(text, ok) {
     return new Promise(function (resolve) {
       openDlg(dlgHead('Sicher?') + '<p>' + esc(text) + '</p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><button type="button" class="btn danger" id="cfOk">' + esc(ok) + '</button></div>', 'small');
@@ -549,7 +563,8 @@
     }
   }
   function refreshBadge() {
-    Api.get('wl_friendships', 'select=requester&status=eq.pending&addressee=eq.' + me.id).then(function (rows) {
+    // Offene Anfragen an mich: neue Verbindungen und Freundschaftsanfragen von Bekannten (upgrade_requested_by)
+    Api.get('wl_friendships', 'select=requester&or=(and(status.eq.pending,addressee.eq.' + me.id + '),and(upgrade_requested_by.not.is.null,upgrade_requested_by.neq.' + me.id + '))').then(function (rows) {
       [$('#reqBadge'), $('#tabReq')].forEach(function (b) { b.textContent = rows.length; b.hidden = !rows.length; });
     }).catch(function () {});
   }
@@ -574,36 +589,46 @@
 
   // ---------- Daten ----------
   async function loadFriends() {
-    var res = await Promise.all([Api.get('wl_friendships', 'select=*'), Api.get('wl_profiles', 'id=neq.' + me.id + '&select=' + PCOLS), Api.get('wl_contacts', 'select=*'), Api.get('wl_trust', 'select=person,level'),
+    var res = await Promise.all([Api.get('wl_friendships', 'select=*'), Api.get('wl_profiles', 'id=neq.' + me.id + '&select=' + PCOLS), Api.get('wl_contacts', 'select=*'), [],
       Api.get('wl_profile_private', 'id=neq.' + me.id), Api.get('wl_profile_sizes', 'profile=neq.' + me.id + '&order=sort.asc,created_at.asc')]);
-    var byId = {}, cById = {}, lvl = {}, priv = {}, sizes = {}, out = { friends: [], incoming: [], outgoing: [] };
+    // friends: alle bestaetigten Verbindungen (Freunde und Bekannte, fuer Gruppen, Freigaben, Geburtstage);
+    // close: nur Freunde, known: nur Bekannte, incoming/outgoing: offene Anfragen, upIn: Bekannte, die befreundet sein moechten
+    var byId = {}, cById = {}, priv = {}, sizes = {}, out = { friends: [], close: [], known: [], incoming: [], outgoing: [], upIn: [] };
     res[4].forEach(function (x) { priv[x.id] = x; });
     res[5].forEach(function (x) { (sizes[x.profile] = sizes[x.profile] || []).push(x); });
-    res[3].forEach(function (t) { lvl[t.person] = t.level; });
     res[1].forEach(function (p) { byId[p.id] = p; });
     res[2].forEach(function (c) { cById[c.friend] = c; });
     res[0].forEach(function (f) {
       var other = f.requester === me.id ? f.addressee : f.requester, p = byId[other];
       if (!p) return;
       p.contact = cById[other] || { relation: '', tags: [], note: '' };
-      p.level = lvl[other] || 'friend';
-      // Persönliches sieht man nur als Freund; Größen sehen auch Bekannte
+      // Stufe gilt fuer beide (supabase/freunde_bekannte_v2.sql); link in der Form von MeineLeute.state
+      p.level = f.level || 'friend';
+      p.link = { status: f.status, level: p.level, out: f.requester === me.id,
+        upgrade: f.upgrade_requested_by ? (f.upgrade_requested_by === me.id ? 'sent' : 'received') : null };
+      // Persoenliches und Groessen sieht man als Freund; Groessen als Bekannter nur, wenn die Person sie freigibt
       var pr = priv[other]; p.restricted = !pr;
       p.bio = pr ? pr.bio : ''; p.birthday = pr ? pr.birthday : null; p.likes = pr ? pr.likes : ''; p.dislikes = pr ? pr.dislikes : '';
       p.sizesList = sizes[other] || [];
-      if (f.status === 'accepted') out.friends.push(p); else if (f.addressee === me.id) out.incoming.push(p); else out.outgoing.push(p);
+      if (f.status !== 'accepted') { (f.addressee === me.id ? out.incoming : out.outgoing).push(p); return; }
+      out.friends.push(p);
+      (p.level === 'friend' ? out.close : out.known).push(p);
+      if (p.link.upgrade === 'received') out.upIn.push(p);
     });
-    out.friends.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+    [out.friends, out.close, out.known].forEach(function (l) { l.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }); });
     return out;
   }
   async function loadMyExtras() {
     var r = await Promise.all([Api.get('wl_profile_private', 'id=eq.' + me.id), Api.get('wl_profile_sizes', 'profile=eq.' + me.id + '&order=sort.asc,created_at.asc')]);
     var pr = r[0][0] || {};
+    me.sizesForKnown = !!pr.sizes_for_known;
     me.bio = pr.bio || ''; me.birthday = pr.birthday || null; me.likes = pr.likes || ''; me.dislikes = pr.dislikes || ''; me.sizesList = r[1];
   }
   function loadGroups() { return Api.get('wl_groups', 'select=*,wl_group_members(member)&order=created_at'); }
 
   // ---------- Bausteine ----------
+  // Stufe als kleines Schild in Auswahllisten (Gruppen, Freigaben)
+  function lvlTag(p) { return p.level === 'known' ? ' <small class="lvl-tag">Bekannt</small>' : ' <small class="lvl-tag f">Freund</small>'; }
   function profileCard(p, opt) {
     opt = opt || {};
     var chips = [];
@@ -611,7 +636,7 @@
     if (p.sizesList && p.sizesList.length) chips.push('<li><span>👕</span>' + p.sizesList.map(function (s) { return '<b>' + esc(s.label) + '</b> ' + esc(s.value); }).join(' · ') + '</li>');
     if (p.likes) chips.push('<li><span>💚</span>' + esc(p.likes) + '</li>');
     if (p.dislikes) chips.push('<li><span>🚫</span>' + esc(p.dislikes) + '</li>');
-    if (p.restricted && !opt.self) chips.push('<li><span>🔒</span><small>Mehr zeigt ' + esc(p.name) + ' dir erst als Freund.</small></li>');
+    if (p.restricted && !opt.self) chips.push('<li><span>🔒</span><small>Mehr zeigt ' + esc(p.name) + ' dir erst, wenn ihr Freunde seid.</small></li>');
     var c = p.contact, label = c && (c.relation || (c.tags && c.tags.length))
       ? '<div class="pc-label" title="Nur für dich sichtbar">' + (c.relation ? '<b>' + esc(c.relation) + '</b>' : '') + (c.tags || []).map(function (t) { return '<span class="tagchip">' + esc(t) + '</span>'; }).join('') + '<small>🔒 nur für dich</small></div>' : '';
     return '<article class="pcard2 ' + (opt.big ? 'big' : '') + '" data-theme="' + esc(p.theme) + '">' +
@@ -811,13 +836,14 @@
     var hello = new Date().getHours() < 11 ? 'Guten Morgen' : new Date().getHours() < 18 ? 'Hallo' : 'Guten Abend';
     view(ctx,
       '<header class="page-head"><p class="eyebrow">' + hello + ', ' + esc(me.name) + '</p><h1>Deine Wunschwelt</h1></header>' +
-      (fr.incoming.length ? '<a class="banner" href="./?seite=freunde"><span>🤝</span><b>' + plural(fr.incoming.length, 'neue Freundschaftsanfrage', 'neue Freundschaftsanfragen') + '</b><span class="arr">→</span></a>' : '') +
+      (fr.incoming.length + fr.upIn.length ? '<a class="banner" href="./?seite=freunde"><span>🤝</span><b>' + plural(fr.incoming.length + fr.upIn.length, 'offene Anfrage', 'offene Anfragen') + '</b><span class="arr">→</span></a>' : '') +
       notes.map(noticeBanner).join('') +
       current +
       '<div class="home-top' + (TABS ? ' solo' : '') + '" data-stagger>' + (TABS ? '' : profileCard(me, { self: true, copy: true })) +
       '<div class="tiles">' +
       '<a class="tile" href="#meine"><b>' + mine.length + '</b><span>' + (mine.length === 1 ? 'Liste' : 'Listen') + '</span></a>' +
-      '<a class="tile" href="./?seite=freunde"><b>' + fr.friends.length + '</b><span>' + (fr.friends.length === 1 ? 'Freund' : 'Freunde') + '</span></a>' +
+      // Kachel zaehlt nur Freunde (Stufe friend), Bekannte stehen klein darunter
+      '<a class="tile" href="./?seite=freunde"><b>' + fr.close.length + '</b><span>' + (fr.close.length === 1 ? 'Freund' : 'Freunde') + (fr.known.length ? ' · ' + fr.known.length + ' Bekannte' : '') + '</span></a>' +
       '<a class="tile" href="./?seite=geschenke"><b>' + open + '</b><span>noch zu besorgen</span></a>' +
       '<div class="tile soon"><h3>Bald anstehend</h3>' + (ev.length ? '<ul class="events">' + ev.slice(0, 5).map(function (e) {
         return '<li><a href="' + e.href + '"><span class="ev-ico"' + (e.color ? ' style="--c:' + esc(e.color) + '"' : '') + '>' + glyph(e.ico) + '</span><span><b>' + e.title + '</b><small>' + e.sub + '</small></span><em>' + inDays(e.days) + '</em></a></li>';
@@ -1602,15 +1628,15 @@
       '<fieldset><legend>Gliederung</legend><label class="check"><input type="checkbox" name="prio_sections"' + (x.prio_sections ? ' checked' : '') + '> ●●● Nach Wichtigkeit gliedern ' +
       '<small class="muted">Herzenswünsche, „Wünsche ich mir“ und „Wäre nett“ stehen dann für alle in eigenen, farblich abgesetzten Abschnitten</small></label></fieldset>' +
       '<fieldset class="vis"><legend>Wer darf die Liste sehen und reservieren?</legend>' +
-      [['private', '🔒 Nur ich', 'Entwurf, für niemanden sichtbar'], ['friends', '👥 Alle Freunde', 'Jeder Freund (nicht nur Bekannte)'], ['custom', '🎯 Ausgewählte', 'Nur bestimmte Gruppen und Personen']].map(function (o) {
+      [['private', '🔒 Nur ich', 'Entwurf, für niemanden sichtbar'], ['friends', '👥 Alle Freunde', 'Alle mit der Stufe Freund, keine Bekannten'], ['custom', '🎯 Ausgewählte', 'Nur bestimmte Gruppen und Personen']].map(function (o) {
         return '<label class="vopt"><input type="radio" name="visibility" value="' + o[0] + '"' + (x.visibility === o[0] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>';
       }).join('') +
       '<div class="pick-who"' + (x.visibility === 'custom' ? '' : ' hidden') + '>' +
       '<p class="eyebrow">Gruppen</p>' + (groups.length ? '<div class="checks">' + groups.map(function (g) {
         return '<label class="cchip"><input type="checkbox" name="groups" value="' + g.id + '"' + (gSel.indexOf(g.id) >= 0 ? ' checked' : '') + '><span style="--c:' + esc(g.color) + '">' + esc(g.emoji) + ' ' + esc(g.name) + ' <small>' + g.wl_group_members.length + '</small></span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Gruppen. Lege sie unter <a href="./?seite=freunde">Freunde</a> an.</p>') +
-      '<p class="eyebrow">Einzelne Personen</p>' + (friends.length ? '<div class="checks">' + friends.map(function (p) {
-        return '<label class="cchip"><input type="checkbox" name="people" value="' + p.id + '"' + (pSel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + '</span></label>';
+      '<p class="eyebrow">Einzelne Personen <small class="muted">(Freunde und Bekannte)</small></p>' + (friends.length ? '<div class="checks">' + friends.map(function (p) {
+        return '<label class="cchip"><input type="checkbox" name="people" value="' + p.id + '"' + (pSel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Freunde.</p>') + '</div></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions">' + (l ? '<button type="button" class="btn ghost danger-text" data-act="del-list">Liste löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">' + (l ? 'Speichern' : 'Liste anlegen') + '</button></div></form>', 'wide');
@@ -1647,72 +1673,84 @@
     var res = await Promise.all([loadFriends(), loadGroups()]);
     var fr = res[0], groups = res[1], q = '', filter = '';
     setTheme(me.theme);
-    var byId = {}; fr.friends.forEach(function (f) { byId[f.id] = f; });
+    var byId = {}; fr.friends.concat(fr.incoming, fr.outgoing).forEach(function (f) { byId[f.id] = f; });
     var labels = {};
     fr.friends.forEach(function (f) { if (f.contact.relation) labels[f.contact.relation] = 1; (f.contact.tags || []).forEach(function (t) { labels[t] = 1; }); });
     labels = Object.keys(labels).sort(function (a, b) { return a.localeCompare(b, 'de'); });
+    // Anfragen: neue Verbindungen an mich und von mir, Bekannte, die befreundet sein moechten, und eigene Freundschaftsanfragen
+    var upOut = fr.known.filter(function (p) { return p.link.upgrade === 'sent'; });
+    var reqs = fr.incoming.concat(fr.upIn, fr.outgoing, upOut);
 
     function friendCard(p) {
       var b = p.birthday ? nextBirthday(p.birthday) : null;
       return '<article class="fcard" data-id="' + p.id + '">' +
         '<a class="fc-main" href="./?seite=freund&id=' + p.id + '">' + avatar(p, 'lg') + '<span><b>' + handle(p) + '</b>' +
-        (p.contact.relation ? '<em>' + esc(p.contact.relation) + '</em>' : '') + (p.level === 'known' ? '<em class="lvl">Bekannt</em>' : '') +
+        (p.contact.relation ? '<em>' + esc(p.contact.relation) + '</em>' : '') +
         (b && b.days <= 30 ? '<small>🎂 ' + (b.days === 0 ? 'Heute Geburtstag!' : 'Geburtstag ' + inDays(b.days)) + '</small>' : p.bio ? '<small>' + esc(p.bio) + '</small>' : '') + '</span></a>' +
         ((p.contact.tags || []).length ? '<div class="tags">' + p.contact.tags.map(function (t) { return '<span class="tagchip">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
-        '<button type="button" class="link-btn" data-act="label">🏷 Kennzeichnen</button></article>';
+        '<div class="fc-foot">' + MeineLeute.badge(p) + '<span class="sp"></span><button type="button" class="link-btn" data-act="label">🏷 Kennzeichnen</button></div>' +
+        (p.level === 'known' ? '<div class="fc-acts">' + MeineLeute.buttons(p) + '</div>' : '') + '</article>';
     }
-    function paintGrid() {
-      var list = fr.friends.filter(function (p) {
+    function paintGrid(id, src) {
+      var box = $(id); if (!box) return;
+      var list = src.filter(function (p) {
         var hay = (p.name + ' ' + p.contact.relation + ' ' + (p.contact.tags || []).join(' ')).toLowerCase();
         return (!q || hay.indexOf(q) >= 0) && (!filter || p.contact.relation === filter || (p.contact.tags || []).indexOf(filter) >= 0);
       });
-      $('#fgrid').innerHTML = list.length ? list.map(friendCard).join('') : '<p class="muted">Keine Treffer.</p>';
+      box.innerHTML = list.length ? list.map(friendCard).join('') : '<p class="muted">Keine Treffer.</p>';
     }
-    function person(p, btns) { return '<li>' + avatar(p, 'sm') + '<span><b>' + handle(p) + '</b>' + (p.bio ? '<small>' + esc(p.bio) + '</small>' : '') + '</span><span class="sp"></span>' + btns + '</li>'; }
+    function paintGrids() { paintGrid('#fgrid', fr.close); paintGrid('#kgrid', fr.known); }
+    function person(p) {
+      return '<li>' + avatar(p, 'sm') + '<span><b>' + handle(p) + '</b>' + MeineLeute.badge(p) + '</span><span class="sp"></span>' + MeineLeute.buttons(p) + '</li>';
+    }
 
     view(ctx,
-      '<header class="page-head"><p class="eyebrow">Nur Freunde sehen sich gegenseitig</p><h1>Freunde &amp; Gruppen</h1></header>' +
+      '<header class="page-head"><p class="eyebrow">Freunde und Bekannte</p><h1>Personen &amp; Gruppen</h1>' +
+      '<p class="muted">Freunde sehen alles, was du für „Alle Freunde“ freigibst, dazu deine Größen und dein Persönliches. Bekannte (z. B. über einen geteilten Link) sehen nur, was du ihnen gezielt freigibst; deine Größen nur, wenn du das im <a href="./?seite=profil">Profil</a> einschaltest. Freund werdet ihr nur, wenn beide es wollen; zurückstufen kann jeder allein.</p></header>' +
       '<div class="friends-top" data-stagger>' +
       '<div class="panel handle-box"><p class="eyebrow">Dein Freundescode</p><button type="button" class="handle-big" data-act="copy-handle">' + handle(me, true) + ' <small>kopieren</small></button>' +
       '<p class="muted small">Schick ihn Freunden und Familie. Sie geben ihn bei sich ein, du bestätigst die Anfrage, fertig. Die Codes deiner Freunde siehst du nicht, damit niemand sie weitergeben kann.</p>' +
       '<button type="button" class="btn ghost wide" data-act="invite">🔗 Einladungslink &amp; QR-Code</button></div>' +
-      '<form class="panel add-friend" novalidate><label>Freund hinzufügen<span class="url-row"><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40" required><button type="submit" class="btn">Anfrage senden</button></span></label><p class="msg"></p></form>' +
+      '<form class="panel add-friend" novalidate><label>Freund hinzufügen<span class="url-row"><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40" required><button type="submit" class="btn">Anfrage senden</button></span></label>' +
+      '<p class="muted small">Ist die Person schon Bekannt, wird daraus eine Freundschaftsanfrage.</p><p class="msg"></p></form>' +
       '</div>' +
-      (fr.incoming.length || fr.outgoing.length ? '<section class="requests"><h2>Anfragen</h2><ul class="plist">' +
-        fr.incoming.map(function (p) { return person(p, '<button type="button" class="btn small" data-act="accept" data-id="' + p.id + '">Annehmen</button><button type="button" class="btn small ghost" data-act="decline" data-id="' + p.id + '">Ablehnen</button>'); }).join('') +
-        fr.outgoing.map(function (p) { return person(p, '<span class="muted small">wartet auf Bestätigung</span><button type="button" class="btn small ghost" data-act="decline" data-id="' + p.id + '">Zurückziehen</button>'); }).join('') +
-        '</ul></section>' : '') +
-      '<section><div class="sec-head"><h2>Deine Freunde <small class="muted">' + fr.friends.length + '</small></h2>' +
-      (fr.friends.length ? '<div class="filters"><input type="search" name="q" placeholder="Suchen …" aria-label="Freunde suchen">' +
-        (labels.length ? '<select name="filter" aria-label="Nach Rolle oder Tag filtern"><option value="">Alle Rollen &amp; Tags</option>' + labels.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' : '') + '</div>' : '') + '</div>' +
-      (fr.friends.length ? '<div class="fgrid" id="fgrid"></div>' : emptyBox('🤝', 'Noch keine Freunde', 'Gib oben den Namen mit Code eines Freundes ein, z. B. <code>Anna#4F7KD</code>.')) + '</section>' +
+      (reqs.length ? '<section class="requests"><h2>Anfragen <small class="muted">' + reqs.length + '</small></h2><ul class="plist ml-plist">' + reqs.map(person).join('') + '</ul></section>' : '') +
+      (fr.friends.length ? '<div class="filters ml-filters"><input type="search" name="q" placeholder="Freunde und Bekannte suchen …" aria-label="Freunde und Bekannte suchen">' +
+        (labels.length ? '<select name="filter" aria-label="Nach Rolle oder Tag filtern"><option value="">Alle Rollen &amp; Tags</option>' + labels.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' : '') + '</div>' : '') +
+      '<section><div class="sec-head"><h2>Freunde <small class="muted">' + fr.close.length + '</small></h2></div>' +
+      (fr.close.length ? '<div class="fgrid" id="fgrid"></div>' : emptyBox('🤝', 'Noch keine Freunde', 'Gib oben den Namen mit Code eines Freundes ein, z. B. <code>Anna#4F7KD</code>, oder frag einen Bekannten nach Freundschaft.')) + '</section>' +
+      '<section><div class="sec-head"><h2>Bekannte <small class="muted">' + fr.known.length + '</small></h2></div>' +
+      (fr.known.length ? '<div class="fgrid" id="kgrid"></div>' : '<p class="muted">Keine Bekannten. Bekannte entstehen über geteilte Links (Liste oder Gaming-Profil) oder wenn ihr einen Freund zurückstuft.</p>') + '</section>' +
       '<section><div class="sec-head"><h2>Gruppen</h2><button type="button" class="btn" data-act="new-group"' + (fr.friends.length ? '' : ' disabled') + '>+ Neue Gruppe</button></div>' +
-      '<p class="muted">Nur du siehst deine Gruppen. Mitglieder erfahren nicht, in welcher Gruppe sie sind. Gib Listen für ganze Gruppen frei.</p>' +
+      '<p class="muted">Nur du siehst deine Gruppen. Mitglieder erfahren nicht, in welcher Gruppe sie sind. Gib Listen für ganze Gruppen frei. Gruppen können Freunde und Bekannte enthalten.</p>' +
       (groups.length ? '<div class="ggrid" data-stagger>' + groups.map(function (g) {
         var ms = g.wl_group_members.map(function (m) { return byId[m.member]; }).filter(Boolean);
         return '<article class="gcard" style="--c:' + esc(g.color) + '" data-id="' + g.id + '"><div class="gc-head"><span class="gc-ico">' + esc(g.emoji) + '</span><b>' + esc(g.name) + '</b><button type="button" class="link-btn" data-act="edit-group">Bearbeiten</button></div>' +
           '<div class="stack">' + (ms.length ? ms.slice(0, 8).map(function (p) { return avatar(p, 'sm'); }).join('') + (ms.length > 8 ? '<span class="more">+' + (ms.length - 8) + '</span>' : '') : '<span class="muted small">Noch leer</span>') + '</div>' +
           '<small class="muted">' + (ms.length ? esc(ms.map(function (p) { return p.name; }).join(', ')) : '') + '</small></article>';
       }).join('') + '</div>' : emptyBox('👪', 'Noch keine Gruppen', 'z. B. „Familie“, „Uni“ oder „Wichtel 2026“.')) + '</section>');
-    if (fr.friends.length) paintGrid();
+    paintGrids();
 
     app.oninput = function (e) {
-      if (e.target.name === 'q') { q = e.target.value.trim().toLowerCase(); paintGrid(); }
+      if (e.target.name === 'q') { q = e.target.value.trim().toLowerCase(); paintGrids(); }
     };
-    app.onchange = function (e) { if (e.target.name === 'filter') { filter = e.target.value; paintGrid(); } };
+    app.onchange = function (e) { if (e.target.name === 'filter') { filter = e.target.value; paintGrids(); } };
     app.onsubmit = async function (e) {
       e.preventDefault();
       var f = e.target, m = $('.msg', f), h = f.handle.value.trim();
       if (!/^.{2,24}#[A-Za-z0-9]{5}$/.test(h)) return say(m, 'Bitte im Format Name#CODE eingeben, z. B. Anna#4F7KD.', false);
       try {
         var r = await busy($('[type=submit]', f), function () { return Api.rpc('wl_add_friend', { p_handle: h }); });
-        var txt = { requested: ['Anfrage gesendet! Sobald sie bestätigt ist, seht ihr euch.', true], accepted: ['Ihr seid jetzt befreundet 🎉', true],
+        var txt = { requested: ['Anfrage gesendet! Sobald sie bestätigt ist, seid ihr Freunde.', true], accepted: ['Ihr seid jetzt befreundet 🎉', true],
+          upgrade_requested: ['Ihr seid Bekannte. Freundschaft ist angefragt.', true],
           not_found: ['Niemanden mit diesem Namen und Code gefunden.', false], self: ['Das bist du selbst 😉', false],
           already_friends: ['Ihr seid schon befreundet.', true], already_requested: ['Anfrage wurde schon gesendet.', true], invalid: ['Bitte im Format Name#CODE eingeben.', false] }[r] || ['Erledigt.', true];
-        if (r === 'requested' || r === 'accepted') { FX.toast(txt[0]); render(); } else say(m, txt[0], txt[1]);
+        if (r === 'requested' || r === 'accepted' || r === 'upgrade_requested') { FX.toast(txt[0]); render(); } else say(m, txt[0], txt[1]);
       } catch (err) { say(m, errText(err), false); }
     };
     app.onclick = async function (e) {
+      var ml = e.target.closest('[data-ml-act]');
+      if (ml) { if (await MeineLeute.act(ml, Object.keys(byId).map(function (k) { return byId[k]; }))) { refreshBadge(); render(); } return; }
       var b = e.target.closest('[data-act]'); if (!b) return;
       var holder = b.closest('[data-id]'), act = b.dataset.act, id = holder && holder.getAttribute('data-id');
       if (act === 'copy-handle') return copy(me.name + '#' + me.code, 'Code kopiert');
@@ -1720,11 +1758,6 @@
       if (act === 'label') return labelDialog(byId[id], render);
       if (act === 'new-group') return groupDialog(null, fr.friends);
       if (act === 'edit-group') return groupDialog(groups.filter(function (g) { return g.id === id; })[0], fr.friends);
-      try {
-        if (act === 'accept') { await busy(b, function () { return Api.rpc('wl_accept_friend', { p_other: id }); }); FX.toast('Freundschaft bestätigt 🎉'); }
-        if (act === 'decline') { await busy(b, function () { return Api.rpc('wl_remove_friend', { p_other: id }); }); FX.toast('Anfrage entfernt'); }
-        render();
-      } catch (err) { FX.toast(errText(err)); }
     };
   }
 
@@ -1757,7 +1790,7 @@
       '<fieldset><legend>Symbol</legend>' + emojiPicker('emoji', GROUP_EMOJIS, x.emoji) + '</fieldset>' +
       '<fieldset><legend>Farbe</legend>' + colorPicker('color', x.color) + '</fieldset>' +
       '<fieldset><legend>Mitglieder</legend><div class="checks">' + friends.map(function (p) {
-        return '<label class="cchip"><input type="checkbox" name="members" value="' + p.id + '"' + (sel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + '</span></label>';
+        return '<label class="cchip"><input type="checkbox" name="members" value="' + p.id + '"' + (sel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
       }).join('') + '</div></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions">' + (g ? '<button type="button" class="btn ghost danger-text" data-act="del-group">Gruppe löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">Speichern</button></div></form>');
@@ -1792,6 +1825,7 @@
     var groups = res[2], fof = res[3] || [];
     function fofRow(x) {
       var act = x.status === 'friends' ? '<a class="btn small ghost" href="./?seite=freund&id=' + esc(x.id) + '">Befreundet</a>'
+        : x.status === 'known' ? '<a class="link-btn" href="./?seite=freund&id=' + esc(x.id) + '">Bekannt</a><button type="button" class="btn small" data-act="fof-req" data-pid="' + esc(x.id) + '">Freundschaft anfragen</button>'
         : x.status === 'requested' ? '<span class="muted small">Angefragt</span>'
         : x.status === 'incoming' ? '<button type="button" class="btn small" data-act="fof-accept" data-pid="' + esc(x.id) + '">Anfrage annehmen</button>'
         : '<button type="button" class="btn small" data-act="fof-req" data-pid="' + esc(x.id) + '">Anfrage senden</button>';
@@ -1805,15 +1839,17 @@
       '<p>' + (p.contact.relation ? '<b>' + esc(p.contact.relation) + '</b> ' : '<span class="muted">Keine Rolle</span> ') + (p.contact.tags || []).map(function (t) { return '<span class="tagchip">' + esc(t) + '</span>'; }).join('') + '</p>' +
       (p.contact.note ? '<p class="note">📝 ' + esc(p.contact.note) + '</p>' : '') +
       '<button type="button" class="btn small ghost" data-act="label">🏷 Bearbeiten</button>' +
-      '<h3>Stufe</h3><p class="muted small">' + (p.level === 'known'
-        ? esc(p.name) + ' ist für dich <b>Bekannt</b> und sieht nur Listen, die du gezielt freigibst (z. B. per Link), nicht „Alle Freunde“.'
-        : esc(p.name) + ' ist für dich <b>Freund</b> und sieht alle Listen, die du für „Alle Freunde“ freigibst.') + '</p>' +
-      '<button type="button" class="btn small ghost" data-act="level">' + (p.level === 'known' ? '⭐ Zum Freund machen' : '↓ Zu Bekanntem machen') + '</button>' +
+      '<h3>Stufe</h3>' + MeineLeute.badge(p) + '<p class="muted small">' + ({
+        friend: 'Ihr seid <b>Freunde</b>: ' + esc(p.name) + ' sieht alle Listen, die du für „Alle Freunde“ freigibst, deine Größen und dein Persönliches. Zurückstufen gilt für euch beide.',
+        known: esc(p.name) + ' ist <b>Bekannt</b> und sieht nur Listen, die du gezielt freigibst (z. B. per Link), nicht „Alle Freunde“. Freunde werdet ihr, wenn ihr beide zustimmt.',
+        'known-out': 'Ihr seid <b>Bekannte</b>. Deine Freundschaftsanfrage wartet auf ' + esc(p.name) + '.',
+        'known-in': esc(p.name) + ' möchte mit dir <b>befreundet</b> sein. Bis du annimmst, seid ihr Bekannte.'
+      }[MeineLeute.state(p)] || '') + '</p><div class="ml-inline">' + MeineLeute.buttons(p, ['remove']) + '</div>' +
       (groups.length ? '<h3>In deinen Gruppen</h3><div class="checks">' + groups.map(function (g) {
         var on = g.wl_group_members.some(function (m) { return m.member === p.id; });
         return '<label class="cchip"><input type="checkbox" data-group="' + g.id + '"' + (on ? ' checked' : '') + '><span style="--c:' + esc(g.color) + '">' + esc(g.emoji) + ' ' + esc(g.name) + '</span></label>';
       }).join('') + '</div>' : '') +
-      '<button type="button" class="link-btn danger-text" data-act="unfriend">Freundschaft beenden</button></div></div>' +
+      '<button type="button" class="link-btn danger-text" data-act="unfriend">' + (p.level === 'friend' ? 'Freundschaft' : 'Bekanntschaft') + ' beenden</button></div></div>' +
       '<section><div class="sec-head"><h2>Listen von ' + esc(p.name) + '</h2></div>' +
       (res[1].length ? '<div class="lgrid" data-stagger>' + res[1].map(function (l) { return listCard(l); }).join('') + '</div>'
         : emptyBox('🎈', 'Keine Listen für dich', esc(p.name) + ' hat (noch) keine Liste für dich freigegeben.')) + '</section>' +
@@ -1829,6 +1865,8 @@
       } catch (err) { e.target.checked = !e.target.checked; FX.toast(errText(err)); }
     };
     app.onclick = async function (e) {
+      var ml = e.target.closest('[data-ml-act]');
+      if (ml) { if (await MeineLeute.act(ml, [p])) { refreshBadge(); render(); } return; }
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'label') labelDialog(p, render);
       if (b.dataset.act === 'fof-req' || b.dataset.act === 'fof-accept') {
@@ -1836,16 +1874,13 @@
           var out = await busy(b, function () {
             return b.dataset.act === 'fof-req' ? Api.rpc('wl_request_via', { p_via: p.id, p_other: b.dataset.pid }) : Api.rpc('wl_accept_friend', { p_other: b.dataset.pid }).then(function () { return 'accepted'; });
           });
-          FX.toast(out === 'accepted' || out === 'already_friends' ? 'Ihr seid jetzt befreundet 🎉' : 'Anfrage gesendet');
+          FX.toast(out === 'accepted' || out === 'already_friends' ? 'Ihr seid jetzt befreundet 🎉' : out === 'upgrade_requested' ? 'Ihr seid Bekannte, Freundschaft angefragt' : 'Anfrage gesendet');
           render();
         } catch (err) { FX.toast(errText(err)); }
       }
-      if (b.dataset.act === 'level') {
-        try { await busy(b, function () { return Api.rpc('wl_set_level', { p_other: p.id, p_level: p.level === 'known' ? 'friend' : 'known' }); }); FX.toast(p.level === 'known' ? p.name + ' ist jetzt Freund ⭐' : p.name + ' ist jetzt Bekannt'); render(); } catch (err) { FX.toast(errText(err)); }
-      }
       if (b.dataset.act === 'unfriend') {
-        if (!(await confirmDlg('Freundschaft mit ' + p.name + ' beenden? Ihr seht dann gegenseitig keine Listen mehr, Gruppen, Kennzeichnungen und Vorschläge werden entfernt. Über deine Freigabe-Links kann ' + p.name + ' sich nicht wieder verbinden.', 'Beenden'))) return;
-        try { await Api.rpc('wl_remove_friend', { p_other: p.id }); FX.toast('Freundschaft beendet'); go('./?seite=freunde', true); } catch (err) { FX.toast(errText(err)); }
+        if (!(await confirmDlg((p.level === 'friend' ? 'Freundschaft' : 'Bekanntschaft') + ' mit ' + p.name + ' beenden? Ihr seht dann gegenseitig keine Listen mehr, Gruppen, Kennzeichnungen und Vorschläge werden entfernt. Über deine Freigabe-Links kann ' + p.name + ' sich nicht wieder verbinden.', 'Beenden'))) return;
+        try { await Api.rpc('wl_remove_friend', { p_other: p.id }); FX.toast('Verbindung beendet'); go('./?seite=freunde', true); } catch (err) { FX.toast(errText(err)); }
       }
     };
   }
@@ -1916,10 +1951,12 @@
       '<fieldset><legend>Avatar</legend>' + richPicker('avatar', me.avatar) + '</fieldset>' +
       '<fieldset><legend>Farbe</legend>' + colorPicker('color', me.color) + '</fieldset>' +
       '<fieldset><legend>Design deiner Profilkarte und Seiten</legend>' + themePicker('theme', me.theme) + '</fieldset>' +
-      '<fieldset class="priv-sec"><legend>👕 Größen <small class="muted">sichtbar für alle, die du kennst (Bekannte und Freunde)</small></legend>' +
+      '<fieldset class="priv-sec"><legend>👕 Größen <small class="muted">sichtbar für deine Freunde</small></legend>' +
       '<div id="sizeRows">' + (me.sizesList || []).map(sizeRow).join('') + '</div>' +
       '<datalist id="sizeLabels">' + SIZE_LABELS.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>' +
-      '<button type="button" class="btn small ghost" data-act="add-size">+ Größe hinzufügen</button></fieldset>' +
+      '<button type="button" class="btn small ghost" data-act="add-size">+ Größe hinzufügen</button>' +
+      '<label class="check"><input type="checkbox" name="sizes_known"' + (me.sizesForKnown ? ' checked' : '') + '> Größen auch Bekannten zeigen ' +
+      '<small class="muted">Standard: aus. Dann sehen nur Freunde deine Größen.</small></label></fieldset>' +
       '<fieldset class="priv-sec"><legend>🔒 Persönliches <small class="muted">nur für deine Freunde sichtbar, nicht für Bekannte</small></legend>' +
       '<div class="row2"><label>Geburtstag<input name="birthday" type="date" value="' + esc(me.birthday || '') + '"></label>' +
       '<label>Über mich<input name="bio" maxlength="160" value="' + esc(me.bio) + '" placeholder="z. B. Kaffee, Bücher und Bergtouren"></label></div>' +
@@ -1954,7 +1991,11 @@
     function prev() { var d = draft(); $('#pcPrev').innerHTML = profileCard(d, { self: true }); setTheme(d.theme); }
     prev();
     app.oninput = function (e) { if (e.target.form === f) prev(); };
-    app.onchange = app.oninput;
+    app.onchange = async function (e) {
+      // Groessen fuer Bekannte: erst erklaeren, was die Freigabe bewirkt; ohne Zustimmung bleibt es aus
+      if (e.target.name === 'sizes_known' && e.target.checked && !me.sizesForKnown && !(await sizesInfo())) e.target.checked = false;
+      app.oninput(e);
+    };
     app.onsubmit = async function (e) {
       e.preventDefault();
       if (e.target.id === 'pwForm') {
@@ -1969,6 +2010,7 @@
           return Api.rpc('wl_save_profile', { p_name: d.name, p_avatar: d.avatar, p_color: d.color, p_theme: d.theme, p_bio: d.bio, p_birthday: d.birthday,
             p_likes: d.likes, p_dislikes: d.dislikes, p_sizes: d.sizesList.map(function (s) { return { label: s.label, value: s.value }; }), p_discoverable: !!d.discoverable });
         });
+        if (!!d.sizes_known !== !!me.sizesForKnown) { await Api.rpc('wl_set_sizes_for_known', { p_on: !!d.sizes_known }); me.sizesForKnown = !!d.sizes_known; }
         me = Object.assign(me, out, { code: me.code, bio: d.bio, birthday: d.birthday, likes: d.likes, dislikes: d.dislikes, sizesList: d.sizesList }); $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
         say(m, 'Gespeichert ✓', true); FX.toast('Profil gespeichert');
       } catch (err) { say(m, errText(err), false); }
@@ -2282,9 +2324,12 @@
       ? '<h1>Das ist dein eigener Einladungslink</h1><p class="lead">Schick ihn an Leute, mit denen du befreundet sein möchtest, oder zeig ihnen den QR-Code.</p><div class="dlg-actions"><button type="button" class="btn" data-act="invite">Link &amp; QR-Code zeigen</button></div>'
       : d.status === 'friends'
         ? '<h1>Ihr seid schon befreundet</h1><p class="lead">Du und ' + esc(d.name) + ' seid bereits Freunde.</p><div class="dlg-actions"><a class="btn" href="./?seite=freund&id=' + esc(d.id) + '">Zum Profil</a></div>'
-        : '<p class="eyebrow">Einladung</p><h1>' + esc(d.name) + ' möchte mit dir befreundet sein</h1><p class="lead">' + (d.status === 'known' ? 'Ihr seid bisher Bekannte. ' : '') +
+        : d.status === 'known' && d.upgrade === 'sent'
+          ? '<p class="eyebrow">Einladung</p><h1>Freundschaft ist angefragt</h1><p class="lead">Ihr seid Bekannte. Du hast ' + esc(d.name) + ' schon gefragt, ob ihr Freunde werdet; ' + esc(d.name) + ' muss noch zustimmen.</p><div class="dlg-actions"><a class="btn" href="./?seite=freund&id=' + esc(d.id) + '">Zum Profil</a></div>'
+        : '<p class="eyebrow">Einladung</p><h1>' + esc(d.name) + ' möchte mit dir befreundet sein</h1><p class="lead">' +
+          (d.status === 'known' && d.upgrade !== 'received' ? 'Ihr seid bisher Bekannte. Mit dem Klick fragst du die Freundschaft an; ' + esc(d.name) + ' bestätigt sie. ' : '') +
           'Als Freunde seht ihr gegenseitig eure Profile und alle Listen, die für „Alle Freunde“ freigegeben sind.</p>' +
-          '<div class="dlg-actions"><a class="btn ghost" href="./">Nicht jetzt</a><button type="button" class="btn" data-act="befriend">🤝 Freunde werden</button></div>';
+          '<div class="dlg-actions"><a class="btn ghost" href="./">Nicht jetzt</a><button type="button" class="btn" data-act="befriend">🤝 ' + (d.status === 'known' && d.upgrade !== 'received' ? 'Freundschaft anfragen' : 'Freunde werden') + '</button></div>';
     view(ctx, '<div class="invite-card panel" data-theme="' + esc(d.theme) + '">' + avatar(d, 'xl') + body + '</div>');
     app.onclick = async function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -2292,7 +2337,7 @@
       if (b.dataset.act === 'befriend') {
         try {
           var id = await busy(b, function () { return Api.rpc('wl_friend_link_redeem', { p_token: r.id }); });
-          FX.toast('Ihr seid jetzt befreundet 🎉'); go('./?seite=freund&id=' + id, true);
+          FX.toast(d.status === 'known' && d.upgrade !== 'received' ? 'Freundschaft angefragt' : 'Ihr seid jetzt befreundet 🎉'); refreshBadge(); go('./?seite=freund&id=' + id, true);
         } catch (err) { FX.toast(errText(err)); }
       }
     };

@@ -1,0 +1,102 @@
+# Skeison Web: Caddy fuer Produktion (:8080) und Staging (:8081) im LAN (hosting/README.md, Phase 2)
+# Auf dem Tiny: C:\srv\skeison\caddy\Caddyfile, kopiert und geprueft von hosting/windows/60-caddy.ps1.
+# Welches Release gilt, steht in aktiv\prod.caddy und aktiv\staging.caddy (schreibt der Deploy, dann "caddy reload").
+# Den Staging-Zugang schreibt hosting/windows/65-staging-passwort.ps1 nach staging-auth.caddy.
+{
+	admin localhost:2019
+	persist_config off
+	auto_https off
+	log {
+		output file C:/srv/skeison/logs/caddy.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
+
+# Sicherheits-Header fuer beide Umgebungen. HSTS erst, wenn HTTPS ueber die eigene Domain laeuft (Phase 5).
+(sicherheit) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+		-Server
+	}
+}
+
+# Auslieferung wie GitHub Pages: komprimiert, Typen fest, Cache nach Dateiart
+(auslieferung) {
+	encode zstd gzip
+
+	# Typen fest setzen: Go liest sonst die Windows-Registry, die je nach installierten Programmen falsch sein kann
+	@t_js path *.js *.mjs
+	header @t_js Content-Type "text/javascript; charset=utf-8"
+	@t_css path *.css
+	header @t_css Content-Type "text/css; charset=utf-8"
+	@t_json path *.json
+	header @t_json Content-Type "application/json; charset=utf-8"
+	@t_manifest path *.webmanifest
+	header @t_manifest Content-Type "application/manifest+json; charset=utf-8"
+	@t_svg path *.svg
+	header @t_svg Content-Type "image/svg+xml"
+	@t_woff2 path *.woff2
+	header @t_woff2 Content-Type "font/woff2"
+	@t_glb path *.glb
+	header @t_glb Content-Type "model/gltf-binary"
+	@t_txt path *.txt *.ps1
+	header @t_txt Content-Type "text/plain; charset=utf-8"
+
+	# Cache: Dateien mit ?v=<commit> aendern sich nie; HTML und Daten immer neu pruefen (ETag);
+	# alles andere 10 Minuten wie bei GitHub Pages
+	@versioniert query v=*
+	header @versioniert Cache-Control "public, max-age=31536000, immutable"
+	@frisch path / */ *.html *.json *.webmanifest
+	header @frisch Cache-Control "no-cache"
+	header ?Cache-Control "public, max-age=600"
+
+	file_server {
+		hide .nojekyll .git .release
+	}
+
+	# Fehlerseiten laufen ueber einen eigenen Weg: Sicherheits-Header dort noch einmal setzen
+	handle_errors {
+		import sicherheit
+		respond "{err.status_code} {err.status_text}"
+	}
+}
+
+# Produktion
+:8080 {
+	import sicherheit
+	import C:/srv/skeison/caddy/aktiv/prod.caddy
+	import auslieferung
+	log {
+		output file C:/srv/skeison/logs/prod-zugriffe.log {
+			roll_size 10MiB
+			roll_keep 10
+		}
+	}
+}
+
+# Staging: Passwort, nicht in Suchmaschinen, CSP vorerst nur als Bericht (Verstoesse stehen in der Browser-Konsole)
+:8081 {
+	import sicherheit
+	import C:/srv/skeison/caddy/staging-auth.caddy
+	header X-Robots-Tag "noindex, nofollow"
+	# Ziel-CSP. 'unsafe-inline' bei Skripten nur, bis build.sh Hashes fuer die kleinen Inline-Skripte erzeugt (Phase 3).
+	header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co wss://pumdupjmmvimlxqvuymg.supabase.co https://lkxfxsadfxrxpsxnsqnb.supabase.co https://api.github.com https://raw.githubusercontent.com https://valorant-api.com https://media.valorant-api.com https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+"
+	}
+	import C:/srv/skeison/caddy/aktiv/staging.caddy
+	import auslieferung
+	log {
+		output file C:/srv/skeison/logs/staging-zugriffe.log {
+			roll_size 10MiB
+			roll_keep 10
+		}
+	}
+}

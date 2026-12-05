@@ -1,0 +1,63 @@
+/* Personen (shared/meine-leute.js): Design der Hauptseite, schwarzer Grund und gelbe Unterteilungen.
+   Eigene Variablen, damit der Baustein in Wunschliste (Designs) und Gaming gleich aussieht. */
+.ml-dlg, .ml-badge, .ml-nav, .ml-btn { --ml-bg: #050608; --ml-panel: #0d0f14; --ml-line: #ffcb05; --ml-soft: rgba(255,203,5,.22); --ml-text: #f3f4f8; --ml-muted: #a3a8b8; --ml-ok: #3ddc84; --ml-bad: #ff6b6b; }
+.ml-dlg { width: min(640px, calc(100vw - 24px)); max-height: min(86vh, 820px); padding: 0; border: 1px solid var(--ml-line); border-radius: 14px; background: var(--ml-bg); color: var(--ml-text);
+  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; box-shadow: 0 24px 80px rgba(0,0,0,.7); overflow: auto; }
+.ml-dlg::backdrop { background: rgba(0,0,0,.72); }
+.ml-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 2px solid var(--ml-line); }
+.ml-head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
+.ml-eyebrow { margin: 0 0 2px; color: var(--ml-line); font-weight: 800; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; }
+.ml-x { width: 44px; height: 44px; border: 1px solid var(--ml-soft); border-radius: 10px; background: transparent; color: var(--ml-text); font-size: 1.1rem; cursor: pointer; }
+.ml-x:hover, .ml-x:focus-visible { border-color: var(--ml-line); }
+.ml-tabs { display: flex; border-bottom: 1px solid var(--ml-soft); }
+.ml-tabs button { flex: 1; min-height: 48px; padding: 10px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ml-muted); font: inherit; font-weight: 800; cursor: pointer; }
+.ml-tabs button[aria-selected="true"] { color: var(--ml-text); border-bottom-color: var(--ml-line); }
+.ml-tabs button:hover { color: var(--ml-text); }
+.ml-tabs small { color: var(--ml-muted); font-weight: 600; }
+.ml-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--ml-line); color: #1a1500; font-size: .75rem; font-weight: 800; }
+.ml-dot[hidden] { display: none; }
+.ml-body { padding: 14px 20px 20px; }
+.ml-help { margin: 0 0 12px; color: var(--ml-muted); font-size: .9rem; }
+.ml-q { width: 100%; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--ml-soft); border-radius: 8px; background: var(--ml-panel); color: var(--ml-text); font: inherit; }
+.ml-q:focus { outline: none; border-color: var(--ml-line); }
+.ml-list { list-style: none; margin: 0; padding: 0; }
+.ml-row { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--ml-soft); }
+.ml-row:last-child { border-bottom: 0; }
+.ml-av { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--c) 30%, #000); border: 2px solid var(--c); font-size: 1.25rem; }
+.ml-av img { width: 100%; height: 100%; object-fit: cover; }
+.ml-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.ml-who a, .ml-who b { color: var(--ml-text); font-weight: 800; text-decoration: none; overflow-wrap: anywhere; }
+.ml-who a:hover { color: var(--ml-line); }
+.ml-acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 560px) { .ml-row { grid-template-columns: auto 1fr auto; } .ml-acts { grid-column: auto; justify-content: flex-end; } }
+.ml-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.ml-badge.ml-f { background: #ffcb05; color: #1a1500; }
+.ml-badge.ml-k { border: 1px solid #ffcb05; color: #ffcb05; background: #050608; }
+.ml-badge.ml-n { background: #ff5f8f; color: #1f0612; }
+.ml-btn { min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
+.ml-btn.ml-main { background: #ffcb05; color: #1a1500; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+/* ausserhalb des Fensters (helle Designs) erbt der Rahmen-Knopf die Schriftfarbe der Seite */
+.ml-btn.ml-ghost { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.ml-btn.ml-ghost:hover { border-color: var(--ml-line); }
+.ml-dlg .ml-btn.ml-ghost { color: var(--ml-text); border-color: var(--ml-soft); }
+.ml-btn.ml-danger { background: transparent; color: var(--ml-bad); border-color: transparent; }
+.ml-btn.ml-danger:hover, .ml-btn.armed { border-color: var(--ml-bad); }
+.ml-btn.armed { background: var(--ml-bad); color: #1f0606; }
+.ml-btn:disabled { opacity: .55; cursor: wait; }
+.ml-btn:focus-visible, .ml-tabs button:focus-visible, .ml-nav:focus-visible { outline: 3px solid var(--ml-line); outline-offset: 2px; }
+.ml-empty { margin: 8px 0 4px; color: var(--ml-muted); }
+.ml-dlg > .ml-empty { padding: 20px; }
+.ml-add { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--ml-line); }
+.ml-add label { display: grid; gap: 6px; font-weight: 800; font-size: .9rem; }
+.ml-add span { display: flex; gap: 8px; }
+.ml-add input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--ml-soft); border-radius: 8px; background: var(--ml-panel); color: var(--ml-text); font: inherit; }
+.ml-add input:focus { outline: none; border-color: var(--ml-line); }
+.ml-msg { min-height: 1.4em; margin: 6px 0 0; font-size: .88rem; }
+.ml-msg.ok { color: var(--ml-ok); } .ml-msg.bad { color: var(--ml-bad); }
+/* Knopf in der Navigation */
+.ml-nav { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--ml-line); border-radius: 8px; background: var(--ml-bg); color: var(--ml-text); font: inherit; font-weight: 800; font-size: .92rem; cursor: pointer; }
+.ml-nav:hover { background: #12140c; }
+/* Schmaler Block auf Profilseiten (Freundesseite, Gaming-Profil) */
+.ml-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--ml-line, #ffcb05); border-left-width: 4px; border-radius: 10px; background: #050608; color: #f3f4f8; }
+.ml-strip p { margin: 0 auto 0 0; font-size: .92rem; }
+@media (prefers-reduced-motion: no-preference) { .ml-dlg[open] { animation: ml-in .18s ease-out; } @keyframes ml-in { from { opacity: 0; transform: translateY(8px); } } }
