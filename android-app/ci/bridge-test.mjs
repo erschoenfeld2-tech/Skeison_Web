@@ -46,7 +46,7 @@ ok('Teilen verfuegbar', (await run('typeof navigator.share')) === 'function');
 // QR-Code speichern: genau wie saveQr() in site/wunschliste/app.js
 adb('shell rm -rf /sdcard/Pictures/Wunschliste');
 await run(`(() => {
-  const q = qrcode(0, 'M'); q.addData('${'https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/?teilen=test'}'); q.make();
+  const q = qrcode(0, 'M'); q.addData('${'https://skeison.de/wunschliste/?teilen=test'}'); q.make();
   const box = document.createElement('div'); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(box.firstChild)], { type: 'image/svg+xml' }));
@@ -59,7 +59,7 @@ ok('QR-Code als PNG in Bilder › Wunschliste gespeichert', files.includes('wuns
 if (files.includes('wunschliste-qr.png')) adb(`pull /sdcard/Pictures/Wunschliste/wunschliste-qr.png ${out}/7-qr-datei.png`);
 
 // Teilen-Menue von Android
-await run("navigator.share({ title: 'Meine Wunschliste', text: 'Test', url: 'https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/' })");
+await run("navigator.share({ title: 'Meine Wunschliste', text: 'Test', url: 'https://skeison.de/wunschliste/' })");
 await sleep(3000);
 shot('7-teilen-menue');
 const top = adb('shell dumpsys activity activities');

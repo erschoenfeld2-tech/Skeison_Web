@@ -86,14 +86,18 @@ jobs:
       # GitHub Pages laesst Browser Dateien 10 Minuten zwischenspeichern; ohne Nummer mischten sie nach einem
       # Update neues HTML mit alten Skripten. Externe Links (http...) bleiben unveraendert.
       - name: Versionsnummern an CSS und JS
+        id: version
         run: |
           v="${GITHUB_SHA::7}"
           find site -name '*.html' -exec sed -i -E "s#(href|src)=\"([A-Za-z0-9_./-]+\.(css|js))\"#\1=\"\2?v=${v}\"#g" {} +
           echo "Version ${v}:"; grep -rhoE '(href|src)="[^"]+\?v=[0-9a-f]+"' site --include='*.html' | sort -u | head -20
+      # GitHub Pages zeigt seit dem Umzug nur noch Weiterleitungen auf skeison.de; die Seite selbst geht unten an Hetzner.
+      - name: Weiterleitungen fuer GitHub Pages bauen
+        run: node tools/pages-redirect.js pages-redirect
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pages-redirect
       # Gelegentlich meldet GitHub direkt nach dem Hochladen "Found 0 artifact(s)" (Lauf #96, ein Aussetzer auf GitHubs Seite;
       # das Artefakt war hochgeladen). Dann nach kurzer Pause ein zweiter Versuch, statt das ganze Deployment scheitern zu lassen.
       - id: deployment
@@ -107,3 +111,24 @@ jobs:
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      # Hetzner Webhosting (skeison.de), Einrichtung in HETZNER.md. Laeuft nur, wenn die Variable HETZNER_FTP_HOST gesetzt ist.
+      # Ohne --delete: auf dem Server wird nichts geloescht.
+      - name: Nach Hetzner hochladen
+        if: ${{ !cancelled() && steps.version.outcome == 'success' && vars.HETZNER_FTP_HOST != '' && github.ref == 'refs/heads/main' }}
+        env:
+          FTP_HOST: ${{ vars.HETZNER_FTP_HOST }}
+          FTP_DIR: ${{ vars.HETZNER_FTP_DIR || 'public_html' }}
+          FTP_USER: ${{ secrets.HETZNER_FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.HETZNER_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if grep -rl 'AUSFUELLEN' site --include='*.html'; then
+            echo "::error::Impressum/Datenschutz enthalten noch Platzhalter, nichts hochgeladen."; exit 1
+          fi
+          if ! curl -sS -m 20 -o /dev/null https://skeison.de/; then
+            echo "::error::https://skeison.de hat kein gueltiges Zertifikat (konsoleH -> SSL Manager), nichts hochgeladen."; exit 1
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          lftp -c "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ftp:list-options -a; open --env-password -u '$FTP_USER' ftp://$FTP_HOST; mirror -R --parallel=3 --exclude-glob .nojekyll site/ '$FTP_DIR/'"
+          echo "### Nach Hetzner hochgeladen" >> "$GITHUB_STEP_SUMMARY"

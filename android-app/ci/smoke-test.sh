@@ -4,7 +4,7 @@
 set -u
 APK="$1"; DEBUG_APK="$2"; OUT="$3"
 PKG=de.skeison.wunschliste
-BASE=https://erschoenfeld2-tech.github.io/Skeison_Web/wunschliste/
+BASE=https://skeison.de/wunschliste/
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"; : > "$OUT/ergebnis.txt"
 FAIL=0
