@@ -535,14 +535,18 @@
     if (!app.firstChild || app.getAttribute('data-page') !== r.page) app.innerHTML = loading();
     app.setAttribute('data-page', r.page);
     try {
+      var pre = null;
       if (!me) {
+        // Alles fuer den Start in einer Runde: Profil, Zusaetze, ausgeblendete Listen und (auf der Uebersicht) schon
+        // deren Daten. Vorher waren es drei Runden nacheinander, auf dem Handy je 100-300 ms.
         var uid = Api.user.id;
+        if (VIEWS[r.page] === home || !VIEWS[r.page]) { pre = homeData(uid); pre.catch(function () {}); }
         var got = await Promise.all([Api.get('wl_profiles', 'id=eq.' + uid + '&select=' + PCOLS + ',must_change_password'), Api.rpc('wl_my_code'),
-          Api.get('wl_admins', 'select=user_id&user_id=eq.' + uid)]);
+          Api.get('wl_admins', 'select=user_id&user_id=eq.' + uid), myExtrasRows(uid), loadHidden(),
+          Api.get('wl_items', 'select=link_id&limit=1').then(function () { LINKS = true; }, function () { LINKS = false; })]);
         if (!got[0].length) throw Object.assign(new Error('no_profile'), { code: 'no_profile' });
         me = got[0][0]; me.code = got[1] || ''; isAdmin = got[2].length > 0;
-        await Promise.all([loadMyExtras(), loadHidden(),
-          Api.get('wl_items', 'select=link_id&limit=1').then(function () { LINKS = true; }, function () { LINKS = false; })]);
+        applyMyExtras(got[3]);
       }
       if (ctx.stale()) return;
       $('#adminLink').hidden = !isAdmin;
@@ -552,7 +556,7 @@
       $('#tabAv').innerHTML = avatar(me, 'xs');
       $('#adminTop').hidden = !isAdmin;
       refreshBadge();
-      await (VIEWS[r.page] || VIEWS.home)(ctx, r);
+      await (VIEWS[r.page] || VIEWS.home)(ctx, r, pre);
       if (!ctx.stale()) syncTabbar(r);
       syncNotifications(false);
       noticeToast(r.page).catch(function () {});
@@ -588,9 +592,13 @@
   });
 
   // ---------- Daten ----------
-  async function loadFriends() {
-    var res = await Promise.all([Api.get('wl_friendships', 'select=*'), Api.get('wl_profiles', 'id=neq.' + me.id + '&select=' + PCOLS), Api.get('wl_contacts', 'select=*'), [],
-      Api.get('wl_profile_private', 'id=neq.' + me.id), Api.get('wl_profile_sizes', 'profile=neq.' + me.id + '&order=sort.asc,created_at.asc')]);
+  // Rohdaten fuer loadFriends; braucht nur die eigene id und kann daher schon vor dem Profil starten
+  function friendRows(uid) {
+    return Promise.all([Api.get('wl_friendships', 'select=*'), Api.get('wl_profiles', 'id=neq.' + uid + '&select=' + PCOLS), Api.get('wl_contacts', 'select=*'), [],
+      Api.get('wl_profile_private', 'id=neq.' + uid), Api.get('wl_profile_sizes', 'profile=neq.' + uid + '&order=sort.asc,created_at.asc')]);
+  }
+  async function loadFriends(rows) {
+    var res = await (rows || friendRows(me.id));
     // friends: alle bestaetigten Verbindungen (Freunde und Bekannte, fuer Gruppen, Freigaben, Geburtstage);
     // close: nur Freunde, known: nur Bekannte, incoming/outgoing: offene Anfragen, upIn: Bekannte, die befreundet sein moechten
     var byId = {}, cById = {}, priv = {}, sizes = {}, out = { friends: [], close: [], known: [], incoming: [], outgoing: [], upIn: [] };
@@ -618,8 +626,10 @@
     [out.friends, out.close, out.known].forEach(function (l) { l.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }); });
     return out;
   }
-  async function loadMyExtras() {
-    var r = await Promise.all([Api.get('wl_profile_private', 'id=eq.' + me.id), Api.get('wl_profile_sizes', 'profile=eq.' + me.id + '&order=sort.asc,created_at.asc')]);
+  function myExtrasRows(uid) {
+    return Promise.all([Api.get('wl_profile_private', 'id=eq.' + uid), Api.get('wl_profile_sizes', 'profile=eq.' + uid + '&order=sort.asc,created_at.asc')]);
+  }
+  function applyMyExtras(r) {
     var pr = r[0][0] || {};
     me.sizesForKnown = !!pr.sizes_for_known;
     me.bio = pr.bio || ''; me.birthday = pr.birthday || null; me.likes = pr.likes || ''; me.dislikes = pr.dislikes || ''; me.sizesList = r[1];
@@ -798,13 +808,17 @@
   }
 
   // ---------- Uebersicht ----------
-  async function home(ctx) {
-    var res = await Promise.all([
-      Api.get('wl_lists', 'owner=eq.' + me.id + '&select=*,wl_items(count)&order=archived.asc,created_at.desc'),
-      Api.get('wl_lists', 'owner=neq.' + me.id + '&archived=is.false&select=*,owner:wl_profiles!wl_lists_owner_fkey(id,name,avatar,color),wl_items(count)&order=event_date.asc.nullslast,created_at.desc'),
-      loadFriends(), Api.rpc('wl_my_reservations'), loadNotices(true)
+  // Daten der Uebersicht; beim Start schon parallel zum Profil geholt (pre in render)
+  function homeData(uid) {
+    return Promise.all([
+      Api.get('wl_lists', 'owner=eq.' + uid + '&select=*,wl_items(count)&order=archived.asc,created_at.desc'),
+      Api.get('wl_lists', 'owner=neq.' + uid + '&archived=is.false&select=*,owner:wl_profiles!wl_lists_owner_fkey(id,name,avatar,color),wl_items(count)&order=event_date.asc.nullslast,created_at.desc'),
+      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true)
     ]);
-    var mine = res[0], others = res[1], fr = res[2], gifts = res[3], notes = res[4];
+  }
+  async function home(ctx, r, pre) {
+    var res = await (pre || homeData(me.id));
+    var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4];
     setTheme(me.theme);
     var open = gifts.filter(function (g) { return !g.purchased; }).length;
     var ev = [];
