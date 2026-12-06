@@ -3,93 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Wunschliste: Anleitung fürs Handy</title>
 <meta name="description" content="Schritt für Schritt erklärt: die Wunschliste auf dem Android-Handy oder iPhone einrichten, anmelden, Wünsche reservieren und Geschenke besorgen.">
-<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#161615">
 <!-- Eigenstaendige Anleitung: CSS und JS stehen hier drin, alle Links zeigen auf die Live-Seite.
      So funktioniert die Datei auch, wenn man sie einzeln per Mail oder Messenger weitergibt. -->
 <style>
+/* Stil der Hauptseite (home.css, gaming/editor.css): dunkles Anthrazit, Skeison-Gelb fuer Linien, Markierungen und den
+   Hauptknopf, Systemschrift, kleine Beschriftungen in Monospace, abgerundete Karten. Immer dunkel, damit die Anleitung
+   auf jedem Geraet gleich aussieht. Die Schrift bleibt bewusst gross (Anleitung auch fuer aeltere Menschen). */
 :root {
-  --bg: #fbfaf7; --fg: #141414; --mut: #3b3b3b; --line: #8d8a84; --panel: #ffffff;
-  --pri: #0b4fc4; --pri-fg: #ffffff; --pri-hover: #083d99;
-  --sec-bg: #ffffff; --sec-fg: #0b2f75;
-  --hint-bg: #fff3d1; --hint-line: #a65f00;
-  --hl: #e03a00; --hl-soft: rgba(224, 58, 0, .28);
-  --focus: #6a00d6;
-  /* Farben der gezeichneten Handy-Bildschirme */
-  --frame: #24262c; --s-bg: #f2f3f7; --s-fg: #15171c; --s-mut: #575c68; --s-card: #ffffff; --s-line: #d3d6de;
-  --s-acc: #5847e0; --s-acc-fg: #ffffff; --s-dim: rgba(10, 12, 20, .45); --s-sys: #ffffff;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121316; --fg: #f3f3f3; --mut: #cfcfcf; --line: #7b7f88; --panel: #1c1e23;
-    --pri: #a8c8ff; --pri-fg: #0a1630; --pri-hover: #cfe0ff;
-    --sec-bg: #1c1e23; --sec-fg: #cfe0ff;
-    --hint-bg: #2c2410; --hint-line: #ffb020;
-    --hl: #ffb020; --hl-soft: rgba(255, 176, 32, .3);
-    --focus: #ffd84d;
-    --frame: #4a4e58; --s-bg: #0f1320; --s-fg: #eef0f6; --s-mut: #a9afc1; --s-card: #1c2234; --s-line: #343c54;
-    --s-acc: #9286ff; --s-acc-fg: #0b0d18; --s-dim: rgba(0, 0, 0, .6); --s-sys: #262b3a;
-    color-scheme: dark;
-  }
+  --bg: #0f0f0e; --fg: #ecebe6; --mut: #b4b2aa; --line: #2c2c29; --line2: #3a3a36; --panel: #161615; --panel2: #1e1e1c;
+  --gold: #ffcb05; --gold-line: rgba(255, 203, 5, .45); --gold-soft: rgba(255, 203, 5, .1);
+  --pri: #ffcb05; --pri-fg: #141410; --pri-hover: #ffd83d;
+  --sec-bg: transparent; --sec-fg: #ecebe6;
+  --hint-bg: #161615; --hint-line: #ffcb05;
+  --hl: #ffcb05; --hl-soft: rgba(255, 203, 5, .32);
+  --focus: #ffcb05;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  /* Farben der gezeichneten Handy-Bildschirme (dunkle Darstellung der Wunschliste) */
+  --frame: #2a2a27; --s-bg: #0f1320; --s-fg: #eef0f6; --s-mut: #a9afc1; --s-card: #1c2234; --s-line: #343c54;
+  --s-acc: #9286ff; --s-acc-fg: #0b0d18; --s-dim: rgba(0, 0, 0, .6); --s-sys: #262b3a;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { font-size: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { font-size: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); }
 html.big { font-size: 118%; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
-  font: 400 1.3125rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  overflow-wrap: break-word; padding-bottom: calc(118px + env(safe-area-inset-bottom));
+  font: 400 1.1875rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  overflow-wrap: break-word; padding-bottom: calc(112px + env(safe-area-inset-bottom));
 }
-a { color: var(--sec-fg); text-underline-offset: 3px; text-decoration-thickness: 2px; }
-:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
-h1, h2 { line-height: 1.2; margin: 0; }
-h1 { font-size: 1.85rem; }
+a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover { color: var(--gold); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
+h1, h2 { line-height: 1.2; margin: 0; font-weight: 700; letter-spacing: -.02em; }
+h1 { font-size: 1.75rem; }
 h1:focus { outline: none; }
-h2 { font-size: 1.45rem; }
+h2 { font-size: 1.3rem; }
 p { margin: 0; }
-.wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.eyebrow { font: 500 .8rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); display: flex; align-items: center; gap: 10px; }
+.eyebrow::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--gold); }
 
-/* Kopf mit Fortschritt */
-.top { border-bottom: 2px solid var(--line); background: var(--panel); }
+/* Kopf mit Fortschritt: Leiste mit gelber Linie wie die Navigation der Hauptseite */
+.top { position: sticky; top: 0; z-index: 15; border-bottom: 1px solid var(--gold-line); background: color-mix(in srgb, var(--panel) 94%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .top-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; text-align: left; color: var(--fg); text-decoration: none; background: none; border: 0; padding: 6px 0; font-family: inherit; cursor: pointer; }
-.brand-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--s-acc); display: grid; place-items: center; font-size: 20px; flex: none; }
-.size-btn { font: inherit; font-size: 1.25rem; font-weight: 600; min-height: 48px; padding: 6px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--sec-bg); color: var(--fg); cursor: pointer; white-space: nowrap; }
-html.big .size-btn { border-color: var(--pri); box-shadow: inset 0 0 0 2px var(--pri); }
-.prog { padding-bottom: 12px; }
-.prog p { font-weight: 700; font-size: 1.25rem; margin-bottom: 6px; }
-.bar { height: 12px; border-radius: 99px; background: color-mix(in srgb, var(--line) 35%, transparent); border: 1px solid var(--line); overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--pri); border-radius: 99px; transition: width .3s ease; }
+.brand { display: flex; align-items: center; gap: 12px; text-align: left; color: var(--fg); text-decoration: none; background: none; border: 0; padding: 4px 0; font-family: inherit; cursor: pointer; min-width: 0; }
+.brand-ic { width: 38px; height: 38px; border-radius: 11px; background: var(--gold); color: #141410; display: grid; place-items: center; font-size: 20px; flex: none; }
+.brand-tx { display: grid; line-height: 1.15; min-width: 0; }
+.brand-tx b { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+.brand-tx small { font: 500 .72rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.size-btn { font: inherit; font-size: 1rem; font-weight: 600; min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--fg); cursor: pointer; white-space: nowrap; }
+.size-btn:hover { border-color: var(--gold); }
+html.big .size-btn { border-color: var(--gold); background: var(--gold-soft); }
+.prog { padding-bottom: 12px; display: grid; gap: 8px; }
+.prog[hidden] { display: none; }
+.prog p { font: 500 .85rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
+.prog p b { color: var(--gold); font-weight: 600; }
+.bar { height: 6px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; transition: width .3s ease; }
 
-/* Ein Schritt: Text und Bild */
-main { padding-top: 22px; }
+/* Ein Schritt: Text und Bild in einer abgerundeten Karte */
+#main { padding-top: 28px; padding-bottom: 8px; }
 main:focus { outline: none; }
-.step { display: grid; gap: 22px; }
+.step { display: grid; gap: 24px; }
 .txt { display: grid; gap: 16px; align-content: start; }
-.txt b, .txt strong { font-weight: 700; }
-.q { font-weight: 700; padding: 0 .15em; border-radius: 4px; background: color-mix(in srgb, var(--hl) 16%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.lead { color: var(--fg); }
-ol.do, ul.do { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
-ul.keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-ul.keys li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
-ul.keys .k { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); display: grid; place-items: center; background: var(--panel); }
-ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.hint { background: var(--hint-bg); border-left: 6px solid var(--hint-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
-.hint p { font-size: 1.25rem; }
+.txt > h1 { padding-bottom: 14px; border-bottom: 1px solid var(--gold-line); }
+.txt b, .txt strong { font-weight: 700; color: var(--fg); }
+.q { font-weight: 700; color: var(--gold); padding: 0 .3em; border-radius: 6px; background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--gold-line); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.lead { color: var(--mut); }
+ol.do, ul.do { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+ol.do li::marker { font-family: var(--mono); color: var(--gold); font-weight: 600; }
+ul.do li::marker { color: var(--gold); }
+ul.keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.keys li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+ul.keys .k { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--gold-line); display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); }
+ul.keys svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hint { background: var(--hint-bg); border: 1px solid var(--line); border-left: 4px solid var(--hint-line); border-radius: 12px; padding: 14px 18px; display: grid; gap: 8px; }
+.hint p { font-size: 1.0625rem; color: var(--mut); }
+.hint p b { color: var(--fg); }
+.hint .hint-h { font: 600 .8rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: center;
-  font: inherit; font-weight: 700; font-size: 1.3rem; min-height: 64px; padding: 12px 24px; border-radius: 16px;
-  border: 3px solid var(--pri); background: var(--pri); color: var(--pri-fg); text-decoration: none; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 1.125rem; min-height: 56px; padding: 12px 24px; border-radius: 12px;
+  border: 1px solid var(--pri); background: var(--pri); color: var(--pri-fg); text-decoration: none; cursor: pointer;
+  transition: background .15s, border-color .15s;
 }
-.btn:hover { background: var(--pri-hover); border-color: var(--pri-hover); }
-.btn.ghost { background: var(--sec-bg); color: var(--sec-fg); border-color: var(--line); }
-.btn.ghost:hover { border-color: var(--sec-fg); background: var(--sec-bg); }
+.btn:hover { background: var(--pri-hover); border-color: var(--pri-hover); color: var(--pri-fg); }
+.btn.ghost { background: var(--sec-bg); color: var(--sec-fg); border-color: var(--line2); }
+.btn.ghost:hover { border-color: var(--gold); background: var(--gold-soft); color: var(--fg); }
 .btn.wide { width: 100%; }
 .btn[hidden] { display: none; }
 .skip-link { font-size: inherit; }
@@ -97,29 +105,33 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
 /* Auswahl am Anfang */
 .choice { display: grid; gap: 14px; }
 .pick {
-  display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; text-align: left; width: 100%;
-  font: inherit; color: var(--fg); background: var(--panel); border: 3px solid var(--line); border-radius: 18px;
-  padding: 18px; cursor: pointer; min-height: 96px;
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: center; text-align: left; width: 100%;
+  font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line2); border-radius: 16px;
+  padding: 18px; cursor: pointer; min-height: 96px; transition: border-color .15s, background .15s;
 }
-.pick:hover { border-color: var(--pri); }
-.pick .pi { font-size: 44px; line-height: 1; text-align: center; }
-.pick b { display: block; font-size: 1.4rem; }
-.pick small { display: block; font-size: 1.25rem; color: var(--mut); }
-.pick .you { display: inline-block; margin-top: 6px; font-size: 1.25rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: var(--pri); color: var(--pri-fg); }
-.pick.mine { border-color: var(--pri); }
+.pick::after { content: "→"; font-size: 1.4rem; color: var(--mut); }
+.pick:hover { border-color: var(--gold); background: var(--panel2); }
+.pick:hover::after { color: var(--gold); }
+.pick .pi { width: 64px; height: 64px; border-radius: 14px; display: grid; place-items: center; font-size: 34px; line-height: 1; background: var(--panel2); border: 1px solid var(--line); }
+.pick b { display: block; font-size: 1.25rem; }
+.pick small { display: block; font-size: 1rem; color: var(--mut); line-height: 1.45; margin-top: 2px; }
+.pick .you { display: inline-block; margin-top: 8px; font: 600 .75rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 99px; background: var(--gold); color: #141410; }
+.pick.mine { border-color: var(--gold-line); box-shadow: inset 3px 0 0 var(--gold); }
 .desk-note[hidden] { display: none; }
-.url { font-weight: 700; word-break: break-all; }
+.url { font-weight: 700; word-break: break-all; font-family: var(--mono); font-size: .95em; color: var(--fg); }
 
 /* Fusszeile mit Zurueck/Weiter */
 .nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: var(--panel); border-top: 2px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--gold-line);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
 }
 .nav .wrap { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
 .nav .btn { width: 100%; padding: 10px 12px; }
 .nav.solo .wrap { grid-template-columns: 1fr; }
 .nav[hidden] { display: none; }
+.legal-line a { text-decoration-color: var(--line2); }
 
 /* ---------- Gezeichnetes Handy ---------- */
 .fig { margin: 0; display: grid; justify-items: center; gap: 10px; }
@@ -247,9 +259,14 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
 .done-ic { font-size: 64px; line-height: 1; }
 
 @media (min-width: 820px) {
-  h1 { font-size: 2.2rem; }
-  .step { grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
-  .step.nofig { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
+  h1 { font-size: 2.1rem; }
+  /* Am Computer: der Schritt als Fenster (Karte) auf schwarzem Grund statt ueber die ganze Breite */
+  #main { padding-top: 48px; }
+  .step { grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 36px 40px; box-shadow: 0 30px 80px -40px rgba(0, 0, 0, .8); }
+  .step.nofig { grid-template-columns: minmax(0, 1fr); max-width: 780px; margin: 0 auto; }
+  .step .hint, .step .pick, .step ul.keys li { background: var(--bg); }
+  .step .pick:hover { background: var(--panel2); }
   .phone { width: 270px; height: 520px; }
   .choice { grid-template-columns: 1fr 1fr; }
   .nav .wrap { grid-template-columns: 220px 300px; justify-content: end; }
@@ -261,7 +278,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <button type="button" class="brand" id="home" aria-label="Wunschliste-Anleitung: zum Anfang"><span class="brand-ic" aria-hidden="true">🎁</span><span>Wunschliste-Anleitung</span></button>
+    <button type="button" class="brand" id="home" aria-label="Wunschliste-Anleitung: zum Anfang"><span class="brand-ic" aria-hidden="true">🎁</span><span class="brand-tx"><b>Wunschliste</b><small>Anleitung · Skeison</small></span></button>
     <button type="button" class="size-btn" id="bigText" title="Schrift größer oder kleiner stellen">A+ Größer</button>
   </div>
   <div class="wrap prog" id="prog" hidden>
@@ -339,7 +356,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
   // t = Titel, b = Text, h = Tipp, a = Knoepfe/Links, s = Bildschirm, alt = Beschreibung des Bildes
   var ANDROID = [
     { t: 'Die App herunterladen',
-      b: '<p>Tippen Sie auf dem Handy auf den blauen Knopf <span class="q">App herunterladen</span>. Das Handy lädt dann die Datei <b>Wunschliste.apk</b>.</p>' +
+      b: '<p>Tippen Sie auf dem Handy auf den gelben Knopf <span class="q">App herunterladen</span>. Das Handy lädt dann die Datei <b>Wunschliste.apk</b>.</p>' +
         '<p>Auf der Seite der Wunschliste heißt der Knopf <span class="q">App herunterladen (APK)</span>.</p>',
       a: '<a class="btn" href="' + APK + '">⬇ App herunterladen</a><a class="btn ghost" href="' + BASE + 'app.html">Seite der App öffnen</a>',
       h: '<p>Die App ist schon auf dem Handy? Dann geht es weiter mit dem <a href="#android-8" class="skip-link">Anmelden</a>.</p>',
@@ -532,7 +549,7 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
         '<span><b>' + name + '</b><small>' + sub + '</small>' + (dev === os ? '<span class="you">Ihr Gerät</span>' : '') + '</span></button>';
     }
     main.innerHTML = '<article class="step nofig"><div class="txt">' +
-      '<h1 tabindex="-1">Die Wunschliste aufs Handy holen</h1>' +
+      '<p class="eyebrow">Schritt für Schritt</p><h1 tabindex="-1">Die Wunschliste aufs Handy holen</h1>' +
       '<p class="lead">Diese Anleitung zeigt Ihnen Schritt für Schritt, wie Sie die Wunschliste auf Ihr Handy holen und benutzen. Nehmen Sie sich ein paar Minuten Zeit. Sie können jederzeit zurückgehen.</p>' +
       '<p class="hint desk-note" id="deskNote" hidden>Sie lesen am Computer? Öffnen Sie diese Seite am besten auf dem Handy: <span class="url">skeison.de/wunschliste/anleitung.html</span></p>' +
       '<h2>Welches Handy haben Sie?</h2>' +
@@ -549,14 +566,14 @@ ul.keys svg { width: 26px; height: 26px; fill: none; stroke: currentColor; strok
     if (!r) { renderStart(); finish(focus); return; }
     var steps = PATHS[r.os], s = steps[r.n - 1], total = steps.length;
     prog.hidden = false; nav.hidden = false;
-    progText.textContent = 'Schritt ' + r.n + ' von ' + total + ' · ' + NAMES[r.os];
+    progText.innerHTML = 'Schritt <b>' + r.n + '</b> von ' + total + ' · ' + NAMES[r.os];
     progBar.style.width = Math.round(r.n / total * 100) + '%';
     document.title = s.t + ' · Wunschliste-Anleitung';
     main.innerHTML = '<article class="step' + (s.s ? '' : ' nofig') + '"><div class="txt">' +
       (s.done ? '<span class="done-ic" aria-hidden="true">🎉</span>' : '') +
       '<h1 tabindex="-1">' + s.t + '</h1>' + s.b +
       (s.a ? '<div class="acts">' + s.a + '</div>' : '') +
-      (s.h ? '<div class="hint"><p><b>💡 Tipp</b></p>' + s.h + '</div>' : '') + '</div>' +
+      (s.h ? '<div class="hint"><p class="hint-h">Tipp</p>' + s.h + '</div>' : '') + '</div>' +
       (s.s ? '<figure class="fig" role="img" aria-label="' + s.alt.replace(/"/g, '&quot;') + '">' + s.s + (s.cap ? '<figcaption>' + s.cap + '</figcaption>' : '') + '</figure>' : '') +
       '</article>';
     back.textContent = r.n === 1 ? '← Zur Auswahl' : '← Zurück';
