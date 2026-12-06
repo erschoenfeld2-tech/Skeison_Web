@@ -1,7 +1,8 @@
 (function () {
   'use strict';
-  // Daten kommen aus dem Branch "data" (vom Server-PC synchronisiert); lokale Kopie als Fallback.
-  var DATA_BASE = 'https://raw.githubusercontent.com/erschoenfeld2-tech/Skeison_Web/data/';
+  // Archiv: Die Daten kamen bis 06.12.2026 aus dem Branch "data" (vom Server-PC synchronisiert). Seitdem liegt der Endstand
+  // fest in data/ (Sicherung: C:\srv\skeison-archiv auf tiny-lab). Keine Wochenwertung, kein Live-Status, kein Neuladen mehr.
+  var DATA_BASE = 'data/', FROZEN = '06.12.2026';
   // Bewerbungen laufen ueber Supabase (nur oeffentlicher Schluessel; Einfuegen erlaubt, Lesen nicht).
   var SUPABASE_URL = 'https://pumdupjmmvimlxqvuymg.supabase.co', SUPABASE_KEY = 'sb_publishable_VcunJmqIHajV3s2gfUMWSQ_MlIpmkas';
   // Zeitplan (alle Zeiten deutsche Zeit): Nether und End oeffnen jeweils nach den angegebenen Tagen.
@@ -43,8 +44,7 @@
     if (c.status === 'ok') return 'Die Rangliste wird gerade berechnet und erscheint gleich.';
     return 'Die Daten folgen mit dem nächsten Server-Update.';
   }
-  var mode = 'week', data = null, hist = null, openBoardId = null, histView = null, phase = null; // histView: { week, board } = Wochensieger-Liste im Dialog
-  var STALE_MS = 45 * 60000; // aelter: Status unbekannt (Sync laedt ohne Aenderung nur alle 30 min hoch)
+  var mode = 'total', data = null, hist = null, openBoardId = null, histView = null, phase = null; // histView: { week, board } = Wochensieger-Liste im Dialog
   function live() { return Date.now() >= START; }
   // Wochen laufen Montag bis Sonntag; Woche 1 ist die Woche des Serverstarts
   var WEEK1 = (function () {
@@ -113,20 +113,14 @@
     });
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  function getJson(url) { return fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function fetchJson(url) { return getJson(DATA_BASE + url.replace(/^data\//, '')).catch(function () { return getJson(url); }); }
+  function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function fetchJson(url) { return getJson(url); }
 
-  function renderStatus(s, updated) {
-    var pill = $('pill'), stale = !updated || Date.now() - new Date(updated).getTime() > STALE_MS;
-    if (s && stale) { pill.className = 'pill unk'; pill.textContent = 'Status unbekannt'; }
-    else if (s && s.up) { pill.className = 'pill on'; pill.textContent = 'Aktiv · ' + s.online + '/' + s.max + ' Spieler online'; }
-    else { pill.className = 'pill off'; pill.textContent = 'Offline'; }
+  // Kein Live-Status mehr: die Seite zeigt den eingefrorenen Stand
+  function renderStatus(s) {
+    var pill = $('pill'); pill.className = 'pill unk'; pill.textContent = 'Archiv · Stand ' + FROZEN;
     $('addr').textContent = (s && s.address) || '–';
-    var box = $('players'); box.textContent = '';
-    if (s && !stale && s.names && s.names.length) {
-      box.appendChild(el('span', 'who-label', 'Gerade online:'));
-      s.names.forEach(function (n) { var c = el('span', 'who'); c.appendChild(avatar(n, true)); c.appendChild(document.createTextNode(n)); box.appendChild(c); });
-    }
+    $('players').textContent = '';
   }
 
   function renderBoards() {
@@ -141,7 +135,7 @@
       var t = el('div'); t.appendChild(el('h3', '', b.title)); t.appendChild(el('p', '', b.desc)); head.appendChild(t);
       card.appendChild(head);
       var list = b[mode] || [];
-      if (!list.length) card.appendChild(el('p', 'empty', !live() ? 'Startet mit dem Serverstart.' : b.pending ? pendingText() : mode === 'week' ? 'Diese Woche noch keine Einträge.' : 'Noch keine Einträge.'));
+      if (!list.length) card.appendChild(el('p', 'empty', !live() ? 'Startet mit dem Serverstart.' : b.pending ? pendingText() : 'Keine Einträge.'));
       else {
         var ul = el('ul', 'rows');
         list.slice(0, 3).forEach(function (e, i) {
@@ -184,28 +178,12 @@
     var q = $('bdSearch').value.trim().toLowerCase();
     var all = (past || b[mode] || []).map(function (e, i) { return { name: e.name, value: e.value, rank: i + 1 }; });
     rowsInto($('bdList'), q ? all.filter(function (e) { return e.name.toLowerCase().indexOf(q) >= 0; }) : all, b, still === true);
-    document.querySelectorAll('[data-bmode]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-bmode') === mode); });
   }
   function openBoard(id) { openBoardId = id; histView = null; $('bdSearch').value = ''; renderBoardDlg(); $('boardDlg').showModal(); }
   function openPastBoard(week, board) { histView = { week: week, board: board }; $('bdSearch').value = ''; renderBoardDlg(); $('boardDlg').showModal(); }
   $('boardDlg').addEventListener('close', function () { histView = null; $('boardDlg').classList.remove('past'); });
-  function setMode(m) {
-    mode = m;
-    document.querySelectorAll('.seg button[data-mode]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-mode') === m); });
-    renderBoards(); weekInfo();
-    if ($('boardDlg').open) renderBoardDlg();
-  }
-
-  // "Woche N" in den Umschaltern und darunter, wie lange die Woche noch laeuft
-  function weekInfo() {
-    if (!data) return;
-    var n = data.weekStart && live() ? weekNo(data.weekStart) : 0;
-    document.querySelectorAll('[data-mode="week"], [data-bmode="week"]').forEach(function (b) { b.textContent = n >= 1 ? 'Woche ' + n : 'Diese Woche'; });
-    if (!live()) { $('weekInfo').textContent = 'Die Wertung startet mit dem Serverstart.'; return; }
-    if (mode === 'total') { $('weekInfo').textContent = 'Gesamtstand seit Serverstart.'; return; }
-    var left = Math.ceil((new Date(data.weekEnd).getTime() - Date.now()) / DAY);
-    $('weekInfo').textContent = (n >= 1 ? 'Woche ' + n + ' seit Serverstart' : 'Diese Woche') + ' · endet Sonntag um 24:00 Uhr' + (left > 1 ? ' (noch ' + left + ' Tage)' : '') + '. Danach beginnt eine neue Wertung.';
-  }
+  // Nur noch der Gesamtstand; die Wochenwertung ist beendet
+  function weekInfo() { $('weekInfo').textContent = 'Endstand seit Serverstart, eingefroren am ' + FROZEN + '. Die Wochenwertung ist beendet.'; }
 
   function fmtDate(s) { var d = new Date(s + (s.length === 10 ? 'T00:00:00' : '')); return isNaN(d) ? s : d.toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' }); }
 
@@ -226,7 +204,7 @@
     if (!hist || !data) return;
     var weeks = live() ? hist.filter(function (w) { return w.weekStart && weekNo(w.weekStart) >= 1; }) : []; // Wochen vor dem Serverstart ausblenden
     if (!weeks.length) { var e = el('div', 'empty-box'); e.appendChild(el('p', '', 'Die ersten Wochensieger stehen am Ende der ersten Woche hier.')); box.appendChild(e); return; }
-    weeks.slice(0, 6).forEach(function (w) {
+    weeks.forEach(function (w) { // alle Wochen, Archiv
       var c = el('div', 'win'), h = el('h3'), btn = el('button', 'wk', 'Woche ' + weekNo(w.weekStart)), when = el('span', 'wk-date', weekRange(w.weekStart));
       btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); when.hidden = true;
       btn.addEventListener('click', function () { when.hidden = !when.hidden; btn.setAttribute('aria-expanded', String(!when.hidden)); });
@@ -252,16 +230,14 @@
     });
   }
 
-  // Daten alle 60 s neu laden, aber nur wenn der Tab sichtbar ist; neu gezeichnet wird nur bei echten Aenderungen
-  var lastLoad = 0, lastKey = '';
+  // Daten werden nur einmal geladen (Archiv). Weiter laufen nur die Tagesauswahl (neuer Tag) und fehlende Koepfe.
+  var lastKey = '';
   function maybeLoad() {
     if (document.hidden) return;
     if (stats && dailyDay && dailyDay !== berlinDay()) Promise.all([ensureStats(), loadDaily()]).then(renderDaily, function () {}); // neuer Tag: neue Tagesstatistiken
     if (Date.now() - lastHeadRetry >= 300000) { lastHeadRetry = Date.now(); retryHeads(); }
-    if (Date.now() - lastLoad >= 55000) load();
   }
   function load() {
-    lastLoad = Date.now();
     fetchJson('data/leaderboards.json').then(function (d) {
       applyBoardMeta(d);
       if (!live()) { // vor dem Serverstart gibt es keine Wertung (Testdaten werden ausgeblendet)
@@ -271,14 +247,11 @@
       data = d; renderStatus(d.server, d.updated); weekInfo();
       if (changed) { renderBoards(); renderWinners(); }
       if (d.boards.some(function (b) { return b.pending; })) loadSyncStatus(); // Grund fuer die leere Karte holen
-      var upd = new Date(d.updated), stale = Date.now() - upd.getTime() > STALE_MS;
-      $('updated').textContent = (stale ? 'Daten seit ' : 'Zuletzt aktualisiert: ') + upd.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr' + (stale ? ' nicht aktualisiert' : '');
+      $('updated').textContent = 'Archiv: Stand ' + new Date(d.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr, wird nicht mehr aktualisiert.';
     }).catch(function () { renderStatus(null); $('updated').textContent = 'Daten momentan nicht verfügbar.'; });
     fetchJson('data/history.json').then(function (h) { hist = Array.isArray(h) ? h : []; renderWinners(); }).catch(function () { hist = []; renderWinners(); });
   }
 
-  document.querySelectorAll('.seg button[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
-  document.querySelectorAll('[data-bmode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-bmode')); }); });
   $('bdSearch').addEventListener('input', function () { renderBoardDlg(true); });
   // Dialoge schliessen mit kurzer Ausblend-Animation (Klick daneben, Schliessen-Knopf oder Escape)
   function closeDlg(d) {
@@ -625,15 +598,11 @@
     pool.forEach(function (x) { if (out.length < 3 && out.indexOf(x) < 0) out.push(x); });
     return out;
   }
-  // Veraenderung zum Vortag: data/daily.json (tools/daily-stats.js, vom Deploy alle 6 Stunden erzeugt) nennt die Statistiken,
-  // die sich seit gestern am staerksten veraendert haben. Gezeigt werden die drei vordersten aus verschiedenen Bereichen;
-  // sie wechseln damit von selbst jeden Tag. Fehlt die Datei oder ist sie aelter als zwei Tage: drei zufaellige (dailyPicks).
+  // Veraenderung zum Vortag (data/daily.json von tools/daily-stats.js) gibt es seit dem Archiv (06.12.2026) nicht mehr:
+  // gezeigt werden immer drei zufaellige Statistiken des Tages (dailyPicks). moverPicks bleibt fuer den Fall, dass es wiederkommt.
   var dailyData = null;
   function loadDaily() {
-    return getJson('data/daily.json').then(function (d) {
-      var age = d && d.day ? (Date.parse(berlinDay() + 'T12:00:00Z') - Date.parse(d.day + 'T12:00:00Z')) / DAY : 99;
-      dailyData = d && Array.isArray(d.changes) && d.changes.length && age <= 2 ? d : null;
-    }, function () { dailyData = null; });
+    dailyData = null; return Promise.resolve(); // Archiv: kein Vortagsvergleich mehr (daily-stats.js laeuft nicht mehr)
   }
   function moverPicks() {
     if (!dailyData) return [];

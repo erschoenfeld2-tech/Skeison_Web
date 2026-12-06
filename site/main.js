@@ -25,7 +25,6 @@
   var KURSLOT_API = 'https://lkxfxsadfxrxpsxnsqnb.supabase.co/functions/v1/market', KURSLOT_KEY = 'sb_publishable_jy_QnFrhB3RNZIItB4_8SQ_4SE9ahtz';
   // Cobblemon-Serverstart (deutsche Zeit); gleicher Wert wie in cobblemon/app.js
   var COBBLEMON_START = new Date('2026-10-30T15:00:00+01:00').getTime();
-  var DATA_BASE = 'https://raw.githubusercontent.com/erschoenfeld2-tech/Skeison_Web/data/';
 
   var $ = function (id) { return document.getElementById(id); };
   var FX = window.FX || { roll: function (e, v) { e.textContent = v; }, whenVisible: function (e, f) { f(); }, reduced: true };
@@ -202,8 +201,5 @@
   // Cobblemon Server als Zusatz: Starttermin bzw. Online-Status
   function srv(cls, text) { var s = $('srvStatus'); s.className = 'srv ' + cls; s.textContent = ''; s.appendChild(el('span', cls === 'up' ? 'ping pulse' : 'ping')); s.appendChild(document.createTextNode(text)); s.hidden = false; }
   if (Date.now() < COBBLEMON_START) srv('soon', 'Start ' + new Date(COBBLEMON_START).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr');
-  else getJson(DATA_BASE + 'leaderboards.json?t=' + Date.now(), { cache: 'no-store' }).then(function (d) {
-    var s = d.server || {}, stale = Date.now() - new Date(d.updated).getTime() > 45 * 60000;
-    if (stale) srv('soon', 'Status unbekannt'); else if (s.up) srv('up', 'Aktiv · ' + s.online + '/' + s.max + ' online'); else srv('down', 'Offline');
-  }).catch(function () {});
+  else srv('soon', 'Archiv · Stand 06.12.2026'); // Ranglisten seit 06.12.2026 eingefroren, kein Live-Status mehr
 })();
