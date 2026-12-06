@@ -505,18 +505,23 @@ begin
   return public.hh_widget(p_token);
 end $$;
 
+-- Abmelden in der App: Schluessel dieses Geraets loeschen (nur wer den Schluessel kennt)
+create function public.hh_device_forget(p_token text) returns void language sql security definer set search_path = '' as $$
+  delete from public.hh_devices where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+$$;
+
 -- ---------------------------------------------------------------------------------------------------------- Rechte
 do $$ declare f text; begin
   foreach f in array array['hh_state(uuid)','hh_household_save(uuid,text,text)','hh_household_leave(uuid)','hh_household_delete(uuid)',
     'hh_member_set(uuid,uuid,text)','hh_invite(uuid)','hh_invite_preview(text)','hh_join(text)','hh_group_save(uuid,uuid,text,text,uuid[])',
     'hh_group_delete(uuid)','hh_task_save(uuid,jsonb)','hh_task_delete(uuid)','hh_done(uuid,uuid)','hh_undo(bigint)','hh_snooze(uuid,integer)',
-    'hh_settings_save(uuid,text,boolean)','hh_device_create(text)','hh_device_delete(text)','hh_widget(text)','hh_widget_done(text,uuid)'] loop
+    'hh_settings_save(uuid,text,boolean)','hh_device_create(text)','hh_device_delete(text)','hh_widget(text)','hh_widget_done(text,uuid)','hh_device_forget(text)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
 -- Widget und Erinnerungen der App laufen ohne Anmeldung (Schluessel statt Sitzung)
-grant execute on function public.hh_widget(text), public.hh_widget_done(text, uuid) to anon;
+grant execute on function public.hh_widget(text), public.hh_widget_done(text, uuid), public.hh_device_forget(text) to anon;
 revoke all on function private.hh_today(), private.hh_role(uuid, uuid), private.hh_span(public.hh_tasks), private.hh_level(public.hh_tasks, date),
   private.hh_next_due(public.hh_tasks, date), private.hh_pool(public.hh_tasks), private.hh_after(public.hh_tasks, uuid), private.hh_mine(public.hh_tasks, uuid),
   private.hh_task_json(public.hh_tasks, date), private.hh_done_as(uuid, uuid, uuid), private.hh_device_user(text) from public, anon, authenticated;

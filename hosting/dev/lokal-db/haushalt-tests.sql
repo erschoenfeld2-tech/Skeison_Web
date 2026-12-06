@@ -126,6 +126,7 @@ select t.ok(jsonb_array_length(public.hh_state(null)->'devices') = 1, 'Geraet in
 select public.hh_device_delete((public.hh_state(null)->'devices'->0->>'id'));
 set local role anon; select t.anon();
 select t.ok(t.fehler('select public.hh_widget(''' || (select val from v where k = 'tok') || ''')') like '%invalid_token%', 'Widerrufener Schluessel gilt nicht mehr');
+set local role authenticated; select t.als('Cara');insert into v values ('tok2', public.hh_device_create('Zweites Handy'));set local role anon; select t.anon();select public.hh_device_forget((select val from v where k = 'tok2'));set local role authenticated; select t.als('Cara');select t.ok(jsonb_array_length(public.hh_state(null)->'devices') = 0, 'Abmelden in der App: Schluessel ohne Anmeldung geloescht');
 
 -- ---------------------------------------------------------------- Verlassen
 set local role authenticated; select t.als('Anna');

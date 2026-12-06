@@ -24,6 +24,8 @@
           - .github/workflows/android-app.yml
           - supabase/wunschliste*.sql
           - supabase/functions/wl-*/**
+          - site/haushalt/**
+          - supabase/haushalt.sql
 
 "bereich: gaming":
   - changed-files:

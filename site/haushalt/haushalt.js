@@ -151,13 +151,15 @@
   // In der App: eigener Schluessel fuer Widget und Erinnerungen (einmal je Konto und Geraet)
   async function ensureDevice() {
     if (!NATIVE || !S) return;
-    var k = 'hh-device-' + S.me;
-    try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+    // Die App weiss, ob sie schon einen gueltigen Schluessel fuer dieses Konto hat (nach Abmelden oder Entfernen nicht mehr)
+    try { if (NATIVE.hasDevice && NATIVE.hasDevice(S.me)) return; } catch (e) { return; }
+    if (ensureDevice.busy) return;
+    ensureDevice.busy = true;
     try {
       var tok = await Api.rpc('hh_device_create', { p_name: 'Android-App' });
       native({ t: 'device', token: tok, url: URL_, key: KEY, user: S.me });
-      localStorage.setItem(k, '1');
     } catch (e) { /* naechster Start versucht es erneut */ }
+    ensureDevice.busy = false;
   }
 
   // ---------------------------------------------------------------- Kopf
@@ -570,7 +572,8 @@
     openDlg({ eyebrow: 'Erinnerungen', title: 'Erinnerungen und App',
       body: '<div class="field"><label for="sT">Morgens erinnern um</label><input class="inp" id="sT" type="time" value="' + esc(S.settings.remind_at) + '" style="max-width:160px"></div>' +
         '<div class="field"><span class="lb">Abends</span>' + seg('eve', [['1', 'Um 19 Uhr an Offenes erinnern'], ['0', 'Nicht erinnern']], S.settings.evening ? '1' : '0') + '</div>' +
-        '<p class="hint">Erinnerungen und das Widget gibt es in der Android-App. Im Browser zeigt die Seite, was heute ansteht.</p>' +
+        (NATIVE ? '<div class="menu-list" style="margin-bottom:18px"><button type="button" data-widget><span class="em">🧩</span><span>Widget auf den Startbildschirm</span></button></div>'
+          : '<p class="hint">Erinnerungen und das Widget gibt es in der Android-App. Im Browser zeigt die Seite, was heute ansteht.</p>') +
         '<div class="sec-h"><h2>Verbundene Handys</h2><span>' + S.devices.length + '</span></div><div class="rows">' +
         (S.devices.length ? S.devices.map(function (d) {
           return '<div class="row"><span class="av lg">📱</span><div class="grow"><b>' + esc(d.name) + '</b><small>seit ' + new Date(d.created_at).toLocaleDateString('de-DE') +
@@ -580,6 +583,7 @@
       init: function (b) {
         b.addEventListener('click', function (e) {
           var s = e.target.closest('[data-seg] button'); if (s) s.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === s); });
+          if (e.target.closest('[data-widget]')) native({ t: 'widget' });
           var d = e.target.closest('[data-dev]');
           if (d) act(function () { return Api.rpc('hh_device_delete', { p_id: d.dataset.dev }); }, 'Handy getrennt').then(function () { settingsDialog(); });
         });

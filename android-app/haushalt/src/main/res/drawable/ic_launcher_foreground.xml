@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Haus mit Haken; dieselben Formen wie site/haushalt/icon.svg, verkleinert in die sichere Zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.62" android:scaleY="0.62" android:pivotX="256" android:pivotY="256">
+        <path android:strokeColor="#FFFFCB05" android:strokeWidth="30" android:strokeLineJoin="round"
+            android:pathData="M256,104 L96,236 L140,236 L140,404 L372,404 L372,236 L416,236 Z" />
+        <path android:strokeColor="#FFFFCB05" android:strokeWidth="32" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M196,318 L240,362 L324,266" />
+    </group>
+</vector>
