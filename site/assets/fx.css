@@ -118,6 +118,8 @@ body { overflow-x: clip; -webkit-font-smoothing: antialiased; }
 :is(.fx-idle, .fx-still) :is([data-reveal].in, [data-stagger].in > :not(.ball), .cd b > span, .rows .row, .dlg, .feed, .burst, .ml-dlg[open]),
 :is(.fx-idle, .fx-still) .dlg::backdrop { animation-play-state: running !important; }
 :is(.fx-idle, .fx-still) .mon-peek.hop img { animation-play-state: running !important; }
+/* Wunschliste: Einsteiger-Tutorial (Einblenden je Schritt, zweimaliges Aufleuchten des Rahmens) */
+:is(.fx-idle, .fx-still) :is(.tut-card.in, .tut.has-target .tut-hole) { animation-play-state: running !important; }
 /* Gaming-Buehne: Einflug der Figur und der Zahlen laeuft zu Ende (Laufschrift und Schweben bleiben angehalten) */
 :is(.fx-idle, .fx-still) .panel.on :is(.fig img, .fig .skin, .fig-name, .info-head, .subtabs, .pages, .page *, .skin-card, .hero-card.in, .xbars li) { animation-play-state: running !important; }
 :is(.fx-idle, .fx-still) .showcase .sc-card { animation-play-state: running !important; }

@@ -865,6 +865,25 @@
       if (b.dataset.act === 'new-list') listDialog(null);
       if (b.dataset.act === 'copy-handle') copy(me.name + '#' + me.code, 'Code kopiert');
     };
+    maybeTutorial(ctx, mine.length + others.length + fr.friends.length + fr.incoming.length + fr.outgoing.length === 0);
+  }
+
+  // ---------- Einsteiger-Tutorial (tutorial.js) ----------
+  // Erscheint einmal auf der Uebersicht: direkt nach dem Registrieren (Merker in sessionStorage) oder beim ersten Anmelden
+  // eines Kontos, das noch ganz leer ist (keine Listen, keine Personen). So sehen es Neue, bestehende Nutzer aber nicht
+  // nach einem Update. "Gesehen" steht pro Konto im localStorage; ./?tutorial (Profil -> Mehr) oeffnet es erneut.
+  var TUT_NEW = 'wl-tutorial-new';
+  function maybeTutorial(ctx, empty) {
+    if (!window.WLTutorial || WLTutorial.open) return;
+    var again = new URLSearchParams(location.search).has('tutorial'), fresh = false;
+    try { fresh = sessionStorage.getItem(TUT_NEW) === me.id; } catch (e) {}
+    if (again) { history.replaceState(history.state, '', './'); lastSearch = location.search; }
+    if (!again && (WLTutorial.seen(me.id) || !(fresh || empty))) return;
+    setTimeout(function () {
+      if (ctx.stale() || curPage !== 'home' || layers.length || !Api.user) return;
+      try { sessionStorage.removeItem(TUT_NEW); } catch (e) {}
+      WLTutorial.start({ uid: me.id, name: me.name, narrow: TABS });
+    }, 350);
   }
 
   // ---------- Liste ----------
@@ -1977,6 +1996,7 @@
         return '<button type="button" data-mode="' + o[0] + '" class="' + (modePref() === o[0] ? 'on' : '') + '" aria-pressed="' + (modePref() === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<label class="check"><input type="checkbox" data-act="still"' + (FX.still ? ' checked' : '') + '> Animationen pausieren <small class="muted">Schnee, Blätter und Lichter stehen still</small></label></div>' +
       '<div class="panel account more-links"><h3>Mehr</h3>' +
+      '<a href="./?tutorial">🎓 Tutorial ansehen</a>' +
       '<a href="./?seite=feedback">💡 Feedback geben</a>' +
       '<a class="web-only" href="app.html">📱 Wunschliste als App</a>' +
       '<a href="' + DISCORD + '" target="_blank" rel="noopener">💬 Hilfe im Discord</a>' +
@@ -2604,6 +2624,8 @@
       await busy($('[type=submit]', f), async function () {
         await Api.signUp({ name: v.name, email: v.email, password: f.password.value, invite: v.invite });
         await Api.signIn(v.email, f.password.value);
+        // Neues Konto: das Tutorial erscheint auf der Uebersicht (auch wenn ein geteilter Link zuerst eine andere Seite zeigt)
+        try { sessionStorage.setItem(TUT_NEW, Api.user.id); } catch (e) {}
       });
       f.reset(); say(m, '', true); history.replaceState(null, '', /teilen=|einladung=/.test(location.search) ? location.search : './'); FX.toast('Willkommen, ' + v.name + '! 🎉'); render();
     } catch (err) {

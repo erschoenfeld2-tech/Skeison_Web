@@ -1,0 +1,83 @@
+/* Einsteiger-Tutorial (tutorial.js): Fenster im Stil der Hauptseite. Immer dunkel (fast schwarz), Skeison-Gelb fuer
+   Trennlinien, Markierungen und den Hauptknopf, Systemschrift, kleine Beschriftungen in Monospace, abgerundet.
+   Die Farben werden hier gesetzt, damit kein Design der Liste (themes.css) durchschlaegt. */
+.tut {
+  --t-bg: #0f0f0e; --t-panel: #161615; --t-panel2: #1e1e1c; --t-line: #2c2c29; --t-text: #ecebe6; --t-muted: #a09e96;
+  --t-gold: #ffcb05; --t-gold-line: rgba(255, 203, 5, .45); --t-gold-soft: rgba(255, 203, 5, .1); --t-on-gold: #141410;
+  --t-mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  position: fixed; inset: 0; z-index: 300; color-scheme: dark;
+  font: 16px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; font-feature-settings: "ss01", "cv11"; color: var(--t-text);
+}
+.tut-shade { position: absolute; inset: 0; background: rgba(8, 8, 7, .74); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.tut.has-target .tut-shade { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Spotlight: das Loch laesst das Element frei, der riesige Schatten dunkelt den Rest ab */
+.tut-hole { position: absolute; display: none; border: 2px solid var(--t-gold); border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 200vmax rgba(8, 8, 7, .74), 0 0 0 6px rgba(255, 203, 5, .18);
+  transition: left .3s cubic-bezier(.2, .8, .2, 1), top .3s cubic-bezier(.2, .8, .2, 1), width .3s cubic-bezier(.2, .8, .2, 1), height .3s cubic-bezier(.2, .8, .2, 1); }
+.tut.has-target .tut-hole { display: block; animation: tut-glow 1.2s ease-out 2; }
+@keyframes tut-glow { 0% { box-shadow: 0 0 0 200vmax rgba(8, 8, 7, .74), 0 0 0 0 rgba(255, 203, 5, .55); }
+  100% { box-shadow: 0 0 0 200vmax rgba(8, 8, 7, .74), 0 0 0 14px rgba(255, 203, 5, 0); } }
+
+/* Fenster: in der Mitte, mit Ziel daneben (left/top setzt tutorial.js) */
+.tut-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto;
+  display: flex; flex-direction: column; background: var(--t-bg); border: 1px solid var(--t-line); border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65); outline: none; }
+.tut.has-target .tut-card { transform: none; }
+.tut-card.in { animation: tut-in .28s cubic-bezier(.2, .8, .2, 1); }
+@keyframes tut-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+
+.tut-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--t-gold-line); background: var(--t-panel); border-radius: 18px 18px 0 0; }
+.tut-step { flex: 1; margin: 0; font: 500 .74rem/1.3 var(--t-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--t-muted); }
+.tut-step::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 2px; background: var(--t-gold); vertical-align: .05em; }
+.tut-skip { min-height: 36px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: .86rem; font-weight: 600; color: var(--t-muted);
+  background: none; border: 1px solid transparent; border-radius: 10px; }
+.tut-skip:hover { color: var(--t-text); border-color: var(--t-line); }
+
+.tut-body { padding: 16px 18px 6px; }
+.tut-ico { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; font-size: 1.45rem; border-radius: 12px;
+  background: var(--t-gold-soft); border: 1px solid var(--t-gold-line); }
+.tut-body h2 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; color: var(--t-text); }
+.tut-text { margin: 0; color: #cfcdc5; font-size: .97rem; }
+.tut-text b, .tut-extra b { color: var(--t-text); }
+.tut-extra:empty { display: none; }
+.tut-extra { margin-top: 12px; }
+
+/* Beispiele in den Schritten */
+.tut-prio, .tut-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tut-prio li, .tut-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; font-size: .9rem; color: #cfcdc5; background: var(--t-panel); border: 1px solid var(--t-line); border-radius: 10px; }
+.tut-prio i { flex: none; width: 2.6em; font-style: normal; letter-spacing: .1em; color: var(--t-gold); }
+.tut-b { flex: none; min-width: 6.2em; padding: 1px 8px; font: 600 .72rem/1.6 var(--t-mono); letter-spacing: .03em; text-align: center; border-radius: 6px; }
+.tut-b.f { color: var(--t-on-gold); background: var(--t-gold); }
+.tut-b.k { color: var(--t-text); border: 1px solid var(--t-muted); }
+.tut-b.s { color: var(--t-gold); border: 1px solid var(--t-gold-line); }
+.tut-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tut-chips span { padding: 3px 10px; font-size: .84rem; font-weight: 600; color: var(--t-text); background: var(--t-panel2); border: 1px solid var(--t-line); border-radius: 999px; }
+.tut-chips span:first-child { color: var(--t-on-gold); background: var(--t-gold); border-color: var(--t-gold); }
+.tut-note { margin: 0; padding: 8px 10px; font-size: .88rem; color: #cfcdc5; border-left: 3px solid var(--t-gold); background: var(--t-panel); border-radius: 0 10px 10px 0; }
+
+.tut-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 14px 14px 18px; border-top: 1px solid var(--t-gold-line); }
+.tut-sp { flex: 1; }
+.tut-dots { display: flex; gap: 2px; }
+.tut-dots button { width: 22px; height: 28px; padding: 0; cursor: pointer; background: none; border: 0; position: relative; }
+.tut-dots button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--t-line); transition: width .2s, background .2s; }
+.tut-dots button.done::after { background: var(--t-gold-line); }
+.tut-dots button.on::after { width: 18px; margin-left: -9px; border-radius: 4px; background: var(--t-gold); }
+.tut-btn { min-height: 42px; padding: 8px 16px; cursor: pointer; font: inherit; font-weight: 700; font-size: .93rem; white-space: nowrap;
+  color: var(--t-on-gold); background: var(--t-gold); border: 1px solid var(--t-gold); border-radius: 10px; }
+.tut-btn:hover { filter: brightness(1.06); }
+.tut-btn.ghost { color: var(--t-text); background: transparent; border-color: var(--t-line); }
+.tut-btn.ghost:hover { border-color: var(--t-gold); filter: none; }
+.tut :focus-visible { outline: 2px solid var(--t-gold); outline-offset: 2px; }
+
+/* Schmale Handys: Punkte ueber die Knoepfe, damit "Zurueck" und "Weiter" gross bleiben */
+@media (max-width: 380px) {
+  .tut-foot { flex-wrap: wrap; }
+  .tut-dots { width: 100%; justify-content: center; margin-bottom: 2px; }
+  .tut-sp { display: none; }
+  .tut-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut-hole { transition: none; }
+  .tut.has-target .tut-hole, .tut-card.in { animation: none; }
+}
