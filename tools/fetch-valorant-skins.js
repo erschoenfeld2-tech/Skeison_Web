@@ -1,7 +1,7 @@
-// Ergaenzt die Liste der eigenen Valorant-Skins (site/gaming/meine-skins.json, von Hand gepflegt) um Bild, Waffe,
+// Ergaenzt die Liste der eigenen Valorant-Skins (Repo-Variable VALORANT_SKINS, sonst eine Datei als 1. Argument) um Bild, Waffe,
 // Seltenheit und einen geschaetzten Wert und schreibt site/valorant-skins.json fuer das Gaming-Profil. Laeuft im Pages-Workflow.
 // Warum von Hand? Welche Skins ein Konto besitzt, gibt Riot nur dem angemeldeten Spiel-Client heraus, nicht ueber eine
-// oeffentliche Schnittstelle (auch nicht ueber die HenrikDev-API). Die Namen stehen deshalb in meine-skins.json:
+// oeffentliche Schnittstelle (auch nicht ueber die HenrikDev-API). Die Namen stehen deshalb von Hand in VALORANT_SKINS (JSON):
 //   "skins":      einzelne Skins ("Prime Vandal"; Nahkampfwaffen als "<Bundle> Melee", weil sie im Spiel eigene Namen haben)
 //   "sammlungen": ganze Bundles ("Blackspire" = alle Skins, deren Name diese Woerter enthaelt)
 // Bilder und Daten kommen von valorant-api.com (ohne Schluessel). Namen werden deutsch und englisch erkannt, kleine
@@ -12,7 +12,7 @@
 // Start: node tools/fetch-valorant-skins.js [Eingabe] [Ausgabe]
 'use strict';
 const fs = require('fs'), path = require('path');
-const IN = process.argv[2] || path.join(__dirname, '..', 'site', 'gaming', 'meine-skins.json');
+const IN = process.argv[2] || '';   // ohne Datei: Umgebungsvariable VALORANT_SKINS
 const OUT = process.argv[3] || path.join(__dirname, '..', 'site', 'valorant-skins.json');
 const CACHE = process.env.VALORANT_SKIN_CACHE || path.join(__dirname, '..', '.valorant-cache', 'skins.json');
 const API = 'https://valorant-api.com/v1';
@@ -122,8 +122,8 @@ const summary = (lines) => { if (process.env.GITHUB_STEP_SUMMARY) try { fs.appen
 module.exports = { norm, catalog, find, findAll, resolve, sameWord };
 if (require.main === module) (async () => {
   let wanted = [], collections = [];
-  try { const j = JSON.parse(fs.readFileSync(IN, 'utf8')); wanted = Array.isArray(j) ? j : (j.skins || []); collections = (!Array.isArray(j) && j.sammlungen) || []; } catch (e) { console.log('meine-skins.json nicht lesbar: ' + e.message); }
-  if (!wanted.length && !collections.length) { write(OUT, { skins: [] }); console.log('Keine Skins eingetragen (site/gaming/meine-skins.json).'); summary(['Keine Skins eingetragen (site/gaming/meine-skins.json)']); return; }
+  try { const j = JSON.parse(IN ? fs.readFileSync(IN, 'utf8') : (process.env.VALORANT_SKINS || '[]')); wanted = Array.isArray(j) ? j : (j.skins || []); collections = (!Array.isArray(j) && j.sammlungen) || []; } catch (e) { console.log('Skin-Liste nicht lesbar (VALORANT_SKINS muss JSON sein): ' + e.message); }
+  if (!wanted.length && !collections.length) { write(OUT, { skins: [] }); console.log('Keine Skins eingetragen (Repo-Variable VALORANT_SKINS).'); summary(['Keine Skins eingetragen (Repo-Variable VALORANT_SKINS)']); return; }
   try {
     const [de, en, tiers] = await Promise.all([get('/weapons?language=de-DE'), get('/weapons?language=en-US'), get('/contenttiers')]);
     const out = resolve(catalog({ 'de-DE': de, 'en-US': en }, tiers), wanted, collections);

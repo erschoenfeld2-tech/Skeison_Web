@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hub · Skeison</title>
+<meta name="description" content="Öffentliche Gaming-Profile der Skeison-Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt.">
+<meta name="theme-color" content="#0b0f1c">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../assets/mode.js"></script>
+<link rel="stylesheet" href="../assets/fx.css">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<a class="skip" href="#profile">Zu den Profilen springen</a>
+
+<div class="nav-bar">
+  <nav class="nav wrap" aria-label="Hauptnavigation">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    <div class="links" id="navLinks">
+      <span class="nav-ind" aria-hidden="true"></span>
+      <a href="../wunschliste/">Wunschliste</a><a href="../gaming/">Gaming</a><a href="../3d/">3D-Druck</a><a href="./" id="navHub" aria-current="page">Hub</a>
+      <a class="nav-cta" href="../">Hauptseite <span class="arr">↗</span></a>
+    </div>
+  </nav>
+  <div class="nav-progress"></div>
+</div>
+
+<main class="wrap hub" id="inhalt">
+  <section class="hub-hero">
+    <div>
+      <p class="eyebrow">Community · Hub</p>
+      <h1>Wer ist hier unterwegs?</h1>
+      <p class="lead">Öffentliche Gaming-Profile der Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt, und nur das, was er öffentlich gemacht hat.</p>
+    </div>
+    <div class="hub-stats" id="stats" aria-live="polite"></div>
+  </section>
+
+  <div class="hub-tabs" id="tabs" role="tablist" aria-label="Filter">
+    <button class="chip on" type="button" data-f="all" role="tab" aria-selected="true">Alle</button>
+    <button class="chip" type="button" data-f="g" role="tab" aria-selected="false">🎮 Gaming</button>
+    <button class="chip" type="button" data-f="3d" role="tab" aria-selected="false">🧊 3D-Druck</button>
+    <button class="chip" type="button" data-f="new" role="tab" aria-selected="false">Neu dabei</button>
+  </div>
+
+  <div class="hub-grid" id="profile"><p class="muted">Lädt …</p></div>
+
+  <div class="hub-cta" id="cta">
+    <div><p class="eyebrow">Selbst mitmachen</p>
+      <p class="muted">Im Gaming-Editor unter „Öffentlich“ das öffentliche Profil einschalten, dann „Im Hub zeigen“. Was öffentlich ist, bestimmst du dort für jedes Konto und jeden Bereich selbst.</p></div>
+    <div class="hub-cta-btns"><a class="btn ghost" href="../datenschutz/#hub">Was wird gezeigt?</a><a class="btn" id="ctaGo" href="../gaming/">Mein Profil im Hub zeigen</a></div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+      <p class="muted">Im Hub erscheint nur, wer es selbst einschaltet. Ausschalten geht jederzeit im Gaming-Editor.</p>
+    </div>
+    <nav class="foot-links" aria-label="Fußzeile">
+      <a href="../">Hauptseite</a><a href="../wunschliste/">Wunschliste</a><a href="../gaming/">Gaming-Profil</a><a href="../3d/">3D-Druck</a>
+    </nav>
+  </div>
+  <div class="wrap foot-bottom muted">© 2026 Skeison</div>
+<div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
+</footer>
+<script src="../assets/fx.js"></script>
+<script src="../wunschliste/api.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>
