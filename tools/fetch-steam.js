@@ -3,10 +3,11 @@
 //          2. sonst die XML-Ansicht der Community-Seite (ohne Schluessel; blockt Server von GitHub oft mit 429)
 // Zwischenspeicher: Jeder erfolgreiche Abruf wird zusaetzlich nach STEAM_CACHE geschrieben (vom Workflow
 // zwischen den Laeufen aufbewahrt). Scheitert ein Abruf, wird der letzte erfolgreiche Stand veroeffentlicht.
-// Start: node tools/fetch-steam.js [Ausgabedatei]
+// Steam-ID: nur aus der Umgebung (Repo-Variable STEAM_ID, 17-stellige SteamID64), nicht mehr fest im Code.
+// Start: STEAM_ID=7656... node tools/fetch-steam.js [Ausgabedatei]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ID = process.env.STEAM_ID || '76561199246929908';
+const ID = String(process.env.STEAM_ID || '').trim();
 const KEY = process.env.STEAM_API_KEY || '';
 const OUT = process.argv[2] || path.join(__dirname, '..', 'site', 'steam.json');
 const CACHE = process.env.STEAM_CACHE || path.join(__dirname, '..', '.steam-cache', 'steam.json');
@@ -121,6 +122,14 @@ const readCache = () => { try { return JSON.parse(fs.readFileSync(CACHE, 'utf8')
 
 module.exports = { parse, fromApiJson, sumValue };
 if (require.main === module) (async () => {
+  if (!/^7656\d{13}$/.test(ID)) {
+    const hint = 'Keine Steam-ID: Repo-Variable STEAM_ID (17-stellige SteamID64) eintragen (README, Abschnitt Steam).';
+    const cached = readCache();
+    if (hasData(cached)) write(OUT, cached);
+    console.log(hint + (hasData(cached) ? ' Letzter Stand verwendet.' : ' site/steam.json bleibt unveraendert.'));
+    summary([hint]);
+    return;
+  }
   const source = KEY ? 'Steam Web API (STEAM_API_KEY gesetzt)' : 'XML-Profilseite ohne Schluessel (wird von Steam oft geblockt)';
   try {
     const s = KEY ? await fromApi() : await fromXml();

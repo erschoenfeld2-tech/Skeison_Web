@@ -29,6 +29,8 @@
   - changed-files:
       - any-glob-to-any-file:
           - site/gaming/**
+          - site/hub/**
+          - supabase/hub.sql
           - site/cobblemon/**
           - site/skin/**
           - server/**

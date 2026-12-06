@@ -33,6 +33,7 @@
       '<form class="gform ecard" id="fPub" novalidate><h3>Öffentliches Profil</h3>' +
       '<p class="muted">Ein eigenes, abgespecktes Profil für alle mit Skeison Account, die selbst ein öffentliches Profil haben. Nur sie sehen dich in der <b>Ausstellung</b>, und du siehst nur dann die Ausstellung. Dein Freundes-Profil bleibt davon unberührt.</p>' +
       '<label class="pick"><input type="checkbox" name="enabled"' + (pub.enabled ? ' checked' : '') + '><span>Öffentliches Profil zeigen</span></label>' +
+      '<label class="pick"><input type="checkbox" name="hub"' + (pub.enabled ? '' : ' disabled') + '><span>Im Hub zeigen <small class="muted">auf <a href="../hub/" target="_blank" rel="noopener">skeison.de/hub</a>, auch für Besucher ohne Anmeldung: Name, Emoji, Spruch, Kontoarten, Lieblingsspiele und Stunden, soweit hier öffentlich</small></span></label>' +
       '<label>Spruch im öffentlichen Profil<input name="tagline" maxlength="120" value="' + esc(pub.tagline) + '" placeholder="z. B. Suche Leute für Ranked am Abend"></label>' +
       '<ul class="recs"><li>✓ Spielernamen erscheinen gekürzt (Sk•••#•••). Ungekürzt nur, wenn du es je Konto einschaltest.</li><li>✓ Kein Gesamtwert von Skins und Spielen in Euro.</li><li>✓ Links zu Profilen und IDs fallen weg.</li></ul>' +
       '<p class="msg" hidden></p><div class="dlg-actions start"><button class="btn" type="submit">Speichern</button></div></form>' +
@@ -48,12 +49,18 @@
 
     // Oeffentliches Profil
     var fp = $('#fPub', body), dp = E.keepDraft(fp, 'pub', function () { E.show('oeffentlich'); });
+    // Hub-Schalter: steht nicht in gp_view, deshalb aus der eigenen Zeile in gp_public lesen
+    Api.get('gp_public', 'owner=eq.' + S.me + '&select=hub').then(function (r) { if (r && r[0] && r[0].hub) fp.hub.checked = true; }).catch(function () {});
+    fp.enabled.addEventListener('change', function () { fp.hub.disabled = !fp.enabled.checked; if (!fp.enabled.checked) fp.hub.checked = false; });
     fp.addEventListener('submit', async function (e) {
       e.preventDefault(); var m = $('.msg', fp);
       try {
-        await busy($('button[type="submit"]', fp), function () { return Api.rpc('gp_set_public', { p_enabled: fp.enabled.checked, p_tagline: fp.tagline.value.trim().slice(0, 120) }); });
+        await busy($('button[type="submit"]', fp), async function () {
+          await Api.rpc('gp_set_public', { p_enabled: fp.enabled.checked, p_tagline: fp.tagline.value.trim().slice(0, 120) });
+          if (fp.enabled.checked) await Api.rpc('hub_set', { p_on: fp.hub.checked });
+        });
         S.p.public = { enabled: fp.enabled.checked, tagline: fp.tagline.value.trim() }; S.changed = true; dp.saved();
-        say(m, 'ok', fp.enabled.checked ? 'Gespeichert. Du erscheinst jetzt in der Ausstellung und kannst sie sehen.' : 'Gespeichert. Dein öffentliches Profil ist aus.');
+        say(m, 'ok', fp.enabled.checked ? 'Gespeichert. Du erscheinst jetzt in der Ausstellung' + (fp.hub.checked ? ' und im Hub' : '') + ' und kannst sie sehen.' : 'Gespeichert. Dein öffentliches Profil ist aus (und damit auch der Hub).');
       } catch (err) { say(m, 'err', errText(err)); }
     });
     // Publikum der Bereiche

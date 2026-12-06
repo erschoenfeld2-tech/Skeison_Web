@@ -238,6 +238,8 @@
     not_friend: 'Vorschläge können nur Freunde machen, nicht Bekannte.', too_many_sizes: 'Mehr als 12 Größen sind nicht möglich.', too_many: 'Du hast hier schon 10 offene Vorschläge.',
     no_profile: 'Dein Profil wurde nicht gefunden. Bitte melde dich ab und wieder an.',
     not_admin: 'Dafür brauchst du Admin-Rechte.', self: 'Dein eigenes Konto kannst du hier nicht löschen.', is_admin: 'Admin-Konten können hier nicht gelöscht oder zurückgesetzt werden.',
+    no_steam: 'Verknüpfe zuerst dein Steam-Konto im Gaming-Profil.', steam_friends_only: 'Die Steam-Wunschliste kann nur privat oder für Freunde sein.',
+    wait: 'Gerade erst abgeglichen. Bitte in ein paar Minuten noch einmal.',
     same_list: 'Quelle und Ziel sind dieselbe Liste.', too_short: 'Bitte schreib ein paar Worte mehr.', rate_limited: 'Das waren heute schon viele Nachrichten. Bitte morgen wieder.',
     over_email_send_rate_limit: 'Zu viele Versuche. Bitte später erneut probieren.', same_password: 'Das ist schon dein aktuelles Passwort.',
     reauthentication_needed: 'Bitte melde dich kurz ab und wieder an, dann klappt es.'
@@ -725,6 +727,7 @@
       '<div class="wish-meta"><span class="dots" title="' + PRIO[it.priority] + '">' + '●●●'.slice(0, it.priority) + '<i>' + '●●●'.slice(it.priority) + '</i> ' + PRIO[it.priority] + '</span>' +
       (url ? '<a class="shop" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(host(url)) + ' ↗</a>' : '') +
       (it.category ? '<span class="cat-tag">' + esc(it.category) + '</span>' : '') + (it.group_gift ? '<span class="gg-tag">🧩 Gruppengeschenk</span>' : '') +
+      (it.source_gone ? '<span class="gg-tag" title="Das Spiel steht nicht mehr auf der Steam-Wunschliste. Es bleibt hier, weil es schon reserviert ist.">nicht mehr auf Steam</span>' : '') +
       (linkN ? '<button type="button" class="link-tag" data-act="links" title="Derselbe Wunsch steht auf weiteren Listen. Wird er dort reserviert, gilt er auch hier als vergeben.">🔗 auch auf ' + plural(linkN, 'Liste', 'Listen') + '</button>' : '') + '</div>' +
       '<div class="wish-act">' + act + '</div></div></article>';
   }
@@ -1193,11 +1196,11 @@
       '<h1>' + esc(l.title) + '</h1>' + (l.description ? '<p class="lead">' + esc(l.description) + '</p>' : '') + '</div>' +
       (d !== null && d >= 0 ? '<div class="lh-cd"><b>' + d + '</b><span>' + (d === 1 ? 'Tag' : 'Tage') + (l.occasion ? ' bis ' + esc(l.occasion) : '') + '</span></div>' : '') + '</div>' +
       '<div class="lh-bar">' + (st.owner
-        ? '<span class="pill" title="Wer diese Liste sehen kann">' + vis + '</span><span class="sp"></span>' + hideBtn(l) + '<button type="button" class="btn ghost" data-act="share">🔗 Teilen</button><button type="button" class="btn ghost" data-act="clone" title="Ganze Liste klonen oder alle Wünsche in eine andere Liste kopieren">⧉ Kopieren</button><button type="button" class="btn ghost" data-act="edit-list">⚙ Liste bearbeiten</button><button type="button" class="btn lh-add" data-act="add-item">+ Wunsch hinzufügen</button>'
+        ? '<span class="pill" title="Wer diese Liste sehen kann">' + vis + '</span><span class="sp"></span>' + hideBtn(l) + (l.source === 'steam' ? '' : '<button type="button" class="btn ghost" data-act="share">🔗 Teilen</button>') + '<button type="button" class="btn ghost" data-act="clone" title="Ganze Liste klonen oder alle Wünsche in eine andere Liste kopieren">⧉ Kopieren</button><button type="button" class="btn ghost" data-act="edit-list">⚙ Liste bearbeiten</button><button type="button" class="btn lh-add" data-act="add-item">+ Wunsch hinzufügen</button>'
         : '<a class="owner-chip" href="./?seite=freund&id=' + l.owner.id + '">' + avatar(l.owner, 'sm') + '<span>Liste von <b>' + esc(l.owner.name) + '</b></span></a><span class="sp"></span><span class="pill">' + free + ' von ' + st.items.length + ' Wünschen noch frei</span>' +
           hideBtn(l) + (st.items.length ? '<button type="button" class="btn ghost" data-act="clone" title="Alle Wünsche als eigene Liste oder in eine deiner Listen übernehmen">⧉ Übernehmen</button>' : '') + (st.canSuggest ? '<button type="button" class="btn lh-add" data-act="suggest">💡 Vorschlag machen</button>' : '')) + '</div>' +
       (st.owner ? '<p class="surprise">🙈 <b>Überraschungsschutz:</b> Was reserviert wurde, siehst du auf deinen eigenen Listen nicht.</p>' : '') +
-      '</header>' +
+      '</header>' + steamBanner(l, st.owner) +
       (nDup ? '<button type="button" class="banner dup" data-act="dups"><span>🔗</span><b>' + plural(nDup, 'Wunsch steht', 'Wünsche stehen') + ' auch auf einer anderen Liste <small>Verknüpfen, damit nichts doppelt geschenkt wird</small></b><span class="arr">→</span></button>' : '') +
       (st.owner && st.sugg && st.sugg.length ? '<section class="sugg panel"><h2>💡 Vorschläge von Freunden <small class="muted">' + st.sugg.length + '</small></h2>' +
         '<p class="muted small">🔒 Nur du siehst diese Vorschläge. Übernimm sie in deine Liste oder verwirf sie.</p><ul class="plist">' + st.sugg.map(function (s) {
@@ -1278,6 +1281,8 @@
     if (act === 'edit-item') return itemDialog(st, it);
     if (act === 'edit-list') return listDialog(st.list);
     if (act === 'share') return shareDialog(st);
+    if (act === 'steam-sync') return steamSync(st, b);
+    if (act === 'steam-stop') return steamStop(st);
     if (act === 'suggest') return itemDialog(st, null, { suggest: true });
     if (act === 'more') {
       if (!it) return;
@@ -1662,6 +1667,44 @@
     preview();
   }
 
+  // ---------- Steam-Wunschliste (supabase/wunschliste_steam.sql, Edge Function wl-steam-sync) ----------
+  var STEAM_ERR = { 'private': 'Die Steam-Wunschliste ist privat oder leer. Stell bei Steam unter Privatsphäre die Spieldetails auf „Öffentlich“.',
+    not_found: 'Das Steam-Konto aus deinem Gaming-Profil wurde nicht gefunden.', bad_handle: 'Das Steam-Konto im Gaming-Profil ist kein gültiger Profil-Link.',
+    failed: 'Steam war beim letzten Versuch nicht erreichbar.' };
+  function steamBanner(l, owner) {
+    if (l.source !== 'steam' || !owner) return '';
+    var when = l.sync_at ? new Date(l.sync_at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'noch nie';
+    return '<div class="banner steam"><span>🎮</span><b>Mit deiner Steam-Wunschliste verbunden<small>Letzter Abgleich: ' + esc(when) +
+      ' · alle 6 Stunden automatisch · nur für Freunde oder dich sichtbar' + (l.sync_error ? '<br><span class="err-text">' + esc(STEAM_ERR[l.sync_error] || STEAM_ERR.failed) + '</span>' : '') + '</small></b>' +
+      '<button type="button" class="btn small" data-act="steam-sync">Jetzt abgleichen</button><button type="button" class="btn small ghost" data-act="steam-stop">Abgleich beenden</button></div>';
+  }
+  async function steamStart(btn) {
+    try {
+      var id = await busy(btn, async function () {
+        var lid = await Api.rpc('wl_steam_start');
+        await Api.fn('wl-steam-sync', { list: lid }).catch(function () { return null; });
+        return lid;
+      });
+      dlg.close(); FX.toast('Steam-Wunschliste übernommen 🎮'); go('./?liste=' + id);
+    } catch (e) {
+      if ((e.code || e.message) === 'no_steam') {
+        btn.closest('.steam-start').querySelector('small').innerHTML = 'Verknüpfe zuerst dein Steam-Konto im <a href="../gaming/">Gaming-Profil</a> (Editor → Konten). Danach geht es hier mit einem Klick.';
+      } else FX.toast(errText(e));
+    }
+  }
+  async function steamSync(st, btn) {
+    try {
+      var r = await busy(btn, function () { return Api.fn('wl-steam-sync', { list: st.list.id }); });
+      if (r && r.error) FX.toast(STEAM_ERR[r.error] || STEAM_ERR.failed);
+      else FX.toast(r && (r.added || r.removed) ? 'Abgeglichen: ' + (r.added || 0) + ' neu, ' + (r.removed || 0) + ' entfernt' : 'Abgeglichen, alles aktuell');
+      render();
+    } catch (e) { FX.toast(STEAM_ERR[e.code] || errText(e)); }
+  }
+  async function steamStop(st) {
+    if (!(await confirmDlg('Den Abgleich mit Steam beenden? Die Liste bleibt mit allen Wünschen als normale Liste stehen.', 'Abgleich beenden'))) return;
+    try { await Api.rpc('wl_steam_stop', { p_list: st.list.id }); FX.toast('Abgleich beendet'); render(); } catch (e) { FX.toast(errText(e)); }
+  }
+
   async function listDialog(l) {
     var res = await Promise.all([loadFriends(), loadGroups(), l ? Api.get('wl_list_groups', 'list_id=eq.' + l.id) : [], l ? Api.get('wl_list_people', 'list_id=eq.' + l.id) : []]).catch(function (e) { FX.toast(errText(e)); return null; });
     if (!res) return;
@@ -1669,6 +1712,7 @@
     var gSel = res[2].map(function (x) { return x.group_id; }), pSel = res[3].map(function (x) { return x.person; });
     var x = l || { title: '', description: '', emoji: '🎁', theme: me.theme, occasion: '', event_date: null, visibility: 'friends', archived: false, prio_sections: false };
     openDlg(dlgHead(l ? 'Liste bearbeiten' : 'Neue Wunschliste') +
+      (!l ? '<div class="steam-start"><span>🎮</span><p><b>Steam-Wunschliste übernehmen</b><small>Deine öffentliche Steam-Wunschliste als eigene Liste, nur für Freunde sichtbar und alle 6 Stunden abgeglichen.</small></p><button type="button" class="btn small" data-act="steam-start">Übernehmen</button></div>' : '') +
       '<form class="form" novalidate>' +
       '<div class="row2 wide-first"><label>Titel<input name="title" required maxlength="60" value="' + esc(x.title) + '" placeholder="z. B. Mein 30. Geburtstag" autofocus></label>' +
       '<label>Anlass<input name="occasion" maxlength="40" list="occasions" value="' + esc(x.occasion) + '" placeholder="Geburtstag"></label></div>' +
@@ -1681,7 +1725,7 @@
       '<fieldset><legend>Gliederung</legend><label class="check"><input type="checkbox" name="prio_sections"' + (x.prio_sections ? ' checked' : '') + '> ●●● Nach Wichtigkeit gliedern ' +
       '<small class="muted">Herzenswünsche, „Wünsche ich mir“ und „Wäre nett“ stehen dann für alle in eigenen, farblich abgesetzten Abschnitten</small></label></fieldset>' +
       '<fieldset class="vis"><legend>Wer darf die Liste sehen und reservieren?</legend>' +
-      [['private', '🔒 Nur ich', 'Entwurf, für niemanden sichtbar'], ['friends', '👥 Alle Freunde', 'Alle mit der Stufe Freund, keine Bekannten'], ['custom', '🎯 Ausgewählte', 'Nur bestimmte Gruppen und Personen']].map(function (o) {
+      [['private', '🔒 Nur ich', 'Entwurf, für niemanden sichtbar'], ['friends', '👥 Alle Freunde', 'Alle mit der Stufe Freund, keine Bekannten'], ['custom', '🎯 Ausgewählte', 'Nur bestimmte Gruppen und Personen']].filter(function (o) { return !(x.source === 'steam' && o[0] === 'custom'); }).map(function (o) {
         return '<label class="vopt"><input type="radio" name="visibility" value="' + o[0] + '"' + (x.visibility === o[0] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>';
       }).join('') +
       '<div class="pick-who"' + (x.visibility === 'custom' ? '' : ' hidden') + '>' +
@@ -1694,6 +1738,7 @@
       '<p class="msg"></p><div class="dlg-actions">' + (l ? '<button type="button" class="btn ghost danger-text" data-act="del-list">Liste löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">' + (l ? 'Speichern' : 'Liste anlegen') + '</button></div></form>', 'wide');
     var f = $('form', dlg);
+    if (!l) $('[data-act="steam-start"]', dlg).addEventListener('click', function () { steamStart(this); });
     bindPickers(f);
     f.addEventListener('change', function () { $('.pick-who', f).hidden = vals(f).visibility !== 'custom'; });
     if (l) $('[data-act="del-list"]', f).addEventListener('click', async function () {
