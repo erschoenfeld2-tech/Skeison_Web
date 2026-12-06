@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Wunschliste als App · Skeison</title>
 <meta name="description" content="Die Wunschliste als App für Android und iPhone: gleiches Konto, immer aktuell.">
-<meta name="theme-color" content="#0b0f1c">
+<meta name="theme-color" content="#0f0f0e">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,6 +16,66 @@
 <meta name="apple-mobile-web-app-title" content="Wunschliste">
 <link rel="stylesheet" href="style.css">
 <script src="../assets/mode.js"></script>
+<style>
+/* Seite "Wunschliste als App" im Stil der Hauptseite (home.css, gaming/editor.css): dunkles Anthrazit, Skeison-Gelb fuer
+   Linien und Markierungen, Systemschrift, kleine Beschriftungen in Monospace, abgerundete Karten. Immer dunkel. */
+body.app-page {
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --line: #2c2c29; --text: #ecebe6; --muted: #b4b2aa;
+  --accent: #ffcb05; --accent2: #ffcb05; --on-accent: #141410; --shadow: rgba(0, 0, 0, .6);
+  --gold-line: rgba(255, 203, 5, .45); --gold-soft: rgba(255, 203, 5, .1);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  background: var(--bg); color: var(--text); color-scheme: dark;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-feature-settings: "ss01", "cv11";
+}
+html:has(body.app-page) { background: #0f0f0e; }
+.app-page .wrap { max-width: 1080px; }
+.app-page h1, .app-page h2 { letter-spacing: -.02em; font-weight: 700; }
+.app-page a:not(.btn) { color: var(--text); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.app-page .back { margin: 22px 0 0; }
+.app-page .back a { font: 500 .8rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.app-page .back a:hover { color: var(--accent); }
+.app-page .btn { border-radius: 12px; font-weight: 700; padding: 12px 20px; box-shadow: none; }
+.app-page .btn.ghost { border-color: #3a3a36; }
+.app-page .btn.ghost:hover { border-color: var(--accent); background: var(--gold-soft); }
+
+/* Kopf: Symbol, Schild in Monospace, gelbe Linie darunter */
+.app-page .ap-hero { margin: 22px 0 32px; padding-bottom: 28px; border-bottom: 1px solid var(--gold-line); }
+.app-page .ap-icon { border-radius: 22px; box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .9); }
+.app-page .ap-hero .tag { display: inline-flex; align-items: center; gap: 9px; padding: 0; background: none; border: 0; border-radius: 0;
+  font: 500 .78rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.app-page .ap-hero .tag::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.app-page .ap-hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.1; margin: 10px 0 10px; }
+.app-page .ap-hero .lead { color: var(--muted); max-width: 62ch; }
+.app-page .ap-guide { margin-top: 16px; }
+
+/* Karten je Geraet: Kopf mit gelber Linie, nummerierte Schritte mit gelben Ziffern */
+.app-page .ap-grid { gap: 16px; }
+.app-page .ap-grid > .ap-card { margin: 0; }
+.app-page .ap-card { padding: 22px 22px 24px; gap: 14px; border-radius: 18px; border-color: var(--line); background: var(--panel); }
+.app-page .ap-card.mine { border-color: var(--gold-line); box-shadow: inset 0 3px 0 var(--accent); }
+.app-page .ap-card h2 { font-size: 1.2rem; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.app-page .ap-card.mine h2 { border-bottom-color: var(--gold-line); }
+.app-page .ap-you { top: 22px; right: 20px; font: 600 .7rem/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #141410; }
+.app-page .ap-card ol { list-style: none; padding: 0; gap: 12px; counter-reset: s; }
+.app-page .ap-card ol li { counter-increment: s; position: relative; min-height: 30px; padding: 2px 0 0 42px; color: var(--muted); }
+.app-page .ap-card ol li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
+  font: 600 .85rem/1 var(--mono); color: var(--accent); background: var(--gold-soft); border: 1px solid var(--gold-line); }
+.app-page .ap-card ol b, .app-page .ap-card p b { color: var(--text); }
+.app-page .ap-card .muted { color: var(--muted); }
+.app-page .help { border-top: 1px solid var(--line); padding-top: 12px; }
+.app-page .help summary { color: var(--text); font-weight: 600; list-style: none; display: flex; align-items: center; gap: 10px; }
+.app-page .help summary::-webkit-details-marker { display: none; }
+.app-page .help summary::after { content: "+"; margin-left: auto; font-family: var(--mono); color: var(--accent); }
+.app-page .help[open] summary::after { content: "\2212"; }
+.app-page .help p { color: var(--muted); }
+
+/* Was die App kann: Abschnitt mit gelber Linie oben, Kacheln */
+.app-page .ap-perks { margin: 44px 0 0; padding-top: 28px; border-top: 1px solid var(--gold-line); }
+.app-page .ap-perks h2 { font-size: 1.35rem; }
+.app-page .ap-perks li { border-radius: 14px; background: var(--panel); border-color: var(--line); }
+.app-page .foot { border-top-color: var(--gold-line); }
+.app-page .foot a:hover { color: var(--accent); }
+</style>
 </head>
 <body class="app-page">
 <main class="wrap" id="inhalt">
@@ -27,6 +87,7 @@
       <span class="tag">Für dein Handy</span>
       <h1>Die Wunschliste als App</h1>
       <p class="lead">Alles wie auf der Webseite, mit demselben Konto. Die App zeigt immer die aktuelle Wunschliste: Was du am Handy änderst, ist sofort auch am Computer da und umgekehrt.</p>
+      <p class="ap-guide"><a class="btn ghost" href="anleitung.html">Schritt-für-Schritt-Anleitung mit Bildern</a></p>
     </div>
   </header>
 
