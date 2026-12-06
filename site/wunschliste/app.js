@@ -1519,8 +1519,12 @@
       '<div class="row2"><label>Preis<input name="price" inputmode="decimal" placeholder="z. B. 49,99" value="' + (x.price != null ? esc(String(x.price).replace('.', ',')) : '') + '"></label>' +
       '<label>Währung<select name="currency">' + ['EUR', 'USD', 'GBP', 'CHF'].map(function (c) { return '<option' + (c === x.currency ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label></div>' +
       '<label>Bildadresse <small class="muted">wird mit der Vorschau gefüllt</small><input name="image_url" type="url" placeholder="https://…/bild.jpg" value="' + esc(x.image_url || '') + '"></label>' +
-      '<label>Kategorie <small class="muted cat-hint">zum Filtern und Sortieren</small><input name="category" list="itemCats" maxlength="30" value="' + esc(x.category || '') + '" placeholder="z. B. Technik"></label>' +
-      '<datalist id="itemCats">' + catList.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      // Kategorie: eigene Auswahl als Chips statt <datalist>. Die Vorschlagsliste des Browsers klappt am Handy nicht
+      // zuverlaessig auf (Chrome/Android zeigt nur Eintraege passend zum Feldinhalt, und seit der Vorkategorisierung
+      // steht dort meist schon etwas; iPhone und App-WebView zeigen keine Liste). Freie Eingabe bleibt moeglich.
+      '<label>Kategorie <small class="muted cat-hint">zum Filtern und Sortieren</small><input name="category" maxlength="30" autocomplete="off" value="' + esc(x.category || '') + '" placeholder="z. B. Technik"></label>' +
+      '<div class="catchips cat-pick" role="group" aria-label="Kategorie wählen">' + catList.map(function (c) {
+        return '<button type="button" class="cc" data-cat="' + esc(c) + '" aria-pressed="false">' + esc(c) + '</button>'; }).join('') + '</div>' +
       (sug ? '' : '<fieldset class="prio-pick"><legend>Wie sehr wünschst du es dir?</legend>' + [1, 2, 3].map(function (p) {
         return '<label><input type="radio" name="priority" value="' + p + '"' + (x.priority === p ? ' checked' : '') + '><span>' + '●●●'.slice(0, p) + ' ' + PRIO[p] + '</span></label>';
       }).join('') + '</fieldset>' +
@@ -1530,7 +1534,19 @@
         ' · Titel, Link, Bild, Preis, Kategorie und Anzahl</small></label>' : '')) +
       '</div><div class="item-preview"><p class="eyebrow">Vorschau</p><div class="pv"></div></div></div>' +
       '<p class="msg save-msg"></p><div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">' + (sug ? 'Vorschlag senden' : it ? 'Speichern' : 'Hinzufügen') + '</button></div></form>', 'wide');
-    var f = $('form', dlg), pv = $('.pv', dlg), hint = $('.cat-hint', dlg), autoCat = '';
+    var f = $('form', dlg), pv = $('.pv', dlg), hint = $('.cat-hint', dlg), autoCat = '', catBox = $('.cat-pick', dlg);
+    // Gewaehlte Kategorie in den Chips markieren (auch nach automatischem Vorschlag oder eigener Eingabe)
+    function markCat() {
+      var cur = f.category.value.trim().toLowerCase();
+      $$('.cc', catBox).forEach(function (b) { var on = b.dataset.cat.toLowerCase() === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    }
+    catBox.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cat]'); if (!b) return;
+      // Nochmal antippen hebt die Auswahl auf
+      f.category.value = b.classList.contains('on') ? '' : b.dataset.cat;
+      autoCat = ''; hint.textContent = 'zum Filtern und Sortieren';
+      markCat(); preview();
+    });
     // Kategorie vorschlagen, solange sie leer ist oder nur unser eigener Vorschlag drinsteht (eigene Eingaben bleiben)
     function suggestCat() {
       var cur = f.category.value.trim();
@@ -1538,6 +1554,7 @@
       var g = guessCategory(f.title.value, f.url.value.trim());
       if (g === cur) return;
       f.category.value = autoCat = g;
+      markCat();
       hint.textContent = g ? '✨ automatisch vorgeschlagen, gern ändern' : 'zum Filtern und Sortieren';
     }
     function data() {
@@ -1567,10 +1584,11 @@
     }
     f.addEventListener('input', function (e) {
       if (e.target.name === 'title' || e.target.name === 'url') suggestCat();
-      if (e.target.name === 'category') hint.textContent = 'zum Filtern und Sortieren';
+      if (e.target.name === 'category') { hint.textContent = 'zum Filtern und Sortieren'; markCat(); }
       preview();
     });
     f.addEventListener('change', preview);
+    markCat();
     // Link-Feld aufraeumen: steht geteilter Text drin, nur den Link behalten und den Text als Titel vorschlagen
     function tidyUrl() {
       var v = f.url.value.trim();
