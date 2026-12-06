@@ -62,8 +62,17 @@
           <label>Passwort<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></label>
           <p class="msg" role="status"></p>
           <button class="btn wide" type="submit">Anmelden</button>
-          <details class="help"><summary>Passwort vergessen?</summary>
-            <p>Komm in den <a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Skeison-Discord</a> und schreib der Rolle <b>@Admin</b> oder Skeison direkt. Du bekommst ein Einmal-Passwort und legst beim Anmelden ein neues fest.</p>
+          <button type="button" class="link-btn forgot-open" data-tab="forgot">Passwort vergessen?</button>
+        </form>
+        <!-- Passwort vergessen: Supabase schickt einen Link per Mail (app.js, Api.recover) -->
+        <form id="forgotForm" class="form" novalidate hidden>
+          <p class="muted small">Gib die E-Mail deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst. Der Link gilt eine Stunde.</p>
+          <label>E-Mail<input name="email" type="email" autocomplete="username" required maxlength="200"></label>
+          <p class="msg" role="status"></p>
+          <button class="btn wide" type="submit">Link schicken</button>
+          <button type="button" class="link-btn" data-tab="login">Zurück zum Anmelden</button>
+          <details class="help"><summary>Keine Mail bekommen?</summary>
+            <p>Schau im Spam-Ordner nach. Hast du dein Konto mit einer Adresse ohne Postfach angelegt, komm in den <a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Skeison-Discord</a> und schreib der Rolle <b>@Admin</b>. Du bekommst dann ein Einmal-Passwort.</p>
           </details>
         </form>
         <form id="registerForm" class="form" novalidate hidden>

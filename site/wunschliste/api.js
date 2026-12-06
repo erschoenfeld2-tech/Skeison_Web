@@ -66,6 +66,26 @@
     signUp: async function (data) {
       return call('/functions/v1/wl-signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     },
+    // Passwort vergessen: Supabase Auth schickt einen Link per Mail (eigenes SMTP, Vorlage supabase/templates/recovery.html).
+    // Der Link fuehrt zurueck auf back (muss in Auth -> URL Configuration erlaubt sein). Antwort ist immer gleich,
+    // auch wenn es die Adresse nicht gibt.
+    recover: function (email, back) { return authPost('recover?redirect_to=' + encodeURIComponent(back), { email: email }); },
+    // Nach dem Klick auf den Link: Supabase haengt die Sitzung an die Adresse (#access_token=...&type=recovery).
+    // Sitzung uebernehmen; liefert 'recovery', einen Fehlercode (z. B. otp_expired) oder '' (nichts zu tun).
+    fromLink: async function (hash) {
+      var h = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+      if (h.get('error_code') || h.get('error')) return h.get('error_code') || h.get('error');
+      if (!h.get('access_token') || !h.get('refresh_token')) return '';
+      var u = await call('/auth/v1/user', { headers: { apikey: KEY, Authorization: 'Bearer ' + h.get('access_token') } });
+      store({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: u });
+      return h.get('type') || 'link';
+    },
+    // Eigenes Passwort aendern ueber Supabase Auth (nicht ueber die Edge Function): nur so verschickt Auth die
+    // Hinweis-Mail "Passwort geaendert" (Vorlage supabase/templates/password_changed_notification.html)
+    setPassword: async function (password) {
+      var t = await token();
+      return call('/auth/v1/user', { method: 'PUT', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: password }) });
+    },
     signOut: async function () {
       var t = session && session.access;
       save(null); onChange();
