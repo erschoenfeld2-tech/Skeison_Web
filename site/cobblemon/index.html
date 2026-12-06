@@ -22,7 +22,7 @@
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#schedule">Zeitplan</a><a href="#boards">Ranglisten</a><a href="#winners">Wochensieger</a><a href="#join">Mitspielen</a><a href="handbuch/">Handbuch</a>
+      <a href="#schedule">Zeitplan</a><a href="#boards">Ranglisten</a><a href="#winners">Archiv</a><a href="#join">Mitspielen</a><a href="handbuch/">Handbuch</a>
       <a class="nav-cta" href="#bewerben" data-apply>Bewerben <span class="arr">→</span></a>
     </div>
   </nav>
@@ -85,10 +85,6 @@
     <div class="sec-head" data-reveal>
       <h2>Ranglisten</h2>
       <div class="head-tools">
-        <div class="seg" role="tablist" aria-label="Zeitraum">
-          <button class="on" data-mode="week" type="button">Diese Woche</button>
-          <button data-mode="total" type="button">Gesamt</button>
-        </div>
         <button class="btn ghost" type="button" id="statsBtn">📊 Alle Statistiken</button>
       </div>
     </div>
@@ -97,8 +93,8 @@
   </section>
 
   <section id="winners">
-    <h2 data-reveal>Wochensieger</h2>
-    <p class="muted win-hint" data-reveal>Wer hat die Woche gewonnen? Ein Klick auf eine Kategorie zeigt alle Teilnehmer dieser Woche.</p>
+    <h2 data-reveal>Wochensieger (Archiv)</h2>
+    <p class="muted win-hint" data-reveal>Die Sieger aller Wochen bis zum 06.12.2026. Ein Klick auf eine Kategorie zeigt alle Teilnehmer dieser Woche.</p>
     <div id="winnerList" class="winners" data-stagger></div>
   </section>
 
@@ -127,7 +123,6 @@
 <dialog id="boardDlg" class="dlg wide">
   <div class="dlg-head"><h2 id="bdTitle"></h2><button type="button" class="btn ghost" data-close aria-label="Schließen">✕</button></div>
   <div class="dlg-tools">
-    <div class="seg" role="tablist" aria-label="Zeitraum"><button class="on" data-bmode="week" type="button">Diese Woche</button><button data-bmode="total" type="button">Gesamt</button></div>
     <input id="bdSearch" type="search" placeholder="Spieler suchen …" autocomplete="off">
   </div>
   <p id="bdDesc" class="muted"></p>

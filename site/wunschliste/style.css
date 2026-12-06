@@ -613,6 +613,9 @@ button, a, label, summary, .wish-media { touch-action: manipulation; -webkit-tap
 .tabs .tb2 .sp { display: none; } .tabs .tb-count { flex: 1 1 100%; font-size: .82rem; }
 .tabs .catchips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px; scrollbar-width: none; } .tabs .catchips::-webkit-scrollbar { display: none; }
 .tabs .cc { flex: none; padding: 8px 14px; }
+/* Kategorie-Auswahl im Wunsch-Dialog: direkt unter dem Feld; am Handy waagerecht scrollbar wie die Filter-Chips */
+.cat-pick { margin: -4px 0 12px; }
+.tabs .cat-pick { margin: -4px -16px 12px; }
 .tabs body.is-in .lh-add { display: none; }                 /* das "+" in der Menueleiste uebernimmt das */
 .tabs body.is-in .foot { display: none; }                   /* Hilfe und Hauptseite stehen im Profil unter "Mehr" */
 .tabs body.is-in .totop { bottom: calc(96px + env(safe-area-inset-bottom)); }

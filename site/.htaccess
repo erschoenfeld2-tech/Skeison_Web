@@ -17,4 +17,20 @@ Options -Indexes
   <FilesMatch "\.(html|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # Zwischenspeichern: CSS/JS ohne Versionsnummer 1 Stunde, Schriften und Bilder 1 Woche
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  <FilesMatch "\.(woff2|png|jpe?g|webp|gif|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  # CSS/JS mit Versionsnummer (?v=<commit>, setzt der Workflow) aendern sich nie: 1 Jahr
+  <If "%{QUERY_STRING} =~ /(^|&)v=[0-9a-f]{7,}/ && %{REQUEST_URI} =~ /\.(css|js)$/">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
+
+# Komprimierung (gzip). Braucht mod_deflate, bei Hetzner in konsoleH unter Einstellungen > Webserver-Erweiterungen einschalten.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/x-javascript application/json application/manifest+json image/svg+xml
 </IfModule>

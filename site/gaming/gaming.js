@@ -8,7 +8,8 @@
   // Serverstart (deutsche Zeit); gleicher Wert wie in cobblemon/app.js
   var START = new Date('2026-10-30T15:00:00+01:00').getTime();
   // Live-Daten des Cobblemon Servers (Branch "data", wie auf der Server-Seite)
-  var DATA_BASE = 'https://raw.githubusercontent.com/erschoenfeld2-tech/Skeison_Web/data/';
+  var DATA_BASE = '../cobblemon/data/'; // Cobblemon-Daten: seit 06.12.2026 eingefrorene Kopie auf der Seite (vorher Branch data)
+  var COBBLEMON_END = new Date('2026-12-06T16:22:00+01:00').getTime();
   var DISCORD_INVITE = 'tjVKFGMRw7';
   // Valorant-Figur: Agent von valorant-api.com; ohne eigene Wahl KAY/O (vorher eigene Datei gaming/img/valorant-figur.png)
   var KAYO = '601dbbe7-43ce-be57-2a40-4abd24953621';
@@ -729,15 +730,12 @@
   // Status des Cobblemon Servers in beliebige Elemente schreiben (Buehne und Startkarte ohne Anmeldung)
   function cobblemon(line, stats, onShort) {
     if (Date.now() < START) { srvLine(line, 'soon', 'Start am ' + new Date(START).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' Uhr'); if (onShort) onShort('Startet bald'); return; }
-    getJson(DATA_BASE + 'leaderboards.json?t=' + Date.now(), { cache: 'no-store' }).then(function (d) {
-      var s = d.server || {}, stale = Date.now() - new Date(d.updated).getTime() > 45 * 60000;
-      if (stale) { srvLine(line, 'soon', 'Status unbekannt'); if (onShort) onShort('Cobblemon Server'); }
-      else if (s.up) { srvLine(line, 'up', 'Aktiv · ' + s.online + '/' + s.max + ' Spieler online'); if (onShort) onShort(s.online + ' / ' + s.max + ' online'); }
-      else { srvLine(line, 'down', 'Gerade offline'); if (onShort) onShort('Server offline'); }
+    getJson(DATA_BASE + 'leaderboards.json').then(function (d) {
+      srvLine(line, 'soon', 'Archiv · Stand 06.12.2026'); if (onShort) onShort('Cobblemon Server');
       if (!stats) return;
       var names = {}; (d.boards || []).forEach(function (b) { (b.total || []).forEach(function (e) { if (e && e.name) names[e.name.toLowerCase()] = 1; }); });
       var n = Object.keys(names).length; stats.textContent = '';
-      stats.appendChild(stat('Läuft seit', Math.max(1, Math.floor((Date.now() - START) / 86400000)), '', 0, ' Tagen'));
+      stats.appendChild(stat('Lief', Math.max(1, Math.floor((COBBLEMON_END - START) / 86400000)), '', 0, ' Tage'));
       if (n) stats.appendChild(stat('Spieler', n, 'in den Ranglisten'));
       stats.hidden = false; countUp(stats);
     }).catch(function () { if (onShort) onShort('Cobblemon Server'); });
@@ -747,7 +745,7 @@
     var box = $('server'); box.textContent = '';
     if (srv && srv.kind === 'cobblemon') {
       box.appendChild(el('span', 'tag', 'Mein Server')); box.appendChild(el('h3', '', 'Cobblemon Server'));
-      box.appendChild(el('p', 'muted', 'Eigener Minecraft-Server mit Pokémon: Ranglisten, Wochensieger, Nether- und End-Freischaltung. Mitspielen geht über die Whitelist.'));
+      box.appendChild(el('p', 'muted', 'Eigener Minecraft-Server mit Pokémon. Die Ranglisten und Wochensieger bleiben als Archiv mit dem Stand vom 06.12.2026.'));
       var line = el('p', 'srv'), dl = el('dl', 'stats'); line.hidden = true; dl.hidden = true; box.appendChild(line); box.appendChild(dl);
       var row = el('div', 'cta-row'), a = el('a', 'btn'), b = el('a', 'btn ghost', 'Für die Whitelist bewerben');
       a.href = '../cobblemon/'; a.textContent = 'Zur Server-Seite '; a.appendChild(el('span', 'arr', '→')); b.href = '../cobblemon/#bewerben';
