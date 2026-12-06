@@ -514,7 +514,8 @@
       if (pw.length < 8) return say(m, 'err', 'Mindestens 8 Zeichen.');
       if (pw !== pf.pw2.value) return say(m, 'err', 'Die Passwörter stimmen nicht überein.');
       try {
-        var r = await busy($('button[type="submit"]', pf), function () { return Api.fn('wl-account', { action: 'set-password', password: pw }); });
+        // ueber Supabase Auth, damit die Hinweis-Mail "Passwort geaendert" rausgeht (wie in der Wunschliste)
+        var r = await busy($('button[type="submit"]', pf), function () { return Api.setPassword ? Api.setPassword(pw) : Api.fn('wl-account', { action: 'set-password', password: pw }); });
         if (r && r.error) throw Object.assign(new Error(r.error), { code: r.error });
         // Supabase beendet beim Passwortwechsel alle Sitzungen: still mit dem neuen Passwort neu anmelden (wie in der Wunschliste)
         try { await Api.signIn(email, pw, true); } catch (x) { /* api.js meldet ab, sobald die Sitzung gebraucht wird */ }

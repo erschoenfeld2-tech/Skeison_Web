@@ -8,6 +8,7 @@
   var app = $('#app'), dlg = $('#dlg');
   var me = null, isAdmin = false, seq = 0;
   var authEl = $('#auth'), authHome = authEl.parentNode;
+  var recovering = false;   // ueber den Link "Passwort vergessen" angemeldet: erst neues Passwort festlegen
   var DISCORD = 'https://discord.gg/tjVKFGMRw7';
 
   // Benachrichtigungen gibt es nur in der Android-App (window.__wlApp kommt aus deren bridge.js)
@@ -238,7 +239,8 @@
     no_profile: 'Dein Profil wurde nicht gefunden. Bitte melde dich ab und wieder an.',
     not_admin: 'Dafür brauchst du Admin-Rechte.', self: 'Dein eigenes Konto kannst du hier nicht löschen.', is_admin: 'Admin-Konten können hier nicht gelöscht oder zurückgesetzt werden.',
     same_list: 'Quelle und Ziel sind dieselbe Liste.', too_short: 'Bitte schreib ein paar Worte mehr.', rate_limited: 'Das waren heute schon viele Nachrichten. Bitte morgen wieder.',
-    over_email_send_rate_limit: 'Zu viele Versuche. Bitte später erneut probieren.', same_password: 'Das ist schon dein aktuelles Passwort.'
+    over_email_send_rate_limit: 'Zu viele Versuche. Bitte später erneut probieren.', same_password: 'Das ist schon dein aktuelles Passwort.',
+    reauthentication_needed: 'Bitte melde dich kurz ab und wieder an, dann klappt es.'
   };
   function errText(e) {
     var c = (e && e.code) || '';
@@ -551,7 +553,7 @@
       if (ctx.stale()) return;
       $('#adminLink').hidden = !isAdmin;
       document.body.classList.toggle('is-locked', me.must_change_password);
-      if (me.must_change_password) return forcePassword(ctx);
+      if (me.must_change_password || recovering) return forcePassword(ctx);
       $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
       $('#tabAv').innerHTML = avatar(me, 'xs');
       $('#adminTop').hidden = !isAdmin;
@@ -2096,7 +2098,10 @@
     if (pf.pw.value !== pf.pw2.value) return say(pm, 'Die Passwörter stimmen nicht überein.', false);
     var pw = pf.pw.value;
     try {
-      var r = await busy($('[type=submit]', pf), function () { return Api.fn('wl-account', { action: 'set-password', password: pw }); });
+      // Nach einem Admin-Reset ueber wl-account (hebt den Zwang auf), sonst direkt ueber Supabase Auth (schickt die Hinweis-Mail)
+      var r = await busy($('[type=submit]', pf), function () {
+        return me && me.must_change_password ? Api.fn('wl-account', { action: 'set-password', password: pw }) : Api.setPassword(pw);
+      });
       if (r && r.error) throw Object.assign(new Error(r.error), { code: r.error });
       // Supabase beendet beim Passwortwechsel alle Sitzungen: mit dem neuen Passwort still neu anmelden,
       // sonst lehnen Edge Functions (z. B. gp-sync im Gaming-Profil) jeden Aufruf ab
@@ -2105,11 +2110,12 @@
     } catch (err) { say(pm, errText(err), false); return false; }
   }
 
-  // Nach einem Admin-Reset: erst ein eigenes Passwort festlegen
+  // Nach einem Admin-Reset oder dem Link aus der Mail "Passwort vergessen": erst ein eigenes Passwort festlegen
   function forcePassword(ctx) {
     setTheme(me.theme);
     view(ctx, '<div class="force-pw"><div class="panel"><span class="e-ico">🔑</span><h1>Neues Passwort festlegen</h1>' +
-      '<p class="lead">Dein Passwort wurde zurückgesetzt. Lege jetzt ein eigenes fest, danach geht es ganz normal weiter.</p>' +
+      '<p class="lead">' + (recovering ? 'Du kommst über den Link aus der Mail. Lege jetzt ein neues Passwort fest, danach bist du angemeldet.'
+        : 'Dein Passwort wurde zurückgesetzt. Lege jetzt ein eigenes fest, danach geht es ganz normal weiter.') + '</p>' +
       '<form class="form" novalidate><label>Neues Passwort <small class="muted">mindestens 8 Zeichen</small><input name="pw" type="password" autocomplete="new-password" minlength="8" maxlength="72" autofocus></label>' +
       '<label>Wiederholen<input name="pw2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label><p class="msg"></p>' +
       '<button type="submit" class="btn wide">Passwort speichern</button></form>' +
@@ -2119,7 +2125,7 @@
     app.onsubmit = async function (e) {
       e.preventDefault();
       if (!(await savePassword(e.target))) return;
-      me.must_change_password = false; FX.toast('Passwort gespeichert. Willkommen zurück!'); render();
+      me.must_change_password = false; recovering = false; FX.toast('Passwort gespeichert. Willkommen zurück!'); render();
     };
     app.onclick = function (e) { if (e.target.closest('[data-act="logout"]')) Api.signOut(); };
   }
@@ -2617,12 +2623,35 @@
       '<figcaption><b>' + t.name + '</b><span>' + t.desc + '</span></figcaption></figure>';
   }).join('');
 
+  // Reiter der Anmelde-Klappe: login, register, forgot (Passwort vergessen, ohne eigenen Reiter oben)
   function setTab(tab) {
     $$('.auth-tabs button').forEach(function (b) { var on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    $('#loginForm').hidden = tab !== 'login'; $('#registerForm').hidden = tab !== 'register';
-    $('#authTitle').textContent = tab === 'login' ? 'Schön, dass du da bist' : 'Konto erstellen';
+    $('#loginForm').hidden = tab !== 'login'; $('#registerForm').hidden = tab !== 'register'; $('#forgotForm').hidden = tab !== 'forgot';
+    $('.auth-tabs').style.display = tab === 'forgot' ? 'none' : '';   // beim Passwort-Link keine Reiter oben
+    $('#authTitle').textContent = { login: 'Schön, dass du da bist', register: 'Konto erstellen', forgot: 'Passwort vergessen' }[tab];
   }
-  $$('.auth-tabs button').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+  $$('#auth [data-tab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var from = $('form:not([hidden]) input[name=email]', authEl), mail = from && from.value;
+      setTab(b.dataset.tab);
+      var to = $('form:not([hidden]) input[name=email]', authEl);
+      if (to && mail && !to.value) to.value = mail;   // eingegebene Adresse mitnehmen
+      if (to) to.focus();
+    });
+  });
+  $('#forgotForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target, m = $('.msg', f), email = f.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say(m, ERR.email, false);
+    say(m, 'Wird gesendet …', true);
+    try {
+      await busy($('[type=submit]', f), function () { return Api.recover(email, location.origin + location.pathname); });
+      // Immer dieselbe Antwort, damit niemand pruefen kann, welche Adressen ein Konto haben
+      say(m, 'Falls es ein Konto mit dieser Adresse gibt, ist die Mail unterwegs. Schau auch im Spam-Ordner nach.', true);
+    } catch (err) {
+      say(m, err.status === 429 || /rate|seconds/i.test(err.code) ? 'Gerade wurden zu viele Mails verschickt. Versuch es in ein paar Minuten noch einmal.' : errText(err), false);
+    }
+  });
   // Abgemeldet: Die Anmelde-Klappe sitzt direkt unter der Navigation und klappt bei ./?login bzw. ./?registrieren auf.
   // Niemand muss dafuer ans Seitenende scrollen; ohne diese Adressen bleibt sie zu.
   var drawer = $('#authDrawer'), fold = $('.auth-fold', drawer);
@@ -2666,5 +2695,19 @@
     }
   });
 
-  render();
+  // Rueckkehr ueber einen Link aus einer Mail von Supabase Auth (#access_token=...&type=recovery oder #error_code=...):
+  // Sitzung uebernehmen, die Schluessel sofort aus der Adresse entfernen, beim Passwort-Link direkt zum neuen Passwort
+  var linkHash = location.hash;
+  if (/(^#|&)(access_token|error_code|error)=/.test(linkHash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    Api.fromLink(linkHash).then(function (t) {
+      if (t === 'recovery') { recovering = true; render(); return; }
+      if (t && t !== 'link' && t !== 'signup' && t !== 'email_change' && t !== 'magiclink') throw Object.assign(new Error(t), { code: t });
+      render();
+    }).catch(function () {
+      history.replaceState(null, '', location.pathname + '?login');
+      render(); setTab('forgot');
+      say($('#forgotForm .msg'), 'Der Link ist abgelaufen oder wurde schon benutzt. Fordere hier einen neuen an.', false);
+    });
+  } else render();
 })();

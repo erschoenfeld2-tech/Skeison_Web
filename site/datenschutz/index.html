@@ -73,6 +73,11 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
     <p>Anmeldung, Datenbank und Dateispeicher laufen über Supabase (Region Frankfurt, eu-central-1). Gespeichert werden E-Mail-Adresse, Name und die Inhalte, die du selbst anlegst. Die Anmeldung wird im lokalen Speicher deines Browsers gehalten. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Daten bleiben gespeichert, bis du sie oder dein Konto löschen lässt.</p>
   </section>
 
+  <section id="mails">
+    <h2>E-Mails zum Konto</h2>
+    <p>Fordert jemand für eine Adresse „Passwort vergessen“ an oder ändert die E-Mail-Adresse oder das Passwort eines Kontos, schickt Supabase Auth eine Mail an diese Adresse. Versendet wird sie über das Postfach noreply@skeison.de bei der Hetzner Online GmbH (Vertrag zur Auftragsverarbeitung besteht). Verarbeitet werden dabei nur die E-Mail-Adresse, der Zeitpunkt und ein einmaliger Link, der nach einer Stunde verfällt. Die Mails enthalten keine Werbung, keine Bilder von fremden Servern und keine Zählpixel; ob du sie öffnest, wird nicht ausgewertet. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO).</p>
+  </section>
+
   <section id="druck3d">
     <h2>3D-Druck</h2>
     <p>Beschreibungen und Fotos werden über Supabase an einen eigenen Rechner übertragen und dort mit Hilfe von Claude (Anthropic) verarbeitet. Zur Begrenzung der Aufträge wird ein Hashwert der IP-Adresse gespeichert. Nicht bearbeitete Aufträge werden nach spätestens 7 Tagen gelöscht, bearbeitete nach 24 Stunden. Das Aufräumen läuft, sobald der Rechner eingeschaltet ist.</p>
