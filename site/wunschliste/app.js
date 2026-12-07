@@ -571,7 +571,32 @@
       app.innerHTML = '<div class="empty big"><span class="e-ico">😕</span><h2>Da ist etwas schiefgelaufen</h2><p>' + esc(errText(e)) + '</p><a class="btn" href="./">Zur Übersicht</a></div>';
     }
   }
+  // Offene Gruppen-Einladungen (Gruppen-Kalender, grp_*): nur wenn "Einladungen" in den Kalender-Benachrichtigungen an ist.
+  // Ohne die grp-Funktionen in der Datenbank (alter Stand) einfach leer. Kurz gemerkt, weil Badge und Uebersicht gleichzeitig fragen.
+  var grpInvCache = null;
+  function grpInvites(fresh) {
+    if (fresh || !grpInvCache || Date.now() - grpInvCache.t > 4000) {
+      grpInvCache = { t: Date.now(), p: Promise.all([Api.rpc('grp_my_groups'), Api.rpc('grp_my_settings')]).then(function (x) {
+        var on = !(x[1] && x[1].notify && x[1].notify.invites === false);
+        return on ? (x[0] || []).filter(function (g) { return g.status === 'invited'; }) : [];
+      }).catch(function () { return []; }) };
+    }
+    return grpInvCache.p;
+  }
+  function setInvBadge(n) {
+    [$('#invBadge'), $('#tabInv')].forEach(function (b) { if (b) { b.textContent = n; b.hidden = !n; } });
+  }
+  function grpInviteBanner(g) {
+    var who = g.invited_by && g.invited_by.name ? esc(g.invited_by.name) + ' lädt dich' : 'Du wirst';
+    return '<div class="banner notice grp-inv" data-gid="' + esc(g.id) + '"><span>' + glyph(g.emoji || '👥') + '</span>' +
+      '<div class="nt-text"><b>' + who + ' in die Gruppe „' + esc(g.name) + '“ ein</b><small>Gruppen-Kalender · ' + plural(g.members || 0, 'Mitglied', 'Mitglieder') +
+      '. Erst wenn du annimmst, bist du in der Gruppe.</small></div>' +
+      '<span class="inv-act"><button type="button" class="btn small ghost" data-act="grp-inv-no">Ablehnen</button>' +
+      '<button type="button" class="btn small" data-act="grp-inv-yes">Annehmen</button></span></div>';
+  }
+
   function refreshBadge() {
+    grpInvites().then(function (l) { setInvBadge(l.length); });
     // Offene Anfragen an mich: neue Verbindungen und Freundschaftsanfragen von Bekannten (upgrade_requested_by)
     Api.get('wl_friendships', 'select=requester&or=(and(status.eq.pending,addressee.eq.' + me.id + '),and(upgrade_requested_by.not.is.null,upgrade_requested_by.neq.' + me.id + '))').then(function (rows) {
       [$('#reqBadge'), $('#tabReq')].forEach(function (b) { b.textContent = rows.length; b.hidden = !rows.length; });
@@ -819,12 +844,13 @@
     return Promise.all([
       Api.get('wl_lists', 'owner=eq.' + uid + '&select=*,wl_items(count)&order=archived.asc,created_at.desc'),
       Api.get('wl_lists', 'owner=neq.' + uid + '&archived=is.false&select=*,owner:wl_profiles!wl_lists_owner_fkey(id,name,avatar,color),wl_items(count)&order=event_date.asc.nullslast,created_at.desc'),
-      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true)
+      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true), grpInvites()
     ]);
   }
   async function home(ctx, r, pre) {
     var res = await (pre || homeData(me.id));
-    var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4];
+    var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4], invs = res[5] || [];
+    setInvBadge(invs.length);
     setTheme(me.theme);
     var open = gifts.filter(function (g) { return !g.purchased; }).length;
     var ev = [];
@@ -857,6 +883,7 @@
     view(ctx,
       '<header class="page-head"><p class="eyebrow">' + hello + ', ' + esc(me.name) + '</p><h1>Deine Wunschwelt</h1></header>' +
       (fr.incoming.length + fr.upIn.length ? '<a class="banner" href="./?seite=freunde"><span>🤝</span><b>' + plural(fr.incoming.length + fr.upIn.length, 'offene Anfrage', 'offene Anfragen') + '</b><span class="arr">→</span></a>' : '') +
+      invs.map(grpInviteBanner).join('') +
       notes.map(noticeBanner).join('') +
       current +
       '<div class="home-top' + (TABS ? ' solo' : '') + '" data-stagger>' + (TABS ? '' : profileCard(me, { self: true, copy: true })) +
@@ -880,6 +907,22 @@
       if (b.dataset.act === 'notice-off') {
         e.preventDefault();
         var box = b.closest('[data-nid]'); readNotice(box.getAttribute('data-nid')); box.remove();
+        return;
+      }
+      if (b.dataset.act === 'grp-inv-yes' || b.dataset.act === 'grp-inv-no') {
+        var yes = b.dataset.act === 'grp-inv-yes', card = b.closest('[data-gid]'), gid = card.getAttribute('data-gid');
+        card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        Api.rpc('grp_answer_invite', { p_group: gid, p_accept: yes }).then(function () {
+          FX.toast(yes ? 'Du bist jetzt in der Gruppe 🎉' : 'Einladung abgelehnt');
+          if (yes) {
+            card.classList.add('done');
+            card.querySelector('.inv-act').innerHTML = '<a class="btn small" href="../gruppen/?gruppe=' + encodeURIComponent(gid) + '">Zur Gruppe</a>';
+          } else card.remove();
+          grpInvites(true).then(function (l) { setInvBadge(l.length); });
+        }, function (err) {
+          card.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
+          FX.toast('Das hat nicht geklappt: ' + (err && err.message || 'Fehler'));
+        });
         return;
       }
       if (b.dataset.act === 'new-list') listDialog(null);

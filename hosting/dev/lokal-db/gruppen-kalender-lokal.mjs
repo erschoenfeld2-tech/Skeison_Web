@@ -26,6 +26,9 @@ if (!KEY) { console.error('Aufruf: node gruppen-kalender-lokal.mjs <publishable-
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const LOKAL = 'http://127.0.0.1:54321', ECHT = 'https://pumdupjmmvimlxqvuymg.supabase.co', PW = 'lokal-test-1';
 const PORT = 5591, SEITE = 'http://localhost:' + PORT;
+// Fuer Tests von anderen Geraeten (z. B. ueber Tailscale): LOKAL_API ist die Supabase-Adresse, die die ausgelieferte Seite
+// benutzt (z. B. http://100.96.103.53:54321), HOST die Adresse, auf der der Server lauscht (Standard nur 127.0.0.1).
+const API_SEITE = process.env.LOKAL_API || LOKAL, HOST = process.env.HOST || '127.0.0.1';
 
 // Seite ausliefern, Supabase auf lokal umgebogen (wie testlab/serve.mjs)
 const SITE = path.join(HIER, '../../../site');
@@ -36,11 +39,11 @@ const srv = http.createServer((req, res) => {
   if (!fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
   const ext = path.extname(f);
   res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  if (ext === '.js' || ext === '.html') return res.end(fs.readFileSync(f, 'utf8').split(ECHT).join(LOKAL).replace(/KEY = 'sb_publishable_[^']+'/, `KEY = '${KEY}'`));
+  if (ext === '.js' || ext === '.html') return res.end(fs.readFileSync(f, 'utf8').split(ECHT).join(API_SEITE).replace(/KEY = 'sb_publishable_[^']+'/, `KEY = '${KEY}'`));
   fs.createReadStream(f).pipe(res);
-}).listen(PORT);
+}).listen(PORT, HOST);
 // NUR_SERVER=1: nur ausliefern (z. B. fuer die Debug-App im Emulator mit adb reverse 5591 und 54321), keine Tests
-if (process.env.NUR_SERVER) { console.log('Seite laeuft auf ' + SITE.replace(/\\/g, '/') + ' -> ' + SEITE + ' (Strg+C beendet)'); await new Promise(() => {}); }
+if (process.env.NUR_SERVER) { console.log('Seite laeuft auf ' + SITE.replace(/\\/g, '/') + ' -> http://' + HOST + ':' + PORT + ', Supabase ' + API_SEITE + ' (Strg+C beendet)'); await new Promise(() => {}); }
 
 let fehler = 0;
 const pruefe = (c, msg) => { console.log((c ? 'ok    ' : 'FEHLER ') + msg); if (!c) fehler++; };
@@ -287,6 +290,42 @@ try {
   pruefe(/In Profilen meiner Freunde als Freund sichtbar/.test(await w.textContent('#pform .priv-sec:has([name=discoverable])')), 'Profil: Schalter "In Profilen meiner Freunde als Freund sichtbar"');
   await w.locator('#pform .priv-sec:has([name=discoverable])').scrollIntoViewIfNeeded();
   await w.locator('#pform .priv-sec:has([name=discoverable])').screenshot({ path: BILDER ? path.join(BILDER, '26-handy-profil-sichtbarkeit.png') : path.join(os.tmpdir(), 'y.png') });
+
+  // ------------------------------------------------ 7b) Hugo: Einladung als Karte auf der Wunschliste-Uebersicht (Handy + PC)
+  const wlLogin = async (p, wer) => {
+    await p.goto(SEITE + '/wunschliste/');
+    const t = await (await fetch(LOKAL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: wer + '@skeison.test', password: PW }) })).json();
+    // Tutorial (leeres Konto) als gesehen markieren, sonst liegt es ueber der Uebersicht
+    await p.evaluate(([v, uid]) => { localStorage.setItem('wl-session', v); localStorage.setItem('wl-tutorial-seen:' + uid, '1'); },
+      [JSON.stringify({ access: t.access_token, refresh: t.refresh_token, exp: Date.now() + t.expires_in * 1000, user: { id: t.user.id, email: t.user.email } }), t.user.id]);
+    await p.goto(SEITE + '/wunschliste/');
+    await p.waitForSelector('.page-head', { timeout: 15000 });
+  };
+  const hugoId = ID('Hugo');
+  sql(`delete from grp_notify_settings where user_id='${hugoId}'`);
+  const hu = await neu(HANDY);
+  await wlLogin(hu, 'hugo');
+  await hu.waitForSelector('.banner.grp-inv', { timeout: 10000 });
+  pruefe(/Eric lädt dich in die Gruppe „Zock-Runde“ ein/.test(await hu.textContent('.banner.grp-inv')), 'Hugo (Handy): Karte "Eric lädt dich in die Gruppe Zock-Runde ein" auf der Uebersicht');
+  pruefe(await hu.locator('#tabInv').isVisible() && (await hu.textContent('#tabInv')) === '1', 'Hugo (Handy): Zaehler 1 am Reiter Uebersicht');
+  await bild(hu, '28-handy-uebersicht-einladung');
+  const hp = await neu(PC);
+  await wlLogin(hp, 'hugo');
+  await hp.waitForSelector('.banner.grp-inv', { timeout: 10000 });
+  pruefe(await hp.locator('#invBadge').isVisible() && (await hp.textContent('#invBadge')) === '1', 'Hugo (PC): Zaehler 1 an "Übersicht" oben');
+  await bild(hp, '29-pc-uebersicht-einladung');
+  // Einstellung "Einladungen" aus: keine Karte, kein Zaehler; die Einladung selbst bleibt
+  sql(`insert into grp_notify_settings (user_id, invites) values ('${hugoId}', false)`);
+  await hu.reload(); await hu.waitForSelector('.page-head', { timeout: 15000 }); await warte(800);
+  pruefe(await hu.locator('.banner.grp-inv').count() === 0 && await hu.locator('#tabInv').isHidden(), 'Hugo: mit "Einladungen" aus keine Karte und kein Zaehler');
+  sql(`update grp_notify_settings set invites = true where user_id='${hugoId}'`);
+  await hu.reload(); await hu.waitForSelector('.banner.grp-inv', { timeout: 10000 });
+  await hu.click('.banner.grp-inv [data-act="grp-inv-no"]');
+  await warte(900);
+  pruefe(sql(`select count(*) from grp_members where group_id='${gid}' and user_id='${hugoId}'`) === '0', 'Hugo lehnt auf der Uebersicht ab (Datenbank)');
+  pruefe(await hu.locator('.banner.grp-inv').count() === 0 && await hu.locator('#tabInv').isHidden(), 'Hugo: Karte und Zaehler danach weg');
+  sql(`delete from grp_notify_settings where user_id='${hugoId}'`);
 
   // ------------------------------------------------ 8) Cara verlaesst die Gruppe
   await c.click('.kal-chips [data-k="group"][data-id="' + gid + '"]');
