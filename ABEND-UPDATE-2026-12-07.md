@@ -3,6 +3,14 @@
 Branch `lokal/abend-update-2026-12-07` (Worktree `C:\Users\tiny-lab\skeison-dev\wt-abend-update-2026-12-07`), auf GitHub als `abend-update-2026-12-07` mit Pull Request gegen `main`.
 Basis: `origin/main` e6db7ca (= live). **Nichts ist live. Live geht es erst mit Erics ausdrücklichem OK, in der Reihenfolge unten.**
 
+## Nachtrag 07.12.2026, 23:40
+
+- `lokal/gruppen-kalender` bis `ba76ead` nachgemergt (ohne Konflikte): Layout-Fehler auf schmalen Handys, Formulare verschlankt, Sprung zum Kalender aus Wunschliste/Hauptseite, Kachel am kleinen Handy, Grenzfall-Daten `gruppen-kalender-stress.sql` (nur lokal). **`supabase/gruppen_kalender.sql` hat sich geändert** (neue Helfer `private.grp_forget`, `private.grp_has_wishlist`; Link-Beitritte zählen nicht mehr als Einladung). Es bleibt eine neue Datei für live, die Reihenfolge der Migrationen ist unverändert.
+- Main-Server wieder unauffällig („Neuer Server“, In Vorbereitung, Version „folgt“, Adresse leer), es ist kein `[PLATZHALTER …]` mehr sichtbar. Der Hinweis `TODO Eric` steht weiter in `site/main.js` und `site/index.html`.
+- Nicht enthalten: die uncommitteten Scan-Änderungen aus `wt-spiele-app`. Sie kommen ins nächste Update.
+- Workflow: Veröffentlicht wird nur `games-release.apk` (als `SK-Games.apk`). Den Build-Typ `probe` (Test-App mit ts.net-Adresse) baut der Workflow gar nicht (`assembleRelease assembleDebug`), er landet also weder in `dist/` noch in einem Release.
+- Gegentest des neuen Stands, wieder auf einer eigenen Kopie der Datenbank: Alle 6 Migrationen laufen frisch durch. SQL-Tests: Haushalt 80, Gruppen-Kalender 73, Spiele 58, Statistik 82, Sammlung 63, Spiele-Kalender 22 ok. Browser-Tests: `gruppen-kalender-lokal.mjs` 45 ok, `games-kalender-hub-lokal.mjs` 24 ok, `haushalt-lokal.mjs` wie vorher (35 ok, dann der bekannte Reload-Abbruch). Seitenrundgang auf 9 Seiten am Computer und am Handy ohne Fehler, Gradle-Build aller drei Apps ok.
+
 ## Enthalten
 
 | Quelle | Stand | Inhalt |
