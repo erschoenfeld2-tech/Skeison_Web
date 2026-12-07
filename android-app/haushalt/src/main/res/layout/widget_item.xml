@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/i_row"
+    android:layout_width="match_parent" android:layout_height="44dp"
+    android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="4dp" android:paddingEnd="4dp">
+    <TextView android:id="@+id/i_check" android:layout_width="30dp" android:layout_height="30dp"
+        android:background="@drawable/check_ring" android:gravity="center" android:textColor="@color/accent" android:textSize="14sp"
+        android:contentDescription="Erledigt" />
+    <TextView android:id="@+id/i_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:paddingStart="12dp" android:textColor="@color/text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/i_meta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/muted" android:textSize="12sp" android:fontFamily="monospace" />
+</LinearLayout>

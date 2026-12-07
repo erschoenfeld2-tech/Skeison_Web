@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Haushalt · Skeison",
+  "short_name": "Haushalt",
+  "description": "Aufgaben im Haushalt mit Rhythmus, abwechselnd verteilt, mit Tagesansicht.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0f0e",
+  "theme_color": "#0f0f0e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
