@@ -15,6 +15,9 @@
 --              Zuteilung mode: fest (eine Person), rotation (wechselt nach jedem Erledigen), frei (wer zuerst kommt).
 --   Intensitaet steigt automatisch, wenn eine Aufgabe liegen bleibt: je "Kulanz" (halber Rhythmus, mind. 1 Tag) Verzug
 --              eine Stufe hoeher, hoechstens 3. Ab dann gilt sie als "dringend". Erledigen bringt Punkte = aktuelle Stufe.
+--   Etagenplan hh_floors (Keller, Erdgeschoss ...) und hh_rooms (Raum mit grobem Rechteck im Raster der Etage, 12 x 8 Felder
+--              in der Seite). Aufgaben und Maschinen koennen einem Raum oder einer Etage zugeordnet sein; Aufgaben mit
+--              split = true (Etage oder ganzes Haus) lassen sich raumweise abhaken (hh_task_rooms), mit Pause dazwischen.
 --   Geraete    hh_devices: eigener Schluessel je Handy fuer Widget und Erinnerungen (nur Haushalt, jederzeit widerrufbar),
 --              damit die App nicht die Anmeldung der Webseite teilen muss.
 
@@ -52,6 +55,30 @@ create table public.hh_group_members (
   primary key (group_id, user_id)
 );
 
+-- Etagenplan: Etagen und Raeume mit Lage im Raster (x/y/w/h in Feldern, die Seite nutzt 12 x 8)
+create table public.hh_floors (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.hh_households on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  emoji text not null default '🏠' check (char_length(emoji) between 1 and 16),
+  sort smallint not null default 0,                                            -- 0 = unterste Etage
+  created_at timestamptz not null default now()
+);
+create index hh_floors_household on public.hh_floors (household_id, sort);
+
+create table public.hh_rooms (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.hh_households on delete cascade,
+  floor_id uuid not null references public.hh_floors on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  emoji text not null default '🚪' check (char_length(emoji) between 1 and 16),
+  kind text not null default '' check (char_length(kind) <= 20),             -- Vorlage (kueche, bad ...), fuer Vorschlaege
+  x smallint not null default 0, y smallint not null default 0, w smallint not null default 2, h smallint not null default 2,
+  created_at timestamptz not null default now(),
+  check (x >= 0 and y >= 0 and w >= 1 and h >= 1 and x + w <= 16 and y + h <= 12)
+);
+create index hh_rooms_floor on public.hh_rooms (floor_id);
+
 create table public.hh_tasks (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.hh_households on delete cascade,
@@ -65,6 +92,9 @@ create table public.hh_tasks (
   weekdays smallint not null default 0 check (weekdays between 0 and 127),    -- nur bei woche: Bit 0 = Mo ... Bit 6 = So
   mode text not null default 'fest' check (mode in ('fest', 'rotation', 'frei')),
   group_id uuid references public.hh_groups on delete set null,               -- Kreis fuer rotation/frei (leer: alle)
+  floor_id uuid references public.hh_floors on delete set null,               -- Ort: Etage (bei Raum: dessen Etage)
+  room_id uuid references public.hh_rooms on delete set null,                 -- Ort: ein Raum
+  split boolean not null default false,                                       -- raumweise abhaken (Etage oder, ohne Etage, ganzes Haus)
   assignee uuid references public.wl_profiles on delete set null,             -- fest: die Person; rotation: wer gerade dran ist
   next_due date not null default ((now() at time zone 'Europe/Berlin')::date),
   last_done_at timestamptz,
@@ -89,6 +119,15 @@ create table public.hh_log (
   at timestamptz not null default now()
 );
 create index hh_log_household on public.hh_log (household_id, at desc);
+
+-- Raumweise abgehakt (laufender Durchgang einer split-Aufgabe); beim Erledigen der ganzen Aufgabe geleert
+create table public.hh_task_rooms (
+  task_id uuid not null references public.hh_tasks on delete cascade,
+  room_id uuid not null references public.hh_rooms on delete cascade,
+  user_id uuid references public.wl_profiles on delete set null,
+  at timestamptz not null default now(),
+  primary key (task_id, room_id)
+);
 
 create table public.hh_settings (
   user_id uuid primary key references public.wl_profiles on delete cascade,
@@ -124,6 +163,7 @@ create table public.hh_machines (
   name text not null check (char_length(btrim(name)) between 1 and 30),
   emoji text not null default '🧺' check (char_length(emoji) between 1 and 16),
   minutes smallint not null default 120 check (minutes between 5 and 600),
+  room_id uuid references public.hh_rooms on delete set null,                 -- wo sie steht (optional)
   created_at timestamptz not null default now()
 );
 create index hh_machines_household on public.hh_machines (household_id);
@@ -143,7 +183,7 @@ create index hh_machine_runs_household on public.hh_machine_runs (household_id, 
 
 do $$ declare t text; begin
   foreach t in array array['hh_households','hh_members','hh_groups','hh_group_members','hh_tasks','hh_log','hh_settings','hh_invites','hh_devices',
-      'hh_machines','hh_machine_runs'] loop
+      'hh_machines','hh_machine_runs','hh_floors','hh_rooms','hh_task_rooms'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -206,18 +246,28 @@ create function private.hh_mine(t public.hh_tasks, p_user uuid) returns boolean 
   select case t.mode when 'frei' then p_user = any(private.hh_pool(t)) else t.assignee = p_user end;
 $$;
 
+-- Raeume, die eine split-Aufgabe umfasst: die der Etage oder (ohne Etage) alle des Haushalts; von oben links nach unten rechts
+create function private.hh_scope(t public.hh_tasks) returns uuid[] language sql stable security definer set search_path = '' as $$
+  select case when t.split and t.room_id is null then coalesce((select array_agg(r.id order by f.sort, r.y, r.x)
+    from public.hh_rooms r join public.hh_floors f on f.id = r.floor_id
+    where r.household_id = t.household_id and (t.floor_id is null or r.floor_id = t.floor_id)), '{}') else '{}' end;
+$$;
+
 create function private.hh_task_json(t public.hh_tasks, p_day date) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', t.id, 'title', t.title, 'emoji', t.emoji, 'area', t.area, 'note', t.note, 'effort', t.effort,
     'freq_unit', t.freq_unit, 'freq_n', t.freq_n, 'weekdays', t.weekdays, 'mode', t.mode, 'group_id', t.group_id,
     'assignee', t.assignee, 'next_due', t.next_due, 'due_in', t.next_due - p_day, 'level', private.hh_level(t, p_day),
     'urgent', t.next_due < p_day and private.hh_level(t, p_day) = 3 and (p_day - t.next_due) >= greatest(1, private.hh_span(t) / 2),
     'last_done_at', t.last_done_at, 'last_done_by', t.last_done_by, 'active', t.active,
-    'next_after', case when t.mode = 'rotation' then private.hh_after(t, t.assignee) end);
+    'next_after', case when t.mode = 'rotation' then private.hh_after(t, t.assignee) end,
+    'floor_id', t.floor_id, 'room_id', t.room_id, 'split', t.split, 'rooms', to_jsonb(private.hh_scope(t)),
+    'rooms_done', coalesce((select jsonb_agg(jsonb_build_object('room', x.room_id, 'user', x.user_id) order by x.at) from public.hh_task_rooms x
+      where x.task_id = t.id and x.room_id = any(private.hh_scope(t))), '[]'));
 $$;
 
 -- Maschine mit laufendem Durchgang: running (Timer laeuft) oder ready (Zeit um, noch nicht ausgeraeumt; hoechstens 12 Stunden)
 create function private.hh_machine_json(m public.hh_machines) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', m.id, 'name', m.name, 'emoji', m.emoji, 'minutes', m.minutes,
+  select jsonb_build_object('id', m.id, 'name', m.name, 'emoji', m.emoji, 'minutes', m.minutes, 'room_id', m.room_id,
     'run', (select jsonb_build_object('id', r.id, 'user', r.user_id, 'started_at', r.started_at, 'ends_at', r.ends_at,
         'status', case when r.ends_at > now() then 'running' else 'ready' end)
       from public.hh_machine_runs r where r.machine_id = m.id and r.finished_at is null and r.ends_at > now() - interval '12 hours'
@@ -296,6 +346,9 @@ begin
     'devices', coalesce((select jsonb_agg(jsonb_build_object('name', d.name, 'created_at', d.created_at, 'last_seen', d.last_seen, 'id', left(d.token_hash, 12))
         order by d.created_at) from public.hh_devices d where d.user_id = me), '[]'),
     'show_winner', (select show_winner from public.hh_households where id = hid),
+    'floors', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'emoji', f.emoji, 'sort', f.sort,
+        'rooms', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name, 'emoji', r.emoji, 'kind', r.kind, 'x', r.x, 'y', r.y, 'w', r.w, 'h', r.h)
+          order by r.y, r.x) from public.hh_rooms r where r.floor_id = f.id), '[]')) order by f.sort) from public.hh_floors f where f.household_id = hid), '[]'),
     'machines', coalesce((select jsonb_agg(private.hh_machine_json(m) order by m.created_at) from public.hh_machines m where m.household_id = hid), '[]'),
     'stats', case when hid is not null then private.hh_stats(hid, me) end);
 end $$;
@@ -430,11 +483,16 @@ end $$;
 -- Anlegen (p->>'id' leer) oder aendern. Felder wie in hh_tasks; due: erster/naechster Termin (Datum), sonst heute.
 create function public.hh_task_save(p_household uuid, p jsonb) returns uuid language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); t public.hh_tasks; tid uuid := nullif(p->>'id', '')::uuid; grp uuid := nullif(p->>'group_id', '')::uuid;
-  who uuid := nullif(p->>'assignee', '')::uuid;
+  who uuid := nullif(p->>'assignee', '')::uuid; flo uuid := nullif(p->>'floor_id', '')::uuid; roo uuid := nullif(p->>'room_id', '')::uuid;
 begin
   if private.hh_role(p_household, me) is null then raise exception 'forbidden'; end if;
   if grp is not null and not exists (select 1 from public.hh_groups where id = grp and household_id = p_household) then raise exception 'bad_group'; end if;
   if who is not null and private.hh_role(p_household, who) is null then raise exception 'bad_assignee'; end if;
+  -- Ort: ein Raum bestimmt auch die Etage; raumweise abhaken nur ohne einzelnen Raum
+  if roo is not null then
+    select floor_id into flo from public.hh_rooms where id = roo and household_id = p_household;
+    if flo is null then raise exception 'bad_room'; end if;
+  elsif flo is not null and not exists (select 1 from public.hh_floors where id = flo and household_id = p_household) then raise exception 'bad_floor'; end if;
   if tid is null then
     if (select count(*) from public.hh_tasks where household_id = p_household and active) >= 200 then raise exception 'too_many'; end if;
     insert into public.hh_tasks (household_id, title, created_by) values (p_household, btrim(coalesce(p->>'title', '')), me) returning * into t;
@@ -455,6 +513,10 @@ begin
     group_id = case when p ? 'group_id' then grp else group_id end,
     assignee = case when p ? 'assignee' then who else assignee end,
     next_due = coalesce(nullif(p->>'due', '')::date, next_due),
+    floor_id = case when p ? 'floor_id' or p ? 'room_id' then flo else floor_id end,
+    room_id = case when p ? 'room_id' or p ? 'floor_id' then roo else room_id end,
+    split = case when p ? 'split' then coalesce((p->>'split')::boolean, false) and roo is null
+      else split and (case when p ? 'room_id' or p ? 'floor_id' then roo else room_id end) is null end,
     updated_at = now()
   where id = t.id returning * into t;
   -- rotation ohne (passende) Person: die erste aus dem Kreis; frei: niemand fest
@@ -490,6 +552,7 @@ begin
     next_due = private.hh_next_due(t, greatest(day, least(t.next_due, day))),
     assignee = case when t.mode = 'rotation' then private.hh_after(t, coalesce(t.assignee, p_user)) else t.assignee end
   where id = t.id;
+  delete from public.hh_task_rooms where task_id = t.id;
   return lid;
 end $$;
 
@@ -569,7 +632,8 @@ begin
   return jsonb_build_object('today', day, 'household', (select jsonb_build_object('id', id, 'name', name, 'emoji', emoji) from public.hh_households where id = hid),
     'remind_at', to_char(coalesce(s.remind_at, '08:00'), 'HH24:MI'), 'evening', coalesce(s.evening, true),
     'open', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'emoji', t.emoji, 'level', private.hh_level(t, day),
-        'due_in', t.next_due - day, 'mode', t.mode) order by t.next_due, private.hh_level(t, day) desc, t.title)
+        'due_in', t.next_due - day, 'mode', t.mode, 'rooms_total', cardinality(private.hh_scope(t)),
+        'rooms_done', (select count(*) from public.hh_task_rooms x where x.task_id = t.id and x.room_id = any(private.hh_scope(t)))) order by t.next_due, private.hh_level(t, day) desc, t.title)
       from public.hh_tasks t where t.household_id = hid and t.active and t.next_due <= day and private.hh_mine(t, u)), '[]'),
     'done', (select count(*) from public.hh_log l where l.household_id = hid and l.user_id = u and l.kind = 'done' and (l.at at time zone 'Europe/Berlin')::date = day),
     -- Maschinen, die diese Person gestartet hat (fuer die Meldung "fertig"), in allen ihren Haushalten
@@ -593,19 +657,20 @@ create function public.hh_device_forget(p_token text) returns void language sql 
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------- Maschinen
-create function public.hh_machine_save(p_household uuid, p_id uuid, p_name text, p_emoji text, p_minutes integer) returns uuid
+create function public.hh_machine_save(p_household uuid, p_id uuid, p_name text, p_emoji text, p_minutes integer, p_room uuid default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); mid uuid;
 begin
   if private.hh_role(p_household, me) is null then raise exception 'forbidden'; end if;
   if p_minutes is null or p_minutes not between 5 and 600 then raise exception 'bad_minutes'; end if;
+  if p_room is not null and not exists (select 1 from public.hh_rooms where id = p_room and household_id = p_household) then raise exception 'bad_room'; end if;
   if p_id is null then
     if (select count(*) from public.hh_machines where household_id = p_household) >= 8 then raise exception 'too_many'; end if;
-    insert into public.hh_machines (household_id, name, emoji, minutes) values (p_household, btrim(p_name), coalesce(nullif(p_emoji, ''), '🧺'), p_minutes)
+    insert into public.hh_machines (household_id, name, emoji, minutes, room_id) values (p_household, btrim(p_name), coalesce(nullif(p_emoji, ''), '🧺'), p_minutes, p_room)
       returning id into mid;
     return mid;
   end if;
-  update public.hh_machines set name = btrim(p_name), emoji = coalesce(nullif(p_emoji, ''), emoji), minutes = p_minutes
+  update public.hh_machines set name = btrim(p_name), emoji = coalesce(nullif(p_emoji, ''), emoji), minutes = p_minutes, room_id = p_room
     where id = p_id and household_id = p_household;
   if not found then raise exception 'not_found'; end if;
   return p_id;
@@ -651,13 +716,85 @@ create function public.hh_settings_machine(p_notify boolean) returns void langua
   on conflict (user_id) do update set machine_notify = excluded.machine_notify;
 $$;
 
+-- ---------------------------------------------------------------------------------------------------------- Etagenplan
+-- Ganzen Plan auf einmal speichern (Assistent und Editor): {"floors":[{"id"?, "name", "emoji", "rooms":[{"id"?, "name", "emoji",
+-- "kind", "x", "y", "w", "h"}]}]}. Reihenfolge = von unten nach oben. Etagen und Raeume ohne bekannte id sind neu; was fehlt,
+-- wird entfernt (Aufgaben und Maschinen verlieren dann nur den Ort). Rueckgabe: Zuordnung der mitgegebenen ids (auch
+-- vorlaeufiger wie "n1") zu den gespeicherten, damit die Seite danach Aufgaben an neue Etagen haengen kann.
+create function public.hh_plan_save(p_household uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); fl jsonb; rm jsonb; i int := 0; fid uuid; rid uuid; ids jsonb := '{}'; keep_f uuid[] := '{}'; keep_r uuid[] := '{}';
+  isid text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  if private.hh_role(p_household, me) is null then raise exception 'forbidden'; end if;
+  if jsonb_typeof(p->'floors') is distinct from 'array' then raise exception 'bad_plan'; end if;
+  if jsonb_array_length(p->'floors') > 8 then raise exception 'too_many'; end if;
+  if (select count(*) from jsonb_array_elements(p->'floors') pf, jsonb_array_elements(coalesce(pf->'rooms', '[]')) pr) > 120 then raise exception 'too_many'; end if;
+  -- bestehende ids, die mitkommen, bleiben
+  select coalesce(array_agg(f.id), '{}') into keep_f from public.hh_floors f
+    where f.household_id = p_household and f.id::text in (select pf->>'id' from jsonb_array_elements(p->'floors') pf);
+  select coalesce(array_agg(r.id), '{}') into keep_r from public.hh_rooms r
+    where r.household_id = p_household and r.id::text in (select pr->>'id' from jsonb_array_elements(p->'floors') pf, jsonb_array_elements(coalesce(pf->'rooms', '[]')) pr);
+  delete from public.hh_rooms where household_id = p_household and not (id = any(keep_r));
+  delete from public.hh_floors where household_id = p_household and not (id = any(keep_f));
+  for fl in select * from jsonb_array_elements(p->'floors') loop
+    fid := case when coalesce(fl->>'id', '') ~ isid and (fl->>'id')::uuid = any(keep_f) then (fl->>'id')::uuid end;
+    if fid is null then
+      insert into public.hh_floors (household_id, name, emoji, sort) values (p_household, btrim(coalesce(fl->>'name', '')), coalesce(nullif(fl->>'emoji', ''), '🏠'), i)
+        returning id into fid;
+    else
+      update public.hh_floors set name = btrim(coalesce(fl->>'name', '')), emoji = coalesce(nullif(fl->>'emoji', ''), emoji), sort = i where id = fid;
+    end if;
+    if fl ? 'id' then ids := ids || jsonb_build_object(fl->>'id', fid); end if;
+    if jsonb_array_length(coalesce(fl->'rooms', '[]')) > 24 then raise exception 'too_many'; end if;
+    for rm in select * from jsonb_array_elements(coalesce(fl->'rooms', '[]')) loop
+      rid := case when coalesce(rm->>'id', '') ~ isid and (rm->>'id')::uuid = any(keep_r) then (rm->>'id')::uuid end;
+      if rid is null then
+        insert into public.hh_rooms (household_id, floor_id, name, emoji, kind, x, y, w, h)
+          values (p_household, fid, btrim(coalesce(rm->>'name', '')), coalesce(nullif(rm->>'emoji', ''), '🚪'), left(coalesce(rm->>'kind', ''), 20),
+            coalesce((rm->>'x')::smallint, 0), coalesce((rm->>'y')::smallint, 0), coalesce((rm->>'w')::smallint, 2), coalesce((rm->>'h')::smallint, 2))
+          returning id into rid;
+      else
+        update public.hh_rooms set floor_id = fid, name = btrim(coalesce(rm->>'name', '')), emoji = coalesce(nullif(rm->>'emoji', ''), emoji),
+          kind = left(coalesce(rm->>'kind', kind), 20), x = coalesce((rm->>'x')::smallint, x), y = coalesce((rm->>'y')::smallint, y),
+          w = coalesce((rm->>'w')::smallint, w), h = coalesce((rm->>'h')::smallint, h) where id = rid;
+      end if;
+      if rm ? 'id' then ids := ids || jsonb_build_object(rm->>'id', rid); end if;
+    end loop;
+    i := i + 1;
+  end loop;
+  -- Aufgaben, deren Raum in eine andere Etage gewandert ist, ziehen mit
+  update public.hh_tasks t set floor_id = r.floor_id from public.hh_rooms r where t.room_id = r.id and t.household_id = p_household and t.floor_id is distinct from r.floor_id;
+  return ids;
+end $$;
+
+-- Einen Raum einer split-Aufgabe abhaken (p_on = false: Haken zuruecknehmen). Sind alle Raeume abgehakt, ist die Aufgabe
+-- erledigt (Punkte und naechster Termin wie bei hh_done, fuer die Person, die den letzten Raum abhakt).
+create function public.hh_room_tick(p_task uuid, p_room uuid, p_on boolean default true) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); t public.hh_tasks; sc uuid[]; lid bigint;
+begin
+  select * into t from public.hh_tasks where id = p_task and active for update;
+  if not found or private.hh_role(t.household_id, me) is null then raise exception 'forbidden'; end if;
+  sc := private.hh_scope(t);
+  if not (p_room = any(sc)) then raise exception 'bad_room'; end if;
+  if coalesce(p_on, true) then
+    insert into public.hh_task_rooms (task_id, room_id, user_id) values (t.id, p_room, me) on conflict do nothing;
+  else
+    delete from public.hh_task_rooms where task_id = t.id and room_id = p_room;
+  end if;
+  if (select count(*) from public.hh_task_rooms where task_id = t.id and room_id = any(sc)) >= cardinality(sc) then
+    lid := private.hh_done_as(t.id, me, me);
+    return jsonb_build_object('complete', true, 'log', lid);
+  end if;
+  return jsonb_build_object('complete', false, 'done', (select count(*) from public.hh_task_rooms where task_id = t.id and room_id = any(sc)), 'total', cardinality(sc));
+end $$;
+
 -- ---------------------------------------------------------------------------------------------------------- Rechte
 do $$ declare f text; begin
   foreach f in array array['hh_state(uuid)','hh_household_save(uuid,text,text)','hh_household_leave(uuid)','hh_household_delete(uuid)',
     'hh_member_set(uuid,uuid,text)','hh_invite(uuid)','hh_invite_preview(text)','hh_join(text)','hh_group_save(uuid,uuid,text,text,uuid[])',
     'hh_group_delete(uuid)','hh_task_save(uuid,jsonb)','hh_task_delete(uuid)','hh_done(uuid,uuid)','hh_undo(bigint)','hh_snooze(uuid,integer)',
     'hh_settings_save(uuid,text,boolean)','hh_device_create(text)','hh_device_delete(text)','hh_widget(text)','hh_widget_done(text,uuid)','hh_device_forget(text)',
-    'hh_machine_save(uuid,uuid,text,text,integer)','hh_machine_delete(uuid)','hh_machine_start(uuid)','hh_machine_finish(bigint,boolean)',
+    'hh_machine_save(uuid,uuid,text,text,integer,uuid)','hh_plan_save(uuid,jsonb)','hh_room_tick(uuid,uuid,boolean)','hh_machine_delete(uuid)','hh_machine_start(uuid)','hh_machine_finish(bigint,boolean)',
     'hh_household_winner(uuid,boolean)','hh_settings_machine(boolean)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
@@ -668,5 +805,6 @@ grant execute on function public.hh_widget(text), public.hh_widget_done(text, uu
 revoke all on function private.hh_today(), private.hh_role(uuid, uuid), private.hh_span(public.hh_tasks), private.hh_level(public.hh_tasks, date),
   private.hh_next_due(public.hh_tasks, date), private.hh_pool(public.hh_tasks), private.hh_after(public.hh_tasks, uuid), private.hh_mine(public.hh_tasks, uuid),
   private.hh_task_json(public.hh_tasks, date), private.hh_done_as(uuid, uuid, uuid), private.hh_device_user(text),
-  private.hh_machine_json(public.hh_machines), private.hh_periods(timestamptz[]), private.hh_stats(uuid, uuid), private.hh_winner(uuid, timestamptz)
+  private.hh_machine_json(public.hh_machines), private.hh_periods(timestamptz[]), private.hh_stats(uuid, uuid), private.hh_winner(uuid, timestamptz),
+  private.hh_scope(public.hh_tasks)
   from public, anon, authenticated;

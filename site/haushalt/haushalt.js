@@ -1,4 +1,4 @@
-// Haushaltsmanager: Tagesansicht ("Heute"), Aufgaben, Haushalt (Mitglieder, Gruppen, Einladen, Verlauf, Erinnerungen).
+// Haushaltsmanager: Tagesansicht ("Heute"), Aufgaben, Haushalt (Etagenplan, Mitglieder, Gruppen, Einladen, Verlauf, Erinnerungen).
 // Daten ueber die Funktionen aus supabase/haushalt.sql (hh_state laedt alles auf einmal, Aenderungen ueber hh_*).
 // Gleiches Skeison-Konto wie die Wunschliste (wunschliste/api.js). In der Android-App (HaushaltNative) bekommt die App
 // einen eigenen Geraete-Schluessel fuer Widget und Erinnerungen und wird nach jeder Aenderung benachrichtigt.
@@ -80,7 +80,7 @@
     var c = (e && (e.code || e.message)) || '';
     var map = { network: 'Keine Verbindung. Bitte gleich noch einmal versuchen.', invalid_code: 'Der Code stimmt nicht oder ist abgelaufen.', too_many: 'Das Limit ist erreicht.',
       full: 'Der Haushalt ist voll (20 Personen).', forbidden: 'Dafür fehlen die Rechte.', no_profile: 'Bitte zuerst einmal die Wunschliste öffnen, damit dein Profil angelegt wird.',
-      invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.' };
+      invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.' };
     for (var k in map) if (c.indexOf(k) >= 0) return map[k];
     return 'Das hat nicht geklappt (' + esc(c || 'Fehler') + ').';
   }
@@ -196,8 +196,13 @@
     meta.push('<span>' + esc(rhythm(t)) + '</span>');
     if (opts.who !== false) meta.push(who(t));
     if (t.area && opts.area !== false) meta.push('<span>' + esc(t.area) + '</span>');
+    var pl = placeName(t); if (pl && pl !== t.area) meta.push('<span>📍 ' + esc(pl) + '</span>');
+    if (t.split && t.rooms && t.rooms.length) {
+      var nd = (t.rooms_done || []).length;
+      meta.push('<span class="rp" title="' + nd + ' von ' + t.rooms.length + ' Räumen"><span class="bar"><i style="width:' + Math.round(100 * nd / t.rooms.length) + '%"></i></span>' + nd + '/' + t.rooms.length + ' Räume</span>');
+    }
     return '<div class="task' + (t.urgent ? ' urgent' : '') + '" data-t="' + t.id + '">' +
-      '<button class="check" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ' erledigt">✓</button>' +
+      '<button class="check' + (t.split && t.rooms && t.rooms.length ? ' part' : '') + '" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + (t.split && t.rooms && t.rooms.length ? ' Raum für Raum abhaken' : ' erledigt') + '">' + (t.split && t.rooms && t.rooms.length ? '▦' : '✓') + '</button>' +
       '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta">' + meta.join('') + (t.urgent ? '<span class="tag bad">dringend</span>' : '') + '</div></div>' +
       '<div class="t-side">' + lvl(t) + '<button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
@@ -262,15 +267,15 @@
     return min >= 60 ? Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0") + " h" : min + " min";
   }
   function machineCard(m) {
-    var r = m.run, starter = r && member(r.user);
+    var r = m.run, starter = r && member(r.user), where = m.room_id && roomById(m.room_id) ? ' · ' + esc(roomById(m.room_id).name) : '';
     if (!r) return "<button class=\"mach\" type=\"button\" data-mstart=\"" + m.id + "\"><span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) +
-      "<small>" + left(m.minutes * 60000) + " · antippen zum Starten</small></span><span class=\"go\">Start</span></button>";
+      "<small>" + left(m.minutes * 60000) + where + " · antippen zum Starten</small></span><span class=\"go\">Start</span></button>";
     var end = new Date(r.ends_at).getTime(), start = new Date(r.started_at).getTime(), ready = r.status === "ready" || end <= Date.now();
     var pct = ready ? 100 : Math.min(100, Math.round(100 * (Date.now() - start) / Math.max(1, end - start)));
     return "<button class=\"mach " + (ready ? "ready" : "running") + "\" type=\"button\" data-mrun=\"" + m.id + "\" data-ends=\"" + end + "\" data-start=\"" + start + "\">" +
       "<span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) + "<small data-left>" +
       (ready ? "Fertig! Ausräumen" : "noch " + left(end - Date.now()) + " · bis " + new Date(end).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })) +
-      (starter && starter.id !== S.me ? " · " + esc(first(starter.name)) : "") + "</small><span class=\"bar\"><i style=\"width:" + pct + "%\"></i></span></span>" +
+      (starter && starter.id !== S.me ? " · " + esc(first(starter.name)) : "") + where + "</small><span class=\"bar\"><i style=\"width:" + pct + "%\"></i></span></span>" +
       "<span class=\"go\">" + (ready ? "🎉" : "⏱") + "</span></button>";
   }
   function machinesBox() {
@@ -300,7 +305,10 @@
         "<div class=\"field\"><label for=\"mN\">Name</label><input class=\"inp\" id=\"mN\" maxlength=\"30\" value=\"" + esc(m.name) + "\" placeholder=\"z. B. Waschmaschine\"></div>" +
         "<div class=\"field\"><span class=\"lb\">Symbol</span><div class=\"emojis\" data-emoji>" + MACHINE_EMOJI.map(function (e) { return "<button type=\"button\" class=\"" + (e === m.emoji ? "on" : "") + "\">" + e + "</button>"; }).join("") + "</div></div>" +
         "<div class=\"field\"><label for=\"mM\">Wie lange läuft sie? (Minuten)</label><div class=\"inline\"><input class=\"inp\" id=\"mM\" type=\"number\" min=\"5\" max=\"600\" step=\"5\" value=\"" + m.minutes + "\" style=\"max-width:120px\">" +
-        "<span class=\"muted\" id=\"mMh\"></span></div><p class=\"hint\">Grob reicht: Eco-Programme dauern oft 2½ bis 3½ Stunden. Die Zeit gilt für den ganzen Haushalt.</p></div>",
+        "<span class=\"muted\" id=\"mMh\"></span></div><p class=\"hint\">Grob reicht: Eco-Programme dauern oft 2½ bis 3½ Stunden. Die Zeit gilt für den ganzen Haushalt.</p></div>" +
+        ((S.floors || []).length ? "<div class=\"field\"><label for=\"mR\">Wo steht sie?</label><select class=\"inp\" id=\"mR\"><option value=\"\">Kein bestimmter Ort</option>" +
+          S.floors.slice().reverse().map(function (f) { return "<optgroup label=\"" + esc(f.name) + "\">" + f.rooms.map(function (r) {
+            return "<option value=\"" + r.id + "\"" + (m.room_id === r.id ? " selected" : "") + ">" + esc(r.emoji + " " + r.name) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></div>" : ""),
       foot: (isNew ? "" : "<button class=\"btn danger left\" type=\"button\" data-del>Löschen</button>") + "<button class=\"btn ghost\" type=\"button\" data-close>Abbrechen</button><button class=\"btn\" type=\"button\" data-submit>Speichern</button>",
       init: function (b) {
         var hrs = function () { var v = +$("mM").value || 0; $("mMh").textContent = v >= 60 ? "= " + left(v * 60000) : ""; };
@@ -319,7 +327,7 @@
         var name = $("mN").value.trim(), min = Math.round(+$("mM").value);
         if (!name) throw userErr("Bitte einen Namen eingeben.");
         if (!(min >= 5 && min <= 600)) throw userErr("Bitte eine Dauer zwischen 5 und 600 Minuten eingeben.");
-        await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min });
+        await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min, p_room: $("mR") ? $("mR").value || null : m.room_id || null });
         closeDlg(); await load(); toast(isNew ? name + " hinzugefügt. Antippen startet den Timer." : "Gespeichert");
       } });
   }
@@ -391,6 +399,7 @@
       '<section class="card hh-card"><span class="big" aria-hidden="true">' + esc(h.emoji) + '</span><div><p class="eyebrow">Haushalt</p><h1>' + esc(h.name) + '</h1>' +
         '<span class="muted">' + S.members.length + (S.members.length === 1 ? ' Person' : ' Personen') + ' · ' + S.tasks.length + ' Aufgaben</span></div>' +
         '<div class="acts"><button class="btn ghost" type="button" data-edit-house>Bearbeiten</button><button class="btn" type="button" data-invite>Jemanden einladen</button></div></section>' +
+      planBox() +
       '<div class="grid2"><div>' +
         '<div class="sec-h"><h2>Mitglieder</h2><span>' + S.members.length + '</span></div><div class="rows">' + S.members.map(function (m) {
           return '<div class="row' + (owner && m.id !== S.me ? ' click" data-member="' + m.id : '') + '">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + '</b>' +
@@ -428,7 +437,7 @@
       '<p>Leg deinen Haushalt an und lade die anderen ein, oder tritt mit einem Code bei, den du bekommen hast.</p>' +
       '<p><button class="btn" type="button" data-new-house>Haushalt anlegen</button></p><p><button class="btn ghost" type="button" data-join>Mit Code beitreten</button></p>' +
       '<ul class="feat"><li>Aufgaben mit Rhythmus: täglich, wöchentlich an festen Tagen, monatlich</li><li>Abwechselnd verteilt, fest oder „wer Zeit hat“</li>' +
-      '<li>Bleibt etwas liegen, steigt die Intensität von selbst</li><li>Spül- und Waschmaschine mit Timer, Zähler und Haushaltssieger</li><li>Tagesansicht, Widget und Erinnerungen in der Android-App</li></ul></section>';
+      '<li>Bleibt etwas liegen, steigt die Intensität von selbst</li><li>Spül- und Waschmaschine mit Timer, Zähler und Haushaltssieger</li><li>Etagenplan: Räume zusammenschieben, Etagen raumweise abhaken</li><li>Tagesansicht, Widget und Erinnerungen in der Android-App</li></ul></section>';
   }
 
   function renderGate() {
@@ -457,9 +466,12 @@
   }
   function segVal(body, name) { var b = body.querySelector('[data-seg="' + name + '"] .on'); return b ? b.dataset.val : null; }
 
-  function taskDialog(t, tpl) {
+  function taskDialog(t, tpl, pre) {
     var isNew = !t;
-    t = t || { title: '', emoji: '🧹', area: '', note: '', effort: 2, freq_unit: 'woche', freq_n: 1, weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me };
+    t = t || { title: '', emoji: '🧹', area: '', note: '', effort: 2, freq_unit: 'woche', freq_n: 1, weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me,
+      floor_id: null, room_id: null, split: false };
+    if (pre) Object.keys(pre).forEach(function (k) { t[k] = pre[k]; });
+    var fl = S.floors || [], place = t.room_id ? 'r:' + t.room_id : t.floor_id ? 'f:' + t.floor_id : t.split ? 'all' : '';
     if (tpl) { t.title = tpl[0]; t.emoji = tpl[1]; t.area = tpl[2]; t.freq_unit = tpl[3]; t.freq_n = tpl[4]; t.effort = tpl[5]; t.mode = tpl[6]; }
     var areas = []; S.tasks.forEach(function (x) { if (x.area && areas.indexOf(x.area) < 0) areas.push(x.area); });
     ['Küche', 'Bad', 'Wohnung', 'Wäsche', 'Einkauf', 'Garten'].forEach(function (a) { if (areas.indexOf(a) < 0) areas.push(a); });
@@ -469,6 +481,12 @@
         '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" class="' + (e === t.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
         '<div class="field"><label for="fA">Bereich</label><input class="inp" id="fA" maxlength="30" list="areas" value="' + esc(t.area) + '" placeholder="z. B. Küche"><datalist id="areas">' +
           areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
+        (fl.length ? '<div class="field"><label for="fP">Ort im Etagenplan</label><select class="inp" id="fP"><option value="">Kein bestimmter Ort</option>' +
+          '<option value="all"' + (place === 'all' ? ' selected' : '') + '>🏠 Ganzes Haus (alle Räume)</option>' + fl.slice().reverse().map(function (f) {
+            return '<optgroup label="' + esc(f.emoji + ' ' + f.name) + '"><option value="f:' + f.id + '"' + (place === 'f:' + f.id ? ' selected' : '') + '>Ganze Etage: ' + esc(f.name) + '</option>' +
+              f.rooms.map(function (r) { return '<option value="r:' + r.id + '"' + (place === 'r:' + r.id ? ' selected' : '') + '>' + esc(r.emoji + ' ' + r.name) + '</option>'; }).join('') + '</optgroup>';
+          }).join('') + '</select>' +
+          '<label class="check-l" id="fSplitL"><input type="checkbox" id="fSplit"' + (t.split || place === '' ? ' checked' : '') + '> Raum für Raum abhaken (Pause zwischendurch möglich)</label></div>' : '') +
         '<div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']], t.freq_unit) + '</div>' +
         '<div class="field" id="fNWrap"><label for="fN">Abstand</label><div class="inline">alle <input class="inp" id="fN" type="number" min="1" max="365" value="' + t.freq_n + '" style="width:90px"> <span id="fNUnit"></span></div></div>' +
         '<div class="field" id="fDaysWrap"><span class="lb">An festen Tagen (optional)</span><div class="days" data-days>' + DAYS.map(function (d, i) {
@@ -500,7 +518,14 @@
           $('fRotHint').textContent = mode === 'rotation' ? 'Reihenfolge: ' + circle.map(function (m) { return first(m.name); }).join(' → ') + ' → … Nach jedem Erledigen ist die nächste Person dran.'
             : mode === 'frei' ? 'Erscheint bei allen ' + (g ? 'in „' + g.name + '“' : 'im Haushalt') + '. Wer es erledigt, bekommt die Punkte.' : '';
           $('fRotHint').hidden = !$('fRotHint').textContent;
+          if ($('fP')) $('fSplitL').hidden = !/^(f:|all)/.test($('fP').value);
         }
+        if ($('fP')) $('fP').addEventListener('change', function () {
+          var v = this.value, r = v.indexOf('r:') === 0 && roomById(v.slice(2)), g = v.indexOf('f:') === 0 && floorById(v.slice(2));
+          var auto = $('fA').dataset.auto === '1' || !$('fA').value.trim();
+          if (auto && (r || g)) { $('fA').value = (r || g).name; $('fA').dataset.auto = '1'; }
+          sync();
+        });
         b.addEventListener('click', function (e) {
           var s = e.target.closest('[data-seg] button'); if (s) { s.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === s); }); sync(); }
           var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
@@ -523,6 +548,12 @@
         var p = { title: title, emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
           effort: +segVal(b, 'effort'), freq_unit: unit, freq_n: unit === 'einmal' ? 1 : n, weekdays: unit === 'woche' ? wd : 0, mode: mode,
           group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: $('fD').value || S.today };
+        if ($('fP')) {
+          var pv = $('fP').value;
+          p.room_id = pv.indexOf('r:') === 0 ? pv.slice(2) : null;
+          p.floor_id = pv.indexOf('f:') === 0 ? pv.slice(2) : null;
+          p.split = /^(f:|all)/.test(pv) && $('fSplit').checked;
+        }
         if (!isNew) p.id = t.id;
         await Api.rpc('hh_task_save', { p_household: S.household, p: p });
         closeDlg(); await load(); toast(isNew ? 'Aufgabe angelegt' : 'Gespeichert');
@@ -543,7 +574,7 @@
 
   function details(t) {
     var last = t.last_done_at ? new Date(t.last_done_at) : null, lb = member(t.last_done_by);
-    openDlg({ eyebrow: t.area || 'Aufgabe', title: t.emoji + ' ' + t.title,
+    openDlg({ eyebrow: placeName(t) || t.area || 'Aufgabe', title: t.emoji + ' ' + t.title,
       body: '<div class="rows">' +
         '<div class="row"><span class="av lg">📅</span><div class="grow"><b>' + esc(dueText(t.due_in).replace(/^heute$/, 'Heute fällig').replace(/^morgen$/, 'Morgen fällig')) + '</b><small>' + esc(rhythm(t)) + '</small></div></div>' +
         '<div class="row"><span class="av lg">⚡</span><div class="grow"><b>Intensität: ' + EFF[t.level] + '</b><small>' + (t.level > t.effort ? 'Gestiegen von „' + EFF[t.effort] + '“, weil liegen geblieben' : 'Grundstufe') +
@@ -555,12 +586,14 @@
         '<div class="sec-h" style="margin-top:18px"><h2>Erledigt von …</h2></div><div class="people" data-by>' + S.members.map(function (m) {
           return '<button type="button" data-id="' + m.id + '">' + av(m) + esc(first(m.name)) + (m.id === S.me ? ' (ich)' : '') + '</button>'; }).join('') + '</div>',
       foot: '<button class="btn ghost left" type="button" data-edit>Bearbeiten</button>' + (t.freq_unit !== 'einmal' || t.due_in <= 0 ? '<button class="btn ghost" type="button" data-snooze>Morgen</button>' : '') +
+        (t.split && t.rooms && t.rooms.length ? '<button class="btn ghost" type="button" data-rooms>Raum für Raum</button>' : '') +
         '<button class="btn" type="button" data-me>Erledigt</button>',
       init: function (b) {
         b.querySelector('[data-by]').addEventListener('click', function (e) { var x = e.target.closest('[data-id]'); if (x) { closeDlg(); done(t, x.dataset.id); } });
         var f = $('dlgFoot');
         f.querySelector('[data-edit]').onclick = function () { taskDialog(t); };
         f.querySelector('[data-me]').onclick = function () { closeDlg(); done(t); };
+        var rr = f.querySelector('[data-rooms]'); if (rr) rr.onclick = function () { roomsDialog(t); };
         var s = f.querySelector('[data-snooze]');
         if (s) s.onclick = function () { closeDlg(); act(function () { return Api.rpc('hh_snooze', { p_task: t.id, p_days: 1 }); }, 'Auf morgen verschoben'); };
       } });
@@ -745,6 +778,389 @@
       init: function () { $('dlgFoot').querySelector('[data-logout]').onclick = function () { closeDlg(); native({ t: 'logout' }); Api.signOut(); }; } });
   }
 
+  // ---------------------------------------------------------------- Etagenplan
+  // Etagen von unten nach oben, Raeume als Rechtecke im Raster COLS x ROWS. Der Assistent fuehrt in vier Schritten
+  // (Etagen, Raeume, Grundriss, Aufgaben) zum Plan; danach lassen sich Aufgaben und Maschinen Raeumen oder Etagen
+  // zuordnen, und Etagen-Aufgaben raumweise abhaken (hh_room_tick).
+  var COLS = 12, ROWS = 8, planFloor = null, tmpId = 0;
+  // Raumarten: Schluessel, Name, Symbol, Breite, Hoehe (grobe Vorgabe in Feldern)
+  var ROOM_TYPES = [['flur', 'Flur', '🚪', 2, 3], ['kueche', 'Küche', '🍳', 4, 3], ['wohnen', 'Wohnzimmer', '🛋️', 5, 4], ['essen', 'Esszimmer', '🍽️', 4, 3],
+    ['bad', 'Bad', '🛁', 3, 3], ['wc', 'WC', '🚽', 2, 2], ['schlafen', 'Schlafzimmer', '🛏️', 4, 3], ['kind', 'Kinderzimmer', '🧸', 3, 3],
+    ['buero', 'Büro', '💻', 3, 3], ['gast', 'Gästezimmer', '🛌', 3, 3], ['treppe', 'Treppe', '🪜', 2, 2], ['abstell', 'Abstellraum', '📦', 2, 2],
+    ['wasch', 'Waschküche', '🧺', 3, 3], ['hobby', 'Hobbyraum', '🎯', 4, 3], ['keller', 'Kellerraum', '🗄️', 3, 3], ['balkon', 'Balkon', '🌤️', 3, 2],
+    ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
+  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🚗', '🌳', '🎮', '🏋️'];
+  var FLOOR_EMOJI = ['⬇️', '🏠', '⬆️', '🔺', '🌳', '🏢'];
+  var BUILDINGS = [['🏢', 'Wohnung', ['Wohnung']], ['🏡', 'Haus', ['Keller', 'Erdgeschoss', 'Obergeschoss']], ['🏘️', 'Haus mit Dach', ['Keller', 'Erdgeschoss', 'Obergeschoss', 'Dachgeschoss']]];
+  // Rhythmus-Auswahl fuer Etagen-Aufgaben: Aus, w1 = jede Woche, w2 = alle 2 Wochen, m1 = monatlich
+  var PLAN_FREQ = [['', 'Aus'], ['w1', 'Jede Woche'], ['w2', 'Alle 2 Wochen'], ['m1', 'Monatlich']];
+  var PLAN_TASKS = [['saugen', 'saugen', '🧹', 2], ['wischen', 'wischen', '🧽', 2]];
+
+  function rtype(k) { return ROOM_TYPES.filter(function (x) { return x[0] === k; })[0]; }
+  function floorEmoji(name) { return /keller|unter/i.test(name) ? '⬇️' : /dach/i.test(name) ? '🔺' : /garten|au(ß|ss)en/i.test(name) ? '🌳' : /erd|wohnung/i.test(name) ? '🏠' : '⬆️'; }
+  function defaultKinds(name, single) {
+    if (single) return ['flur', 'kueche', 'wohnen', 'bad', 'schlafen'];
+    if (/keller/i.test(name)) return ['wasch', 'abstell', 'keller'];
+    if (/dach/i.test(name)) return ['abstell'];
+    if (/erd/i.test(name)) return ['flur', 'kueche', 'wohnen', 'wc'];
+    if (/garten|au(ß|ss)en/i.test(name)) return ['garten'];
+    return ['flur', 'bad', 'schlafen', 'kind'];
+  }
+  function allRooms() { var a = []; (S.floors || []).forEach(function (f) { f.rooms.forEach(function (r) { a.push(r); }); }); return a; }
+  function roomById(id) { return allRooms().filter(function (r) { return r.id === id; })[0]; }
+  function floorById(id) { return (S.floors || []).filter(function (f) { return f.id === id; })[0]; }
+  function floorOfRoom(id) { return (S.floors || []).filter(function (f) { return f.rooms.some(function (r) { return r.id === id; }); })[0]; }
+  function placeName(t) {
+    if (t.room_id) { var r = roomById(t.room_id), f = floorOfRoom(t.room_id); return r ? r.name + (f && S.floors.length > 1 ? ' · ' + f.name : '') : ''; }
+    if (t.floor_id) { var g = floorById(t.floor_id); return g ? g.name : ''; }
+    return t.split && t.rooms && t.rooms.length ? 'Ganzes Haus' : '';
+  }
+  function roomStyle(r) {
+    return 'left:' + (100 * r.x / COLS) + '%;top:' + (100 * r.y / ROWS) + '%;width:' + (100 * r.w / COLS) + '%;height:' + (100 * r.h / ROWS) + '%';
+  }
+  // Ein Grundriss; o.cls(r), o.attr(r), o.inner(r) ergaenzen je Raum
+  function planHtml(f, o) {
+    o = o || {};
+    return '<div class="plan' + (o.edit ? ' edit' : '') + '" data-plan="' + esc(f.id) + '">' + f.rooms.map(function (r) {
+      return '<button type="button" class="room ' + (o.cls ? o.cls(r) : '') + '" style="' + roomStyle(r) + '" data-rid="' + esc(r.id) + '"' + (o.attr ? ' ' + o.attr(r) : '') + '>' +
+        '<span class="re" aria-hidden="true">' + esc(r.emoji) + '</span><span class="rn">' + esc(r.name) + '</span>' + (o.inner ? o.inner(r) : '') +
+        (o.edit ? '<span class="rz" aria-hidden="true"></span>' : '') + '</button>';
+    }).join('') + (f.rooms.length ? '' : '<p class="plan-empty">Noch keine Räume</p>') + '</div>';
+  }
+  function overlaps(f, r) {
+    return f.rooms.some(function (o) { return o !== r && o.x >= 0 && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; });
+  }
+  // Raeume ohne Platz (x < 0) oder alle (neu) in freie Felder legen: groesste zuerst, von oben links
+  function pack(f, all) {
+    if (all) f.rooms.forEach(function (r) { r.x = -1; });
+    var list = f.rooms.filter(function (r) { return r.x < 0; }).sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+    list.forEach(function (r) {
+      var sizes = [[r.w, r.h], [r.h, r.w], [Math.min(r.w, 3), Math.min(r.h, 2)], [2, 2], [2, 1], [1, 1]];
+      for (var s = 0; s < sizes.length; s++) {
+        var w = Math.min(sizes[s][0], COLS), h = Math.min(sizes[s][1], ROWS);
+        for (var y = 0; y + h <= ROWS; y++) for (var x = 0; x + w <= COLS; x++) {
+          if (!overlaps(f, { x: x, y: y, w: w, h: h })) { r.x = x; r.y = y; r.w = w; r.h = h; return; }
+        }
+      }
+      r.x = 0; r.y = 0; r.w = 1; r.h = 1;   // kein Platz mehr: liegt oben links, der Editor zeigt die Ueberlappung
+    });
+  }
+  function newRoom(f, kind, name, emoji) {
+    var t = rtype(kind) || ['', name || 'Raum', emoji || '🚪', 2, 2], base = name || t[1];
+    var n = f.rooms.filter(function (r) { return r.name === base || r.name.indexOf(base + ' ') === 0; }).length;
+    var r = { id: 'n' + (++tmpId), name: n ? base + ' ' + (n + 1) : base, emoji: emoji || t[2], kind: kind || '', x: -1, y: 0, w: t[3], h: t[4] };
+    f.rooms.push(r);
+    return r;
+  }
+
+  // ---------- Ansicht im Haushalt
+  function planBox() {
+    var fl = S.floors || [];
+    if (!fl.length) return '<section class="card plan-cta"><span class="big" aria-hidden="true">🗺️</span><div><p class="eyebrow">Neu</p><h2>Etagenplan einrichten</h2>' +
+      '<p class="muted">Ein paar Minuten am Anfang: Etagen, Räume und ein grober Grundriss zum Zusammenschieben. Danach ordnest du Aufgaben und Maschinen den Räumen zu, ' +
+      'z. B. „Obergeschoss alle 2 Wochen saugen“, und hakst Raum für Raum ab, auch mit Pause dazwischen.</p></div>' +
+      '<button class="btn" type="button" data-plan-new>Los geht’s</button></section>';
+    if (!floorById(planFloor)) planFloor = (fl.filter(function (f) { return !/keller/i.test(f.name) && f.rooms.length; })[0] || fl[0]).id;
+    var f = floorById(planFloor);
+    var here = function (r) {
+      var tasks = S.tasks.filter(function (t) { return t.room_id === r.id || (t.split && t.rooms.indexOf(r.id) >= 0); });
+      var due = tasks.filter(function (t) { return t.due_in <= 0 && !(t.rooms_done || []).some(function (x) { return x.room === r.id; }); }).length;
+      var ms = (S.machines || []).filter(function (m) { return m.room_id === r.id; });
+      return '<span class="rb">' + ms.map(function (m) { return '<i class="' + (m.run ? 'run' : '') + '">' + esc(m.emoji) + '</i>'; }).join('') +
+        (due ? '<b title="heute fällig">' + due + '</b>' : '') + '</span>';
+    };
+    var ftasks = S.tasks.filter(function (t) { return t.split && t.rooms.length && (t.floor_id === f.id || !t.floor_id); }).sort(rank);
+    return '<div class="sec-h"><h2>Etagenplan</h2><button class="fold" type="button" data-plan-edit>Plan bearbeiten</button></div>' +
+      '<div class="card plan-card"><div class="chips floor-tabs">' + fl.slice().reverse().map(function (x) {
+        return '<button class="chip' + (x.id === f.id ? ' on' : '') + '" type="button" data-pfloor="' + x.id + '">' + esc(x.emoji + ' ' + x.name) + ' <small>' + x.rooms.length + '</small></button>';
+      }).join('') + '</div>' + planHtml(f, { inner: here, attr: function (r) { return 'data-room="' + esc(r.id) + '"'; } }) +
+      '<p class="hint" style="margin:10px 0 0">Raum antippen: was dort zu tun ist, Aufgabe für den Raum anlegen. Zahl = heute fällig, Symbol = Maschine.</p></div>' +
+      (ftasks.length ? '<div class="sec-h" style="margin-top:18px"><h2>Für die ganze Etage</h2><span>' + ftasks.length + '</span></div><div class="tasks">' + ftasks.map(function (t) { return row(t, { area: false }); }).join('') + '</div>' : '') +
+      '<div style="height:22px"></div>';
+  }
+
+  function roomDialog(r) {
+    var f = floorOfRoom(r.id);
+    var own = S.tasks.filter(function (t) { return t.room_id === r.id; }).sort(rank);
+    var wide = S.tasks.filter(function (t) { return t.split && t.rooms.indexOf(r.id) >= 0; }).sort(rank);
+    var ms = (S.machines || []).filter(function (m) { return m.room_id === r.id; });
+    openDlg({ eyebrow: f ? f.emoji + ' ' + f.name : 'Raum', title: r.emoji + ' ' + r.name,
+      body: (ms.length ? '<div class="machs" style="margin-bottom:16px">' + ms.map(machineCard).join('') + '</div>' : '') +
+        '<div class="sec-h"><h2>Aufgaben hier</h2><span>' + own.length + '</span></div><div class="rows">' +
+        (own.length ? own.map(function (t) {
+          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + esc(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
+        }).join('') : '<p class="hint" style="margin:0">Noch keine Aufgabe nur für diesen Raum.</p>') + '</div>' +
+        (wide.length ? '<div class="sec-h" style="margin-top:18px"><h2>Gehört zu</h2></div><div class="rows">' + wide.map(function (t) {
+          var ok = (t.rooms_done || []).some(function (x) { return x.room === r.id; });
+          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : esc(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
+            (ok ? 'Hier schon erledigt' : esc(dueText(t.due_in))) + ' · ' + t.rooms_done.length + '/' + t.rooms.length + ' Räume</small></div><span class="muted">›</span></div>';
+        }).join('') + '</div>' : ''),
+      foot: '<button class="btn ghost" type="button" data-close>Schließen</button><button class="btn" type="button" data-here>+ Aufgabe für den Raum</button>',
+      init: function (b) {
+        $('dlgFoot').querySelector('[data-here]').onclick = function () { taskDialog(null, null, { room_id: r.id, area: r.name }); };
+        b.addEventListener('click', function (e) {
+          var x = e.target.closest('[data-topen]'); if (x) return details(S.tasks.filter(function (t) { return t.id === x.dataset.topen; })[0]);
+          var y = e.target.closest('[data-ttick]'); if (y) return roomsDialog(S.tasks.filter(function (t) { return t.id === y.dataset.ttick; })[0]);
+          var m = e.target.closest('[data-mstart], [data-mrun]');
+          if (m) { var mm = S.machines.filter(function (z) { return z.id === (m.dataset.mstart || m.dataset.mrun); })[0]; if (m.dataset.mstart) { closeDlg(); return machineStart(mm); } return runDialog(mm); }
+        });
+      } });
+  }
+
+  // ---------- Raumweise abhaken: der Grundriss fuellt sich Raum fuer Raum
+  function roomsDialog(t) {
+    var cur = { done: (t.rooms_done || []).slice() };
+    var floors = (S.floors || []).filter(function (f) { return f.rooms.some(function (r) { return t.rooms.indexOf(r.id) >= 0; }); });
+    function isDone(id) { return cur.done.some(function (x) { return x.room === id; }); }
+    function draw() {
+      var n = cur.done.filter(function (x) { return t.rooms.indexOf(x.room) >= 0; }).length, all = t.rooms.length;
+      $('dlgBody').innerHTML = '<div class="tick-head"><b>' + n + ' von ' + all + ' Räumen</b><span class="bar"><i style="width:' + Math.round(100 * n / Math.max(1, all)) + '%"></i></span></div>' +
+        '<p class="hint" style="margin:8px 0 14px">Raum antippen, wenn er fertig ist. Zwischendurch aufhören geht: der Fortschritt bleibt, bis alle Räume dran waren.</p>' +
+        floors.map(function (f) {
+          return (floors.length > 1 ? '<p class="eyebrow" style="margin:12px 0 6px">' + esc(f.emoji + ' ' + f.name) + '</p>' : '') + planHtml(f, {
+            cls: function (r) { return t.rooms.indexOf(r.id) < 0 ? 'dim' : isDone(r.id) ? 'on' : 'todo'; },
+            attr: function (r) { return t.rooms.indexOf(r.id) < 0 ? 'disabled' : 'data-tick="' + esc(r.id) + '" aria-pressed="' + isDone(r.id) + '"'; },
+            inner: function (r) { var d = cur.done.filter(function (x) { return x.room === r.id; })[0], m = d && member(d.user); return d ? '<span class="rk">' + (m ? esc(m.avatar) : '✓') + '</span>' : ''; } });
+        }).join('');
+    }
+    openDlg({ eyebrow: placeName(t) || 'Raum für Raum', title: t.emoji + ' ' + t.title, body: '',
+      foot: '<button class="btn ghost left" type="button" data-all>Alles auf einmal</button><button class="btn" type="button" data-close>Pause</button>',
+      init: function (b) {
+        draw();
+        $('dlgFoot').querySelector('[data-all]').onclick = function () { closeDlg(); done(t); };
+        b.addEventListener('click', async function (e) {
+          var x = e.target.closest('[data-tick]'); if (!x || x.disabled || x.dataset.busy) return;
+          var id = x.dataset.tick, on = !isDone(id);
+          if (on) cur.done.push({ room: id, user: S.me }); else cur.done = cur.done.filter(function (y) { return y.room !== id; });
+          draw();
+          try {
+            var r = await Api.rpc('hh_room_tick', { p_task: t.id, p_room: id, p_on: on });
+            if (r && r.complete) {
+              closeDlg(); await load();
+              toast('🎉 ' + t.title + ' komplett · +' + t.level + (t.level === 1 ? ' Punkt' : ' Punkte'), function () { act(function () { return Api.rpc('hh_undo', { p_log: r.log }); }, 'Zurückgenommen'); });
+            } else load().catch(function () {});
+          } catch (er) {
+            if (on) cur.done = cur.done.filter(function (y) { return y.room !== id; }); else cur.done.push({ room: id, user: S.me });
+            draw(); toast(errText(er));
+          }
+        });
+      } });
+  }
+
+  // ---------- Assistent (neu: ab Schritt 1) und Editor (bestehender Plan: ab Schritt 3)
+  function planWizard(step) {
+    var W = { cur: 0, sel: null, freq: {}, mach: {}, seeded: {} };
+    W.floors = (S.floors || []).map(function (f) {
+      W.seeded[f.id] = true;
+      return { id: f.id, name: f.name, emoji: f.emoji, rooms: f.rooms.map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h }; }) };
+    });
+    W.step = step || (W.floors.length ? 3 : 1);
+    if (planFloor) W.floors.forEach(function (f, i) { if (f.id === planFloor) W.cur = i; });
+    (S.machines || []).forEach(function (m) { W.mach[m.id] = m.room_id || ''; });
+    var fresh = !W.floors.length;
+    var TITLES = ['', 'Welche Etagen gibt es?', 'Welche Räume?', 'Grob anordnen', 'Was ist wo zu tun?'];
+    function floorsTopDown() { return W.floors.slice().reverse(); }
+    function existing(f, key) {
+      var e = PLAN_TASKS.filter(function (p) { return p[0] === key; })[0];
+      return S.tasks.filter(function (t) { return t.split && t.floor_id === f.id && t.emoji === e[2]; })[0];
+    }
+    function selRoom() { var f = W.floors[W.cur]; return f && f.rooms.filter(function (x) { return x.id === W.sel; })[0]; }
+
+    function body1() {
+      return '<p class="hint" style="margin-top:0">Von oben nach unten. Namen kannst du ändern; der Plan lässt sich später jederzeit anpassen.</p>' +
+        (fresh ? '<div class="field"><span class="lb">Schnellstart</span><div class="chips">' + BUILDINGS.map(function (b, i) {
+          return '<button class="chip" type="button" data-bld="' + i + '">' + b[0] + ' ' + esc(b[1]) + '</button>'; }).join('') + '</div></div>' : '') +
+        '<div class="field"><span class="lb">Etagen (' + W.floors.length + ')</span><div class="floor-list">' + floorsTopDown().map(function (f) {
+          var i = W.floors.indexOf(f);
+          return '<div class="floor-row"><button class="icon-btn" type="button" data-fem="' + i + '" aria-label="Symbol wechseln">' + esc(f.emoji) + '</button>' +
+            '<input class="inp" data-fname="' + i + '" maxlength="30" value="' + esc(f.name) + '" aria-label="Name der Etage">' +
+            '<span class="muted small">' + f.rooms.length + ' Räume</span><button class="icon-btn" type="button" data-fdel="' + i + '" aria-label="Etage entfernen">×</button></div>';
+        }).join('') + (W.floors.length ? '' : '<p class="hint" style="margin:0">Noch keine Etage. Nimm einen Schnellstart oder füge eine hinzu.</p>') + '</div></div>' +
+        '<div class="inline"><button class="btn ghost small" type="button" data-fadd="top">+ Etage oben</button><button class="btn ghost small" type="button" data-fadd="bottom">+ Etage unten</button></div>';
+    }
+    function body2() {
+      return '<p class="hint" style="margin-top:0">Ungefähr reicht. Vorschläge sind schon drin; mit + und − anpassen. Mehrere gleiche Räume werden durchnummeriert.</p>' +
+        floorsTopDown().map(function (f) {
+          var i = W.floors.indexOf(f), by = {}, other = [];
+          f.rooms.forEach(function (r) { if (rtype(r.kind)) by[r.kind] = (by[r.kind] || 0) + 1; else other.push(r); });
+          return '<section class="card room-pick"><h3>' + esc(f.emoji + ' ' + f.name) + ' <small class="muted">' + f.rooms.length + ' Räume</small></h3><div class="rt-list">' +
+            ROOM_TYPES.filter(function (t) { return by[t[0]]; }).map(function (t) {
+              return '<div class="rt"><span>' + t[2] + ' ' + esc(t[1]) + '</span><button class="icon-btn" type="button" data-rm="' + i + ':' + t[0] + '" aria-label="' + esc(t[1]) + ' weniger">−</button>' +
+                '<b>' + by[t[0]] + '</b><button class="icon-btn" type="button" data-ra="' + i + ':' + t[0] + '" aria-label="' + esc(t[1]) + ' mehr">+</button></div>';
+            }).join('') + other.map(function (r) {
+              return '<div class="rt"><span>' + esc(r.emoji + ' ' + r.name) + '</span><button class="icon-btn" type="button" data-rx="' + i + ':' + esc(r.id) + '" aria-label="' + esc(r.name) + ' entfernen">×</button></div>';
+            }).join('') + '</div><div class="chips add-rooms">' + ROOM_TYPES.filter(function (t) { return !by[t[0]]; }).map(function (t) {
+              return '<button class="chip" type="button" data-ra="' + i + ':' + t[0] + '">+ ' + t[2] + ' ' + esc(t[1]) + '</button>'; }).join('') +
+            '<button class="chip" type="button" data-rown="' + i + '">+ Eigener Raum</button></div></section>';
+        }).join('');
+    }
+    function body3() {
+      var f = W.floors[W.cur]; if (!f) return '<p>Erst eine Etage anlegen.</p>';
+      pack(f, false);
+      var r = selRoom();
+      return '<div class="chips floor-tabs">' + floorsTopDown().map(function (x) {
+          return '<button class="chip' + (x === f ? ' on' : '') + '" type="button" data-wfloor="' + W.floors.indexOf(x) + '">' + esc(x.emoji + ' ' + x.name) + '</button>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin:10px 0">Ziehen zum Verschieben, an der Ecke unten rechts größer oder kleiner ziehen. Antippen zum Umbenennen. Grob reicht völlig.</p>' +
+        planHtml(f, { edit: true, cls: function (x) { return (x.id === W.sel ? 'sel' : '') + (overlaps(f, x) ? ' bad' : ''); } }) +
+        '<div class="inline" style="margin-top:10px"><button class="btn ghost small" type="button" data-pack>Neu anordnen</button><button class="btn ghost small" type="button" data-radd>+ Raum</button></div>' +
+        (r ? '<div class="card room-edit"><div class="field"><label for="rN">Name</label><input class="inp" id="rN" maxlength="30" value="' + esc(r.name) + '"></div>' +
+          '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-remoji>' + ROOM_EMOJI.map(function (e) { return '<button type="button" class="' + (e === r.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+          '<div class="inline"><span class="muted">Größe</span><button class="icon-btn" type="button" data-rs="w-1" aria-label="schmaler">◀</button><button class="icon-btn" type="button" data-rs="w1" aria-label="breiter">▶</button>' +
+          '<button class="icon-btn" type="button" data-rs="h-1" aria-label="niedriger">▲</button><button class="icon-btn" type="button" data-rs="h1" aria-label="höher">▼</button>' +
+          '<button class="btn danger small" type="button" data-rdel style="margin-left:auto">Raum entfernen</button></div></div>' : '');
+    }
+    function guessRoom(m) {
+      var want = /spül/i.test(m.name) ? ['kueche'] : /wasch|trock/i.test(m.name) ? ['wasch', 'bad', 'keller'] : [];
+      for (var i = 0; i < want.length; i++) for (var j = 0; j < W.floors.length; j++) {
+        var r = W.floors[j].rooms.filter(function (x) { return x.kind === want[i]; })[0]; if (r) return r.id;
+      }
+      return '';
+    }
+    function body4() {
+      var ms = S.machines || [], opts = function (val) {
+        return '<option value="">Kein bestimmter Ort</option>' + floorsTopDown().map(function (f) {
+          return '<optgroup label="' + esc(f.name) + '">' + f.rooms.map(function (r) { return '<option value="' + esc(r.id) + '"' + (val === r.id ? ' selected' : '') + '>' + esc(r.emoji + ' ' + r.name) + '</option>'; }).join('') + '</optgroup>';
+        }).join('');
+      };
+      return '<p class="hint" style="margin-top:0">Für jede Etage ein Rhythmus. Die Aufgaben wechseln sich zwischen euch ab und lassen sich Raum für Raum abhaken, auch mit Pause.</p>' +
+        floorsTopDown().filter(function (f) { return f.rooms.length; }).map(function (f) {
+          return '<section class="card room-pick"><h3>' + esc(f.emoji + ' ' + f.name) + ' <small class="muted">' + f.rooms.length + ' Räume</small></h3>' + PLAN_TASKS.map(function (p) {
+            var ex = existing(f, p[0]);
+            if (ex) return '<div class="field"><span class="lb">' + p[2] + ' ' + esc(p[1]) + '</span><p class="muted" style="margin:0">Schon angelegt: ' + esc(rhythm(ex)) + '</p></div>';
+            var key = f.id + ':' + p[0], val = key in W.freq ? W.freq[key] : (p[0] === 'saugen' && !/keller|garten|au(ß|ss)en/i.test(f.name) ? 'w2' : '');
+            W.freq[key] = val;
+            return '<div class="field"><span class="lb">' + p[2] + ' ' + esc(p[1]) + '</span>' + seg(key, PLAN_FREQ, val) + '</div>';
+          }).join('') + '</section>';
+        }).join('') +
+        (ms.length ? '<div class="sec-h" style="margin-top:6px"><h2>Wo stehen die Maschinen?</h2></div>' + ms.map(function (m) {
+          if (!W.mach[m.id]) W.mach[m.id] = guessRoom(m);
+          return '<div class="field"><label for="wm' + m.id + '">' + esc(m.emoji + ' ' + m.name) + '</label><select class="inp" id="wm' + m.id + '" data-wm="' + m.id + '">' + opts(W.mach[m.id]) + '</select></div>';
+        }).join('') : '');
+    }
+    function draw() {
+      var b = $('dlgBody'), y = b.scrollTop;
+      $('dlgEyebrow').textContent = 'Etagenplan · Schritt ' + W.step + ' von 4';
+      $('dlgTitle').textContent = TITLES[W.step];
+      b.innerHTML = '<div class="steps" aria-hidden="true">' + [1, 2, 3, 4].map(function (s) { return '<span class="' + (s < W.step ? 'ok' : s === W.step ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
+        [null, body1, body2, body3, body4][W.step]();
+      $('dlgFoot').innerHTML = (W.step > 1 ? '<button class="btn ghost left" type="button" data-back>Zurück</button>' : '<button class="btn ghost left" type="button" data-close>Abbrechen</button>') +
+        (W.step < 4 ? '<button class="btn" type="button" data-next>Weiter</button>' : '') + '<button class="btn' + (W.step < 4 ? ' ghost' : '') + '" type="button" data-submit>Plan speichern</button>';
+      $('dlgFoot').hidden = false;
+      var bk = $('dlgFoot').querySelector('[data-back]'); if (bk) bk.onclick = function () { go(W.step - 1); };
+      var nx = $('dlgFoot').querySelector('[data-next]'); if (nx) nx.onclick = function () { go(W.step + 1); };
+      // Ohne fertigen Plan erst bis zum Ende durchgehen
+      var sv = $('dlgFoot').querySelector('[data-submit]'); if (sv && W.step < 4 && fresh) sv.hidden = true;
+      b.scrollTop = y;
+    }
+    function go(s) {
+      if (W.step === 1 && s > 1) {
+        W.floors = W.floors.filter(function (f) { return f.name.trim(); });
+        if (!W.floors.length) { $('dlgBody').insertAdjacentHTML('afterbegin', '<p class="err">Bitte mindestens eine Etage anlegen.</p>'); return; }
+        // neue Etagen bekommen Vorschlaege fuer Raeume
+        W.floors.forEach(function (f) {
+          if (W.seeded[f.id]) return; W.seeded[f.id] = true;
+          if (!f.rooms.length) defaultKinds(f.name, W.floors.length === 1).forEach(function (k) { newRoom(f, k); });
+        });
+      }
+      if (s === 3 && W.step < 3) { var g = W.floors.filter(function (f) { return /erd|wohnung/i.test(f.name); })[0]; W.cur = g ? W.floors.indexOf(g) : W.floors.length - 1; }
+      if (W.cur >= W.floors.length) W.cur = 0;
+      W.step = s; W.sel = null; draw(); $('dlgBody').scrollTop = 0;
+    }
+    openDlg({ eyebrow: 'Etagenplan', title: TITLES[W.step], body: '', foot: ' ',
+      init: function (b) {
+        draw();
+        b.addEventListener('input', function (e) {
+          var n = e.target.dataset.fname; if (n != null) { var fl = W.floors[+n]; fl.name = e.target.value; if (!W.seeded[fl.id]) fl.emoji = floorEmoji(e.target.value); }
+          if (e.target.id === 'rN') { var r = selRoom(); if (r && e.target.value.trim()) { r.name = e.target.value; var el = b.querySelector('.room.sel .rn'); if (el) el.textContent = e.target.value; } }
+        });
+        b.addEventListener('change', function (e) { if (e.target.dataset.wm) W.mach[e.target.dataset.wm] = e.target.value; });
+        b.addEventListener('click', function (e) {
+          var bt = e.target.closest('button'); if (!bt || bt.closest('.plan.edit')) return;
+          var d = bt.dataset, f = W.floors[W.cur];
+          if (d.bld != null) { W.floors = BUILDINGS[+d.bld][2].map(function (n) { return { id: 'n' + (++tmpId), name: n, emoji: floorEmoji(n), rooms: [] }; }); W.seeded = {}; return draw(); }
+          if (d.fem != null) { var x = W.floors[+d.fem]; x.emoji = FLOOR_EMOJI[(FLOOR_EMOJI.indexOf(x.emoji) + 1) % FLOOR_EMOJI.length]; W.seeded[x.id] = W.seeded[x.id] || 'emoji'; return draw(); }
+          if (d.fdel != null) { W.floors.splice(+d.fdel, 1); return draw(); }
+          if (d.fadd) {
+            var top = d.fadd === 'top', ups = W.floors.filter(function (z) { return /obergeschoss/i.test(z.name); }).length;
+            var nm = !top ? 'Keller' : !W.floors.length ? 'Erdgeschoss' : ups ? (ups + 1) + '. Obergeschoss' : 'Obergeschoss';
+            if (top && ups === 1) W.floors.forEach(function (z) { if (/^Obergeschoss$/.test(z.name)) z.name = '1. Obergeschoss'; });
+            var nf = { id: 'n' + (++tmpId), name: nm, emoji: floorEmoji(nm), rooms: [] };
+            if (top) W.floors.push(nf); else W.floors.unshift(nf);
+            return draw();
+          }
+          if (d.ra) { var p = d.ra.split(':'); newRoom(W.floors[+p[0]], p[1]); return draw(); }
+          if (d.rm) { var q = d.rm.split(':'), fq = W.floors[+q[0]], last = fq.rooms.filter(function (r) { return r.kind === q[1]; }).pop(); fq.rooms.splice(fq.rooms.indexOf(last), 1); return draw(); }
+          if (d.rx) { var z = d.rx.split(':'), fz = W.floors[+z[0]]; fz.rooms = fz.rooms.filter(function (r) { return r.id !== z[1]; }); return draw(); }
+          if (d.rown != null) { newRoom(W.floors[+d.rown], '', 'Raum', '🚪'); return draw(); }
+          if (d.wfloor != null) { W.cur = +d.wfloor; W.sel = null; return draw(); }
+          if ('pack' in d) { pack(f, true); return draw(); }
+          if ('radd' in d) { var nr = newRoom(f, '', 'Raum', '🚪'); pack(f, false); W.sel = nr.id; return draw(); }
+          if ('rdel' in d) { f.rooms = f.rooms.filter(function (r) { return r.id !== W.sel; }); W.sel = null; return draw(); }
+          if (d.rs) {
+            var sr = selRoom(), ax = d.rs[0], dv = +d.rs.slice(1), old = sr[ax];
+            sr[ax] = Math.max(1, Math.min(ax === 'w' ? COLS - sr.x : ROWS - sr.y, old + dv)); if (overlaps(f, sr)) { sr[ax] = old; toast('Da liegt schon ein Raum'); } return draw();
+          }
+          var em = e.target.closest('[data-remoji] button'); if (em) { selRoom().emoji = em.textContent; return draw(); }
+          var sg = e.target.closest('[data-seg] button');
+          if (sg) { sg.parentNode.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === sg); }); W.freq[sg.parentNode.dataset.seg] = sg.dataset.val; }
+        });
+        // Ziehen und Groesse aendern im Grundriss (Schritt 3); ohne Bewegung ist es ein Antippen (Raum auswaehlen)
+        b.addEventListener('pointerdown', function (e) {
+          var el = e.target.closest('.plan.edit .room'); if (!el || e.button > 0) return;
+          var f = W.floors[W.cur], r = f.rooms.filter(function (x) { return x.id === el.dataset.rid; })[0]; if (!r) return;
+          e.preventDefault();
+          var box = el.parentNode.getBoundingClientRect(), cw = box.width / COLS, ch = box.height / ROWS, rz = !!e.target.closest('.rz');
+          var st = { x: r.x, y: r.y, w: r.w, h: r.h, px: e.clientX, py: e.clientY }, moved = false;
+          try { el.setPointerCapture(e.pointerId); } catch (x) {}
+          el.classList.add('drag');
+          function mv(ev) {
+            var dx = Math.round((ev.clientX - st.px) / cw), dy = Math.round((ev.clientY - st.py) / ch);
+            if (Math.abs(ev.clientX - st.px) + Math.abs(ev.clientY - st.py) > 6) moved = true;
+            if (rz) { r.w = Math.max(1, Math.min(COLS - r.x, st.w + dx)); r.h = Math.max(1, Math.min(ROWS - r.y, st.h + dy)); }
+            else { r.x = Math.max(0, Math.min(COLS - r.w, st.x + dx)); r.y = Math.max(0, Math.min(ROWS - r.h, st.y + dy)); }
+            el.setAttribute('style', roomStyle(r)); el.classList.toggle('bad', overlaps(f, r));
+          }
+          function up() {
+            el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+            if (overlaps(f, r)) { r.x = st.x; r.y = st.y; r.w = st.w; r.h = st.h; if (moved) toast('Da liegt schon ein Raum'); }
+            if (!moved) W.sel = W.sel === r.id ? null : r.id;
+            draw();
+            if (!moved && W.sel) { var ed = $('dlgBody').querySelector('.room-edit'); if (ed) ed.scrollIntoView({ block: 'nearest' }); }
+          }
+          el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        });
+      },
+      submit: async function () {
+        W.floors = W.floors.filter(function (f) { return f.name.trim(); });
+        W.floors.forEach(function (f) { pack(f, false); });
+        var payload = { floors: W.floors.map(function (f) {
+          return { id: f.id, name: f.name.trim(), emoji: f.emoji, rooms: f.rooms.map(function (r) { return { id: r.id, name: r.name.trim() || 'Raum', emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h }; }) };
+        }) };
+        var map = await Api.rpc('hh_plan_save', { p_household: S.household, p: payload }) || {};
+        var made = 0;
+        if (W.step === 4) {
+          for (var i = 0; i < W.floors.length; i++) {
+            var f = W.floors[i], fid = map[f.id]; if (!fid || !f.rooms.length) continue;
+            for (var j = 0; j < PLAN_TASKS.length; j++) {
+              var p = PLAN_TASKS[j], v = W.freq[f.id + ':' + p[0]]; if (!v || existing(f, p[0])) continue;
+              await Api.rpc('hh_task_save', { p_household: S.household, p: { title: (f.name.trim() + ' ' + p[1]).slice(0, 60), emoji: p[2], area: f.name.trim().slice(0, 30), effort: p[3],
+                freq_unit: v[0] === 'm' ? 'monat' : 'woche', freq_n: +v.slice(1), weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me, due: S.today,
+                floor_id: fid, room_id: null, split: true } });
+              made++;
+            }
+          }
+          var ms = S.machines || [];
+          for (var k = 0; k < ms.length; k++) {
+            var want = W.mach[ms[k].id] ? map[W.mach[ms[k].id]] || null : null;
+            if (want !== (ms[k].room_id || null))
+              await Api.rpc('hh_machine_save', { p_household: S.household, p_id: ms[k].id, p_name: ms[k].name, p_emoji: ms[k].emoji, p_minutes: ms[k].minutes, p_room: want });
+          }
+        }
+        closeDlg(); view = 'haushalt'; await load();
+        toast('Etagenplan gespeichert' + (made ? ' · ' + made + (made === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt' : ''));
+      } });
+  }
+
   // ---------------------------------------------------------------- Klicks
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button, .t-main, .row.click'); if (!b || !S) return;
@@ -754,7 +1170,11 @@
     if (b.id === 'hhSwitch' || 'houses' in d) return housesDialog();
     if (b.id === 'meBtn') return meDialog();
     if (dlg.contains(b) && !('settings' in d) && !('houses' in d) && !('join' in d) && !('newHouse' in d)) return;   // Fenster regelt seine Knoepfe selbst
-    if (d.done) return done(t(d.done));
+    if (d.done) { var td = t(d.done); return td.split && td.rooms && td.rooms.length ? roomsDialog(td) : done(td); }
+    if ('planNew' in d) return planWizard(1);
+    if ('planEdit' in d) return planWizard(3);
+    if (d.pfloor) { planFloor = d.pfloor; return render(); }
+    if (d.room) { var rm = roomById(d.room); return rm && roomDialog(rm); }
     if (d.undo) return act(function () { return Api.rpc('hh_undo', { p_log: +d.undo }); }, 'Wieder offen');
     if (d.open) return details(t(d.open));
     if ('fold' in d && !('group' in d)) { showDone = !showDone; return render(); }

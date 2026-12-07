@@ -170,6 +170,61 @@ select t.ok(public.hh_state(null)->'stats'->'winner' = 'null'::jsonb and (public
 select public.hh_machine_delete((select val from v where k = 'm')::uuid);
 select t.ok(jsonb_array_length(public.hh_state(null)->'machines') = 0, 'Maschine geloescht');
 
+-- ---------------------------------------------------------------- Etagenplan
+set local role authenticated; select t.als('Cara');
+insert into v values ('plan', public.hh_plan_save((select val from v where k = 'h')::uuid, '{"floors":[
+  {"id":"n1","name":"Keller","emoji":"⬇️","rooms":[{"id":"k1","name":"Waschküche","emoji":"🧺","kind":"wasch","x":0,"y":0,"w":3,"h":3},{"id":"k2","name":"Abstellraum","kind":"abstell","x":3,"y":0,"w":2,"h":2}]},
+  {"id":"n2","name":"Erdgeschoss","rooms":[{"id":"e1","name":"Küche","kind":"kueche","x":0,"y":0,"w":4,"h":3},{"id":"e2","name":"Wohnzimmer","x":4,"y":0,"w":5,"h":4},{"id":"e3","name":"Flur","x":0,"y":3,"w":2,"h":3}]}]}')::text);
+reset role;
+create function t.p(k text) returns uuid language sql as $$ select ((select val from v where v.k = 'plan')::jsonb->>k)::uuid $$;
+grant usage on schema t to authenticated, anon; grant execute on all functions in schema t to authenticated, anon;
+set local role authenticated; select t.als('Cara');
+select t.ok(jsonb_array_length(public.hh_state(null)->'floors') = 2 and (public.hh_state(null)->'floors'->0->>'name') = 'Keller'
+  and jsonb_array_length(public.hh_state(null)->'floors'->1->'rooms') = 3, 'Etagenplan gespeichert (unten zuerst, mit Raeumen)');
+select t.ok(t.fehler('select public.hh_plan_save(''' || (select val from v where k = 'h') || ''', ''{"floors":[{"name":"x","rooms":[{"name":"y","x":10,"y":0,"w":8,"h":2}]}]}'')') <> '', 'Raum ausserhalb des Rasters abgelehnt');
+select t.ok(jsonb_array_length(public.hh_state(null)->'floors') = 2, 'Fehler laesst den Plan unveraendert');
+insert into v values ('sg', public.hh_task_save((select val from v where k = 'h')::uuid, jsonb_build_object('title', 'EG saugen', 'mode', 'fest', 'assignee', t.id('Cara'),
+  'freq_unit', 'woche', 'freq_n', 2, 'floor_id', t.p('n2'), 'room_id', null, 'split', true, 'due', t.heute())));
+reset role;
+create function t.task_s() returns jsonb language sql as $$ select x from jsonb_array_elements(public.hh_state(null)->'tasks') x where x->>'title' = 'EG saugen' $$;
+grant execute on function t.task_s() to authenticated;
+set local role authenticated; select t.als('Cara');
+select t.ok(jsonb_array_length(t.task_s()->'rooms') = 3 and (t.task_s()->>'split')::boolean, 'Etagen-Aufgabe umfasst die Raeume der Etage');
+select t.ok((public.hh_room_tick((select val from v where k = 'sg')::uuid, t.p('e1'))->>'complete')::boolean = false, 'Ersten Raum abgehakt, Aufgabe noch offen');
+select public.hh_room_tick((select val from v where k = 'sg')::uuid, t.p('e2'));
+select t.ok(jsonb_array_length(t.task_s()->'rooms_done') = 2, 'Fortschritt bleibt (Pause moeglich)');
+select public.hh_room_tick((select val from v where k = 'sg')::uuid, t.p('e2'), false);
+select t.ok(jsonb_array_length(t.task_s()->'rooms_done') = 1, 'Haken zuruecknehmen');
+select t.ok(t.fehler('select public.hh_room_tick(''' || (select val from v where k = 'sg') || ''', ''' || t.p('k1') || ''')') like '%bad_room%', 'Raum einer anderen Etage abgelehnt');
+set local role anon; select t.anon();
+select t.ok((select (x->>'rooms_total')::int = 3 and (x->>'rooms_done')::int = 1 from jsonb_array_elements(public.hh_widget((select val from v where k = 'tok3'))->'open') x where x->>'title' = 'EG saugen'),
+  'App-Widget kennt den Raum-Fortschritt');
+set local role authenticated; select t.als('Cara');
+select public.hh_room_tick((select val from v where k = 'sg')::uuid, t.p('e2'));
+select t.ok((public.hh_room_tick((select val from v where k = 'sg')::uuid, t.p('e3'))->>'complete')::boolean, 'Letzter Raum erledigt die Aufgabe');
+select t.ok((t.task_s()->>'due_in')::int = 14 and jsonb_array_length(t.task_s()->'rooms_done') = 0, 'Naechster Termin in 2 Wochen, Fortschritt geleert');
+insert into v values ('rt', public.hh_task_save((select val from v where k = 'h')::uuid, jsonb_build_object('title', 'Waschküche fegen', 'room_id', t.p('k1'), 'floor_id', null, 'split', true)));
+select t.ok((select x->>'floor_id' = t.p('n1')::text and not (x->>'split')::boolean from jsonb_array_elements(public.hh_state(null)->'tasks') x where x->>'title' = 'Waschküche fegen'),
+  'Raum-Aufgabe: Etage vom Raum, nicht raumweise');
+select t.ok(t.fehler('select public.hh_task_save(''' || (select val from v where k = 'h') || ''', ''{"title":"x","room_id":"' || gen_random_uuid() || '"}'')') like '%bad_room%', 'Fremder Raum abgelehnt');
+insert into v values ('alle', public.hh_task_save((select val from v where k = 'h')::uuid, '{"title":"Ganzes Haus wischen","split":true}'));
+select t.ok((select jsonb_array_length(x->'rooms') = 5 from jsonb_array_elements(public.hh_state(null)->'tasks') x where x->>'title' = 'Ganzes Haus wischen'), 'Ganzes Haus: alle Raeume');
+select public.hh_machine_save((select val from v where k = 'h')::uuid, null, 'Trockner', '🌀', 90, t.p('k1'));
+select t.ok((select x->>'room_id' = t.p('k1')::text from jsonb_array_elements(public.hh_state(null)->'machines') x where x->>'name' = 'Trockner'), 'Maschine steht in einem Raum');
+-- Keller entfernen: Raum-Aufgabe und Maschine verlieren nur den Ort; Raeume des Erdgeschosses behalten ihre ids
+select public.hh_plan_save((select val from v where k = 'h')::uuid, jsonb_build_object('floors', jsonb_build_array(jsonb_build_object('id', t.p('n2'), 'name', 'EG',
+  'rooms', jsonb_build_array(jsonb_build_object('id', t.p('e1'), 'name', 'Küche', 'x', 0, 'y', 0, 'w', 4, 'h', 3), jsonb_build_object('id', t.p('e2'), 'name', 'Wohnzimmer', 'x', 4, 'y', 0, 'w', 5, 'h', 4))))));
+select t.ok(jsonb_array_length(public.hh_state(null)->'floors') = 1 and (public.hh_state(null)->'floors'->0->>'name') = 'EG' and (public.hh_state(null)->'floors'->0->>'sort')::int = 0, 'Etage entfernt, andere umbenannt');
+select t.ok((select x->'room_id' = 'null'::jsonb and x->'floor_id' = 'null'::jsonb from jsonb_array_elements(public.hh_state(null)->'tasks') x where x->>'title' = 'Waschküche fegen')
+  and (select x->'room_id' = 'null'::jsonb from jsonb_array_elements(public.hh_state(null)->'machines') x where x->>'name' = 'Trockner'), 'Aufgabe und Maschine bleiben ohne Ort');
+select t.ok(jsonb_array_length(t.task_s()->'rooms') = 2, 'Etagen-Aufgabe folgt den verbliebenen Raeumen');
+select t.als('Ben');
+select t.ok(t.fehler('select public.hh_plan_save(''' || (select val from v where k = 'h') || ''', ''{"floors":[]}'')') like '%forbidden%', 'Nur Mitglieder aendern den Plan');
+select t.als('Cara');
+select public.hh_plan_save((select val from v where k = 'h')::uuid, '{"floors":[]}');
+select t.ok(jsonb_array_length(public.hh_state(null)->'floors') = 0 and not (t.task_s()->>'split' = 'true' and jsonb_array_length(t.task_s()->'rooms') > 0), 'Plan leeren');
+select public.hh_task_delete((select val from v where k = 'sg')::uuid), public.hh_task_delete((select val from v where k = 'rt')::uuid), public.hh_task_delete((select val from v where k = 'alle')::uuid);
+
 -- ---------------------------------------------------------------- Verlassen
 set local role authenticated; select t.als('Anna');
 select public.hh_household_leave((select val from v where k = 'h')::uuid);

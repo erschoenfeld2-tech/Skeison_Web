@@ -2,7 +2,7 @@
 //   PW_DIR=<ordner mit playwright-core> node haushalt-lokal.mjs <publishable-key> [bilder-ordner]
 // Voraussetzungen: lokale Supabase mit supabase/haushalt.sql, Testkonten aus testdaten.sql, Microsoft Edge.
 // Ablauf: Anna legt einen Haushalt an, nimmt Vorlagen, hakt ab und nimmt zurueck, laedt Ben per Link ein,
-// Ben tritt bei und sieht seine Aufgaben, Anna legt eine Gruppe an. Am Ende werden die Haushalte wieder geloescht.
+// Ben tritt bei und sieht seine Aufgaben, Anna legt eine Gruppe an, Maschinen, Statistik, Etagenplan mit Assistent und raumweisem Abhaken. Am Ende werden die Haushalte wieder geloescht.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -218,6 +218,67 @@ try {
   await b.reload(); await b.waitForSelector('.hello');
   pruefe(/Spülmaschine/.test(await b.textContent('.machs')) && await b.$('.mach.running') !== null, 'Ben sieht die laufende Spuelmaschine');
   await bild(b, '22-handy-maschinen', true);
+
+  // 11) Etagenplan: Anna richtet ihn mit dem Assistenten ein (Haus), schiebt einen Raum, legt Saugen je Etage an
+  await a.click('[data-v=haushalt]');
+  await a.click('[data-plan-new]');
+  await a.click('#dlg [data-bld="1"]');
+  pruefe((await a.$$('#dlg .floor-row')).length === 3, 'Schnellstart Haus: drei Etagen');
+  await bild(a, '26-plan-etagen');
+  await a.click('#dlgFoot [data-next]');
+  await a.waitForSelector('#dlg .room-pick');
+  pruefe(/Küche/.test(await a.textContent('#dlg .room-pick:has-text("Erdgeschoss")')), 'Raumvorschlaege fuer das Erdgeschoss');
+  await a.click('#dlg .room-pick:has-text("Obergeschoss") [data-ra$=":kind"]');
+  pruefe(/Kinderzimmer\s*−\s*2\s*\+/.test((await a.textContent('#dlg .room-pick:has-text("Obergeschoss")')).replace(/\s+/g, ' ')), 'Zweites Kinderzimmer dazu');
+  await bild(a, '27-plan-raeume');
+  await a.click('#dlgFoot [data-next]');
+  await a.waitForSelector('#dlg .plan.edit .room');
+  pruefe(/Erdgeschoss/.test(await a.textContent('#dlg .floor-tabs .chip.on')), 'Grundriss startet im Erdgeschoss');
+  const plan = await (await a.$('#dlg .plan.edit')).boundingBox(), flur = await (await a.$('#dlg .plan.edit .room:has-text("Flur")')).boundingBox();
+  const cw = plan.width / 12, ch = plan.height / 8, fx = flur.x + flur.width / 2, fy = flur.y + flur.height / 2;
+  await a.mouse.move(fx, fy); await a.mouse.down(); await a.mouse.move(fx - 4 * cw, fy + 2 * ch, { steps: 6 }); await a.mouse.move(fx - 9 * cw, fy + 5 * ch, { steps: 8 }); await a.mouse.up();
+  pruefe(/left:\s*0%/.test(await a.getAttribute('#dlg .plan.edit .room:has-text("Flur")', 'style')), 'Raum per Ziehen verschoben');
+  const wz = await (await a.$('#dlg .plan.edit .room:has-text("Wohnzimmer") .rz')).boundingBox();
+  await a.mouse.move(wz.x + wz.width / 2, wz.y + wz.height / 2); await a.mouse.down(); await a.mouse.move(wz.x - cw, wz.y + ch, { steps: 6 }); await a.mouse.up();
+  pruefe(/width:\s*33\.3/.test(await a.getAttribute('#dlg .plan.edit .room:has-text("Wohnzimmer")', 'style')), 'Raum an der Ecke kleiner gezogen');
+  await a.click('#dlg .plan.edit .room:has-text("Küche")');
+  await a.waitForSelector('#rN');
+  await a.fill('#rN', 'Wohnküche');
+  await bild(a, '28-plan-grundriss');
+  await a.click('#dlgFoot [data-next]');
+  await a.waitForSelector('#dlg [data-wm]');
+  pruefe(/Wohnküche/.test(await a.$eval('#dlg [data-wm]', s => s.options[s.selectedIndex].text)), 'Spuelmaschine landet von selbst in der Kueche');
+  await a.click('#dlg .room-pick:has-text("Erdgeschoss") [data-seg$=":saugen"] [data-val="w1"]');
+  await bild(a, '29-plan-aufgaben');
+  await a.click('#dlgFoot [data-submit]');
+  await a.waitForSelector('.plan-card');
+  pruefe((await a.$$('.plan-card .floor-tabs .chip')).length === 3, 'Plan mit drei Etagen gespeichert');
+  pruefe(sql(`select string_agg(title || ' ' || freq_unit || freq_n, ', ' order by title) from public.hh_tasks where split and floor_id is not null`) === 'Erdgeschoss saugen woche1, Obergeschoss saugen woche2',
+    'Saugen je Etage angelegt (Keller aus)');
+  await bild(a, '30-plan-haushalt', true);
+  await a.click('.plan-card .room:has-text("Wohnküche")');
+  await a.waitForSelector('#dlg[open] .mach');
+  pruefe(/Spülmaschine/.test(await a.textContent('#dlg .machs')), 'Raum zeigt seine Maschine');
+  await a.click('#dlgFoot [data-close]');
+
+  // 12) Raum fuer Raum abhaken, mit Pause
+  await a.click('[data-v=heute]');
+  await a.click('.task:has-text("Erdgeschoss saugen") .check');
+  await a.waitForSelector('#dlg[open] [data-tick]');
+  await a.click('#dlg .room.todo >> nth=0'); await a.waitForSelector('#dlg .room.on');
+  await a.click('#dlg .room.todo >> nth=0'); await a.waitForFunction(() => document.querySelectorAll('#dlg .room.on').length === 2);
+  pruefe(/2 von 4/.test(await a.textContent('#dlg .tick-head')), 'Zwei von vier Raeumen');
+  await warte(400);
+  await bild(a, '31-plan-abhaken');
+  await a.click('#dlgFoot [data-close]');
+  await a.waitForFunction(() => /2\/4 Räume/.test(document.querySelector('.task') && document.body.innerText));
+  pruefe(true, 'Pause: Fortschritt 2/4 bleibt sichtbar');
+  await a.reload(); await a.waitForSelector('.hello');
+  await a.click('.task:has-text("Erdgeschoss saugen") .check');
+  await a.waitForSelector('#dlg[open] .room.todo');
+  while (await a.$('#dlg[open] .room.todo')) { await a.click('#dlg .room.todo >> nth=0'); await warte(300); }
+  await a.waitForSelector('#toast.show:has-text("komplett")');
+  pruefe(!(await a.$('.task:has-text("Erdgeschoss saugen")')) || !/heute/.test(await a.textContent('.task:has-text("Erdgeschoss saugen")')), 'Letzter Raum erledigt die Etage');
 
   pruefe(pfehler.length === 0, 'Keine Skriptfehler' + (pfehler.length ? ': ' + pfehler.join(' | ') : ''));
 } catch (e) {

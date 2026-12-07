@@ -42,7 +42,10 @@ public class TodayWidgetService extends RemoteViewsService {
             v.setTextViewText(R.id.i_title, (emoji.isEmpty() ? "" : emoji + "  ") + t.optString("title"));
             int due = t.optInt("due_in"), level = Math.max(1, Math.min(3, t.optInt("level", 1)));
             String bars = "●●●".substring(0, level) + "○○○".substring(0, 3 - level);   // Intensitaet 1-3
-            v.setTextViewText(R.id.i_meta, (due < 0 ? (-due == 1 ? "seit gestern  " : "seit " + (-due) + " T.  ") : "") + bars);
+            // Etagen-Aufgabe raumweise: Fortschritt, z. B. "2/5 Räume"
+            int rt = t.optInt("rooms_total"), rd = t.optInt("rooms_done");
+            String rooms = rt > 0 ? rd + "/" + rt + " Räume  " : "";
+            v.setTextViewText(R.id.i_meta, (due < 0 ? (-due == 1 ? "seit gestern  " : "seit " + (-due) + " T.  ") : "") + rooms + bars);
             v.setTextColor(R.id.i_meta, due < 0 ? 0xFFFFCB05 : 0xFFA09E96);
             v.setOnClickFillInIntent(R.id.i_check, new Intent().putExtra(TodayWidget.EXTRA_TASK, t.optString("id")));
             return v;
