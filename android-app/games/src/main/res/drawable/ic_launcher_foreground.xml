@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zwei Karten mit Stern; dieselben Formen wie site/games/icon.svg, verkleinert in die sichere Zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.62" android:scaleY="0.62" android:pivotX="256" android:pivotY="256">
+        <group android:rotation="-12" android:pivotX="217" android:pivotY="268">
+            <path android:strokeColor="#FFFFCB05" android:strokeWidth="26" android:strokeLineJoin="round"
+                android:pathData="M154,150 L280,150 Q302,150 302,172 L302,364 Q302,386 280,386 L154,386 Q132,386 132,364 L132,172 Q132,150 154,150 Z" />
+        </group>
+        <group android:rotation="10" android:pivotX="297" android:pivotY="244">
+            <path android:fillColor="#FF000000" android:strokeColor="#FFFFCB05" android:strokeWidth="26" android:strokeLineJoin="round"
+                android:pathData="M234,126 L360,126 Q382,126 382,148 L382,340 Q382,362 360,362 L234,362 Q212,362 212,340 L212,148 Q212,126 234,126 Z" />
+            <path android:fillColor="#FFFFCB05"
+                android:pathData="M297,198 L315,234 L355,240 L326,268 L333,308 L297,289 L261,308 L268,268 L239,240 L279,234 Z" />
+        </group>
+    </group>
+</vector>

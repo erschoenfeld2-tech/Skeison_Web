@@ -7,3 +7,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'Wunschliste'
 include ':app'
+// Skeison Games ("SK Games"): eigene App (de.skeison.games), zeigt skeison.de/games
+include ':games'

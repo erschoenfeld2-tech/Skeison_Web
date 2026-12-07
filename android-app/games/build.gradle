@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versionsnummer und Signatur wie bei der Wunschliste (gleiche Umgebungsvariablen im GitHub-Workflow)
+def versionNo = (System.getenv('WL_VERSION_CODE') ?: '1') as int
+def keystore = System.getenv('WL_KEYSTORE')
+// Zum Testen auf dem Rechner: Debug-App laedt die Seite von einem lokalen Server (adb reverse), z. B.
+//   gradle :games:assembleDebug -PsgOrigin=http://localhost:5581
+def devOrigin = project.findProperty('sgOrigin') ?: 'http://localhost:5581'
+
+android {
+    namespace 'de.skeison.games'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'de.skeison.games'
+        minSdk 26
+        targetSdk 35
+        versionCode versionNo
+        versionName "1.${versionNo}"
+        buildConfigField 'String', 'ORIGIN', '"https://skeison.de"'
+        manifestPlaceholders = [cleartext: 'false']
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('WL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('WL_KEY_ALIAS') ?: 'wunschliste'
+                keyPassword System.getenv('WL_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField 'String', 'ORIGIN', "\"${devOrigin}\""
+            manifestPlaceholders = [cleartext: 'true']
+        }
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
