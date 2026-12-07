@@ -23,8 +23,6 @@
 
   // Kurslot-Schnittstelle (oeffentlicher Schluessel, wie im Kurslot-Frontend); Antworten werden dort zwischengespeichert
   var KURSLOT_API = 'https://lkxfxsadfxrxpsxnsqnb.supabase.co/functions/v1/market', KURSLOT_KEY = 'sb_publishable_jy_QnFrhB3RNZIItB4_8SQ_4SE9ahtz';
-  // Cobblemon-Serverstart (deutsche Zeit); gleicher Wert wie in cobblemon/app.js
-  var COBBLEMON_START = new Date('2026-10-30T15:00:00+01:00').getTime();
 
   var $ = function (id) { return document.getElementById(id); };
   var FX = window.FX || { roll: function (e, v) { e.textContent = v; }, whenVisible: function (e, f) { f(); }, reduced: true };
@@ -198,8 +196,75 @@
     }
   }
 
-  // Cobblemon Server als Zusatz: Starttermin bzw. Online-Status
-  function srv(cls, text) { var s = $('srvStatus'); s.className = 'srv ' + cls; s.textContent = ''; s.appendChild(el('span', cls === 'up' ? 'ping pulse' : 'ping')); s.appendChild(document.createTextNode(text)); s.hidden = false; }
-  if (Date.now() < COBBLEMON_START) srv('soon', 'Start ' + new Date(COBBLEMON_START).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr');
-  else srv('soon', 'Archiv · Stand 06.12.2026'); // Ranglisten seit 06.12.2026 eingefroren, kein Live-Status mehr
+  // ---- Minecraft-Server ----
+  // Neuer Server: oben in die Liste mit main: true, den bisherigen Main-Server auf main: false setzen (er rutscht ins Archiv).
+  // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design)
+  // PLATZHALTER: Der aktuelle Main-Server ist noch nicht festgelegt; Name, Version und Adresse hier eintragen, sobald klar.
+  var MC_SERVERS = [
+    { main: true, platzhalter: true, name: 'Neuer Server', status: 'bald', version: 'folgt', adresse: '',
+      text: 'Die nächste Welt ist in Vorbereitung. Name, Version und Adresse erscheinen hier, sobald es losgeht. Neuigkeiten gibt es vorher im Discord.',
+      href: 'https://discord.gg/tjVKFGMRw7', linkText: 'Neuigkeiten im Discord' },
+    { name: 'Cobblemon Server', look: 'cb', status: 'archiv', zeit: '30.10. – 06.12.2026', version: 'NeoForge 1.21.1',
+      text: 'Pokémon-Modpack mit Ranglisten, Wochenwertung und Handbuch.', href: 'cobblemon/' }
+  ];
+  var MC_STATUS = { online: 'Online', bald: 'In Vorbereitung', archiv: 'Archiv' };
+  // Logo der Cobblemon-Seite (Ball aus dem Hero von cobblemon/index.html)
+  var CB_LOGO = '<svg viewBox="0 0 220 220" aria-hidden="true"><path d="M18 110a92 92 0 0 1 184 0z" fill="#ee1515"/><circle cx="110" cy="110" r="92" fill="none" stroke="currentColor" stroke-width="12"/><path d="M18 110h62M140 110h62" stroke="currentColor" stroke-width="12"/><circle cx="110" cy="110" r="27" fill="#0b0f1c" stroke="currentColor" stroke-width="12"/><circle cx="110" cy="110" r="10" fill="currentColor"/></svg>';
+  var MC_BLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z"/><path d="M3.5 7.25L12 12l8.5-4.75M12 12v9.5"/></svg>';
+  function mcLink(s, cls) {
+    var a = el('a', cls); a.href = s.href;
+    if (/^https?:/.test(s.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
+  }
+  function mcStatus(s) { var p = el('span', 'mc-st ' + s.status); p.appendChild(el('span', 'dot')); p.appendChild(document.createTextNode(MC_STATUS[s.status] || s.status)); return p; }
+  function mcMain(s) {
+    var box = el('article', 'mc-card' + (s.look ? ' look' : '')); if (s.look) box.setAttribute('data-look', s.look);
+    var ic = el('div', 'mc-logo'); ic.innerHTML = s.look === 'cb' ? CB_LOGO : MC_BLOCK; box.appendChild(ic);
+    var body = el('div', 'mc-body');
+    var top = el('div', 'mc-top'); top.appendChild(el('span', 'mc-kicker', 'Main-Server')); top.appendChild(mcStatus(s)); body.appendChild(top);
+    body.appendChild(el('h4', '', s.name));
+    body.appendChild(el('p', 'muted', s.text));
+    var facts = el('dl', 'mc-facts');
+    [['Version', s.version || '–'], ['Adresse', s.adresse || 'folgt'], s.zeit ? ['Seit', s.zeit] : null].forEach(function (f) {
+      if (!f) return; var d = el('div'); d.appendChild(el('dt', '', f[0])); var dd = el('dd', '', f[1]); d.appendChild(dd); facts.appendChild(d);
+      if (f[0] === 'Adresse' && s.adresse && navigator.clipboard) {
+        var cp = el('button', 'mc-copy', 'kopieren'); cp.type = 'button';
+        cp.onclick = function () { navigator.clipboard.writeText(s.adresse).then(function () { cp.textContent = 'kopiert'; setTimeout(function () { cp.textContent = 'kopieren'; }, 1600); }); };
+        dd.appendChild(cp);
+      }
+    });
+    body.appendChild(facts);
+    if (s.href) { var a = mcLink(s, 'btn'); a.innerHTML = '<span></span> <span class="arr">' + (/^https?:/.test(s.href) ? '↗' : '→') + '</span>'; a.firstChild.textContent = s.linkText || 'Zum Server'; var row = el('div', 'cta-row'); row.appendChild(a); body.appendChild(row); }
+    box.appendChild(body);
+    return box;
+  }
+  function mcArchiv(s) {
+    var a = mcLink(s, 'mc-old' + (s.look ? ' look' : '')); if (s.look) a.setAttribute('data-look', s.look);
+    var ic = el('span', 'mc-logo'); ic.innerHTML = s.look === 'cb' ? CB_LOGO : MC_BLOCK; a.appendChild(ic);
+    var t = el('span', 'mc-old-text'); t.appendChild(el('b', '', s.name));
+    t.appendChild(el('span', 'mc-meta', [s.zeit, s.version].filter(Boolean).join(' · ')));
+    t.appendChild(el('span', 'muted', s.text)); a.appendChild(t);
+    a.appendChild(el('span', 'mc-go', 'Archiv ansehen →'));
+    return a;
+  }
+  (function () {
+    var main = $('mcMain'), arch = $('mcArchiv'); if (!main || !arch) return;
+    var cur = MC_SERVERS.filter(function (s) { return s.main; })[0], old = MC_SERVERS.filter(function (s) { return !s.main; });
+    if (cur) main.appendChild(mcMain(cur)); else main.hidden = true;
+    old.forEach(function (s) { arch.appendChild(mcArchiv(s)); });
+    if (old.length < 3) { var ph = el('div', 'mc-old mc-next'); ph.appendChild(el('span', 'muted', 'Weitere Welten landen hier, sobald ein Server ins Archiv geht.')); arch.appendChild(ph); }
+  })();
+
+  // ---- Popups (Haushaltsmanager-Infos, Bildvorschau) ----
+  function openPop(d) { if (!d) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); document.documentElement.classList.add('pop-open'); }
+  Array.prototype.forEach.call(document.querySelectorAll('dialog.pop'), function (d) {
+    d.addEventListener('close', function () { document.documentElement.classList.remove('pop-open'); });
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); // Klick neben das Fenster schliesst
+  });
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (o) return openPop($(o.getAttribute('data-open')));
+    var s = e.target.closest('[data-shot]'); if (!s) return;
+    $('shotImg').src = s.getAttribute('data-shot'); $('shotImg').alt = s.querySelector('img') ? s.querySelector('img').alt : '';
+    $('shotCap').textContent = s.getAttribute('data-cap') || ''; openPop($('shotDlg'));
+  });
 })();
