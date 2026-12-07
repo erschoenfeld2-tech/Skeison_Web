@@ -1,7 +1,8 @@
 name: Android-App
-# Baut die Wunschliste-App (android-app/), testet sie im Android-Emulator und veroeffentlicht sie.
-# - main:            Release "app-latest" mit Wunschliste.apk (Download-Link auf wunschliste/app.html)
-# - andere Branches: Vorabversion "app-test" mit APK, Bildschirmfotos und Protokollen
+# Baut die Apps aus android-app/ (Wunschliste, Haushalt, SK Games), testet die Wunschliste im Android-Emulator und veroeffentlicht sie.
+# - main:            Release "app-latest" mit Wunschliste.apk (Download-Link auf wunschliste/app.html),
+#                    Release "haushalt-latest" mit Haushalt.apk und Release "games-latest" mit SK-Games.apk
+# - andere Branches: Vorabversion "app-test" mit allen APKs, Bildschirmfotos und Protokollen
 # Die App laedt die Webseite live. Aenderungen an site/wunschliste/ brauchen daher KEINEN neuen App-Build.
 on:
   push:
@@ -59,6 +60,9 @@ jobs:
           gradle -p android-app assembleRelease assembleDebug --no-daemon --stacktrace 2>&1 | tee dist/build-log.txt
           cp android-app/app/build/outputs/apk/release/app-release.apk dist/Wunschliste.apk
           cp android-app/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Wunschliste-debug.apk"
+          # Haushaltsmanager und Skeison Games: gleiche Signatur und Versionsnummer wie die Wunschliste
+          cp android-app/haushalt/build/outputs/apk/release/haushalt-release.apk dist/Haushalt.apk
+          cp android-app/games/build/outputs/apk/release/games-release.apk dist/SK-Games.apk
           ls -la dist
 
       - name: Baufehler anzeigen
@@ -117,6 +121,24 @@ jobs:
 
           versionCode: ${WL_VERSION_CODE}" \
             dist/Wunschliste.apk
+
+      # Haushaltsmanager und SK Games: eigene Releases nach dem Muster von app-latest (feste Download-Links
+      # .../releases/download/haushalt-latest/Haushalt.apk und .../releases/download/games-latest/SK-Games.apk)
+      - name: Haushalt- und Games-App veroeffentlichen
+        if: github.ref == 'refs/heads/main' && env.SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete haushalt-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create haushalt-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Haushalt-App 1.${WL_VERSION_CODE}" \
+            --notes "Der Haushaltsmanager als Android-App mit Widget und Erinnerungen. **Haushalt.apk** auf dem Handy herunterladen und öffnen (beim ersten Mal das Installieren aus dieser Quelle erlauben). Die App zeigt immer die aktuelle Seite skeison.de/haushalt/. versionCode: ${WL_VERSION_CODE}" \
+            dist/Haushalt.apk
+          gh release delete games-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create games-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "SK Games 1.${WL_VERSION_CODE}" \
+            --notes "Skeison Games (Kartenspiel-Tracker und Sammlung) als Android-App. **SK-Games.apk** auf dem Handy herunterladen und öffnen (beim ersten Mal das Installieren aus dieser Quelle erlauben). Die App zeigt immer die aktuelle Seite skeison.de/games/. versionCode: ${WL_VERSION_CODE}" \
+            dist/SK-Games.apk
 
       - name: Ohne Signaturschluessel nicht veroeffentlicht
         if: github.ref == 'refs/heads/main' && env.SIGNED != 'true'
