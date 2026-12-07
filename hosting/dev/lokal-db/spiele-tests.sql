@@ -38,6 +38,8 @@ select t.ok((select string_agg(name, ',' order by sort) from public.sp_games whe
 select t.als('Eric'); set local role authenticated;
 select t.ok(t.fehler($q$ insert into public.sp_meetings (id, place) values (t.m(), 'Bar') $q$) = '', 'Eric startet ein Treffen (Ort Bar)');
 select t.ok((select created_by from public.sp_meetings where id = t.m()) = t.id('Eric'), 'Ersteller ist automatisch Eric');
+select t.ok(t.fehler($q$ insert into public.sp_meetings (place) values ('mit returning') returning id $q$) = '', 'Anlegen mit RETURNING (wie die Seite ueber PostgREST)');
+delete from public.sp_meetings where place = 'mit returning';
 select t.ok(t.fehler($q$ insert into public.sp_meetings (place, created_by) values ('x', t.id('Anna')) $q$) <> '', 'Treffen fuer jemand anderen anlegen: abgelehnt');
 select t.ok(t.fehler($q$ insert into public.sp_meeting_players (id, meeting_id, user_id, sort) values (t.p(1), t.m(), t.id('Eric'), 0) $q$) = '', 'Eric nimmt sich selbst dazu');
 select t.ok(t.fehler($q$ insert into public.sp_meeting_players (id, meeting_id, user_id, sort) values (t.p(2), t.m(), t.id('Anna'), 1) $q$) = '', 'verbundene Anna hinzufuegen');

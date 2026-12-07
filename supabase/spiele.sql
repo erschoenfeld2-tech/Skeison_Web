@@ -102,7 +102,8 @@ create policy "Spiele: eigene aendern" on public.sp_games for update to authenti
   with check (created_by = (select auth.uid()) and not builtin);
 create policy "Spiele: eigene loeschen" on public.sp_games for delete to authenticated using (created_by = (select auth.uid()));
 
-create policy "Treffen: Ersteller und Spieler" on public.sp_meetings for select to authenticated using (private.sp_can(id));
+-- created_by direkt pruefen: beim Anlegen mit RETURNING (PostgREST return=representation) sieht sp_can die neue Zeile noch nicht
+create policy "Treffen: Ersteller und Spieler" on public.sp_meetings for select to authenticated using (created_by = (select auth.uid()) or private.sp_can(id));
 create policy "Treffen: selbst anlegen" on public.sp_meetings for insert to authenticated with check (created_by = (select auth.uid()));
 create policy "Treffen: Ersteller und Spieler aendern" on public.sp_meetings for update to authenticated using (private.sp_can(id))
   with check (private.sp_can(id));
