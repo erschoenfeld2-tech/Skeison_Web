@@ -33,6 +33,7 @@
           - supabase/hub.sql
           - site/games/**
           - supabase/spiele.sql
+          - supabase/spiele_statistik.sql
           - site/cobblemon/**
           - site/skin/**
           - server/**
