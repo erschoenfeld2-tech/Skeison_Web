@@ -58,7 +58,7 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
 <header class="intro wrap" id="top">
   <p class="eyebrow">Rechtliches</p>
   <h1>Datenschutzerklärung</h1>
-  <p class="lead">Welche Daten skeison.de und die Unterseiten (Wunschliste, 3D-Druck, Gaming-Profil, Cobblemon Server) verarbeiten.</p>
+  <p class="lead">Welche Daten skeison.de und die Unterseiten (Wunschliste, 3D-Druck, Gaming-Profil, Skeison Games, Cobblemon Server) verarbeiten.</p>
 </header>
 
 <main class="wrap legal" id="inhalt">
@@ -88,6 +88,12 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
     <p>Im Hub auf skeison.de/hub/ erscheinst du nur, wenn du im Gaming-Editor ein öffentliches Profil hast und zusätzlich „Im Hub zeigen“ einschaltest. Dann sehen alle Besucher, auch ohne Anmeldung: deinen Namen, dein Profilbild oder Emoji, deine Farbe, deinen öffentlichen Spruch, welche Arten von Konten du öffentlich zeigst (ohne Spielernamen), bis zu drei Lieblingsspiele und deine Spielstunden, soweit du diese Bereiche öffentlich gemacht hast. Ausschalten geht jederzeit im Editor; danach verschwindest du sofort aus dem Hub. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Die Bilder der Spiele lädt dein Browser von Steam-Servern (siehe „Inhalte von anderen Anbietern“).</p>
   </section>
 
+  <section id="games">
+    <h2>Skeison Games (Spieleabende und Kartensammlung)</h2>
+    <p>Die Games-App speichert über dasselbe Supabase-Projekt deine Treffen, Mitspieler, Runden und Sieger. Ein Treffen sehen nur die Konten, die daran teilgenommen haben; Mitspieler ohne Konto oder ohne Verbindung zu dir stehen nur mit dem Namen darin, den du eintippst. Trägst du das Ergebnis in einen Gruppen-Kalender ein, sehen es die Mitglieder dieser Gruppe. In Profilen anderer erscheinen nur Kartenabende, die der Betrachter selbst sehen darf.</p>
+    <p>Fotos deiner Karten werden beim Scannen auf deinem Gerät ausgewertet (Texterkennung und Bildvergleich laufen im Browser bzw. in der App) und dann in einem privaten Speicher abgelegt, der nur über zeitlich begrenzte Links erreichbar ist. Deine Sammlung und deine Vitrine sehen standardmäßig nur deine Freunde; je Kartenart kannst du „nur ich“, „Freunde“ oder „Freunde und Bekannte“ wählen. Löschst du eine Karte, wird ihr Foto mit gelöscht; lässt du dein Konto löschen, werden auch deine Treffen, Karten und Fotos gelöscht. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO).</p>
+  </section>
+
   <section id="druck3d">
     <h2>3D-Druck</h2>
     <p>Beschreibungen und Fotos werden über Supabase an einen eigenen Rechner übertragen und dort mit Hilfe von Claude (Anthropic) verarbeitet. Zur Begrenzung der Aufträge wird ein Hashwert der IP-Adresse gespeichert. Nicht bearbeitete Aufträge werden nach spätestens 7 Tagen gelöscht, bearbeitete nach 24 Stunden. Das Aufräumen läuft, sobald der Rechner eingeschaltet ist.</p>
@@ -95,7 +101,7 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
 
   <section id="drittanbieter">
     <h2>Inhalte von anderen Anbietern</h2>
-    <p>Je nach Seite lädt dein Browser Daten direkt von: GitHub, Steam, valorant-api.com, jsDelivr, mc-heads.net, minotar.net, PokeAPI (über GitHub), enka.network, Discord und einem zweiten Supabase-Projekt für Kursdaten (Region London). Produktbilder in Wunschlisten kommen direkt von den jeweiligen Shops. Dabei erfährt der Anbieter deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Inhalte (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p>Je nach Seite lädt dein Browser Daten direkt von: GitHub, Steam, valorant-api.com, jsDelivr, mc-heads.net, minotar.net, PokeAPI (über GitHub), enka.network, Discord, die Kartendatenbanken TCGdex, Scryfall und YGOPRODeck (Kartenbilder und Preise in Skeison Games) und einem zweiten Supabase-Projekt für Kursdaten (Region London). Produktbilder in Wunschlisten kommen direkt von den jeweiligen Shops. Dabei erfährt der Anbieter deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Inhalte (Art. 6 Abs. 1 lit. f DSGVO).</p>
   </section>
 
   <section id="rechte">

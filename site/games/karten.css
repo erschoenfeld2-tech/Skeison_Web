@@ -142,3 +142,61 @@ html[data-mode="light"] .sc-qty { color: #fff; }
 .modes [data-mode="light"] i { background: #fffdf7; }
 .modes [data-mode="dark"] i { background: #121210; }
 .modes button.on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--gold-soft); }
+
+/* ---------------------------------------------------------------- Reiter Kalender (shared/kalender.js im Karten-Design) */
+/* kalender.css wird spaeter geladen: mit html davor gewinnt diese Zuordnung */
+html .kal, html .kal-dlg {
+  --k-bg: var(--stock-b); --k-panel: var(--panel); --k-panel2: var(--panel2); --k-line: var(--line); --k-acc: var(--accent); --k-on-acc: var(--on-accent);
+  --k-text: var(--text); --k-muted: var(--muted); --k-ok: var(--ok); --k-r: 14px;
+}
+html[data-mode="light"] .kal, html[data-mode="light"] .kal-dlg { --k-acc: #a07400; --k-on-acc: #fffdf7; --k-maybe: #b86a00; --k-no: #c93434; }
+html[data-mode="light"] .kal-item.block { background: repeating-linear-gradient(135deg, var(--k-panel), var(--k-panel) 8px, var(--panel3) 8px, var(--panel3) 16px); }
+html[data-mode="light"] .kal-chip.block { background: var(--panel3); }
+html .kal { position: relative; background: var(--pip) left 3px top 3px / 11px 11px no-repeat, var(--pip) right 3px bottom 3px / 11px 11px no-repeat,
+  linear-gradient(165deg, var(--stock-a), var(--stock-b)); border: 1px solid var(--edge); border-radius: var(--r);
+  box-shadow: 5px 5px 0 -1px var(--stack), 5px 5px 0 0 var(--edge), 10px 10px 0 -2px var(--stack), 10px 10px 0 -1px var(--edge), 0 18px 40px var(--drop); }
+html .kal-dlg { background: linear-gradient(165deg, var(--stock-a), var(--stock-b)); border-color: var(--edge); border-top-color: var(--accent); }
+.kal-host .sec-h { margin-bottom: 16px; }
+.kal-note { margin: 14px 0 0; padding: 10px 12px; border: 1px dashed var(--gold-line); border-radius: 12px; font-size: .9rem; }
+
+/* ---------------------------------------------------------------- Reiter Hub */
+.hub-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; padding: 28px; align-items: center; }
+.hub-hero h1 { margin: 2px 0 8px; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.05; letter-spacing: -.035em; }
+.hub-hero p { margin: 0; color: var(--muted); }
+.hub-hero .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hub-f { display: inline-flex; gap: 6px; padding-bottom: 6px; }
+.hub-f button { min-height: 32px; padding: 4px 12px; font-size: .74rem; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.hub-p { position: relative; display: grid; padding: 0; overflow: hidden; cursor: pointer; text-align: left; color: var(--text); font: inherit;
+  background: linear-gradient(165deg, var(--stock-a), var(--stock-b)); border: 1px solid var(--edge); border-radius: 14px;
+  box-shadow: 4px 4px 0 -1px var(--stack), 4px 4px 0 0 var(--edge), 0 12px 26px var(--drop); transition: transform .15s; }
+.hub-p::after { content: ""; position: absolute; inset: 6px; border: 1px solid var(--frame); border-radius: 9px; pointer-events: none; }
+.hub-p:hover { transform: translateY(-3px) rotate(-.5deg); }
+.hub-p.me { border-color: var(--gold-line); }
+.hub-cov { display: grid; grid-auto-flow: column; height: 74px; background: var(--panel3); }
+.hub-cov i { display: block; background: center / cover no-repeat; }
+.hub-cov.none { background: repeating-linear-gradient(45deg, var(--tablepat) 0 1px, transparent 1px 12px), linear-gradient(135deg, var(--gold-soft), transparent); }
+.hub-b { display: grid; justify-items: start; gap: 4px; padding: 0 16px 16px; margin-top: -24px; }
+.hub-b .av { width: 52px; height: 52px; font-size: 1.7rem; border-radius: 15px; box-shadow: 0 0 0 3px var(--stock-a), 0 0 0 5px var(--c, var(--line)); }
+.hub-b b { font-size: 1.05rem; margin-top: 4px; }
+.hub-b b small { font-weight: 500; color: var(--muted); }
+.hub-tag { color: var(--muted); font-size: .86rem; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.hub-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 0; }
+.pill { padding: 2px 8px; border-radius: 999px; font: 600 .68rem/1.5 var(--mono); color: var(--muted); border: 1px solid var(--line); }
+.pill.new { color: var(--accent-ink); border-color: var(--gold-line); }
+.hub-rel { margin: 6px 0 0; }
+.hub-favs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hub-favs figure { margin: 0; display: grid; gap: 4px; }
+.hub-favs img { width: 100%; aspect-ratio: 460 / 215; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.hub-favs figcaption { font: 500 .68rem/1.3 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Vitrine im Profil: drei kleine 3D-Karten */
+.sc-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; justify-items: center; }
+.sc-mini { margin: 0; display: grid; gap: 6px; justify-items: center; width: 100%; }
+.sc-mini .sc3d { width: 100%; max-width: 150px; margin: 0; }
+.sc-mini figcaption { display: grid; text-align: center; font-size: .82rem; font-weight: 650; }
+.sc-mini figcaption small { font: 500 .66rem/1.3 var(--mono); color: var(--muted); }
+@media (max-width: 760px) {
+  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px; }
+  .hub-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sc-minis { gap: 8px; }
+}

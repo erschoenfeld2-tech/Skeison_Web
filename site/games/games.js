@@ -69,7 +69,7 @@
     var r = op.row || {}, m = meetingIn(st, r.meeting_id || op.id);
     switch (op.k) {
       case 'meeting':
-        if (!meetingIn(st, r.id)) st.open.unshift({ id: r.id, created_by: st.me.id, place: r.place || '', current_game: null, started_at: r.started_at, ended_at: null, players: [], rounds: [] });
+        if (!meetingIn(st, r.id)) st.open.unshift({ id: r.id, created_by: st.me.id, place: r.place || '', current_game: null, started_at: r.started_at, ended_at: null, grp_group: r.grp_group || null, grp_event: r.grp_event || null, players: [], rounds: [] });
         break;
       case 'drop':
         st.open = st.open.filter(function (x) { return x.id !== op.id; }); st.recent = st.recent.filter(function (x) { return x.id !== op.id; });
@@ -124,7 +124,9 @@
   function send(op) {
     var r = op.row;
     switch (op.k) {
-      case 'meeting': return Api.insert('sp_meetings', [{ id: r.id, place: r.place, started_at: r.started_at }]);
+      case 'meeting': return Api.insert('sp_meetings', [Object.assign({ id: r.id, place: r.place, started_at: r.started_at }, r.grp_event ? { grp_group: r.grp_group, grp_event: r.grp_event } : {})]);
+      // Ergebnis in den Gruppen-Kalender (ein zweites Senden scheitert am eindeutigen Index: 409, gilt als gespeichert)
+      case 'kal': return Api.rpc('grp_save_event', r.args);
       case 'drop': return Api.remove('sp_meetings', 'id=eq.' + op.id);
       case 'player': return Api.insert('sp_meeting_players', [r]);
       case 'unplayer': return Api.remove('sp_meeting_players', 'id=eq.' + op.id);
@@ -276,7 +278,10 @@
     $('meBtn').hidden = false; $('meBtn').innerHTML = av(me).replace('class="av', 'class="av me');
     syncBadge();
     var awake = false;
-    if (view === 'statistik') main.innerHTML = renderStats();
+    if (view !== 'kalender' && window.KalHub) KalHub.leave();
+    if (view === 'kalender' && window.KalHub) KalHub.kalender(main);
+    else if (view === 'hub' && window.KalHub) main.innerHTML = KalHub.hub();
+    else if (view === 'statistik') main.innerHTML = renderStats();
     else if (view === 'sammlung' && window.Sammlung) main.innerHTML = Sammlung.render();
     else if (view !== 'runde') main.innerHTML = soon(view);
     else if (podiumFor && meetingIn(V(), podiumFor)) main.innerHTML = renderPodium(meetingIn(V(), podiumFor));
@@ -620,9 +625,9 @@
   }
 
   // ---------------------------------------------------------------- Aktionen
-  function startMeeting(place, people) {
+  function startMeeting(place, people, link) {
     var id = uuid(), me = S.me;
-    push({ k: 'meeting', row: { id: id, place: place, started_at: nowIso() } });
+    push({ k: 'meeting', row: Object.assign({ id: id, place: (place || '').slice(0, 60), started_at: nowIso() }, link || {}) });
     var list = people || [{ user_id: me.id, show: { name: me.name, avatar: me.avatar, avatar_url: me.avatar_url, color: me.color } }];
     list.forEach(function (p, i) {
       push({ k: 'player', row: p.user_id ? { id: uuid(), meeting_id: id, user_id: p.user_id, sort: i } : { id: uuid(), meeting_id: id, guest_name: p.guest_name, sort: i }, show: p.show });
@@ -768,6 +773,18 @@
   }
 
   // ---------------------------------------------------------------- Fenster: Beenden
+  // Eintrag "Spielrunde" fuer den Gruppen-Kalender: Tagessieger im Titel, Runden je Spiel in der Notiz
+  function kalArgs(m, gid, end) {
+    var st = V(), w = dayWinners(m), byGame = {};
+    m.rounds.forEach(function (r) { byGame[r.game_id] = (byGame[r.game_id] || 0) + 1; });
+    var title = (w.length > 1 ? 'Gleichstand: ' + w.map(function (x) { return first(x.p.name); }).join(' & ') : w.length ? first(w[0].p.name) + ' ist Tagessieger' : 'Spieleabend');
+    if (m.place && title.length + m.place.length < 76) title += ' · ' + m.place;
+    var note = m.rounds.length + ' Runden: ' + Object.keys(byGame).map(function (g) { var x = game(st, g); return (x ? x.name : 'Spiel') + ' ' + byGame[g]; }).join(', ') +
+      '. Mit ' + m.players.map(function (p) { return first(p.name); }).join(', ') + '.';
+    return { p_id: null, p_group: gid, p_type: 'spielrunde', p_title: title.slice(0, 80), p_starts_at: m.started_at, p_ends_at: end,
+      p_all_day: false, p_place: (m.place || '').slice(0, 200), p_link: '', p_note: note.slice(0, 1000), p_mentions: [], p_ref_app: 'spiele', p_ref_id: m.id };
+  }
+
   function endDialog() {
     var m = active(); if (!m) return;
     var w = dayWinners(m);
@@ -775,11 +792,18 @@
       eyebrow: m.place || 'Spieleabend', title: 'Treffen beenden?',
       body: m.rounds.length
         ? '<p style="margin-top:0">' + m.rounds.length + ' Runden gespielt. ' + (w.length > 1 ? 'Gleichstand an der Spitze: ' : 'Vorn liegt ') +
-          w.map(function (x) { return '<b>' + esc(x.p.name) + '</b>'; }).join(' und ') + ' mit ' + w[0].wins + ' Siegen.</p><p class="muted" style="margin:0">Danach sind die Runden fest und alle Mitspieler sehen das Ergebnis.</p>'
+          w.map(function (x) { return '<b>' + esc(x.p.name) + '</b>'; }).join(' und ') + ' mit ' + w[0].wins + ' Siegen.</p><p class="muted" style="margin:0">Danach sind die Runden fest und alle Mitspieler sehen das Ergebnis.</p>' +
+          '<div class="kal-pick" id="kalPick"></div>'
         : '<p style="margin-top:0">Es wurde noch keine Runde gespielt. Das Treffen wird verworfen.</p>',
       foot: '<button class="btn ghost" type="button" data-close>Weiterspielen</button><button class="btn" type="button" data-submit>' + (m.rounds.length ? 'Beenden und Tagessieger zeigen' : 'Verwerfen') + '</button>',
-      submit: function () {
-        if (m.rounds.length) { push({ k: 'patch', id: m.id, patch: { ended_at: nowIso() } }); podiumFor = m.id; }
+      init: function (b) { if (m.rounds.length && window.KalHub) KalHub.pickGroup(b.querySelector('#kalPick'), m); },
+      submit: function (b) {
+        if (m.rounds.length) {
+          var end = nowIso(), sel = b.querySelector('#kalGroup'), gid = m.grp_group || (sel && sel.value) || null;
+          push({ k: 'patch', id: m.id, patch: gid && !m.grp_group ? { ended_at: end, grp_group: gid } : { ended_at: end } });
+          if (gid) push({ k: 'kal', row: { meeting_id: m.id, args: kalArgs(m, gid, end) } });
+          podiumFor = m.id;
+        }
         else push({ k: 'drop', id: m.id });
         // Rueckgaengig aus der letzten Meldung geht nach dem Ende nicht mehr
         clearTimeout(toastT); $('toast').classList.remove('show');
@@ -827,6 +851,7 @@
   main.addEventListener('change', function (e) { if (view === 'sammlung' && window.Sammlung) Sammlung.change(e); });
   main.addEventListener('click', function (e) {
     if (view === 'sammlung' && window.Sammlung && Sammlung.click(e)) return;
+    if (view === 'hub' && window.KalHub && KalHub.click(e)) return;
     var tr = e.target.closest('tr[data-person]'); if (tr) return personDialog(tr.dataset.person);
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var d = b.dataset;
@@ -922,6 +947,20 @@
     people: people, render: render, me: function () { return S && S.me; }, view: function () { return view; }, dlgOpen: function () { return dlgOpen; },
     onDlgClose: function (f) { dlgClosers.push(f); }
   });
-  Api.onAuthChange(function () { if (window.Sammlung) Sammlung.reset(); boot(); });
+  // Helfer fuer die Reiter Kalender und Hub (kalhub.js)
+  if (window.KalHub) KalHub.init({
+    esc: esc, av: av, toast: toast, openDlg: openDlg, closeDlg: closeDlg, errText: errText, getLocal: getLocal, setLocal: setLocal, people: people,
+    render: render, me: function () { return S && S.me; }, view: function () { return view; }, onDlgClose: function (f) { dlgClosers.push(f); },
+    startFromEvent: function (ev, list) {
+      view = 'runde';
+      startMeeting(ev.place || ev.title, list, { grp_group: ev.group_id || (ev.group && ev.group.id) || null, grp_event: ev.id });
+      window.scrollTo(0, 0);
+    },
+    showMeeting: function (id) {
+      if (!meetingIn(V(), id)) { toast('Dieses Treffen steht nicht mehr unter den letzten Treffen.'); return; }
+      view = 'runde'; podiumFor = id; render(); window.scrollTo(0, 0);
+    }
+  });
+  Api.onAuthChange(function () { if (window.Sammlung) Sammlung.reset(); if (window.KalHub) KalHub.reset(); boot(); });
   boot();
 })();

@@ -626,6 +626,15 @@
   window.Sammlung = {
     init: function (sg) { SG = sg; sg.onDlgClose(onClose); },
     render: render, click: click, change: change,
+    // Fuer das Hub-Profil: Lieblingskarten anderer als 3D-Karten (Fotos ueber signierte Adressen, nur wenn freigegeben)
+    showcase: async function (cards) {
+      await signPhotos({ cards: cards });
+      return cards.map(function (c) {
+        var ref = refUrl(c, true), front = ref || photoUrl(c);
+        return '<figure class="sc-mini">' + card3d(c, front, !(c.source === 'scryfall' && front === ref)) + '<figcaption>' + esc(c.name) + (c.set_name ? '<small>' + esc(c.set_name) + (c.number ? ' · ' + esc(c.number) : '') + '</small>' : '') + '</figcaption></figure>';
+      }).join('');
+    },
+    spinAll: function (root) { var offs = Array.prototype.map.call(root.querySelectorAll('.sc-mini'), function (f) { return spin(f); }); return function () { offs.forEach(function (f) { f(); }); }; },
     reset: function () { st = { owner: null, cat: 'pokemon', data: {}, err: {}, loading: {}, photos: {}, people: null, pricing: false, tried: {} }; }
   };
 })();
