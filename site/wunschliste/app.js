@@ -530,7 +530,8 @@
       var on = a.getAttribute('data-nav') === r.page || (r.page === 'freund' && a.getAttribute('data-nav') === 'freunde');
       a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var tab = { freund: 'freunde', freunde: 'freunde', geschenke: 'geschenke', profil: 'profil', feedback: 'profil' }[r.page] || 'home';
+    var tab = { freund: 'freunde', freunde: 'freunde', geschenke: 'geschenke', profil: 'profil', feedback: 'profil', kalender: 'kalender' }[r.page] || 'home';
+    if (r.page !== 'kalender' && kal) { kal.destroy(); kal = null; if (window.Kalender) Kalender.closeAll(); }
     $$('#tabbar [data-tab]').forEach(function (a) {
       var on = a.getAttribute('data-tab') === tab;
       a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -559,7 +560,7 @@
       $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
       $('#tabAv').innerHTML = avatar(me, 'xs');
       $('#adminTop').hidden = !isAdmin;
-      refreshBadge();
+      refreshBadge(); refreshKalBadge();
       await (VIEWS[r.page] || VIEWS.home)(ctx, r, pre);
       if (!ctx.stale()) syncTabbar(r);
       syncNotifications(false);
@@ -2181,7 +2182,7 @@
   var FB_KINDS = [['idee', '💡', 'Idee', 'Was fehlt dir? Was wäre praktisch?'], ['fehler', '🐞', 'Fehler', 'Was ist passiert, und wo? Was hattest du erwartet?'],
     ['lob', '❤️', 'Lob', 'Was gefällt dir besonders?'], ['sonstiges', '💬', 'Sonstiges', 'Alles andere, was du loswerden möchtest.']];
   var FB_STATUS = { neu: ['📬', 'Angekommen'], geplant: ['🛠', 'Geplant'], erledigt: ['✅', 'Umgesetzt'], abgelehnt: ['🚫', 'Nicht geplant'] };
-  var PAGE_NAMES = { home: 'Übersicht', liste: 'Liste', freunde: 'Freunde', freund: 'Freundesprofil', geschenke: 'Meine Geschenke', profil: 'Profil', admin: 'Admin', anlass: 'Anlass', angebote: 'Angebote' };
+  var PAGE_NAMES = { kalender: 'Kalender', home: 'Übersicht', liste: 'Liste', freunde: 'Freunde', freund: 'Freundesprofil', geschenke: 'Meine Geschenke', profil: 'Profil', admin: 'Admin', anlass: 'Anlass', angebote: 'Angebote' };
   function fbKind(k) { return FB_KINDS.filter(function (x) { return x[0] === k; })[0] || FB_KINDS[3]; }
   function fbWhen(t) { return new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function fbItem(x, admin) {
@@ -2591,6 +2592,27 @@
   }
 
   // ---------- Angebote: reduzierte Wuensche auf den Listen von Freunden und Bekannten ----------
+  // Gruppen-Kalender als Reiter (Baustein site/shared/kalender.js, derselbe wie auf skeison.de/gruppen/)
+  var kal = null;
+  async function kalenderPage(ctx) {
+    setTheme(null);
+    if (!window.Kalender) return view(ctx, emptyBox('🗓️', 'Kalender nicht geladen', 'Bitte die Seite neu laden.'));
+    if (!view(ctx, '<header class="page-head kal-head"><p class="eyebrow">Mit deinen Gruppen</p><h1>Kalender</h1>' +
+      '<p class="lead">Geburtstage, Zock-Abende, Treffen und Partys deiner Gruppen. Auch als eigene Seite: <a href="../gruppen/">skeison.de/gruppen</a></p></header>' +
+      '<div id="kalBox"></div>')) return;
+    if (kal) kal.destroy();
+    kal = Kalender.mount($('#kalBox'), { onChange: refreshKalBadge });
+    var q = new URLSearchParams(location.search);
+    if (q.get('beitreten')) Kalender.join(q.get('beitreten'), function (gid) { kal.setGroup(gid); });
+  }
+  // Zaehler am Reiter: Neues in den Gruppen (Einladungen, Events, Erwaehnungen ...)
+  function refreshKalBadge() {
+    if (!window.Kalender) return;
+    Kalender.feedCount().then(function (n) {
+      ['#tabKal', '#kalBadge'].forEach(function (s) { var b = $(s); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n; } });
+    });
+  }
+
   async function dealsPage(ctx) {
     var res = await Promise.all([Api.rpc('wl_friend_deals').catch(function () { return null; }), loadNotices(true)]);
     var rows = res[0], notes = res[1].filter(function (n) { return n.kind === 'deals'; });
@@ -2652,7 +2674,7 @@
       (lists.length ? '' : emptyBox('🗓️', 'Keine Listen an diesem Tag', 'Für dieses Datum ist gerade keine Liste für dich sichtbar.', '<a class="btn" href="./">Zur Übersicht</a>')));
   }
 
-  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePage, admin: adminPage, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage };
+  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePage, admin: adminPage, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage, kalender: kalenderPage };
 
   // ---------- Startseite fuer Abgemeldete ----------
   var DEMO = [
