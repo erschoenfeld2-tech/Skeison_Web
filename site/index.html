@@ -27,7 +27,7 @@
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#wunschliste">Wunschliste</a><a href="#druck3d">3D-Druck</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="#gaming">Gaming</a>
+      <a href="#wunschliste">Wunschliste</a><a href="#druck3d">3D-Druck</a><a href="#haushalt">Haushalt</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="#gaming">Gaming</a>
       <a class="nav-cta" href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub <span class="arr">↗</span></a>
     </div>
   </nav>
@@ -98,6 +98,31 @@
     </div>
   </section>
 
+  <!-- Neu: Haushaltsmanager (im Hauptdesign: Schwarz, Gelb, abgerundet). Bilder: verkleinerte Screenshots aus Web und App -->
+  <section id="haushalt" class="feature hh" data-reveal>
+    <div class="feature-text">
+      <span class="tag pink">Neu</span>
+      <h2>Haushaltsmanager</h2>
+      <p class="lead">Schluss mit „Wer war dran?“. Aufgaben im Haushalt werden fair verteilt, jeder sieht morgens, was heute ansteht, und das Handy erinnert rechtzeitig.</p>
+      <ul class="checks">
+        <li>Aufgaben rotieren fair, Liegengebliebenes bringt mehr Punkte</li>
+        <li>Heute-Ansicht: alles für heute, mit einem Tipp erledigt</li>
+        <li>Erinnerungen und Widget auf dem Handy</li>
+        <li>Mehrere Haushalte und Gruppen, Einladung per Link</li>
+        <li class="soon">Gerätetimer für Spül- und Waschmaschine <span class="soon-tag">Bald</span></li>
+      </ul>
+      <div class="cta-row">
+        <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
+        <button class="btn ghost" type="button" data-open="hhInfo">Mehr erfahren</button>
+      </div>
+    </div>
+    <div class="hh-shots">
+      <button type="button" class="hh-shot wide" data-shot="assets/home/haushalt-heute.webp" data-cap="Heute-Ansicht im Browser"><img src="assets/home/haushalt-heute.webp" alt="Heute-Ansicht: drei Aufgaben für heute mit Wochenpunkten" width="880" height="414" loading="lazy"><span>Heute</span></button>
+      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-widget.webp" data-cap="Widget auf dem Startbildschirm"><img src="assets/home/haushalt-widget.webp" alt="Widget auf dem Handy mit zwei offenen Aufgaben" width="640" height="330" loading="lazy"><span>Widget</span></button>
+      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-erinnerung.webp" data-cap="Erinnerung auf dem Handy"><img src="assets/home/haushalt-erinnerung.webp" alt="Benachrichtigung: Heute 2 Aufgaben im Haushalt" width="640" height="318" loading="lazy"><span>Erinnerung</span></button>
+    </div>
+  </section>
+
   <!-- Hausmesse: Raumbuchungssystem an Stand 23 -->
   <section id="hausmesse" class="fair look" data-look="rb" data-reveal>
     <div class="fair-text">
@@ -147,28 +172,40 @@
     </div>
   </section>
 
-  <!-- Gaming-Profil als Unterseite, Cobblemon als Zusatz -->
+  <!-- Gaming: zwei grosse Kacheln (Profil, Hub), darunter die Minecraft-Server (Main-Server gross, Archiv klein).
+       Die Server stehen als Liste in main.js (MC_SERVERS) und werden dort in #mcMain und #mcArchiv gezeichnet. -->
   <section id="gaming">
     <div class="sec-head" data-reveal><h2>Gaming</h2></div>
-    <a class="teaser look" data-look="gm" href="gaming/" data-reveal>
-      <canvas class="face" id="face" width="8" height="8" aria-hidden="true"></canvas>
-      <div>
-        <h3>Gaming-Profil</h3>
-        <p class="muted">Valorant-Rang und Statistik, Steam-Highlights, Minecraft-Skin in 3D und Discord.</p>
+    <div class="gm-tiles" data-stagger>
+      <a class="gm-tile" href="gaming/">
+        <canvas class="face" id="face" width="8" height="8" aria-hidden="true"></canvas>
+        <span class="gm-tile-text">
+          <span class="gm-kicker">Profil</span>
+          <b>Gaming-Profil</b>
+          <span class="muted">Valorant-Rang und Statistik, Steam-Highlights, Minecraft-Skin in 3D und Discord.</span>
+        </span>
+        <span class="gm-go" aria-hidden="true">→</span>
+      </a>
+      <a class="gm-tile" href="hub/">
+        <span class="gm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/><circle cx="4.6" cy="10" r="2.1"/><circle cx="19.4" cy="10" r="2.1"/><path d="M1.5 17.5a4 4 0 0 1 4.6-3.3M22.5 17.5a4 4 0 0 0-4.6-3.3"/></svg></span>
+        <span class="gm-tile-text">
+          <span class="gm-kicker">Community</span>
+          <b>Hub</b>
+          <span class="muted">Öffentliche Profile der Community an einem Ort: Ränge, Spiele und Skins der anderen ansehen.</span>
+        </span>
+        <span class="gm-go" aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="mc" data-reveal>
+      <div class="mc-head">
+        <h3>Minecraft-Server</h3>
+        <p class="muted">Unser aktueller Server und alle Welten davor.</p>
       </div>
-      <span class="go arr" aria-hidden="true">→</span>
-    </a>
-    <a class="addon look" data-look="cb" href="cobblemon/" data-reveal>
-      <span class="addon-label">Dazu</span>
-      <span class="addon-text"><b>Cobblemon Server</b><span class="muted"> · Ranglisten, Zeitplan und Whitelist</span></span>
-      <span class="srv" id="srvStatus" hidden></span>
-      <span class="arr" aria-hidden="true">→</span>
-    </a>
-    <a class="addon look" data-look="gm" href="hub/" data-reveal>
-      <span class="addon-label">Neu</span>
-      <span class="addon-text"><b>Hub</b><span class="muted"> · öffentliche Profile der Community an einem Ort</span></span>
-      <span class="arr" aria-hidden="true">→</span>
-    </a>
+      <div id="mcMain" class="mc-main"></div>
+      <div class="mc-arch-head"><span>Archiv</span><i aria-hidden="true"></i></div>
+      <div id="mcArchiv" class="mc-archive"></div>
+    </div>
   </section>
 </main>
 
@@ -179,12 +216,36 @@
       <p class="muted">Projekte, Tools und Seiten.</p>
     </div>
     <nav class="foot-links" aria-label="Fußzeile">
-      <a href="wunschliste/">Wunschliste</a><a href="3d/">3D-Druck</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="cobblemon/">Cobblemon Server</a>
+      <a href="wunschliste/">Wunschliste</a><a href="3d/">3D-Druck</a><a href="haushalt/">Haushalt</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="cobblemon/">Cobblemon Server</a>
       <a href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub ↗</a><a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Discord ↗</a><a href="impressum/">Impressum</a><a href="datenschutz/">Datenschutz</a>
     </nav>
   </div>
   <div class="wrap foot-bottom muted">© <span id="year">2026</span> Skeison</div>
 </footer>
+<!-- Popups: Haushaltsmanager-Infos und Bildvorschau (native <dialog>, schliessen per Esc, Knopf oder Klick daneben) -->
+<dialog class="pop" id="hhInfo" aria-labelledby="hhInfoTitle">
+  <div class="pop-head">
+    <div><p class="eyebrow">Haushaltsmanager</p><h2 id="hhInfoTitle">So funktioniert’s</h2></div>
+    <button class="pop-x" type="button" data-close aria-label="Schließen">×</button>
+  </div>
+  <div class="pop-body">
+    <ol class="hh-steps">
+      <li><b>Haushalt anlegen</b><span>WG, Familie oder Pärchen: Haushalt erstellen und die anderen per Link einladen.</span></li>
+      <li><b>Aufgaben eintragen</b><span>Aus Vorlagen wählen oder eigene anlegen, mit Bereich, Rhythmus und Intensität.</span></li>
+      <li><b>Fair verteilen</b><span>Aufgaben wechseln reihum. Wer Liegengebliebenes übernimmt, bekommt mehr Punkte.</span></li>
+      <li><b>Abhaken</b><span>Im Browser, in der App oder direkt im Widget auf dem Startbildschirm.</span></li>
+    </ol>
+    <figure class="hh-fig"><img src="assets/home/haushalt-aufgabe.webp" alt="Aufgabe bearbeiten: Symbol, Bereich, Rhythmus und Intensität" width="560" height="1101" loading="lazy"><figcaption>Aufgabe bearbeiten: Symbol, Rhythmus, Intensität</figcaption></figure>
+  </div>
+  <div class="pop-foot">
+    <p class="muted">Im Browser und als Android-App. Gerätetimer für Spül- und Waschmaschine folgt.</p>
+    <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
+  </div>
+</dialog>
+<dialog class="pop pop-img" id="shotDlg" aria-label="Bildvorschau">
+  <div class="pop-head"><p class="eyebrow" id="shotCap"></p><button class="pop-x" type="button" data-close aria-label="Schließen">×</button></div>
+  <img id="shotImg" alt="">
+</dialog>
 <script src="assets/fx.js"></script>
 <script src="main.js"></script>
 </body>
