@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<title>Gruppen-Kalender · Skeison</title>
+<meta name="description" content="Gruppen mit Freunden, gemeinsamer Kalender: Geburtstage, Zock-Abende, Treffen und Partys. Zusagen mit einem Klick, Termin finden, der allen passt.">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../assets/mode.js"></script>
+<link rel="stylesheet" href="../assets/fx.css">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="../shared/kalender.css">
+<link rel="stylesheet" href="gruppen.css">
+</head>
+<body>
+<a class="skip" href="#kalender">Zum Kalender springen</a>
+
+<div class="nav-bar">
+  <nav class="nav wrap" aria-label="Hauptnavigation">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Gruppen</a>
+    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    <div class="links" id="navLinks">
+      <span class="nav-ind" aria-hidden="true"></span>
+      <a href="./" aria-current="page">Kalender</a><a href="../wunschliste/">Wunschliste</a><a href="../gaming/">Gaming</a><a href="../hub/">Hub</a>
+      <a class="nav-cta" href="../">Hauptseite <span class="arr">↗</span></a>
+    </div>
+  </nav>
+  <div class="nav-progress"></div>
+</div>
+
+<main class="wrap grp" id="inhalt">
+  <!-- Abgemeldet: kurz erklaeren und anmelden (gleiches Skeison-Konto wie Wunschliste und Gaming) -->
+  <section class="grp-out" id="out" hidden>
+    <div class="grp-hero">
+      <p class="eyebrow">Neu · Gruppen-Kalender</p>
+      <h1>Wissen, was ansteht.</h1>
+      <p class="lead">Kleine Gruppen mit Freunden, jede mit eigenem Kalender: Geburtstage, Zock-Abende, Treffen und Partys. Ein Klick zum Zusagen, „Termin finden“ für die Zeit, die allen passt.</p>
+      <ul class="grp-points">
+        <li><span>🎂</span>Geburtstage kommen automatisch, mit Geschenk-Erinnerung</li>
+        <li><span>🎮</span>Zocken, 🌳 draußen treffen, 🎉 feiern, 📌 alles andere</li>
+        <li><span>🗳️</span>Termin finden: Zeiten vorschlagen, alle stimmen ab</li>
+        <li><span>🔒</span>Private Einträge zählen nur als „belegt“, niemand sieht den Grund</li>
+      </ul>
+    </div>
+    <form class="grp-login" id="login" novalidate>
+      <h2>Anmelden</h2>
+      <p class="muted">Mit deinem Skeison-Konto (dasselbe wie bei der Wunschliste).</p>
+      <label>E-Mail<input name="email" type="email" autocomplete="username" required></label>
+      <label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="grp-msg" role="status"></p>
+      <button class="btn" type="submit">Anmelden</button>
+      <p class="muted small">Noch kein Konto? <a href="../wunschliste/?registrieren">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen?</a></p>
+    </form>
+  </section>
+
+  <section class="grp-in" id="kalender" hidden aria-label="Gruppen-Kalender"></section>
+</main>
+
+<!-- Handy: Leiste unten mit Gruppen / Mein Kalender / Glocke -->
+<nav class="grp-bar" id="bar" aria-label="Kalender-Navigation" hidden>
+  <button type="button" data-b="groups"><span aria-hidden="true">👥</span>Gruppen</button>
+  <button type="button" data-b="mine" class="on"><span aria-hidden="true">🗓️</span>Mein Kalender</button>
+  <button type="button" data-b="new" class="plus" aria-label="Neu anlegen"><span aria-hidden="true">＋</span></button>
+  <button type="button" data-b="bell"><span aria-hidden="true">🔔</span>Neu<b class="grp-dot" id="barDot" hidden></b></button>
+  <button type="button" data-b="settings"><span aria-hidden="true">⚙️</span>Einstellungen</button>
+</nav>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+      <p class="muted">Gruppen sehen nur ihre Mitglieder. Wunschlisten und Größen bleiben wie bisher nur für Freunde.</p>
+    </div>
+    <nav class="foot-links" aria-label="Fußzeile">
+      <a href="../">Hauptseite</a><a href="../wunschliste/">Wunschliste</a><a href="../gaming/">Gaming-Profil</a><a href="../hub/">Hub</a><a href="../impressum/">Impressum</a><a href="../datenschutz/">Datenschutz</a>
+    </nav>
+  </div>
+  <div class="wrap foot-bottom muted">© 2026 Skeison</div>
+</footer>
+<script src="../assets/fx.js"></script>
+<script src="../wunschliste/qrcode.js"></script>
+<script src="../wunschliste/api.js"></script>
+<script src="../shared/kalender.js"></script>
+<script src="gruppen.js"></script>
+</body>
+</html>

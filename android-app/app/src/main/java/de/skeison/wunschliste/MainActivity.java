@@ -83,7 +83,8 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends Activity {
 
-    static final String ORIGIN = "https://skeison.de";
+    // Release: immer https://skeison.de. Debug-Build zum Testen am Rechner: gradle :app:assembleDebug -PwlOrigin=http://localhost:5591
+    static final String ORIGIN = BuildConfig.ORIGIN;
     static final String APP_PATH = "/wunschliste";
     static final String HOME = ORIGIN + APP_PATH + "/";
     static final String REPO = "erschoenfeld2-tech/Skeison_Web";
@@ -200,7 +201,7 @@ public class MainActivity extends Activity {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "WunschlisteNative", origins,
                     (view, message, sourceOrigin, isMainFrame, reply) -> {
-                        if (isMainFrame && ORIGIN.equals(sourceOrigin.getScheme() + "://" + sourceOrigin.getHost())) {
+                        if (isMainFrame && ORIGIN.equals(originOf(sourceOrigin))) {
                             onBridgeMessage(message.getData());
                         }
                     });
@@ -218,6 +219,11 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Schema, Host und (falls gesetzt) Port, z. B. https://skeison.de oder http://localhost:5591 */
+    static String originOf(Uri u) {
+        return u.getScheme() + "://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
+    }
+
     private String startUrl(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
         return data != null && isAppUrl(data) ? data.toString() : HOME;
@@ -229,7 +235,7 @@ public class MainActivity extends Activity {
     static boolean isAppUrl(Uri u) {
         if (u == null) return false;
         String path = u.getPath() == null ? "" : u.getPath();
-        return "https".equals(u.getScheme()) && "skeison.de".equalsIgnoreCase(u.getHost())
+        return ORIGIN.equalsIgnoreCase(originOf(u))
                 && (path.equals(APP_PATH) || path.startsWith(APP_PATH + "/"));
     }
 
@@ -349,7 +355,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPermissionRequest(PermissionRequest request) {
             Uri o = request.getOrigin();
-            boolean ours = o != null && ORIGIN.equals(o.getScheme() + "://" + o.getHost());
+            boolean ours = o != null && ORIGIN.equals(originOf(o));
             boolean wantsCamera = false;
             for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCamera = true;
             if (!ours || !wantsCamera) { request.deny(); return; }

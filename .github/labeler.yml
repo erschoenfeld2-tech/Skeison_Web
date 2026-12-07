@@ -24,6 +24,9 @@
           - .github/workflows/android-app.yml
           - supabase/wunschliste*.sql
           - supabase/functions/wl-*/**
+          # Gruppen-Kalender (vorerst unter Wunschliste, eigener Bereich spaeter)
+          - site/gruppen/**
+          - supabase/gruppen_kalender.sql
 
 "bereich: gaming":
   - changed-files:

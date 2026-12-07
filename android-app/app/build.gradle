@@ -6,6 +6,10 @@ plugins {
 def versionNo = (System.getenv('WL_VERSION_CODE') ?: '1') as int
 // Der Signaturschluessel kommt aus den GitHub-Secrets. Ohne ihn wird mit dem Debug-Schluessel signiert (nur zum Testen).
 def keystore = System.getenv('WL_KEYSTORE')
+// Nur zum Testen: Debug-App laedt die Seite von einem lokalen Server (adb reverse), z. B.
+//   gradle :app:assembleDebug -PwlOrigin=http://localhost:5591
+// Ohne -PwlOrigin laedt auch die Debug-App https://skeison.de.
+def devOrigin = project.findProperty('wlOrigin') ?: 'https://skeison.de'
 
 android {
     namespace 'de.skeison.wunschliste'
@@ -17,6 +21,8 @@ android {
         targetSdk 35
         versionCode versionNo
         versionName "1.${versionNo}"
+        buildConfigField 'String', 'ORIGIN', '"https://skeison.de"'
+        manifestPlaceholders = [cleartext: 'false']
     }
 
     buildFeatures { buildConfig true }
@@ -33,6 +39,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'String', 'ORIGIN', "\"${devOrigin}\""
+            manifestPlaceholders = [cleartext: devOrigin.startsWith('http://') ? 'true' : 'false']
+        }
         release {
             minifyEnabled false
             signingConfig keystore ? signingConfigs.release : signingConfigs.debug
