@@ -1,7 +1,8 @@
 -- Tests fuer gruppen_kalender.sql auf der lokalen Supabase (Testkonten aus testdaten.sql: Eric, Anna, Ben, Cara, Hugo).
 -- Laeuft in einer Transaktion und wird zurueckgerollt (Datenbank bleibt unveraendert). Start (aus dem Repo-Ordner):
 --   docker exec -i supabase_db_skeison psql -U postgres -d postgres < hosting/dev/lokal-db/gruppen-kalender-tests.sql
--- Erwartet: Eric-Anna und Eric-Ben verbunden (Freund oder Bekannt), Eric-Cara verbunden, Cara-Anna nicht verbunden, Eric-Hugo nicht.
+-- Erwartet: Eric-Anna und Eric-Ben verbunden (Freund oder Bekannt), Eric-Cara verbunden, Cara-Anna nicht verbunden, Eric-Hugo nicht,
+-- Hugo mit niemandem befreundet (der Test macht ihn kurz zum Freund von Ben).
 \set ON_ERROR_STOP 1
 begin;
 create schema t;
@@ -19,6 +20,7 @@ create function t.fehler(q text) returns text language plpgsql as $$
 begin execute q; return ''; exception when others then return sqlerrm; end $$;
 create function t.bday_set(n text, d date) returns void language sql security definer as $$
   insert into public.wl_profile_private (id, birthday) values (t.id(n), d) on conflict (id) do update set birthday = excluded.birthday $$;
+create function t.code(n text) returns text language sql security definer as $$ select code from public.wl_profiles where name = n $$;
 grant usage on schema t to authenticated, anon;
 grant execute on all functions in schema t to authenticated, anon;
 create temp table v (k text primary key, val text);
@@ -37,8 +39,15 @@ insert into v select 'g', public.grp_create_group('Zock-Runde', '🎮', 'Freitag
 select t.ok((select count(*) from public.grp_groups) = 1, 'Eric sieht seine neue Gruppe');
 select t.ok(public.grp_invite((select val::uuid from v where k = 'g'), t.id('Anna')) = 'invited', 'Eric laedt Anna ein');
 select t.ok(public.grp_invite((select val::uuid from v where k = 'g'), t.id('Ben')) = 'invited', 'Eric laedt Ben ein');
-select t.ok(public.grp_invite((select val::uuid from v where k = 'g'), t.id('Hugo')) = 'not_connected', 'Hugo (nicht verbunden) geht nur per Link');
+select t.ok(public.grp_invite_handle((select val::uuid from v where k = 'g'), 'Hugo#ZZZZZ') = 'not_found', 'falscher Code: nicht gefunden');
+select t.ok(public.grp_invite_handle((select val::uuid from v where k = 'g'), 'hugo#' || lower(t.code('Hugo'))) = 'invited', 'Hugo (nicht verbunden) per Name#CODE eingeladen');
 select t.ok(public.grp_invite((select val::uuid from v where k = 'g'), t.id('Anna')) = 'already_invited', 'doppelte Einladung erkannt');
+select t.als('Hugo');
+select t.ok((select (x->>'status') = 'invited' from jsonb_array_elements(public.grp_my_groups()) x where x->>'id' = (select val from v where k = 'g')), 'Hugo sieht die Einladung');
+select t.ok((select count(*) from public.grp_events) = 0, 'Hugo (nur eingeladen) sieht keine Events');
+select public.grp_answer_invite((select val::uuid from v where k = 'g'), false);
+select t.ok(not exists (select 1 from jsonb_array_elements(public.grp_my_groups()) x where x->>'id' = (select val from v where k = 'g')), 'Hugo hat abgelehnt und ist nicht in der Gruppe');
+select t.als('Eric');
 
 select t.als('Anna');
 select t.ok((select (x->>'status') = 'invited' from jsonb_array_elements(public.grp_my_groups()) x where x->>'id' = (select val from v where k = 'g')), 'Anna sieht die Einladung');
@@ -117,23 +126,35 @@ select t.ok((select answer from public.grp_event_rsvp where event_id = (select v
 
 -- ---------------------------------------------------------------- Geburtstag und Geschenk-Zeitraum
 select t.als('Ben');
-select public.grp_set_birthday(((now() at time zone 'Europe/Berlin')::date + 10 - interval '30 years')::date, true, false);
-select t.ok((public.grp_my_settings()->>'show_birthday')::boolean, 'Ben zeigt seinen Geburtstag in Gruppen');
-select t.ok(jsonb_array_length(public.grp_calendar(now(), now() + interval '40 days')->'gifts') = 0, 'Ben sieht keinen Geschenk-Hinweis fuer sich selbst');
-select t.ok((select (b->>'me')::boolean from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b), 'Ben sieht seinen eigenen Geburtstag');
-select t.als('Cara');
-select t.ok((select (b->>'name') = 'Ben' and b->>'age' is null from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b), 'Cara sieht Bens Geburtstag ohne Alter');
-select t.ok((select (g->>'days')::int = 10 and g->>'phase' = 'mitte' from jsonb_array_elements(public.grp_calendar(now(), now() + interval '5 days')->'gifts') g), 'Cara: Geschenk-Leiste fuer Ben (Mitte des Zeitraums)');
-select t.ok((select x->>'kind' from jsonb_array_elements(public.grp_feed()->'items') x where x->>'kind' = 'gift') = 'gift', 'Cara: Geschenk-Hinweis in der Glocke (10 Tage vorher)');
+-- Wer einen Geburtstag eintraegt, steht automatisch bei Freunden und in seinen Gruppen; das Alter nur freiwillig.
 select t.als('Ben');
-select public.grp_set_birthday(((now() at time zone 'Europe/Berlin')::date + 10 - interval '30 years')::date, true, true);
+select public.grp_set_birthday(((now() at time zone 'Europe/Berlin')::date + 10 - interval '30 years')::date, false);
+select t.ok(not (public.grp_my_settings()->>'show_age')::boolean, 'Alter standardmaessig aus');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'gifts') g where g->>'name' = 'Ben'), 'Ben sieht keinen Geschenk-Hinweis fuer sich selbst');
+select t.ok((select (b->>'me')::boolean from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'Ben sieht seinen eigenen Geburtstag');
 select t.als('Cara');
-select t.ok((select (b->>'age')::int = 30 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b), 'mit Alter: 30');
+select t.ok((select b->>'age' is null from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'Cara (gleiche Gruppe) sieht Bens Geburtstag ohne Alter');
+select t.ok((select (g->>'days')::int = 10 and g->>'phase' = 'mitte' from jsonb_array_elements(public.grp_calendar(now(), now() + interval '5 days')->'gifts') g where g->>'name' = 'Ben'), 'Cara: Geschenk-Leiste fuer Ben (Mitte des Zeitraums)');
+select t.ok(exists (select 1 from jsonb_array_elements(public.grp_feed()->'items') x where x->>'kind' = 'gift' and x->'person'->>'name' = 'Ben'), 'Cara: Geschenk-Hinweis in der Glocke (10 Tage vorher)');
+select t.als('Hugo');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'Hugo (weder Freund noch Gruppe) sieht Bens Geburtstag nicht');
+-- Freund ohne gemeinsame Gruppe: Hugo und Ben werden (nur in diesem Test) Freunde
+reset role;
+insert into public.wl_friendships (requester, addressee, status, level) values (t.id('Hugo'), t.id('Ben'), 'accepted', 'friend') on conflict do nothing;
+set local role authenticated;
+select t.als('Hugo');
+select t.ok(exists (select 1 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'Hugo (Freund, keine Gruppe) sieht Bens Geburtstag in Mein Kalender');
+select t.ok(exists (select 1 from jsonb_array_elements(public.grp_feed()->'items') x where x->>'kind' = 'gift' and x->'person'->>'name' = 'Ben'), 'Hugo: Geschenk-Hinweis fuer seinen Freund Ben');
 select t.als('Ben');
-select public.grp_set_birthday(((now() at time zone 'Europe/Berlin')::date + 10 - interval '30 years')::date, false, false);
+select public.grp_set_birthday(((now() at time zone 'Europe/Berlin')::date + 10 - interval '30 years')::date, true);
 select t.als('Cara');
-select t.ok(jsonb_array_length(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') = 0, 'ausgeschaltet: kein Geburtstag mehr');
-select t.ok(public.grp_feed()::text not like '%"gift"%', 'ausgeschaltet: kein Geschenk-Hinweis');
+select t.ok((select (b->>'age')::int = 30 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'mit Alter: 30');
+select t.ok((select (b->>'age')::int = 30 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days', (select val::uuid from v where k = 'g'))->'birthdays') b where b->>'name' = 'Ben'), 'auch im Gruppenkalender');
+select t.als('Ben');
+select public.grp_set_birthday(null, false);
+select t.als('Cara');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.grp_calendar(now(), now() + interval '40 days')->'birthdays') b where b->>'name' = 'Ben'), 'Geburtstag geloescht: steht nicht mehr drin');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.grp_feed()->'items') x where x->>'kind' = 'gift' and x->'person'->>'name' = 'Ben'), 'Geburtstag geloescht: kein Geschenk-Hinweis');
 
 -- ---------------------------------------------------------------- Einstellungen, Stummschalten, Gelesen
 select t.als('Anna');

@@ -11,8 +11,10 @@
 --   Klick auf "Beitreten" eingeloest.
 -- * Private Blocker sieht nur der Besitzer. Andere erfahren ueber grp_availability nur frei/belegt, nie Titel oder Grund,
 --   und nur fuer Personen, mit denen sie eine Gruppe teilen.
--- * Geburtstage stehen nur in Gruppen, wenn die Person das einschaltet (grp_profile.show_birthday); das Alter nur mit show_age.
---   Das Datum selbst bleibt in wl_profile_private.birthday (eine Quelle fuer Wunschliste und Kalender).
+-- * Geburtstage: Wer im Profil einen Geburtstag eingetragen hat (wl_profile_private.birthday, eine Quelle fuer Wunschliste
+--   und Kalender), steht automatisch im Kalender seiner Freunde (Stufe Freund, wie in der Wunschliste) und in seinen Gruppen.
+--   Das Alter nur, wenn die Person es freiwillig einschaltet (grp_profile.show_age).
+-- * Einladen darf jedes Mitglied jeden (Personen, Name#CODE oder Link); jede Einladung muss angenommen oder abgelehnt werden.
 -- * Geschrieben wird nur ueber die Funktionen unten (security definer); direkt schreiben darf man nur die eigenen Blocker.
 
 -- ---------------------------------------------------------------- Tabellen
@@ -125,10 +127,9 @@ create table public.grp_private_blocks (
 );
 create index grp_private_blocks_owner on public.grp_private_blocks (owner, starts_at);
 
--- Geburtstag in Gruppen zeigen (Datum selbst: wl_profile_private.birthday)
+-- Alter im Kalender zeigen (freiwillig). Das Datum selbst: wl_profile_private.birthday
 create table public.grp_profile (
   id uuid primary key references public.wl_profiles on delete cascade,
-  show_birthday boolean not null default false,
   show_age boolean not null default false,
   updated_at timestamptz not null default now()
 );
@@ -170,6 +171,15 @@ $$;
 create function private.grp_share_group(a uuid, b uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.grp_members x join public.grp_members y on y.group_id = x.group_id
     where x.user_id = a and y.user_id = b and x.status = 'member' and y.status = 'member');
+$$;
+
+-- Sieht viewer den Geburtstag von person? Ohne Gruppe ("Mein Kalender"): ich selbst, meine Freunde (Stufe Freund, wie in der
+-- Wunschliste) und alle, mit denen ich eine Gruppe teile. Mit Gruppe: nur deren Mitglieder.
+create function private.grp_bday_visible(viewer uuid, person uuid, p_group uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select case
+    when p_group is not null then private.grp_is_member(p_group, viewer) and private.grp_is_member(p_group, person)
+    when person = viewer then true
+    else private.wl_is_friend_level(person, viewer) or private.grp_share_group(viewer, person) end;
 $$;
 
 grant select on public.grp_groups, public.grp_members, public.grp_events, public.grp_event_rsvp, public.grp_event_mentions,
@@ -308,18 +318,37 @@ begin
     from public.grp_members m join public.wl_profiles w on w.id = m.user_id where m.group_id = p_group), '[]'::jsonb);
 end $$;
 
--- Einladen: jedes Mitglied darf Freunde und Bekannte einladen (Personen). Fuer alle anderen gibt es den Einladungslink.
-create function public.grp_invite(p_group uuid, p_user uuid) returns text language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); cur public.grp_members;
+-- Einladen: jedes Mitglied darf jeden einladen (aus "Personen", per Name#CODE oder per Link). Die Einladung muss die
+-- eingeladene Person annehmen oder ablehnen; bis dahin ist sie nicht in der Gruppe und sieht nur Name und Symbol.
+-- Bremse gegen Spam: hoechstens 40 Einladungen pro Person und Tag.
+create function private.grp_invite_user(me uuid, p_group uuid, p_user uuid) returns text language plpgsql security definer set search_path = '' as $$
+declare cur public.grp_members;
 begin
   if not private.grp_is_member(p_group, me) then raise exception 'no_access'; end if;
   if p_user = me then return 'self'; end if;
-  if not private.wl_are_friends(me, p_user) then return 'not_connected'; end if;
+  if not exists (select 1 from public.wl_profiles where id = p_user) then return 'not_found'; end if;
   select * into cur from public.grp_members where group_id = p_group and user_id = p_user;
   if found then return case when cur.status = 'member' then 'already_member' else 'already_invited' end; end if;
   if (select count(*) from public.grp_members where group_id = p_group) >= 200 then raise exception 'too_many'; end if;
+  if (select count(*) from public.grp_members where invited_by = me and created_at > now() - interval '1 day') >= 40 then raise exception 'too_many'; end if;
   insert into public.grp_members (group_id, user_id, role, status, invited_by) values (p_group, p_user, 'member', 'invited', me);
   return 'invited';
+end $$;
+
+create function public.grp_invite(p_group uuid, p_user uuid) returns text language sql security definer set search_path = '' as $$
+  select private.grp_invite_user(auth.uid(), p_group, p_user);
+$$;
+
+-- Per Name#CODE wie beim Freund-Hinzufuegen (der Code bleibt geheim, man muss ihn von der Person bekommen haben)
+create function public.grp_invite_handle(p_group uuid, p_handle text) returns text language plpgsql security definer set search_path = '' as $$
+declare h text := btrim(coalesce(p_handle, '')); n text; c text; other uuid;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if position('#' in h) = 0 then return 'invalid'; end if;
+  n := btrim(regexp_replace(h, '#[^#]*$', '')); c := upper(btrim(substring(h from '#([^#]*)$')));
+  select id into other from public.wl_profiles where code = c and lower(name) = lower(n);
+  if other is null then return 'not_found'; end if;
+  return private.grp_invite_user(auth.uid(), p_group, other);
 end $$;
 
 -- Einladung zurueckziehen (wer eingeladen hat oder Admin)
@@ -612,20 +641,17 @@ begin
       where e.status = 'abstimmung' and (p_group is null or e.group_id = p_group)), '[]'::jsonb),
     'birthdays', coalesce((select jsonb_agg(b order by b->>'date') from (
       select private.grp_person(w.id) || jsonb_build_object('date', o.d, 'me', w.id = me,
-          'age', case when gp.show_age and extract(year from v.birthday) > 1900 then extract(year from o.d)::int - extract(year from v.birthday)::int end,
+          'age', case when coalesce(gp.show_age, false) and extract(year from v.birthday) > 1900 then extract(year from o.d)::int - extract(year from v.birthday)::int end,
           'groups', (select jsonb_agg(m2.group_id) from public.grp_members m2 join public.grp_members m3 on m3.group_id = m2.group_id
             and m3.user_id = me and m3.status = 'member' where m2.user_id = w.id and m2.status = 'member' and (p_group is null or m2.group_id = p_group)),
           'wishlist', w.id <> me and private.wl_is_friend_level(w.id, me)
             and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me))) as b
       from public.wl_profiles w
-      join public.grp_profile gp on gp.id = w.id and gp.show_birthday
+      left join public.grp_profile gp on gp.id = w.id
       join public.wl_profile_private v on v.id = w.id and v.birthday is not null
       cross join lateral (select private.grp_bday_in(v.birthday, y) as d
         from generate_series(extract(year from d0)::int, extract(year from d1)::int) y) o
-      where o.d between d0 and d1
-        and (w.id = me or exists (select 1 from public.grp_members a join public.grp_members c on c.group_id = a.group_id
-          where a.user_id = me and c.user_id = w.id and a.status = 'member' and c.status = 'member' and (p_group is null or a.group_id = p_group)))
-        and (w.id <> me or p_group is null or private.grp_is_member(p_group, me))) x), '[]'::jsonb),
+      where o.d between d0 and d1 and private.grp_bday_visible(me, w.id, p_group)) x), '[]'::jsonb),
     -- Geschenk-Zeitraum: fuer Geburtstage, die von heute aus 3 bis 21 Tage entfernt sind (unabhaengig vom angezeigten Zeitraum)
     'gifts', coalesce((select jsonb_agg(private.grp_person(w.id) || jsonb_build_object('birthday', nb, 'days', nb - today,
           'from', nb - 21, 'to', nb - 3, 'phase', case when nb - today >= 17 then 'start' when nb - today >= 8 then 'mitte' else 'kurz' end,
@@ -633,12 +659,9 @@ begin
             and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me)))
         order by nb)
       from public.wl_profiles w
-      join public.grp_profile gp on gp.id = w.id and gp.show_birthday
       join public.wl_profile_private v on v.id = w.id and v.birthday is not null
       cross join lateral (select private.grp_next_bday(v.birthday, today) as nb) n
-      where w.id <> me and nb - today between 3 and 21
-        and exists (select 1 from public.grp_members a join public.grp_members c on c.group_id = a.group_id
-          where a.user_id = me and c.user_id = w.id and a.status = 'member' and c.status = 'member' and (p_group is null or a.group_id = p_group))), '[]'::jsonb),
+      where w.id <> me and nb - today between 3 and 21 and private.grp_bday_visible(me, w.id, p_group)), '[]'::jsonb),
     'blocks', case when p_group is null then coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'title', b.title, 'starts_at', b.starts_at,
         'ends_at', b.ends_at, 'all_day', b.all_day) order by b.starts_at)
       from public.grp_private_blocks b where b.owner = me and b.starts_at < p_to and private.grp_end(b.starts_at, b.ends_at, b.all_day) > p_from), '[]'::jsonb)
@@ -649,21 +672,20 @@ end $$;
 create function public.grp_my_settings() returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'birthday', (select v.birthday from public.wl_profile_private v where v.id = auth.uid()),
-    'show_birthday', coalesce((select p.show_birthday from public.grp_profile p where p.id = auth.uid()), false),
     'show_age', coalesce((select p.show_age from public.grp_profile p where p.id = auth.uid()), false),
     'notify', coalesce((select to_jsonb(n) - 'user_id' - 'updated_at' - 'seen_at' from public.grp_notify_settings n where n.user_id = auth.uid()),
       jsonb_build_object('invites', true, 'new_events', true, 'mentions', true, 'remind_1d', true, 'remind_1h', true, 'birthdays', true, 'gift_hints', true)));
 $$;
 
--- Geburtstag setzen (gleiches Feld wie im Wunschliste-Profil) und Freigabe fuer Gruppen
-create function public.grp_set_birthday(p_birthday date, p_show boolean, p_show_age boolean) returns void language plpgsql security definer set search_path = '' as $$
+-- Geburtstag setzen (gleiches Feld wie im Wunschliste-Profil) und Alter freiwillig zeigen
+create function public.grp_set_birthday(p_birthday date, p_show_age boolean) returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not_authenticated'; end if;
   if p_birthday is not null and (p_birthday > private.grp_today() or p_birthday < date '1900-01-01') then raise exception 'invalid'; end if;
   insert into public.wl_profile_private (id, birthday) values (me, p_birthday) on conflict (id) do update set birthday = excluded.birthday;
-  insert into public.grp_profile (id, show_birthday, show_age) values (me, coalesce(p_show, false), coalesce(p_show_age, false))
-    on conflict (id) do update set show_birthday = excluded.show_birthday, show_age = excluded.show_age, updated_at = now();
+  insert into public.grp_profile (id, show_age) values (me, coalesce(p_show_age, false))
+    on conflict (id) do update set show_age = excluded.show_age, updated_at = now();
 end $$;
 
 create function public.grp_set_notify(p jsonb) returns void language plpgsql security definer set search_path = '' as $$
@@ -727,20 +749,20 @@ begin
     union all
     -- Geburtstage heute und morgen
     select jsonb_build_object('kind', 'birthday', 'at', (nb - 1)::timestamp at time zone 'Europe/Berlin', 'person', private.grp_person(w.id), 'date', nb, 'days', nb - today)
-    from public.wl_profiles w join public.grp_profile gp on gp.id = w.id and gp.show_birthday
+    from public.wl_profiles w
     join public.wl_profile_private v on v.id = w.id and v.birthday is not null
     cross join lateral (select private.grp_next_bday(v.birthday, today) as nb) n
-    where s.birthdays and w.id <> me and nb - today between 0 and 1 and private.grp_share_group(me, w.id)
+    where s.birthdays and w.id <> me and nb - today between 0 and 1 and private.grp_bday_visible(me, w.id, null)
     union all
     -- Geschenk-Hinweise verteilt ueber den Zeitraum: Start (21-19), Mitte (12-10), kurz vorher (4-3 Tage)
     select jsonb_build_object('kind', 'gift', 'at', (nb - case when nb - today >= 19 then 21 when nb - today >= 10 then 12 else 4 end)::timestamp at time zone 'Europe/Berlin',
       'person', private.grp_person(w.id), 'date', nb, 'days', nb - today,
       'wishlist', private.wl_is_friend_level(w.id, me) and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me)))
-    from public.wl_profiles w join public.grp_profile gp on gp.id = w.id and gp.show_birthday
+    from public.wl_profiles w
     join public.wl_profile_private v on v.id = w.id and v.birthday is not null
     cross join lateral (select private.grp_next_bday(v.birthday, today) as nb) n
     where s.gift_hints and w.id <> me and (nb - today between 19 and 21 or nb - today between 10 and 12 or nb - today between 3 and 4)
-      and private.grp_share_group(me, w.id)
+      and private.grp_bday_visible(me, w.id, null)
   ) q;
   return jsonb_build_object('items', items,
     'unread', (select count(*) from jsonb_array_elements(items) i where (i->>'at')::timestamptz > s.seen_at and (i->>'at')::timestamptz <= now() + interval '1 minute'),
@@ -765,7 +787,7 @@ begin
     'grp_save_event(uuid, uuid, text, text, timestamptz, timestamptz, boolean, text, text, text, uuid[], text, uuid)',
     'grp_delete_event(uuid)', 'grp_rsvp(uuid, text)', 'grp_event_rsvps(uuid)', 'grp_availability(uuid[], timestamptz, timestamptz, uuid)',
     'grp_event_detail(uuid)', 'grp_create_poll(uuid, text, text, jsonb, text, text, text, uuid[])', 'grp_vote(uuid, text)',
-    'grp_fix_poll(uuid, uuid)', 'grp_calendar(timestamptz, timestamptz, uuid)', 'grp_my_settings()', 'grp_set_birthday(date, boolean, boolean)',
+    'grp_fix_poll(uuid, uuid)', 'grp_calendar(timestamptz, timestamptz, uuid)', 'grp_my_settings()', 'grp_set_birthday(date, boolean)', 'grp_invite_handle(uuid, text)',
     'grp_set_notify(jsonb)', 'grp_feed()', 'grp_feed_seen()'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
@@ -773,7 +795,7 @@ begin
   foreach f in array array['grp_is_member(uuid, uuid)', 'grp_is_admin(uuid, uuid)', 'grp_event_group(uuid)', 'grp_share_group(uuid, uuid)',
     'grp_today()', 'grp_bday_in(date, integer)', 'grp_next_bday(date, date)', 'grp_end(timestamptz, timestamptz, boolean)',
     'grp_busy(uuid, timestamptz, timestamptz, uuid)', 'grp_person(uuid)', 'grp_token()', 'grp_event_json(public.grp_events, uuid)',
-    'grp_blocks_limit()'] loop
+    'grp_blocks_limit()', 'grp_bday_visible(uuid, uuid, uuid)', 'grp_invite_user(uuid, uuid, uuid)'] loop
     execute format('revoke all on function private.%s from public, anon', f);
   end loop;
 end $$;
