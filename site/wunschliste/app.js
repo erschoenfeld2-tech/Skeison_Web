@@ -2690,7 +2690,8 @@
     kal = Kalender.mount(box, { extras: besorgTermine, geschenkHinweise: false });
     var q = new URLSearchParams(location.search);
     if (q.get('beitreten')) Kalender.join(q.get('beitreten'), function (gid) { kal.setGroup(gid); });
-    if (r && r.page === 'kalender') setTimeout(function () { var s = $('#kalender'); if (s) s.scrollIntoView({ block: 'start' }); }, 60);
+    // ?seite=kalender: hinspringen, noch einmal, wenn der Kalender geladen ist (die Seite ueber ihm wird dann hoeher)
+    if (r && r.page === 'kalender') [60, 700].forEach(function (ms) { setTimeout(function () { var s = $('#kalender'); if (s && curPage === 'kalender') s.scrollIntoView({ block: 'start' }); }, ms); });
   }
 
   async function dealsPage(ctx) {
