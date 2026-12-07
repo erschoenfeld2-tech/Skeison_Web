@@ -1120,7 +1120,8 @@
             else { r.x = Math.max(0, Math.min(COLS - r.w, st.x + dx)); r.y = Math.max(0, Math.min(ROWS - r.h, st.y + dy)); }
             el.setAttribute('style', roomStyle(r)); el.classList.toggle('bad', overlaps(f, r));
           }
-          function up() {
+          function up(ev) {
+            if (ev && ev.type === 'pointerup') mv(ev);
             el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
             if (overlaps(f, r)) { r.x = st.x; r.y = st.y; r.w = st.w; r.h = st.h; if (moved) toast('Da liegt schon ein Raum'); }
             if (!moved) W.sel = W.sel === r.id ? null : r.id;
