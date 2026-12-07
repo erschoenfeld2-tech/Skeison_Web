@@ -89,7 +89,9 @@ public class MainActivity extends Activity {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);
         }
-        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
+        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(!night);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(!night);
 
         root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.bg));
@@ -234,12 +236,22 @@ public class MainActivity extends Activity {
                 case "awake": keepScreenOn(m.optBoolean("on")); break;
                 case "logout": keepScreenOn(false); break;
                 case "camera": askCamera(); break;
+                case "mode": applyMode(m.optBoolean("light")); break;
                 default: break;
             }
         } catch (Exception ignored) { }
     }
 
     /** Waehrend eines Treffens liegt das Handy auf dem Tisch: Bildschirm nicht ausgehen lassen. */
+    /** Hell/dunkel der Seite (auch eine Wahl im Konto-Fenster, die vom Geraet abweicht): Rand und Leisten-Symbole anpassen. */
+    private void applyMode(boolean light) {
+        int bg = light ? 0xFFECE6DA : 0xFF060605;
+        root.setBackgroundColor(bg);
+        web.setBackgroundColor(bg);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(light);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(light);
+    }
+
     private void keepScreenOn(boolean on) {
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

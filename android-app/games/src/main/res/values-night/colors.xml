@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wie die Webseite im dunklen Modus (schwarz, Skeison-Gelb) -->
+    <color name="bg">#000000</color>
+    <color name="text">#ECEBE6</color>
+    <color name="muted">#A09E96</color>
+    <color name="accent">#FFCB05</color>
+</resources>

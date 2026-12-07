@@ -14,6 +14,14 @@
   var NATIVE = window.GamesNative || null;
   if (NATIVE) document.documentElement.classList.add('in-app');
   function native(o) { if (NATIVE) try { NATIVE.postMessage(JSON.stringify(o)); } catch (e) {} }
+  // Hell/dunkel (assets/mode.js): Leistenfarbe im Browser und in der App mitziehen
+  function modeChanged() {
+    var light = window.WLMode && WLMode.current() === 'light';
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = light ? '#ece6da' : '#060605';
+    native({ t: 'mode', light: !!light });
+  }
+  document.addEventListener('wl:mode', modeChanged);
+  modeChanged();
 
   var main = $('inhalt');
   var S = null, Q = [], view = 'runde', podiumFor = null, inflight = null, busy = false, offline = false, hitTile = null;
@@ -785,10 +793,20 @@
     openDlg({
       title: me.name, eyebrow: 'Dein Konto',
       body: '<div class="row" style="margin-bottom:14px">' + av(me) + '<span class="grow"><b>' + esc(me.name) + '</b><small>Skeison-Konto (wie bei der Wunschliste)</small></span></div>' +
+        (window.WLMode ? '<h3>Darstellung</h3><div class="modes" role="radiogroup" aria-label="Darstellung">' +
+          [['auto', 'Wie Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (o) {
+            var on = WLMode.get() === o[0];
+            return '<button type="button" role="radio" aria-checked="' + on + '" data-mode="' + o[0] + '"' + (on ? ' class="on"' : '') + '><i></i>' + o[1] + '</button>';
+          }).join('') + '</div><h3>Speicherstand</h3>' : '') +
         '<p class="muted" style="margin:0 0 6px">Speicherstand: ' + (Q.length ? Q.length + ' Änderungen warten aufs Senden' + (offline ? ' (offline)' : '') : 'alles gespeichert') + '.</p>' +
         '<p class="muted" style="margin:0">Tipps werden zuerst auf diesem Gerät gespeichert und gehen raus, sobald Netz da ist.</p>',
       foot: '<button class="btn danger left" type="button" data-logout>Abmelden</button>' + (Q.length ? '<button class="btn ghost" type="button" data-flush>Jetzt senden</button>' : '') + '<button class="btn" type="button" data-close>Schließen</button>',
       init: function () {
+        $('dlgBody').onclick = function (e) {
+          var b = e.target.closest('.modes [data-mode]'); if (!b) return;
+          WLMode.set(b.dataset.mode);
+          Array.prototype.forEach.call(b.parentNode.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+        };
         $('dlgFoot').onclick = function (e) {
           if (e.target.closest('[data-flush]')) { offline = false; flush(); closeDlg(); }
           if (e.target.closest('[data-logout]')) {

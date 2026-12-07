@@ -6,8 +6,8 @@
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 
-    <!-- Schwarz wie die Webseite -->
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+    <!-- Hell; dunkel in values-night. Die WebView richtet prefers-color-scheme nach isLightTheme dieses Themas -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

@@ -1,0 +1,144 @@
+/* Skeison Games: Karten-Design (nach games.css geladen). Alles sieht aus wie Spielkarten in einem Kartenordner:
+   Flaechen aus Kartenkarton mit feinem Innenrahmen, Ecken mit eigenen Zeichen (keine Original-Symbole), dahinter
+   versetzt gestapelte Karten. Hell und dunkel ueber html[data-mode] (assets/mode.js, Wahl im Konto-Fenster).
+   Dunkel: Karten auf schwarzem Tisch, Gold. Hell: cremefarbener Karton auf hellem Ordnerpapier, dunkleres Gold fuer Schrift. */
+:root {
+  --bg: #060605; --panel: #121210; --panel2: #1a1a17; --panel3: #25241f; --line: #2e2d28;
+  --stock-a: #171714; --stock-b: #0e0e0c; --frame: rgba(255, 203, 5, .2); --stack: #0b0b0a; --edge: #2e2d28;
+  --accent-ink: #ffcb05; --drop: rgba(0, 0, 0, .55); --tablepat: rgba(255, 203, 5, .035);
+  --pip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffcb05' fill-opacity='.55' d='M12 1.5 19.5 12 12 22.5 4.5 12z'/%3E%3C/svg%3E");
+  --r: 16px;
+}
+html[data-mode="light"] {
+  --bg: #ece6da; --panel: #fffdf7; --panel2: #f5f0e5; --panel3: #e6dfcf; --line: #d6ccb8; --text: #1e1c17; --muted: #625d51; --faint: #8b8473;
+  --accent: #f0b400; --accent-ink: #805c00; --gold-line: rgba(176, 128, 0, .45); --gold-soft: rgba(240, 180, 0, .15); --on-accent: #1e1c17;
+  --ok: #1d9150; --warn: #b85f00; --bad: #c93434; --shadow: rgba(70, 50, 10, .22);
+  --stock-a: #fffefa; --stock-b: #f7f2e7; --frame: rgba(176, 128, 0, .28); --stack: #efe8d9; --edge: #d3c8b2;
+  --drop: rgba(70, 50, 10, .16); --tablepat: rgba(128, 92, 0, .05);
+  --pip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23b08000' fill-opacity='.6' d='M12 1.5 19.5 12 12 22.5 4.5 12z'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* Tisch: feines Rautenmuster wie eine Kartenrueckseite, zur Mitte heller */
+body { background-color: var(--bg);
+  background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
+    repeating-linear-gradient(45deg, var(--tablepat) 0 1px, transparent 1px 22px), repeating-linear-gradient(-45deg, var(--tablepat) 0 1px, transparent 1px 22px);
+  background-attachment: fixed; }
+.top { background: var(--bg); }
+/* Unscharfer Kopf nur am grossen Bildschirm: backdrop-filter macht den Kopf sonst zum Bezug fuer die feste Handy-Leiste */
+@media (min-width: 761px) { .top { background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } }
+
+/* ---------------------------------------------------------------- Karten-Flaechen */
+/* Grosse Flaeche = oberste Karte eines Stapels: Karton, Innenrahmen, Eck-Zeichen, zwei Karten versetzt dahinter */
+.card, .dlg {
+  background: var(--pip) left 3px top 3px / 11px 11px no-repeat, var(--pip) right 3px bottom 3px / 11px 11px no-repeat,
+    linear-gradient(165deg, var(--stock-a), var(--stock-b));
+  border: 1px solid var(--edge); border-radius: var(--r);
+  box-shadow: 
+    5px 5px 0 -1px var(--stack), 5px 5px 0 0 var(--edge), 10px 10px 0 -2px var(--stack), 10px 10px 0 -1px var(--edge), 0 18px 40px var(--drop);
+}
+.card.hero::before { left: 26px; top: 0; width: 64px; height: 3px; border-radius: 0 0 3px 3px; }
+.dlg { box-shadow:  0 30px 80px var(--shadow); }
+.dlg-top, .dlg-foot { background: transparent; }
+.dlg-top { border-bottom-color: var(--frame); }
+.dlg-foot { border-top-color: var(--frame); }
+html[data-mode="light"] .dlg::backdrop { background: rgba(50, 38, 10, .4); }
+
+/* Feiner Innenrahmen wie bei einer Sammelkarte (Linie mit Abstand zum Rand) */
+.card::after, .dlg::after, .tile::after { content: ""; position: absolute; inset: 8px; z-index: 1; pointer-events: none; border: 1px solid var(--frame); border-radius: calc(var(--r) - 7px); }
+.tile::after { border-radius: 7px; }
+.tile.lead::after { border-color: var(--gold-line); }
+.tile.add::after { display: none; }
+
+/* Kleine Flaechen = einzelne Karten mit einer Karte dahinter */
+.row, .fact, .streak, .vs, .bar, .badge, .games button, .sc-tab, .table-wrap, .qr, .sc-cand, .sc-edit {
+  background: linear-gradient(165deg, var(--stock-a), var(--stock-b)); border-color: var(--edge);
+  box-shadow:  3px 3px 0 -1px var(--stack), 3px 3px 0 0 var(--edge);
+}
+.row, .bar, .vs, .streak, .games button, .sc-tab { border-radius: 12px; }
+.fact { background: linear-gradient(165deg, var(--panel2), var(--stock-b)); }
+.sc-tab.on { box-shadow: inset 0 -3px 0 var(--accent), 3px 3px 0 -1px var(--stack), 3px 3px 0 0 var(--accent); }
+.games button.on { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 18%, var(--stock-a)), var(--stock-b)); }
+button.row:hover, .bar:hover, .vs:hover, .games button:hover { transform: translate(-1px, -1px); }
+button.row, .bar, .vs, .games button { transition: transform .15s, border-color .15s; }
+
+/* Spieler-Kacheln = Spielkarten im Hochformat mit Eck-Zeichen */
+.tile { aspect-ratio: 63 / 88; min-height: 0; border-radius: 14px; border-color: var(--edge);
+  background: var(--pip) left 3px top 3px / 11px 11px no-repeat, var(--pip) right 3px bottom 3px / 11px 11px no-repeat,
+    linear-gradient(165deg, var(--stock-a), var(--stock-b));
+  box-shadow:  4px 4px 0 -1px var(--stack), 4px 4px 0 0 var(--edge), 0 12px 26px var(--drop); }
+.tile:hover { transform: translateY(-3px) rotate(-.6deg); }
+.tile .crown { top: 8px; right: 10px; }
+/* Fuehrende Karte: Goldfolie */
+.tile.lead { border-color: var(--accent);
+  background: var(--pip) left 3px top 3px / 11px 11px no-repeat, var(--pip) right 3px bottom 3px / 11px 11px no-repeat,
+    linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--accent) 22%, transparent) 48%, transparent 66%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--stock-a)), var(--stock-b) 70%);
+  box-shadow:  4px 4px 0 -1px var(--stack), 4px 4px 0 0 var(--accent), 0 14px 30px var(--drop); }
+.tile.add { background: transparent; box-shadow: none; border: 2px dashed var(--line); }
+
+/* Abschnitts-Ueberschriften als Register-Reiter eines Ordners */
+.sec-h { position: relative; border-bottom: 2px solid var(--gold-line); padding-bottom: 0; align-items: flex-end; }
+.sec-h h2 { position: relative; bottom: -2px; padding: 7px 14px 6px; color: var(--accent-ink); background: linear-gradient(180deg, var(--stock-a), var(--stock-b));
+  border: 2px solid var(--gold-line); border-bottom-color: var(--stock-b); border-radius: 10px 10px 0 0; }
+.sec-h span { padding-bottom: 6px; }
+.dlg-body h3 { color: var(--accent-ink); }
+
+/* Gold als Schrift: im hellen Modus dunkleres Gold */
+.row .go, .tag, .verdict.up, .toast button, .sc-fav, .people button.on::after, .sc-back-in { color: var(--accent-ink); }
+html[data-mode="light"] .sc-fav { color: var(--accent); }
+html[data-mode="light"] .track.two { background: #c9bfa9; }
+html[data-mode="light"] .empty { background: color-mix(in srgb, var(--stock-a) 60%, transparent); }
+html[data-mode="light"] .sc-qty { color: #fff; }
+.empty { border-radius: 14px; }
+
+/* Podest-Bloecke als stehende Karten */
+.pod .block { background: linear-gradient(180deg, var(--stock-a), var(--stock-b)); border-color: var(--edge);
+  box-shadow: none; }
+.pod.p1 .block { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--stock-a)), var(--stock-b)); border-color: var(--accent); }
+
+/* Eingaben wie eingesteckte Karten */
+.inp, .sc-vis select { background: var(--panel2); border-color: var(--edge); }
+.btn { border-radius: 11px; }
+.btn:not(.ghost):not(.danger) { box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, var(--stack)); }
+
+/* ---------------------------------------------------------------- Reiterleiste mit eigenen Linien-Symbolen */
+.tabs { background: color-mix(in srgb, var(--stock-a) 92%, transparent); border-color: var(--edge); border-radius: 16px;
+  box-shadow: 0 0 0 transparent; }
+.tabs button { border-radius: 11px; transition: color .15s, background .2s, transform .2s; }
+.tabs .ti { display: grid; place-items: center; width: 22px; height: 22px; font-size: 0; }
+.tabs .ti svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button.on { color: var(--text); background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 16%, var(--stock-a)), var(--stock-b)); border-color: var(--gold-line); }
+.tabs button.on .ti svg { stroke: var(--accent-ink); }
+
+@media (max-width: 760px) {
+  :root { --tabbar: 84px; }
+  /* Am Handy: schwebende Leiste, aktiver Reiter als kleine angehobene Karte */
+  .tabs { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 22px; border-width: 1px; border-color: var(--edge);
+    background: color-mix(in srgb, var(--stock-a) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow:  0 14px 34px var(--drop); }
+  .tabs button { min-height: 56px; gap: 3px; font-size: .66rem; font-weight: 650; letter-spacing: .01em; background: transparent; border: 0; }
+  .tabs button.on { background: transparent; color: var(--text); }
+  .tabs .ti { width: 30px; height: 38px; border-radius: 6px; transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), background .2s; }
+  .tabs .ti svg { width: 21px; height: 21px; }
+  .tabs button.on .ti { background: var(--accent); transform: translateY(-5px) rotate(-6deg);
+    box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px color-mix(in srgb, var(--on-accent) 30%, transparent), 2px 3px 0 color-mix(in srgb, var(--accent) 40%, var(--stack)), 0 6px 14px var(--drop); }
+  .tabs button.on .ti svg { stroke: var(--on-accent); }
+  .card, .dlg { box-shadow: 
+    3px 3px 0 -1px var(--stack), 3px 3px 0 0 var(--edge), 6px 6px 0 -2px var(--stack), 6px 6px 0 -1px var(--edge), 0 12px 28px var(--drop); }
+  .dlg { box-shadow:  0 -10px 40px var(--shadow); }
+  .tile { aspect-ratio: 63 / 80; border-radius: 12px; }
+  .tile.add { aspect-ratio: auto; min-height: 96px; grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; gap: 14px; }
+  .tile.add .av { width: 52px; height: 52px; font-size: 1.6rem; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .tabs .ti, .tabs button, .tile, button.row, .bar, .vs, .games button { transition: none; } .tile:hover { transform: none; } }
+
+/* ---------------------------------------------------------------- Darstellung im Konto-Fenster */
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+.modes button { display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; cursor: pointer; font-weight: 650; font-size: .88rem; color: var(--muted);
+  background: linear-gradient(165deg, var(--stock-a), var(--stock-b)); border: 1px solid var(--edge); border-radius: 12px; }
+.modes button i { display: block; width: 26px; height: 34px; border-radius: 5px; border: 1px solid var(--edge); }
+.modes [data-mode="auto"] i { background: linear-gradient(135deg, #fffdf7 50%, #121210 50%); }
+.modes [data-mode="light"] i { background: #fffdf7; }
+.modes [data-mode="dark"] i { background: #121210; }
+.modes button.on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--gold-soft); }
