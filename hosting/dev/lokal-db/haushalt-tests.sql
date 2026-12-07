@@ -24,6 +24,8 @@ begin execute q; return ''; exception when others then return sqlerrm; end $$;
 create function t.due(p_task uuid, p_days integer) returns void language sql security definer as $$
   update public.hh_tasks set next_due = private.hh_today() + p_days where id = p_task $$;
 create function t.task(p_title text) returns uuid language sql security definer as $$ select id from public.hh_tasks where title = p_title $$;
+create function t.vorbei(p_run bigint) returns void language sql security definer as $$
+  update public.hh_machine_runs set ends_at = now() - interval '1 minute' where id = p_run $$;
 create function t.heute() returns date language sql security definer as $$ select private.hh_today() $$;
 create function t.tasks() returns setof public.hh_tasks language sql security definer as $$ select * from public.hh_tasks $$;
 create function t.logs() returns setof public.hh_log language sql security definer as $$ select * from public.hh_log $$;
@@ -126,7 +128,47 @@ select t.ok(jsonb_array_length(public.hh_state(null)->'devices') = 1, 'Geraet in
 select public.hh_device_delete((public.hh_state(null)->'devices'->0->>'id'));
 set local role anon; select t.anon();
 select t.ok(t.fehler('select public.hh_widget(''' || (select val from v where k = 'tok') || ''')') like '%invalid_token%', 'Widerrufener Schluessel gilt nicht mehr');
-set local role authenticated; select t.als('Cara');insert into v values ('tok2', public.hh_device_create('Zweites Handy'));set local role anon; select t.anon();select public.hh_device_forget((select val from v where k = 'tok2'));set local role authenticated; select t.als('Cara');select t.ok(jsonb_array_length(public.hh_state(null)->'devices') = 0, 'Abmelden in der App: Schluessel ohne Anmeldung geloescht');
+set local role authenticated; select t.als('Cara');
+insert into v values ('tok2', public.hh_device_create('Zweites Handy'));
+set local role anon; select t.anon();
+select public.hh_device_forget((select val from v where k = 'tok2'));
+set local role authenticated; select t.als('Cara');
+select t.ok(jsonb_array_length(public.hh_state(null)->'devices') = 0, 'Abmelden in der App: Schluessel ohne Anmeldung geloescht');
+
+-- ---------------------------------------------------------------- Maschinen und Statistik
+set local role authenticated; select t.als('Cara');
+insert into v values ('m', public.hh_machine_save((select val from v where k = 'h')::uuid, null, 'Waschmaschine', '🧺', 120));
+select t.ok(t.fehler('select public.hh_machine_save(null, null, ''x'', ''🧺'', 2)') <> '', 'Maschine: Dauer unter 5 Minuten oder fremder Haushalt abgelehnt');
+insert into v values ('r1', public.hh_machine_start((select val from v where k = 'm')::uuid));
+select t.ok((public.hh_state(null)->'machines'->0->'run'->>'status') = 'running', 'Maschine laeuft');
+select t.ok(t.fehler('select public.hh_machine_start(''' || (select val from v where k = 'm') || ''')') like '%machine_running%', 'Laufende Maschine nicht doppelt starten');
+insert into v values ('tok3', public.hh_device_create('Handy'));
+set local role anon; select t.anon();
+select t.ok(jsonb_array_length(public.hh_widget((select val from v where k = 'tok3'))->'machines') = 1, 'App sieht die selbst gestartete Maschine');
+set local role authenticated; select t.als('Anna');
+select public.hh_machine_finish((select val from v where k = 'r1')::bigint, true);
+select t.ok((public.hh_state(null)->'stats'->'machines'->0->'alle'->>'woche')::int = 0, 'Abgebrochen zaehlt nicht');
+select t.ok(public.hh_state(null)->'machines'->0->'run' = 'null'::jsonb, 'Nach Abbruch frei');
+select t.als('Cara');
+insert into v values ('r2', public.hh_machine_start((select val from v where k = 'm')::uuid));
+reset role; select t.vorbei((select val from v where k = 'r2')::bigint); set local role authenticated; select t.als('Cara');
+select t.ok((public.hh_state(null)->'machines'->0->'run'->>'status') = 'ready', 'Zeit um: Maschine ist fertig');
+insert into v values ('r3', public.hh_machine_start((select val from v where k = 'm')::uuid));
+select t.ok((public.hh_state(null)->'stats'->'machines'->0->'alle'->>'woche')::int = 2 and (public.hh_state(null)->'stats'->'machines'->0->'ich'->>'jahr')::int = 2,
+  'Neustart raeumt die fertige aus; zwei Laeufe gezaehlt');
+select public.hh_machine_finish((select val from v where k = 'r3')::bigint);
+select t.ok((public.hh_state(null)->'stats'->'machines'->0->'alle'->>'tag')::int = 2, 'Vorzeitig ausgeraeumt zaehlt');
+select t.ok((public.hh_state(null)->'stats'->'tasks'->'alle'->>'woche')::int >= 1 and (public.hh_state(null)->'stats'->'tasks'->'alle'->>'jahr')::int >= (public.hh_state(null)->'stats'->'tasks'->'ich'->>'jahr')::int,
+  'Zaehler fuer Aufgaben');
+select t.ok((public.hh_state(null)->'stats'->'winner'->'woche'->>'points')::int > 0, 'Haushaltssieger der Woche');
+select t.ok(t.fehler('select public.hh_household_winner(''' || (select val from v where k = 'h') || ''', false)') like '%forbidden%', 'Nur der Besitzer schaltet den Sieger ab');
+select public.hh_settings_machine(false);
+select t.ok((public.hh_state(null)->'settings'->>'machine_notify')::boolean = false, 'Maschinen-Meldung abschaltbar');
+select t.als('Anna');
+select public.hh_household_winner((select val from v where k = 'h')::uuid, false);
+select t.ok(public.hh_state(null)->'stats'->'winner' = 'null'::jsonb and (public.hh_state(null)->>'show_winner')::boolean = false, 'Sieger ausgeblendet');
+select public.hh_machine_delete((select val from v where k = 'm')::uuid);
+select t.ok(jsonb_array_length(public.hh_state(null)->'machines') = 0, 'Maschine geloescht');
 
 -- ---------------------------------------------------------------- Verlassen
 set local role authenticated; select t.als('Anna');

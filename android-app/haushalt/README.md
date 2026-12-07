@@ -7,6 +7,7 @@ Zweite App im selben Gradle-Projekt (`:haushalt`, Paket `de.skeison.haushalt`). 
 | --- | --- |
 | Homescreen-Widget „Haushalt heute“ | heute fällige Aufgaben des Favoriten-Haushalts mit Haken zum Abhaken (`TodayWidget`, `TodayWidgetService`); hinzufügen über *Konto › Erinnerungen und App › Widget auf den Startbildschirm* oder die Widget-Liste des Startbildschirms |
 | Erinnerungen | morgens ab der eingestellten Uhrzeit (Standard 8:00), was heute dran ist; ab 19 Uhr, was noch offen ist (abschaltbar); je einmal am Tag, nie 21–7 Uhr (`SyncWorker`, alle 30 Minuten über WorkManager) |
+| Maschine fertig | für jede selbst gestartete Maschine ein einmaliger Auftrag zum Endzeitpunkt (`MachineWorker`, beim Abgleich neu geplant, falls die Dauer geändert wurde); meldet „🧺 Waschmaschine ist fertig“, einmal je Durchgang, ohne Ruhezeit; abschaltbar unter *Erinnerungen und App* |
 | Ohne Anmeldung im Hintergrund | Die Seite legt einmal je Konto einen Geräte-Schlüssel an (`hh_device_create`) und gibt ihn der App (`HaushaltNative.postMessage({t:'device'})`). Der Schlüssel darf nur die heutigen Aufgaben lesen und abhaken (`hh_widget`, `hh_widget_done`). Abmelden löscht ihn (`hh_device_forget`), „Trennen“ in den Einstellungen widerruft ihn |
 | Teilen, Kopieren | Einladungen über das Teilen-Menü von Android |
 | Zurück-Taste | schließt offene Fenster der Seite (Verlauf), sonst geht die App in den Hintergrund |

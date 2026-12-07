@@ -24,6 +24,7 @@ create table public.hh_households (
   name text not null check (char_length(btrim(name)) between 1 and 40),
   emoji text not null default '🏠' check (char_length(emoji) between 1 and 16),
   created_by uuid references public.wl_profiles on delete set null,
+  show_winner boolean not null default true,                                   -- "Haushaltssieger" anzeigen (abschaltbar)
   created_at timestamptz not null default now()
 );
 
@@ -93,7 +94,8 @@ create table public.hh_settings (
   user_id uuid primary key references public.wl_profiles on delete cascade,
   fav_household uuid references public.hh_households on delete set null,
   remind_at time not null default '08:00',
-  evening boolean not null default true                                       -- abends an Offenes erinnern
+  evening boolean not null default true,                                      -- abends an Offenes erinnern
+  machine_notify boolean not null default true                                -- App meldet, wenn eine gestartete Maschine fertig ist
 );
 
 create table public.hh_invites (
@@ -115,8 +117,33 @@ create table public.hh_devices (
 );
 create index hh_devices_user on public.hh_devices (user_id);
 
+-- Maschinen mit Timer (Spuelmaschine, Waschmaschine ...): Dauer je Haushalt einstellbar, jeder Lauf wird gezaehlt
+create table public.hh_machines (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.hh_households on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  emoji text not null default '🧺' check (char_length(emoji) between 1 and 16),
+  minutes smallint not null default 120 check (minutes between 5 and 600),
+  created_at timestamptz not null default now()
+);
+create index hh_machines_household on public.hh_machines (household_id);
+
+create table public.hh_machine_runs (
+  id bigint generated always as identity primary key,
+  machine_id uuid not null references public.hh_machines on delete cascade,
+  household_id uuid not null references public.hh_households on delete cascade,
+  user_id uuid references public.wl_profiles on delete set null,              -- wer gestartet hat (bekommt die Meldung)
+  started_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  finished_at timestamptz,                                                     -- leer: laeuft oder wartet aufs Ausraeumen
+  cancelled boolean not null default false                                     -- abgebrochen: zaehlt nicht
+);
+create unique index hh_machine_runs_open on public.hh_machine_runs (machine_id) where finished_at is null;
+create index hh_machine_runs_household on public.hh_machine_runs (household_id, started_at desc);
+
 do $$ declare t text; begin
-  foreach t in array array['hh_households','hh_members','hh_groups','hh_group_members','hh_tasks','hh_log','hh_settings','hh_invites','hh_devices'] loop
+  foreach t in array array['hh_households','hh_members','hh_groups','hh_group_members','hh_tasks','hh_log','hh_settings','hh_invites','hh_devices',
+      'hh_machines','hh_machine_runs'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -188,6 +215,52 @@ create function private.hh_task_json(t public.hh_tasks, p_day date) returns json
     'next_after', case when t.mode = 'rotation' then private.hh_after(t, t.assignee) end);
 $$;
 
+-- Maschine mit laufendem Durchgang: running (Timer laeuft) oder ready (Zeit um, noch nicht ausgeraeumt; hoechstens 12 Stunden)
+create function private.hh_machine_json(m public.hh_machines) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', m.id, 'name', m.name, 'emoji', m.emoji, 'minutes', m.minutes,
+    'run', (select jsonb_build_object('id', r.id, 'user', r.user_id, 'started_at', r.started_at, 'ends_at', r.ends_at,
+        'status', case when r.ends_at > now() then 'running' else 'ready' end)
+      from public.hh_machine_runs r where r.machine_id = m.id and r.finished_at is null and r.ends_at > now() - interval '12 hours'
+      order by r.id desc limit 1));
+$$;
+
+-- Zaehler ab Beginn von Tag, Woche, Monat, Jahr (Berliner Zeit) fuer eine Liste von Zeitpunkten
+create function private.hh_periods(p_at timestamptz[]) returns jsonb language sql stable set search_path = '' as $$
+  with n as (select now() at time zone 'Europe/Berlin' as n), x as (select a at time zone 'Europe/Berlin' as a from unnest(p_at) a)
+  select jsonb_build_object(
+    'tag', count(*) filter (where a >= date_trunc('day', n)), 'woche', count(*) filter (where a >= date_trunc('week', n)),
+    'monat', count(*) filter (where a >= date_trunc('month', n)), 'jahr', count(*) filter (where a >= date_trunc('year', n)))
+  from x, n;
+$$;
+
+-- Statistik eines Haushalts: erledigte Aufgaben und Maschinen (alle / ich) je Zeitraum, Haushaltssieger nach Punkten
+create function private.hh_stats(hid uuid, me uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare y timestamptz := date_trunc('year', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin';
+  wk timestamptz := date_trunc('week', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin';
+  mo timestamptz := date_trunc('month', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin';
+  show boolean := (select show_winner from public.hh_households where id = hid);
+begin
+  return jsonb_build_object(
+    'tasks', jsonb_build_object(
+      'alle', private.hh_periods(array(select at from public.hh_log where household_id = hid and kind = 'done' and at >= y)),
+      'ich', private.hh_periods(array(select at from public.hh_log where household_id = hid and kind = 'done' and user_id = me and at >= y))),
+    'machines', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'emoji', m.emoji,
+        'alle', private.hh_periods(array(select started_at from public.hh_machine_runs r where r.machine_id = m.id and not r.cancelled and r.started_at >= y)),
+        'ich', private.hh_periods(array(select started_at from public.hh_machine_runs r where r.machine_id = m.id and not r.cancelled and r.user_id = me and r.started_at >= y)))
+        order by m.created_at) from public.hh_machines m where m.household_id = hid), '[]'),
+    -- Sieger: meiste Punkte im Zeitraum (bei Gleichstand mehrere); nur wenn eingeschaltet und mehr als eine Person im Haushalt
+    'winner', case when show and (select count(*) from public.hh_members where household_id = hid) > 1 then jsonb_build_object(
+      'woche', private.hh_winner(hid, wk), 'monat', private.hh_winner(hid, mo)) end);
+end $$;
+
+create function private.hh_winner(hid uuid, p_from timestamptz) returns jsonb language sql stable security definer set search_path = '' as $$
+  with p as (select l.user_id, sum(l.points)::int as points from public.hh_log l
+      join public.hh_members m on m.household_id = l.household_id and m.user_id = l.user_id
+      where l.household_id = hid and l.kind = 'done' and l.at >= p_from group by l.user_id)
+  select case when max(points) > 0 then jsonb_build_object('points', max(points),
+    'users', (select jsonb_agg(user_id) from p where points = (select max(points) from p))) end from p;
+$$;
+
 -- ---------------------------------------------------------------------------------------------------------- Lesen
 -- Alles fuer die Seite in einem Aufruf: Haushalte, gewaehlter Haushalt (Parameter, sonst Favorit, sonst erster),
 -- Mitglieder mit Punkten der Woche, Gruppen, Aufgaben (mit aktueller Intensitaet), letzte Eintraege, Einstellungen, Geraete.
@@ -203,7 +276,7 @@ begin
   return jsonb_build_object(
     'me', me, 'today', day, 'household', hid,
     'profile', (select jsonb_build_object('name', name, 'avatar', avatar, 'color', color) from public.wl_profiles where id = me),
-    'settings', jsonb_build_object('fav', s.fav_household, 'remind_at', to_char(coalesce(s.remind_at, '08:00'), 'HH24:MI'), 'evening', coalesce(s.evening, true)),
+    'settings', jsonb_build_object('fav', s.fav_household, 'remind_at', to_char(coalesce(s.remind_at, '08:00'), 'HH24:MI'), 'evening', coalesce(s.evening, true), 'machine_notify', coalesce(s.machine_notify, true)),
     'households', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'name', h.name, 'emoji', h.emoji, 'role', m.role,
         'members', (select count(*) from public.hh_members x where x.household_id = h.id),
         'open', (select count(*) from public.hh_tasks t where t.household_id = h.id and t.active and t.next_due <= day and private.hh_mine(t, me)))
@@ -221,7 +294,10 @@ begin
           'points', l.points, 'level', l.level, 'at', l.at) x
         from public.hh_log l left join public.hh_tasks t on t.id = l.task_id where l.household_id = hid order by l.id desc limit 40) y), '[]'),
     'devices', coalesce((select jsonb_agg(jsonb_build_object('name', d.name, 'created_at', d.created_at, 'last_seen', d.last_seen, 'id', left(d.token_hash, 12))
-        order by d.created_at) from public.hh_devices d where d.user_id = me), '[]'));
+        order by d.created_at) from public.hh_devices d where d.user_id = me), '[]'),
+    'show_winner', (select show_winner from public.hh_households where id = hid),
+    'machines', coalesce((select jsonb_agg(private.hh_machine_json(m) order by m.created_at) from public.hh_machines m where m.household_id = hid), '[]'),
+    'stats', case when hid is not null then private.hh_stats(hid, me) end);
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------- Haushalte
@@ -495,7 +571,13 @@ begin
     'open', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'emoji', t.emoji, 'level', private.hh_level(t, day),
         'due_in', t.next_due - day, 'mode', t.mode) order by t.next_due, private.hh_level(t, day) desc, t.title)
       from public.hh_tasks t where t.household_id = hid and t.active and t.next_due <= day and private.hh_mine(t, u)), '[]'),
-    'done', (select count(*) from public.hh_log l where l.household_id = hid and l.user_id = u and l.kind = 'done' and (l.at at time zone 'Europe/Berlin')::date = day));
+    'done', (select count(*) from public.hh_log l where l.household_id = hid and l.user_id = u and l.kind = 'done' and (l.at at time zone 'Europe/Berlin')::date = day),
+    -- Maschinen, die diese Person gestartet hat (fuer die Meldung "fertig"), in allen ihren Haushalten
+    'machine_notify', coalesce(s.machine_notify, true),
+    'machines', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', m.name, 'emoji', m.emoji,
+        'ends_at', (extract(epoch from r.ends_at) * 1000)::bigint, 'status', case when r.ends_at > now() then 'running' else 'ready' end) order by r.ends_at)
+      from public.hh_machine_runs r join public.hh_machines m on m.id = r.machine_id
+      where r.user_id = u and r.finished_at is null and r.ends_at > now() - interval '12 hours'), '[]'));
 end $$;
 
 create function public.hh_widget_done(p_token text, p_task uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -510,12 +592,73 @@ create function public.hh_device_forget(p_token text) returns void language sql 
   delete from public.hh_devices where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
 $$;
 
+-- ---------------------------------------------------------------------------------------------------------- Maschinen
+create function public.hh_machine_save(p_household uuid, p_id uuid, p_name text, p_emoji text, p_minutes integer) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); mid uuid;
+begin
+  if private.hh_role(p_household, me) is null then raise exception 'forbidden'; end if;
+  if p_minutes is null or p_minutes not between 5 and 600 then raise exception 'bad_minutes'; end if;
+  if p_id is null then
+    if (select count(*) from public.hh_machines where household_id = p_household) >= 8 then raise exception 'too_many'; end if;
+    insert into public.hh_machines (household_id, name, emoji, minutes) values (p_household, btrim(p_name), coalesce(nullif(p_emoji, ''), '🧺'), p_minutes)
+      returning id into mid;
+    return mid;
+  end if;
+  update public.hh_machines set name = btrim(p_name), emoji = coalesce(nullif(p_emoji, ''), emoji), minutes = p_minutes
+    where id = p_id and household_id = p_household;
+  if not found then raise exception 'not_found'; end if;
+  return p_id;
+end $$;
+
+create function public.hh_machine_delete(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if private.hh_role((select household_id from public.hh_machines where id = p_id), auth.uid()) is null then raise exception 'forbidden'; end if;
+  delete from public.hh_machines where id = p_id;
+end $$;
+
+-- Starten: Ende = jetzt + eingestellte Dauer. Ein alter Durchgang, dessen Zeit um ist, gilt damit als ausgeraeumt.
+create function public.hh_machine_start(p_machine uuid) returns bigint language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); m public.hh_machines; rid bigint;
+begin
+  select * into m from public.hh_machines where id = p_machine;
+  if m.id is null or private.hh_role(m.household_id, me) is null then raise exception 'forbidden'; end if;
+  update public.hh_machine_runs set finished_at = ends_at where machine_id = m.id and finished_at is null and ends_at <= now();
+  if exists (select 1 from public.hh_machine_runs where machine_id = m.id and finished_at is null) then raise exception 'machine_running'; end if;
+  insert into public.hh_machine_runs (machine_id, household_id, user_id, ends_at) values (m.id, m.household_id, me, now() + make_interval(mins => m.minutes))
+    returning id into rid;
+  return rid;
+end $$;
+
+-- Ausgeraeumt (auch vorzeitig, wenn die Maschine schneller war) oder abgebrochen (zaehlt dann nicht)
+create function public.hh_machine_finish(p_run bigint, p_cancel boolean default false) returns void language plpgsql security definer set search_path = '' as $$
+declare hid uuid := (select household_id from public.hh_machine_runs where id = p_run);
+begin
+  if private.hh_role(hid, auth.uid()) is null then raise exception 'forbidden'; end if;
+  update public.hh_machine_runs set finished_at = least(now(), ends_at), cancelled = coalesce(p_cancel, false) where id = p_run and finished_at is null;
+end $$;
+
+-- Haushaltssieger anzeigen oder nicht (verwaltet der Haushalt)
+create function public.hh_household_winner(p_household uuid, p_show boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if private.hh_role(p_household, auth.uid()) is distinct from 'owner' then raise exception 'forbidden'; end if;
+  update public.hh_households set show_winner = coalesce(p_show, true) where id = p_household;
+end $$;
+
+-- Eigene Einstellung: Meldung in der App, wenn eine selbst gestartete Maschine fertig ist
+create function public.hh_settings_machine(p_notify boolean) returns void language sql security definer set search_path = '' as $$
+  insert into public.hh_settings (user_id, machine_notify) select auth.uid(), coalesce(p_notify, true) where auth.uid() is not null
+  on conflict (user_id) do update set machine_notify = excluded.machine_notify;
+$$;
+
 -- ---------------------------------------------------------------------------------------------------------- Rechte
 do $$ declare f text; begin
   foreach f in array array['hh_state(uuid)','hh_household_save(uuid,text,text)','hh_household_leave(uuid)','hh_household_delete(uuid)',
     'hh_member_set(uuid,uuid,text)','hh_invite(uuid)','hh_invite_preview(text)','hh_join(text)','hh_group_save(uuid,uuid,text,text,uuid[])',
     'hh_group_delete(uuid)','hh_task_save(uuid,jsonb)','hh_task_delete(uuid)','hh_done(uuid,uuid)','hh_undo(bigint)','hh_snooze(uuid,integer)',
-    'hh_settings_save(uuid,text,boolean)','hh_device_create(text)','hh_device_delete(text)','hh_widget(text)','hh_widget_done(text,uuid)','hh_device_forget(text)'] loop
+    'hh_settings_save(uuid,text,boolean)','hh_device_create(text)','hh_device_delete(text)','hh_widget(text)','hh_widget_done(text,uuid)','hh_device_forget(text)',
+    'hh_machine_save(uuid,uuid,text,text,integer)','hh_machine_delete(uuid)','hh_machine_start(uuid)','hh_machine_finish(bigint,boolean)',
+    'hh_household_winner(uuid,boolean)','hh_settings_machine(boolean)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -524,4 +667,6 @@ end $$;
 grant execute on function public.hh_widget(text), public.hh_widget_done(text, uuid), public.hh_device_forget(text) to anon;
 revoke all on function private.hh_today(), private.hh_role(uuid, uuid), private.hh_span(public.hh_tasks), private.hh_level(public.hh_tasks, date),
   private.hh_next_due(public.hh_tasks, date), private.hh_pool(public.hh_tasks), private.hh_after(public.hh_tasks, uuid), private.hh_mine(public.hh_tasks, uuid),
-  private.hh_task_json(public.hh_tasks, date), private.hh_done_as(uuid, uuid, uuid), private.hh_device_user(text) from public, anon, authenticated;
+  private.hh_task_json(public.hh_tasks, date), private.hh_done_as(uuid, uuid, uuid), private.hh_device_user(text),
+  private.hh_machine_json(public.hh_machines), private.hh_periods(timestamptz[]), private.hh_stats(uuid, uuid), private.hh_winner(uuid, timestamptz)
+  from public, anon, authenticated;

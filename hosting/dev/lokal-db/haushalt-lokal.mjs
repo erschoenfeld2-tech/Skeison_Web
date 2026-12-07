@@ -178,6 +178,47 @@ try {
   await b.click('[data-v=haushalt]');
   await bild(b, '17-handy-haushalt', true);
 
+  // 9) Maschinen: Anna legt Spuel- und Waschmaschine an (Vorschlaege), startet die Waschmaschine
+  await a.click('[data-v=heute]');
+  await a.click('.mach.add');
+  await a.click('#dlg [data-preset="0"]');
+  pruefe((await a.inputValue('#mN')) === 'Spülmaschine' && (await a.inputValue('#mM')) === '150', 'Vorschlag Spuelmaschine fuellt Name und Dauer');
+  await bild(a, '18-maschine-anlegen');
+  await a.click('[data-submit]');
+  await a.waitForSelector('.mach[data-mstart]');
+  await a.click('[data-v=haushalt]'); await a.click('[data-mnew]'); await a.click('#dlg [data-preset="1"]'); await a.fill('#mM', '95'); await a.click('[data-submit]');
+  await a.waitForSelector('[data-medit]:nth-child(2)');
+  await a.click('[data-v=heute]');
+  await a.click('.mach:has-text("Waschmaschine")');
+  await a.waitForSelector('.mach.running');
+  pruefe(/noch 1:3\d h/.test(await a.textContent('.mach.running')), 'Waschmaschine laeuft mit Restzeit');
+  await bild(a, '19-maschine-laeuft');
+  await a.click('.mach.running');
+  await a.waitForSelector('#dlg[open] [data-cancel]');
+  await bild(a, '20-maschine-details');
+  await a.click('#dlgFoot [data-submit]');
+  await a.waitForFunction(() => !document.querySelector('.mach.running'));
+  pruefe(true, 'Schon fertig: ausgeraeumt');
+  await a.click('.mach:has-text("Spülmaschine")');
+  await a.waitForSelector('.mach.running');
+
+  // 10) Statistik und Haushaltssieger (Anna hakt eine Aufgabe ab, damit es Punkte gibt)
+  await a.click('.tasks .task[data-t] .check'); await a.waitForSelector('#toast.show');
+  await a.click('[data-v=haushalt]');
+  await a.waitForSelector('.stat-t');
+  const zeile = await a.textContent('.stat-t tr:has-text("Waschmaschine")');
+  pruefe(/Waschmaschine\s*1\s*1\s*1\s*1/.test(zeile.replace(/\s+/g, ' ')), 'Statistik zaehlt die Waschmaschine (' + zeile.replace(/\s+/g, ' ').trim() + ')');
+  pruefe(await a.waitForSelector('.winner', { timeout: 5000 }).then(() => true, () => false), 'Haushaltssieger wird gezeigt');
+  await bild(a, '21-statistik', true);
+  await a.click('[data-edit-house]');
+  await a.click('#dlg [data-seg=win] [data-val="0"]');
+  await a.click('[data-submit]');
+  await a.waitForFunction(() => !document.querySelector('.winner'));
+  pruefe(true, 'Haushaltssieger abschaltbar');
+  await b.reload(); await b.waitForSelector('.hello');
+  pruefe(/Spülmaschine/.test(await b.textContent('.machs')) && await b.$('.mach.running') !== null, 'Ben sieht die laufende Spuelmaschine');
+  await bild(b, '22-handy-maschinen', true);
+
   pruefe(pfehler.length === 0, 'Keine Skriptfehler' + (pfehler.length ? ': ' + pfehler.join(' | ') : ''));
 } catch (e) {
   console.error(String(e).slice(0, 300)); fehler++;

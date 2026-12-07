@@ -41,7 +41,10 @@ public class SyncWorker extends Worker {
             return Result.success();   // naechster Lauf versucht es wieder
         }
         Hh.updateWidgets(c);
-        if (j != null) maybeNotify(c, j, Calendar.getInstance());
+        if (j != null) {
+            maybeNotify(c, j, Calendar.getInstance());
+            MachineWorker.check(c, j, System.currentTimeMillis());
+        }
         return Result.success();
     }
 

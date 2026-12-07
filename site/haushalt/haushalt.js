@@ -17,6 +17,9 @@
   var TASK_EMOJI = ['🧹', '🧽', '🍽️', '🗑️', '🛁', '🚽', '👕', '🧺', '🪴', '🛒', '🪟', '🛏️', '🧊', '🐾', '♻️', '🍳', '🧼', '🚗', '🌿', '📦', '🔧', '💡', '🐕', '📬'];
   var GROUP_EMOJI = ['👥', '🧒', '🧑‍🤝‍🧑', '👪', '🏠', '⬆️', '⬇️', '⭐'];
   var DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  var MACHINE_EMOJI = ['🍽️', '🧺', '🌀', '🧦', '🍞', '☕', '🤖', '🔥'];
+  // Vorschlaege fuer neue Maschinen: Name, Symbol, Minuten (grobe Programmdauer, im Haushalt anpassbar)
+  var MACHINES = [['Spülmaschine', '🍽️', 150], ['Waschmaschine', '🧺', 120], ['Trockner', '🌀', 90]];
   var EFF = ['', 'Wenig', 'Mittel', 'Hoch'];
   // Vorlagen: Titel, Emoji, Bereich, Einheit, Anzahl, Intensitaet, Zuteilung
   var TEMPLATES = [
@@ -236,6 +239,7 @@
           (showDone ? '<div class="tasks">' + doneToday.map(doneRow).join('') + '</div>' : '') : '') +
         (soon.length ? '<div class="sec-h" style="margin-top:18px"><h2>Demnächst</h2><span>7 Tage</span></div><div class="tasks">' + soon.slice(0, 8).map(function (t) { return row(t); }).join('') + '</div>' : '') +
       '</div><div>' +
+        machinesBox() +
         (others ? '<div class="sec-h"><h2>Die anderen heute</h2></div><div class="others">' + others + '</div>' : '') +
         weekBox() +
       '</div></div></div>';
@@ -245,9 +249,120 @@
     var max = Math.max.apply(null, S.members.map(function (m) { return m.points; }).concat([1]));
     return '<div class="sec-h" style="margin-top:18px"><h2>Diese Woche</h2><span>Punkte</span></div><div class="rows">' +
       S.members.slice().sort(function (a, b) { return b.points - a.points; }).map(function (m) {
-        return '<div class="row">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + '</b>' +
+        return '<div class="row">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + (isWinner(m.id) ? ' <span title="Haushaltssieger der Woche">👑</span>' : '') + '</b>' +
           '<div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * m.points / max) + '%"></i></div></div><span class="pts">' + m.points + '</span></div>';
       }).join('') + '</div><p class="hint" style="margin:10px 0 0">Punkte = Intensität beim Erledigen. Wer Liegengebliebenes übernimmt, bekommt mehr.</p>';
+  }
+
+  function isWinner(id) { var w = S.stats && S.stats.winner && S.stats.winner.woche; return !!(w && w.users.indexOf(id) >= 0); }
+
+  // ---------------------------------------------------------------- Maschinen
+  function left(ms) {
+    var min = Math.max(0, Math.ceil(ms / 60000));
+    return min >= 60 ? Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0") + " h" : min + " min";
+  }
+  function machineCard(m) {
+    var r = m.run, starter = r && member(r.user);
+    if (!r) return "<button class=\"mach\" type=\"button\" data-mstart=\"" + m.id + "\"><span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) +
+      "<small>" + left(m.minutes * 60000) + " · antippen zum Starten</small></span><span class=\"go\">Start</span></button>";
+    var end = new Date(r.ends_at).getTime(), start = new Date(r.started_at).getTime(), ready = r.status === "ready" || end <= Date.now();
+    var pct = ready ? 100 : Math.min(100, Math.round(100 * (Date.now() - start) / Math.max(1, end - start)));
+    return "<button class=\"mach " + (ready ? "ready" : "running") + "\" type=\"button\" data-mrun=\"" + m.id + "\" data-ends=\"" + end + "\" data-start=\"" + start + "\">" +
+      "<span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) + "<small data-left>" +
+      (ready ? "Fertig! Ausräumen" : "noch " + left(end - Date.now()) + " · bis " + new Date(end).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })) +
+      (starter && starter.id !== S.me ? " · " + esc(first(starter.name)) : "") + "</small><span class=\"bar\"><i style=\"width:" + pct + "%\"></i></span></span>" +
+      "<span class=\"go\">" + (ready ? "🎉" : "⏱") + "</span></button>";
+  }
+  function machinesBox() {
+    if (!S.machines || !S.machines.length) return "<div class=\"sec-h\"><h2>Maschinen</h2></div><button class=\"mach add\" type=\"button\" data-mnew>" +
+      "<span class=\"em\">⏱</span><span class=\"nm\">Spül- oder Waschmaschine mit Timer<small>Starten, wenn sie läuft; die App meldet sich, wenn sie fertig ist.</small></span><span class=\"go\">+</span></button>";
+    return "<div class=\"sec-h\"><h2>Maschinen</h2><span>" + S.machines.filter(function (m) { return m.run; }).length + " aktiv</span></div><div class=\"machs\">" +
+      S.machines.map(machineCard).join("") + "</div><div style=\"height:18px\"></div>";
+  }
+  // Restzeit alle 20 Sekunden nachfuehren; ist eine Maschine fertig, neu laden
+  setInterval(function () {
+    var due = false;
+    document.querySelectorAll(".mach.running[data-ends]").forEach(function (el) {
+      var end = +el.dataset.ends, start = +el.dataset.start, l = el.querySelector("[data-left]"), b = el.querySelector(".bar i");
+      if (end <= Date.now()) { due = true; return; }
+      if (l) l.firstChild.textContent = "noch " + left(end - Date.now()) + " · bis " + new Date(end).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (b) b.style.width = Math.round(100 * (Date.now() - start) / Math.max(1, end - start)) + "%";
+    });
+    if (due && !dlgOpen) load().catch(function () {});
+  }, 20000);
+
+  function machineDialog(m) {
+    var isNew = !m; m = m || { name: "", emoji: "🧺", minutes: 120 };
+    var have = (S.machines || []).map(function (x) { return x.name; });
+    openDlg({ eyebrow: "Maschine", title: isNew ? "Maschine hinzufügen" : m.name,
+      body: (isNew ? "<div class=\"field\"><span class=\"lb\">Vorschläge</span><div class=\"chips\">" + MACHINES.filter(function (x) { return have.indexOf(x[0]) < 0; }).map(function (x, i) {
+          return "<button class=\"chip\" type=\"button\" data-preset=\"" + MACHINES.indexOf(x) + "\">" + x[1] + " " + esc(x[0]) + "</button>"; }).join("") + "</div></div>" : "") +
+        "<div class=\"field\"><label for=\"mN\">Name</label><input class=\"inp\" id=\"mN\" maxlength=\"30\" value=\"" + esc(m.name) + "\" placeholder=\"z. B. Waschmaschine\"></div>" +
+        "<div class=\"field\"><span class=\"lb\">Symbol</span><div class=\"emojis\" data-emoji>" + MACHINE_EMOJI.map(function (e) { return "<button type=\"button\" class=\"" + (e === m.emoji ? "on" : "") + "\">" + e + "</button>"; }).join("") + "</div></div>" +
+        "<div class=\"field\"><label for=\"mM\">Wie lange läuft sie? (Minuten)</label><div class=\"inline\"><input class=\"inp\" id=\"mM\" type=\"number\" min=\"5\" max=\"600\" step=\"5\" value=\"" + m.minutes + "\" style=\"max-width:120px\">" +
+        "<span class=\"muted\" id=\"mMh\"></span></div><p class=\"hint\">Grob reicht: Eco-Programme dauern oft 2½ bis 3½ Stunden. Die Zeit gilt für den ganzen Haushalt.</p></div>",
+      foot: (isNew ? "" : "<button class=\"btn danger left\" type=\"button\" data-del>Löschen</button>") + "<button class=\"btn ghost\" type=\"button\" data-close>Abbrechen</button><button class=\"btn\" type=\"button\" data-submit>Speichern</button>",
+      init: function (b) {
+        var hrs = function () { var v = +$("mM").value || 0; $("mMh").textContent = v >= 60 ? "= " + left(v * 60000) : ""; };
+        hrs(); $("mM").addEventListener("input", hrs);
+        b.addEventListener("click", function (e) {
+          var em = e.target.closest("[data-emoji] button"); if (em) em.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === em); });
+          var p = e.target.closest("[data-preset]");
+          if (p) { var x = MACHINES[+p.dataset.preset]; $("mN").value = x[0]; $("mM").value = x[2]; hrs();
+            b.querySelectorAll("[data-emoji] button").forEach(function (y) { y.classList.toggle("on", y.textContent === x[1]); }); }
+        });
+        var del = $("dlgFoot").querySelector("[data-del]");
+        if (del) del.onclick = function () { confirmDlg(m.name + " löschen?", "Die Zähler dieser Maschine gehen dabei verloren.", "Löschen", function () {
+          return act(function () { return Api.rpc("hh_machine_delete", { p_id: m.id }); }, "Maschine gelöscht"); }); };
+      },
+      submit: async function (b) {
+        var name = $("mN").value.trim(), min = Math.round(+$("mM").value);
+        if (!name) throw userErr("Bitte einen Namen eingeben.");
+        if (!(min >= 5 && min <= 600)) throw userErr("Bitte eine Dauer zwischen 5 und 600 Minuten eingeben.");
+        await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min });
+        closeDlg(); await load(); toast(isNew ? name + " hinzugefügt. Antippen startet den Timer." : "Gespeichert");
+      } });
+  }
+  async function machineStart(m) {
+    await act(function () { return Api.rpc("hh_machine_start", { p_machine: m.id }); },
+      m.emoji + " " + m.name + " läuft · fertig gegen " + new Date(Date.now() + m.minutes * 60000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }));
+  }
+  function runDialog(m) {
+    var r = m.run, end = new Date(r.ends_at), ready = r.status === "ready" || end <= new Date(), st = member(r.user);
+    openDlg({ eyebrow: "Maschine", title: m.emoji + " " + m.name,
+      body: "<div class=\"rows\"><div class=\"row\"><span class=\"av lg\">" + (ready ? "🎉" : "⏱") + "</span><div class=\"grow\"><b>" + (ready ? "Fertig" : "Läuft noch " + left(end - new Date())) + "</b><small>" +
+        "Gestartet " + new Date(r.started_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + (st ? " von " + esc(first(st.name)) : "") +
+        " · " + (ready ? "fertig seit " : "fertig um ") + end.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + "</small></div></div></div>" +
+        (NATIVE && r.user === S.me && S.settings.machine_notify ? "<p class=\"hint\">Die App meldet sich, wenn die Zeit um ist.</p>" : ""),
+      foot: "<button class=\"btn ghost left\" type=\"button\" data-cancel>" + (ready ? "Nicht zählen" : "Abbrechen") + "</button><button class=\"btn ghost\" type=\"button\" data-edit>Dauer ändern</button>" +
+        "<button class=\"btn\" type=\"button\" data-submit>" + (ready ? "Ausgeräumt" : "Schon fertig") + "</button>",
+      init: function () {
+        var f = $("dlgFoot");
+        f.querySelector("[data-cancel]").onclick = function () { closeDlg(); act(function () { return Api.rpc("hh_machine_finish", { p_run: r.id, p_cancel: true }); }, "Abgebrochen, zählt nicht"); };
+        f.querySelector("[data-edit]").onclick = function () { machineDialog(m); };
+      },
+      submit: async function () { await Api.rpc("hh_machine_finish", { p_run: r.id, p_cancel: false }); closeDlg(); await load(); toast(m.emoji + " " + m.name + " ausgeräumt ✓"); } });
+  }
+
+  // ---------------------------------------------------------------- Statistik
+  function statsBox() {
+    var st = S.stats; if (!st) return "";
+    var P = [["tag", "Heute"], ["woche", "Woche"], ["monat", "Monat"], ["jahr", "Jahr"]];
+    var line = function (label, c, em) {
+      return "<tr><th>" + (em ? "<span class=\"em\">" + esc(em) + "</span>" : "") + esc(label) + "</th>" + P.map(function (p) { return "<td>" + (c[p[0]] || 0) + "</td>"; }).join("") + "</tr>";
+    };
+    var w = st.winner, crown = function (x, label) {
+      if (!x) return "";
+      var names = x.users.map(function (id) { var m = member(id); return m ? first(m.name) : null; }).filter(Boolean);
+      return "<div class=\"winner\"><span class=\"cr\">🏆</span><div><small>" + label + "</small><b>" + esc(names.join(" & ")) + "</b><span>" + x.points + " Punkte" + (names.length > 1 ? " · Gleichstand" : "") + "</span></div></div>";
+    };
+    return "<div class=\"sec-h\" style=\"margin-top:22px\"><h2>Statistik</h2><span>erledigt</span></div>" +
+      (w && (w.woche || w.monat) ? "<div class=\"winners\">" + crown(w.woche, "Haushaltssieger der Woche") + crown(w.monat, "Sieger im Monat") + "</div>" : "") +
+      "<div class=\"card stat-t\"><table><thead><tr><th></th>" + P.map(function (p) { return "<th>" + p[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      line("Aufgaben, alle", st.tasks.alle) + line("Aufgaben, du", st.tasks.ich) +
+      st.machines.map(function (m) { return line(m.name, m.alle, m.emoji); }).join("") +
+      "</tbody></table></div>" +
+      (st.machines.length ? "<p class=\"hint\" style=\"margin:8px 0 0\">Maschinen zählen, wenn sie gestartet und nicht abgebrochen wurden.</p>" : "");
   }
 
   function renderTasks() {
@@ -292,6 +407,11 @@
             (S.settings.evening ? 'Abends um 19 Uhr an Offenes erinnern' : 'Keine Erinnerung am Abend') + ' · in der Android-App</small></div><span class="muted">›</span></div>' +
           '<div class="row click" data-houses><span class="av lg">🏘️</span><div class="grow"><b>Meine Haushalte</b><small>' + S.households.length + ' · wechseln, neu anlegen, beitreten</small></div><span class="muted">›</span></div>' +
         '</div>' +
+        '<div class="sec-h" style="margin-top:22px"><h2>Maschinen</h2><button class="fold" type="button" data-mnew>+ Maschine</button></div><div class="rows">' +
+        (S.machines.length ? S.machines.map(function (m) {
+          return '<div class="row click" data-medit="' + m.id + '"><span class="av lg">' + esc(m.emoji) + '</span><div class="grow"><b>' + esc(m.name) + '</b><small>' + left(m.minutes * 60000) + (m.run ? ' · läuft gerade' : '') + '</small></div><span class="muted">›</span></div>';
+        }).join('') : '<p class="hint" style="margin:0">Spül- und Waschmaschine mit Timer: starten, wenn sie läuft, und sehen, wann sie fertig ist. Jeder Durchgang wird gezählt.</p>') + '</div>' +
+        statsBox() +
         '<div class="sec-h" style="margin-top:22px"><h2>Verlauf</h2><span>zuletzt</span></div><div class="log">' +
         (S.log.length ? S.log.slice(0, 20).map(function (l) {
           var m = member(l.user), d = new Date(l.at);
@@ -308,7 +428,7 @@
       '<p>Leg deinen Haushalt an und lade die anderen ein, oder tritt mit einem Code bei, den du bekommen hast.</p>' +
       '<p><button class="btn" type="button" data-new-house>Haushalt anlegen</button></p><p><button class="btn ghost" type="button" data-join>Mit Code beitreten</button></p>' +
       '<ul class="feat"><li>Aufgaben mit Rhythmus: täglich, wöchentlich an festen Tagen, monatlich</li><li>Abwechselnd verteilt, fest oder „wer Zeit hat“</li>' +
-      '<li>Bleibt etwas liegen, steigt die Intensität von selbst</li><li>Tagesansicht, Widget und Erinnerungen in der Android-App</li></ul></section>';
+      '<li>Bleibt etwas liegen, steigt die Intensität von selbst</li><li>Spül- und Waschmaschine mit Timer, Zähler und Haushaltssieger</li><li>Tagesansicht, Widget und Erinnerungen in der Android-App</li></ul></section>';
   }
 
   function renderGate() {
@@ -470,11 +590,16 @@
     var isNew = !h; h = h || { name: '', emoji: '🏠' };
     openDlg({ eyebrow: isNew ? 'Neuer Haushalt' : 'Haushalt', title: isNew ? 'Haushalt anlegen' : 'Haushalt bearbeiten',
       body: '<div class="field"><label for="hN">Name</label><input class="inp" id="hN" maxlength="40" value="' + esc(h.name) + '" placeholder="z. B. Zuhause oder WG Sonnenweg" autofocus></div>' +
-        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + HOUSE_EMOJI.map(function (e) { return '<button type="button" class="' + (e === h.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>',
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + HOUSE_EMOJI.map(function (e) { return '<button type="button" class="' + (e === h.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        (!isNew && h.role === 'owner' ? '<div class="field"><span class="lb">Haushaltssieger</span>' + seg('win', [['1', '🏆 Zeigen'], ['0', 'Nicht zeigen']], S.show_winner === false ? '0' : '1') +
+          '<p class="hint">Wer in der Woche und im Monat die meisten Punkte hat, bekommt eine Krone. Ausschalten, wenn es bei euch eher Druck macht als Spaß.</p></div>' : ''),
       foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>' + (isNew ? 'Anlegen' : 'Speichern') + '</button>',
-      init: function (b) { b.addEventListener('click', function (e) { var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); }); }); },
+      init: function (b) { b.addEventListener('click', function (e) { var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
+        var sg = e.target.closest('[data-seg] button'); if (sg) sg.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === sg); }); }); },
       submit: async function (b) {
         var name = $('hN').value.trim(); if (!name) throw userErr('Bitte einen Namen eingeben.');
+        var win = segVal(b, 'win');
+        if (win !== null && (win === '1') !== (S.show_winner !== false)) await Api.rpc('hh_household_winner', { p_household: h.id, p_show: win === '1' });
         var id = await Api.rpc('hh_household_save', { p_id: isNew ? null : h.id, p_name: name, p_emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🏠' });
         closeDlg(); if (isNew) view = 'heute'; await load(id); toast(isNew ? 'Haushalt angelegt. Lade jetzt die anderen ein.' : 'Gespeichert');
       } });
@@ -572,6 +697,8 @@
     openDlg({ eyebrow: 'Erinnerungen', title: 'Erinnerungen und App',
       body: '<div class="field"><label for="sT">Morgens erinnern um</label><input class="inp" id="sT" type="time" value="' + esc(S.settings.remind_at) + '" style="max-width:160px"></div>' +
         '<div class="field"><span class="lb">Abends</span>' + seg('eve', [['1', 'Um 19 Uhr an Offenes erinnern'], ['0', 'Nicht erinnern']], S.settings.evening ? '1' : '0') + '</div>' +
+        '<div class="field"><span class="lb">Maschinen</span>' + seg('mn', [['1', 'Melden, wenn fertig'], ['0', 'Nicht melden']], S.settings.machine_notify === false ? '0' : '1') +
+        '<p class="hint">Gilt für Maschinen, die du startest.</p></div>' +
         (NATIVE ? '<div class="menu-list" style="margin-bottom:18px"><button type="button" data-widget><span class="em">🧩</span><span>Widget auf den Startbildschirm</span></button></div>'
           : '<p class="hint">Erinnerungen und das Widget gibt es in der Android-App. Im Browser zeigt die Seite, was heute ansteht.</p>') +
         '<div class="sec-h"><h2>Verbundene Handys</h2><span>' + S.devices.length + '</span></div><div class="rows">' +
@@ -590,6 +717,7 @@
       },
       submit: async function (b) {
         await Api.rpc('hh_settings_save', { p_fav: S.settings.fav || S.household, p_remind_at: $('sT').value || '08:00', p_evening: segVal(b, 'eve') === '1' });
+        await Api.rpc('hh_settings_machine', { p_notify: segVal(b, 'mn') !== '0' });
         closeDlg(); await load(); toast('Gespeichert');
       } });
   }
@@ -640,6 +768,11 @@
     if ('group' in d) return groupDialog(d.group ? group(d.group) : null);
     if ('settings' in d) return settingsDialog();
     if (d.member) return memberDialog(member(d.member));
+    var mach = function (id) { return S.machines.filter(function (x) { return x.id === id; })[0]; };
+    if ("mnew" in d) return machineDialog(null);
+    if (d.medit) return machineDialog(mach(d.medit));
+    if (d.mstart) return machineStart(mach(d.mstart));
+    if (d.mrun) return runDialog(mach(d.mrun));
     if ('leave' in d) return confirmDlg('Haushalt verlassen?', 'Deine festen Aufgaben werden frei, Rotationen gehen ohne dich weiter.' + (S.members.length === 1 ? ' Du bist die letzte Person: der Haushalt wird gelöscht.' : ''),
       'Verlassen', function () { return Api.rpc('hh_household_leave', { p_id: S.household }).then(function () { S.household = null; return load(null); }); });
   });
