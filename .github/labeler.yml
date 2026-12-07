@@ -26,6 +26,9 @@
           - supabase/functions/wl-*/**
           - site/haushalt/**
           - supabase/haushalt.sql
+          # Gruppen-Kalender (vorerst unter Wunschliste, eigener Bereich spaeter)
+          - site/gruppen/**
+          - supabase/gruppen_kalender.sql
 
 "bereich: gaming":
   - changed-files:
@@ -33,6 +36,11 @@
           - site/gaming/**
           - site/hub/**
           - supabase/hub.sql
+          - site/games/**
+          - supabase/spiele.sql
+          - supabase/spiele_statistik.sql
+          - supabase/spiele_sammlung.sql
+          - supabase/functions/sc-*/**
           - site/cobblemon/**
           - site/skin/**
           - server/**

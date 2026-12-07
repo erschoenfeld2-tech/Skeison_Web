@@ -9,3 +9,5 @@ rootProject.name = 'Wunschliste'
 include ':app'
 // Haushaltsmanager: eigene App (de.skeison.haushalt), gleiche Webseite und dasselbe Konto wie skeison.de/haushalt
 include ':haushalt'
+// Skeison Games ("SK Games"): eigene App (de.skeison.games), zeigt skeison.de/games
+include ':games'

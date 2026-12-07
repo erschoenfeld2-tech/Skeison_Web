@@ -723,6 +723,11 @@ html[data-mode="light"] { --sale: #d6164a; }
 .banner.notice { border-color: var(--sale); background: linear-gradient(110deg, color-mix(in srgb, var(--sale) 18%, var(--panel)), var(--panel) 70%); }
 .banner.notice > span { font-size: 1.6rem; }
 .banner.notice .nt-text { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+/* Gruppen-Einladung (Gruppen-Kalender) auf der Uebersicht: Annehmen/Ablehnen direkt in der Karte */
+.banner.grp-inv { flex-wrap: wrap; border-color: var(--accent); background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 18%, var(--panel)), var(--panel) 70%); }
+.banner.grp-inv .nt-text { flex: 1 1 220px; }
+.banner.grp-inv .inv-act { display: flex; gap: 8px; margin-left: auto; }
+.banner.grp-inv.done { opacity: .85; }
 .banner.notice .nt-text b { display: block; }
 .banner.notice .icon-btn { flex: none; }
 @media (max-width: 560px) { .banner.notice { flex-wrap: wrap; } .banner.notice .nt-text { flex-basis: calc(100% - 60px); } .banner.notice .btn { margin-left: auto; } }

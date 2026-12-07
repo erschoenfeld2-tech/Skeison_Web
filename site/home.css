@@ -78,6 +78,14 @@ main#inhalt > section { margin: 0; padding: clamp(48px, 7vw, 88px) 0; border-top
 .p-tags li { background: none; }
 .chart { background: var(--panel); }
 
+/* Gaming-Hinweis */
+.teaser { background: var(--panel); }
+.teaser-ico { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--line); background: var(--bg); font-size: 2rem; }
+.teaser:hover { border-color: var(--text); }
+.addon { border-style: solid; margin-left: 0; }
+.addon:hover { border-color: var(--text); }
+.go, .addon > .arr { color: var(--text); }
+
 /* Fusszeile */
 .foot { margin-top: 0; }
 

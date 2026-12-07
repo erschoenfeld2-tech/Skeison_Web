@@ -110,6 +110,17 @@
         headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'true' } });
       return URL_ + '/storage/v1/object/public/' + bucket + '/' + path;
     },
+    publicUrl: function (bucket, path) { return URL_ + '/storage/v1/object/public/' + bucket + '/' + path; },
+    // Private Buckets (z. B. sc-photos): zeitlich begrenzte Adressen; liefert { pfad: adresse }, fehlende fehlen
+    signedUrls: async function (bucket, paths, expiresIn) {
+      if (!paths.length) return {};
+      var t = await token();
+      var r = await call('/storage/v1/object/sign/' + bucket, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: expiresIn || 3600, paths: paths }) });
+      var out = {};
+      (r || []).forEach(function (x) { if (x && x.signedURL && !x.error) out[x.path] = URL_ + '/storage/v1' + x.signedURL; });
+      return out;
+    },
     removeFiles: async function (bucket, paths) {
       var t = await token();
       return call('/storage/v1/object/' + bucket, { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths }) });
