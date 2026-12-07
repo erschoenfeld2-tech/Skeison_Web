@@ -18,7 +18,7 @@ Diese Branches werden von ihren eigenen Aufgaben hier nachgetragen, sobald sie f
 
 | Branch | Stand | Inhalt |
 |---|---|---|
-| `lokal/haushalt` | `61f9455` (+5 Commits) | Haushaltsmanager: Datenmodell `supabase/haushalt.sql`, Webseite `site/haushalt/`, Android-App mit Widget, Maschinen-Timer, Statistik und Haushaltssieger |
+| `lokal/haushalt` | `2801705` | Haushaltsmanager: Datenmodell `supabase/haushalt.sql`, Webseite `site/haushalt/`, Android-App mit Widget, Maschinen-Timer, Statistik und Haushaltssieger, Etagenplan mit Assistent und raumweisem Abhaken (Eric testet auf tiny-lab) |
 | `lokal/hub-design` | `a1e50de` | Hub im Design der Hauptseite, Profil und Datenschutz als Fenster |
 | `lokal/hub-entwurf` | `6809d59` | Hub-Entwurf mit Beispieldaten (nur Ansicht, nicht verlinkt) |
 | `lokal/test-gesamt` | Test-Sammelstand | nur zum Testen, kommt nicht als Ganzes ins Update |
