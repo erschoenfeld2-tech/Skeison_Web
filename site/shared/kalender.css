@@ -79,6 +79,14 @@ button.kal-banner:hover { border-color: var(--k-acc); }
 .kal-item:hover { background: var(--k-panel2); }
 .kal-item.block { border-left-color: #5b5b63; background: repeating-linear-gradient(135deg, var(--k-panel), var(--k-panel) 8px, #18181b 8px, #18181b 16px); }
 .kal-item.bday { background: color-mix(in srgb, #ff6fa3 9%, var(--k-panel)); }
+/* Zusatz-Eintraege der Seite (Wunschliste: Besorgungstermine), gestrichelt wie eine Erinnerung */
+a.kal-item, span.kal-item { color: inherit; text-decoration: none; box-sizing: border-box; }
+.kal-item.extra { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--t, #ffcb05) 7%, var(--k-panel)); }
+.kal-item.extra .kal-arr { margin-left: auto; color: var(--k-acc); }
+/* Einladen per Name#CODE */
+.kal-inline { display: flex; gap: 6px; margin-top: 5px; }
+.kal-inline input { flex: 1 1 auto; min-width: 0; margin-top: 0 !important; }
+.kal-handle { margin-top: 10px; }
 .kal-time { flex: 0 0 52px; font: 700 .85rem/1.2 ui-monospace, Consolas, monospace; color: var(--k-muted); }
 .kal-it { flex: 1; min-width: 0; display: grid; }
 .kal-it b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
