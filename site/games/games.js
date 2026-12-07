@@ -334,7 +334,8 @@
     var st = V(), rk = ranking(m), w = dayWinners(m);
     var pod = [rk[1], rk[0], rk[2]].map(function (x, i) {
       if (!x) return '<div></div>';
-      var cls = ['p2', 'p1', 'p3'][i], medal = x.wins ? ['🥇', '🥈', '🥉'][Math.min(x.place, 3) - 1] : '';
+      // Hoehe nach Platz, nicht nach Stelle: bei Gleichstand gleich hoch
+      var cls = 'p' + (x.wins ? Math.min(x.place, 3) : 3), medal = x.wins ? ['🥇', '🥈', '🥉'][Math.min(x.place, 3) - 1] : '';
       return '<div class="pod ' + cls + '"><span class="medal">' + medal + '</span>' + av(x.p) + '<span class="nm">' + esc(x.p.guest_name || first(x.p.name)) + '</span>' +
         '<div class="block"><b>' + x.wins + '</b><span>' + (x.wins === 1 ? 'Sieg' : 'Siege') + '</span></div></div>';
     }).join('');
