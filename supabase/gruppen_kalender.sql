@@ -246,6 +246,18 @@ language sql stable security definer set search_path = '' as $$
       select 1 from public.grp_private_blocks b where b.owner = p_user
         and b.starts_at < p_to and private.grp_end(b.starts_at, b.ends_at, b.all_day) > p_from);
 $$;
+-- Zusagen, Erwaehnungen und Stimmen einer Person in einer Gruppe entfernen (beim Verlassen oder Entfernen)
+create function private.grp_forget(p_group uuid, p_user uuid) returns void language sql security definer set search_path = '' as $$
+  delete from public.grp_event_rsvp r using public.grp_events e where e.id = r.event_id and e.group_id = p_group and r.user_id = p_user;
+  delete from public.grp_event_mentions x using public.grp_events e where e.id = x.event_id and e.group_id = p_group and x.user_id = p_user;
+  delete from public.grp_slot_votes v using public.grp_slots s, public.grp_events e
+    where s.id = v.slot_id and e.id = s.event_id and e.group_id = p_group and v.user_id = p_user;
+$$;
+-- Hat owner eine Wunschliste, die viewer sehen darf (Freund)? Fuer den Link "Zur Wunschliste"
+create function private.grp_has_wishlist(p_owner uuid, p_viewer uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select p_owner <> p_viewer and private.wl_is_friend_level(p_owner, p_viewer)
+    and exists (select 1 from public.wl_lists l where l.owner = p_owner and private.wl_can_view(l.id, p_viewer));
+$$;
 -- Person kurz (fuer Antworten)
 create function private.grp_person(p_id uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', w.id, 'name', w.name, 'avatar', w.avatar, 'avatar_url', w.avatar_url, 'color', w.color)
@@ -330,7 +342,9 @@ begin
   select * into cur from public.grp_members where group_id = p_group and user_id = p_user;
   if found then return case when cur.status = 'member' then 'already_member' else 'already_invited' end; end if;
   if (select count(*) from public.grp_members where group_id = p_group) >= 200 then raise exception 'too_many'; end if;
-  if (select count(*) from public.grp_members where invited_by = me and created_at > now() - interval '1 day') >= 40 then raise exception 'too_many'; end if;
+  -- Beitritte ueber den Link (sofort Mitglied, joined_at = created_at) zaehlen nicht als Einladung
+  if (select count(*) from public.grp_members where invited_by = me and created_at > now() - interval '1 day'
+      and joined_at is distinct from created_at) >= 40 then raise exception 'too_many'; end if;
   insert into public.grp_members (group_id, user_id, role, status, invited_by) values (p_group, p_user, 'member', 'invited', me);
   return 'invited';
 end $$;
@@ -377,10 +391,7 @@ declare me uuid := auth.uid(); nxt uuid;
 begin
   delete from public.grp_members where group_id = p_group and user_id = me;
   if not found then raise exception 'not_found'; end if;
-  delete from public.grp_event_rsvp r using public.grp_events e where e.id = r.event_id and e.group_id = p_group and r.user_id = me;
-  delete from public.grp_event_mentions x using public.grp_events e where e.id = x.event_id and e.group_id = p_group and x.user_id = me;
-  delete from public.grp_slot_votes v using public.grp_slots s, public.grp_events e
-    where s.id = v.slot_id and e.id = s.event_id and e.group_id = p_group and v.user_id = me;
+  perform private.grp_forget(p_group, me);
   if not exists (select 1 from public.grp_members where group_id = p_group and status = 'member') then
     delete from public.grp_groups where id = p_group;
   elsif not exists (select 1 from public.grp_members where group_id = p_group and status = 'member' and role = 'admin') then
@@ -396,10 +407,7 @@ begin
   if p_user = me then raise exception 'use_leave'; end if;
   delete from public.grp_members where group_id = p_group and user_id = p_user;
   if not found then raise exception 'not_found'; end if;
-  delete from public.grp_event_rsvp r using public.grp_events e where e.id = r.event_id and e.group_id = p_group and r.user_id = p_user;
-  delete from public.grp_event_mentions x using public.grp_events e where e.id = x.event_id and e.group_id = p_group and x.user_id = p_user;
-  delete from public.grp_slot_votes v using public.grp_slots s, public.grp_events e
-    where s.id = v.slot_id and e.id = s.event_id and e.group_id = p_group and v.user_id = p_user;
+  perform private.grp_forget(p_group, p_user);
 end $$;
 
 create function public.grp_set_role(p_group uuid, p_user uuid, p_role text) returns void language plpgsql security definer set search_path = '' as $$
@@ -644,8 +652,7 @@ begin
           'age', case when coalesce(gp.show_age, false) and extract(year from v.birthday) > 1900 then extract(year from o.d)::int - extract(year from v.birthday)::int end,
           'groups', (select jsonb_agg(m2.group_id) from public.grp_members m2 join public.grp_members m3 on m3.group_id = m2.group_id
             and m3.user_id = me and m3.status = 'member' where m2.user_id = w.id and m2.status = 'member' and (p_group is null or m2.group_id = p_group)),
-          'wishlist', w.id <> me and private.wl_is_friend_level(w.id, me)
-            and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me))) as b
+          'wishlist', private.grp_has_wishlist(w.id, me)) as b
       from public.wl_profiles w
       left join public.grp_profile gp on gp.id = w.id
       join public.wl_profile_private v on v.id = w.id and v.birthday is not null
@@ -655,8 +662,7 @@ begin
     -- Geschenk-Zeitraum: fuer Geburtstage, die von heute aus 3 bis 21 Tage entfernt sind (unabhaengig vom angezeigten Zeitraum)
     'gifts', coalesce((select jsonb_agg(private.grp_person(w.id) || jsonb_build_object('birthday', nb, 'days', nb - today,
           'from', nb - 21, 'to', nb - 3, 'phase', case when nb - today >= 17 then 'start' when nb - today >= 8 then 'mitte' else 'kurz' end,
-          'wishlist', private.wl_is_friend_level(w.id, me)
-            and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me)))
+          'wishlist', private.grp_has_wishlist(w.id, me))
         order by nb)
       from public.wl_profiles w
       join public.wl_profile_private v on v.id = w.id and v.birthday is not null
@@ -757,7 +763,7 @@ begin
     -- Geschenk-Hinweise verteilt ueber den Zeitraum: Start (21-19), Mitte (12-10), kurz vorher (4-3 Tage)
     select jsonb_build_object('kind', 'gift', 'at', (nb - case when nb - today >= 19 then 21 when nb - today >= 10 then 12 else 4 end)::timestamp at time zone 'Europe/Berlin',
       'person', private.grp_person(w.id), 'date', nb, 'days', nb - today,
-      'wishlist', private.wl_is_friend_level(w.id, me) and exists (select 1 from public.wl_lists l where l.owner = w.id and private.wl_can_view(l.id, me)))
+      'wishlist', private.grp_has_wishlist(w.id, me))
     from public.wl_profiles w
     join public.wl_profile_private v on v.id = w.id and v.birthday is not null
     cross join lateral (select private.grp_next_bday(v.birthday, today) as nb) n
@@ -795,7 +801,8 @@ begin
   foreach f in array array['grp_is_member(uuid, uuid)', 'grp_is_admin(uuid, uuid)', 'grp_event_group(uuid)', 'grp_share_group(uuid, uuid)',
     'grp_today()', 'grp_bday_in(date, integer)', 'grp_next_bday(date, date)', 'grp_end(timestamptz, timestamptz, boolean)',
     'grp_busy(uuid, timestamptz, timestamptz, uuid)', 'grp_person(uuid)', 'grp_token()', 'grp_event_json(public.grp_events, uuid)',
-    'grp_blocks_limit()', 'grp_bday_visible(uuid, uuid, uuid)', 'grp_invite_user(uuid, uuid, uuid)'] loop
+    'grp_blocks_limit()', 'grp_bday_visible(uuid, uuid, uuid)', 'grp_invite_user(uuid, uuid, uuid)',
+    'grp_forget(uuid, uuid)', 'grp_has_wishlist(uuid, uuid)'] loop
     execute format('revoke all on function private.%s from public, anon', f);
   end loop;
 end $$;
