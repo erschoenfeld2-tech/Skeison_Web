@@ -2,9 +2,10 @@
 //   PW_DIR=<ordner mit playwright-core> node gruppen-kalender-lokal.mjs <publishable-key> [bilder-ordner]
 // Voraussetzungen: lokale Supabase mit supabase/gruppen_kalender.sql, Testkonten aus testdaten.sql (Eric, Anna, Cara;
 // Eric ist mit Anna und Cara verbunden, Anna und Cara nicht), Microsoft Edge.
-// Ablauf: Eric legt eine Gruppe an und laedt Anna ein, Cara kommt per Link, Cara traegt Geburtstag und einen privaten
-// Blocker ein, Eric legt ein Event an und erwaehnt beide (frei/belegt), Anna sagt zu und startet "Termin finden",
-// Eric stimmt ab und legt fest, Geschenk-Hinweis, Kalender in der Wunschliste, Cara verlaesst die Gruppe.
+// Ablauf: Eric legt eine Gruppe an und laedt Anna (Personen) und Hugo (Name#CODE) ein, Cara kommt per Link, Cara traegt
+// Geburtstag und einen privaten Blocker ein, Eric legt ein Event an und erwaehnt beide (frei/belegt), Anna sagt zu und
+// startet "Termin finden", Eric stimmt ab und legt fest, Geschenk-Hinweis, Kalender unter "Besorgen" der Wunschliste mit
+// Besorgungstermin, Profil-Schalter Sichtbarkeit, Cara verlaesst die Gruppe (Eric sieht ihren Geburtstag als Freund weiter).
 // Am Ende werden die Testgruppen geloescht (BEHALTEN=1 laesst sie stehen).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -59,7 +60,7 @@ aufraeumen();
 // Daten in Berliner Zeit
 const tag = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date(Date.now() + n * 864e5));
 const MORGEN = tag(1);
-const geb = (() => { const d = tag(10).split('-'); return (+d[0] - 25) + '-' + d[1] + '-' + d[2]; })();
+const geb = (() => { const d = tag(20).split('-'); return (+d[0] - 25) + '-' + d[1] + '-' + d[2]; })();
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const pfehler = [];
@@ -102,6 +103,17 @@ try {
   await dlg(e).locator(`[data-invite="${ID('Anna')}"]`).click();
   await warte(700);
   pruefe(sql(`select status from grp_members where group_id='${gid}' and user_id='${ID('Anna')}'`) === 'invited', 'Anna eingeladen (Datenbank)');
+  // jemand ohne Verbindung: per Name#CODE (Hugo muss zustimmen)
+  await dlg(e).locator('.kal-handle [name=handle]').fill('Hugo#ZZZZZ');
+  await dlg(e).locator('.kal-handle [type=submit]').click();
+  await warte(600);
+  pruefe(/Niemand mit diesem Namen/.test(await dlg(e).locator('.kal-handle .kal-msg').innerText()), 'Name#CODE falsch: Hinweis "nicht gefunden"');
+  await dlg(e).locator('.kal-handle [name=handle]').fill('Hugo#' + sql(`select code from wl_profiles where name='Hugo'`));
+  await dlg(e).locator('.kal-handle [type=submit]').click();
+  await warte(900);
+  pruefe(sql(`select status from grp_members where group_id='${gid}' and user_id='${ID('Hugo')}'`) === 'invited', 'Hugo (nicht verbunden) per Name#CODE eingeladen (Datenbank)');
+  await dlg(e).locator('.kal-handle').scrollIntoViewIfNeeded();
+  await bild(e, '24-pc-einladen-name-code');
   await dlg(e).locator('[data-link]').click();
   await e.waitForSelector('dialog.kal-dlg[open] .kal-link input');
   const link = await dlg(e).locator('.kal-link input').inputValue();
@@ -132,12 +144,11 @@ try {
   await c.click('[data-k="settings"]');
   await dlg(c).locator('[data-n="bday"]').click();
   await dlg(c).locator('[name=birthday]').fill(geb);
-  await dlg(c).locator('[name=show]').check();
   await dlg(c).locator('[name=age]').check();
   await bild(c, '06-pc-geburtstag');
   await dlg(c).locator('[type=submit]').click();
   await warte(800);
-  pruefe(sql(`select show_birthday::text||show_age::text from grp_profile where id='${ID('Cara')}'`) === 'truetrue', 'Cara zeigt Geburtstag mit Alter (Datenbank)');
+  pruefe(sql(`select show_age::text from grp_profile where id='${ID('Cara')}'`) === 'true' && sql(`select birthday::text from wl_profile_private where id='${ID('Cara')}'`) === geb, 'Cara: Geburtstag (wie im Profil) mit Alter gespeichert (Datenbank)');
   await c.click('[data-k="new"]');
   await dlg(c).locator('[data-n="block"]').click();
   await dlg(c).locator('[name=title]').fill('Arbeit (geheim)');
@@ -225,7 +236,8 @@ try {
   pruefe(sql(`select answer from grp_event_rsvp where event_id='${pid}' and user_id='${ID('Anna')}'`) === 'yes', 'Annas Stimme wurde zur Zusage');
   await schliessen(e);
   await e.reload(); await e.waitForSelector('.kal-top');
-  pruefe(await e.locator('.kal-banner.gift', { hasText: 'Cara' }).count() === 1, 'Eric: Geschenk-Leiste fuer Cara (Geburtstag in 10 Tagen)');
+  pruefe(await e.locator('.kal-banner.gift', { hasText: 'Cara' }).count() === 1, 'Eric: Geschenk-Leiste fuer Cara (Geburtstag in 20 Tagen)');
+  pruefe(await e.locator('.kal-item.extra').count() === 0, '/gruppen/: keine Besorgungstermine (nur Wunschliste)');
   await bild(e, '16-pc-monat', true);
   await e.click('[data-k="view"][data-v="liste"]');
   await e.waitForSelector('.kal-list');
@@ -241,16 +253,25 @@ try {
   pruefe(/Arbeit \(geheim\)/.test(await c.textContent('.kal-body')), 'Cara sieht ihren privaten Eintrag');
   await bild(c, '19-pc-cara-mein-kalender', true);
 
-  // ------------------------------------------------ 7) Wunschliste: Reiter Kalender (Handy) und Benachrichtigungen
+  // ------------------------------------------------ 7) Wunschliste (Handy, Eric): Kalender unter "Besorgen", Besorgungstermin, Benachrichtigungen
   const w = await neu(HANDY);
   await w.goto(SEITE + '/wunschliste/');
   const s = await (await fetch(LOKAL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'anna@skeison.test', password: PW }) })).json();
+    body: JSON.stringify({ email: 'eric@skeison.test', password: PW }) })).json();
   await w.evaluate(v => localStorage.setItem('wl-session', v), JSON.stringify({ access: s.access_token, refresh: s.refresh_token, exp: Date.now() + s.expires_in * 1000, user: { id: s.user.id, email: s.user.email } }));
-  await w.goto(SEITE + '/wunschliste/?seite=kalender');
+  await w.goto(SEITE + '/wunschliste/');
+  await w.waitForSelector('#tabbar [data-tab="geschenke"]', { timeout: 15000 });
+  pruefe(await w.locator('#tabbar [data-tab="kalender"]').count() === 0 && await w.locator('#tabbar [data-tab]').count() === 4, 'Wunschliste: kein eigener Reiter Kalender (wieder die bisherigen Reiter)');
+  await w.click('#tabbar [data-tab="geschenke"]');
   await w.waitForSelector('#kalBox .kal-top', { timeout: 15000 });
-  pruefe(/Valorant-Abend/.test(await w.textContent('#kalBox')), 'Wunschliste: Reiter Kalender zeigt das Event');
-  await bild(w, '20-handy-wunschliste-kalender', true);
+  await warte(800);
+  const wtxt = await w.textContent('#kalBox');
+  pruefe(/Valorant-Abend/.test(wtxt), 'Besorgen: Kalender zeigt das Event der Gruppe');
+  pruefe(await w.locator('#kalBox .kal-item.extra', { hasText: 'Geschenk für Cara besorgen' }).count() === 1, 'Besorgen: Besorgungstermin fuer Cara (14 Tage vor dem Geburtstag)');
+  pruefe(await w.locator('#kalBox .kal-banner.gift').count() === 0, 'Besorgen: keine doppelte Geschenk-Leiste');
+  await bild(w, '20-handy-besorgen-kalender', true);
+  await w.locator('#kalBox .kal-item.extra').first().scrollIntoViewIfNeeded();
+  await bild(w, '25-handy-besorgungstermin');
   await w.evaluate(() => document.querySelector('#kalBox [data-k="settings"]').click());
   await dlg(w).locator('[data-n="notify"]').click();
   await dlg(w).locator('[name=remind_1h]').waitFor();
@@ -258,7 +279,14 @@ try {
   await dlg(w).locator('[name=gift_hints]').uncheck({ force: true });
   await dlg(w).locator('[type=submit]').click();
   await warte(800);
-  pruefe(sql(`select gift_hints::text from grp_notify_settings where user_id='${ID('Anna')}'`) === 'false', 'Anna: Geschenk-Hinweise abgeschaltet (Datenbank)');
+  pruefe(sql(`select gift_hints::text from grp_notify_settings where user_id='${ID('Eric')}'`) === 'false', 'Eric: Geschenk-Hinweise abgeschaltet (Datenbank)');
+  await schliessen(w);
+  // Profil: "In Profilen meiner Freunde als Freund sichtbar" (bestehende Einstellung discoverable)
+  await w.goto(SEITE + '/wunschliste/?seite=profil');
+  await w.waitForSelector('#pform [name=discoverable]', { timeout: 15000 });
+  pruefe(/In Profilen meiner Freunde als Freund sichtbar/.test(await w.textContent('#pform .priv-sec:has([name=discoverable])')), 'Profil: Schalter "In Profilen meiner Freunde als Freund sichtbar"');
+  await w.locator('#pform .priv-sec:has([name=discoverable])').scrollIntoViewIfNeeded();
+  await w.locator('#pform .priv-sec:has([name=discoverable])').screenshot({ path: BILDER ? path.join(BILDER, '26-handy-profil-sichtbarkeit.png') : path.join(os.tmpdir(), 'y.png') });
 
   // ------------------------------------------------ 8) Cara verlaesst die Gruppe
   await c.click('.kal-chips [data-k="group"][data-id="' + gid + '"]');
@@ -270,6 +298,14 @@ try {
   await warte(1000);
   pruefe(sql(`select count(*) from grp_members where group_id='${gid}' and user_id='${ID('Cara')}'`) === '0', 'Cara hat die Gruppe verlassen (Datenbank)');
   pruefe(!/Valorant-Abend/.test(await c.textContent('#kalender')), 'Cara sieht die Events der Gruppe nicht mehr');
+  // Geburtstage haengen nicht an Gruppen: Eric (Freund von Cara) sieht ihn weiter, Anna (nur ueber die Gruppe) nicht mehr
+  await e.reload(); await e.waitForSelector('.kal-top');
+  if (await e.locator('[data-k="view"][data-v="liste"][aria-pressed="false"]').count()) await e.click('[data-k="view"][data-v="liste"]');
+  await e.waitForSelector('.kal-list');
+  pruefe(/Cara hat Geburtstag/.test(await e.textContent('.kal-body')), 'Eric (Freund) sieht Caras Geburtstag auch ohne gemeinsame Gruppe');
+  await bild(e, '27-pc-freund-geburtstag-ohne-gruppe', true);
+  await a.reload(); await a.waitForSelector('.kal-top'); await warte(500);
+  pruefe(!/Cara hat Geburtstag/.test(await a.textContent('#kalender')), 'Anna (keine Freundin von Cara) sieht ihn nach Caras Austritt nicht mehr');
 
   // ------------------------------------------------ 9) Hauptseite mit Kachel
   const h = await neu(PC);
