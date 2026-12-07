@@ -31,6 +31,8 @@
           - site/gaming/**
           - site/hub/**
           - supabase/hub.sql
+          - site/games/**
+          - supabase/spiele.sql
           - site/cobblemon/**
           - site/skin/**
           - server/**
