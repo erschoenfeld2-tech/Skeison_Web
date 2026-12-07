@@ -201,10 +201,10 @@
   // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design)
   // PLATZHALTER: Der aktuelle Main-Server ist noch nicht festgelegt; Name, Version und Adresse hier eintragen, sobald klar.
   var MC_SERVERS = [
-    // TODO Eric: Main-Server-Daten eintragen (Name, Status online/bald, Version, Adresse, Kurzbeschreibung), dann alle [PLATZHALTER: …] entfernen.
-    // Solange die Daten fehlen: name 'Neuer Server', version 'folgt', adresse '' und der Text "Die nächste Welt ist in Vorbereitung …" sind die unauffällige Variante.
-    { main: true, platzhalter: true, name: '[PLATZHALTER: Servername]', status: 'bald', version: '[PLATZHALTER: Version]', adresse: '[PLATZHALTER: Adresse]',
-      text: '[PLATZHALTER: Kurzbeschreibung des Main-Servers]',
+    // TODO Eric: Main-Server-Daten eintragen (Name, Status online/bald, Version, Adresse, Kurzbeschreibung) und platzhalter entfernen.
+    // Bis dahin die unauffaellige Variante: "Neuer Server", Version "folgt", Adresse leer.
+    { main: true, platzhalter: true, name: 'Neuer Server', status: 'bald', version: 'folgt', adresse: '',
+      text: 'Die nächste Welt ist in Vorbereitung. Name, Version und Adresse erscheinen hier, sobald es losgeht. Neuigkeiten gibt es vorher im Discord.',
       href: 'https://discord.gg/tjVKFGMRw7', linkText: 'Neuigkeiten im Discord' },
     { name: 'Cobblemon Server', look: 'cb', status: 'archiv', zeit: '30.10. – 06.12.2026', version: 'NeoForge 1.21.1',
       text: 'Pokémon-Modpack mit Ranglisten, Wochenwertung und Handbuch.', href: 'cobblemon/' }
