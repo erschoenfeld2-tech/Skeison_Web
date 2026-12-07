@@ -30,6 +30,9 @@ grant usage on schema t to authenticated, anon;
 create function t.m() returns uuid language sql as $$ select 'aaaaaaaa-0000-4000-8000-000000000001'::uuid $$;
 create function t.p(n int) returns uuid language sql as $$ select ('bbbbbbbb-0000-4000-8000-00000000000' || n)::uuid $$;
 
+-- vorhandene Treffen (z. B. Beispieldaten aus spiele-demo.sql) nur in dieser Transaktion beiseite
+delete from public.sp_meetings;
+
 -- ---------------------------------------------------------------- Katalog
 select t.ok((select count(*) from public.sp_games where builtin) = 9, 'Katalog: 9 Spiele vorab');
 select t.ok((select string_agg(name, ',' order by sort) from public.sp_games where builtin) = 'Uno,Skat,Doppelkopf,Mau-Mau,Poker,Schwimmen,Wizard,Phase 10,Arschloch', 'Katalog: Reihenfolge');
@@ -59,6 +62,8 @@ select t.ok((select created_by from public.sp_rounds where id = 'cccccccc-0000-4
 select t.ok(t.fehler($q$ insert into public.sp_rounds (meeting_id, game_id, winner, created_by) values (t.m(), t.spiel('Uno'), t.p(2), t.id('Anna')) $q$) <> '', 'Runde im Namen von Anna tippen: abgelehnt');
 -- eigenes Spiel
 select t.ok(t.fehler($q$ insert into public.sp_games (id, name, emoji) values ('dddddddd-0000-4000-8000-000000000001', 'Kniffel', '🎲') $q$) = '', 'eigenes Spiel Kniffel anlegen');
+select t.ok(t.fehler($q$ insert into public.sp_games (name, emoji) values ('mit returning', '🎲') returning id $q$) = '', 'eigenes Spiel mit RETURNING (wie die Seite ueber PostgREST)');
+delete from public.sp_games where name = 'mit returning';
 select t.ok(t.fehler($q$ insert into public.sp_games (name, builtin, created_by) values ('Fake', true, null) $q$) <> '', 'Katalogspiel anlegen: abgelehnt');
 -- Pruefen jeweils in einer eigenen Anweisung (eine Abfrage sieht Aenderungen aus Funktionen in derselben Anweisung nicht)
 update public.sp_games set name = 'Ufo' where name = 'Uno';

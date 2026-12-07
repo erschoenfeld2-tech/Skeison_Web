@@ -159,7 +159,10 @@ begin
           from vp o join vp i on i.meeting_id = o.meeting_id and i.pkey = mk join vr on vr.meeting_id = o.meeting_id
           where o.pkey <> mk group by 1)
   select coalesce(jsonb_agg(jsonb_build_object(
-      'key', w.pkey, 'user_id', w.user_id, 'guest', w.guest_name is not null, 'name', w.name, 'avatar', w.avatar, 'avatar_url', w.avatar_url, 'color', w.color,
+      'key', w.pkey, 'user_id', w.user_id, 'guest', w.guest_name is not null, 'name', w.name,
+      -- fuer "Konto zuordnen": ein Platz dieses Gastes, bevorzugt in einem eigenen Treffen
+      'player_id', case when w.guest_name is not null then (select x.player_id from vp x join public.sp_meetings mm on mm.id = x.meeting_id
+         where x.pkey = w.pkey order by (mm.created_by = me) desc, x.day desc limit 1) end, 'avatar', w.avatar, 'avatar_url', w.avatar_url, 'color', w.color,
       'me', w.pkey = mk, 'meetings', met.n, 'last_day', met.last_day, 'longest_pause', gaps.longest,
       'rounds', coalesce(played.n, 0), 'wins', coalesce(won.n, 0), 'day_wins', coalesce(dw.n, 0),
       'rate', case when coalesce(played.n, 0) > 0 then round(100.0 * coalesce(won.n, 0) / played.n) end,

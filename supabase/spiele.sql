@@ -96,7 +96,8 @@ alter table public.sp_rounds enable row level security;
 revoke all on public.sp_games, public.sp_meetings, public.sp_meeting_players, public.sp_rounds from anon, authenticated;
 grant select, insert, update, delete on public.sp_games, public.sp_meetings, public.sp_meeting_players, public.sp_rounds to authenticated;
 
-create policy "Spiele: Katalog, eigene, von Verbundenen" on public.sp_games for select to authenticated using (private.sp_game_ok(id));
+-- created_by direkt pruefen: bei INSERT ... RETURNING sieht der security-definer-Helfer die neue Zeile noch nicht
+create policy "Spiele: Katalog, eigene, von Verbundenen" on public.sp_games for select to authenticated using (builtin or created_by = (select auth.uid()) or private.sp_game_ok(id));
 create policy "Spiele: eigene anlegen" on public.sp_games for insert to authenticated with check (created_by = (select auth.uid()) and not builtin);
 create policy "Spiele: eigene aendern" on public.sp_games for update to authenticated using (created_by = (select auth.uid()))
   with check (created_by = (select auth.uid()) and not builtin);

@@ -45,7 +45,8 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png') }); };
 const sql = q => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', q], { encoding: 'utf8' }).trim();
 const id = n => `(select id from public.wl_profiles where name = '${n}')`;
-const aufraeumen = () => sql(`delete from public.sp_meetings where created_by = ${id('Eric')}; delete from public.sp_games where created_by = ${id('Eric')};`);
+// Beispieldaten aus spiele-demo.sql (IDs dede0000-...) bleiben stehen
+const aufraeumen = () => sql(`delete from public.sp_meetings where created_by = ${id('Eric')} and id::text not like 'dede0000-%'; delete from public.sp_games where created_by = ${id('Eric')};`);
 const runden = () => +sql(`select count(*) from public.sp_rounds r join public.sp_meetings m on m.id = r.meeting_id where m.created_by = ${id('Eric')} and m.place = 'Bar Hafen'`);
 // warten, bis die Seite alles gesendet hat (Anzeige "gespeichert")
 const gesendet = async p => { await p.waitForFunction(() => /gespeichert/.test(document.getElementById('syncText').textContent), null, { timeout: 15000 }); };
@@ -94,7 +95,8 @@ try {
   // eigenes Spiel anlegen und wieder zurueck zu Skat
   await p.fill('#gname', 'Kniffel'); await p.press('#gname', 'Enter');
   await p.waitForSelector('#dlg', { state: 'hidden' });
-  pruefe((await p.textContent('.game-btn')).includes('Kniffel'), 'eigenes Spiel Kniffel angelegt und gewaehlt');
+  const gb = await p.waitForFunction(() => /Kniffel/.test(document.querySelector('.game-btn').textContent), null, { timeout: 5000 }).then(() => 'Kniffel', () => '');
+  pruefe(gb.includes('Kniffel'), 'eigenes Spiel Kniffel angelegt und gewaehlt');
   await p.click('[data-pick]'); await p.waitForSelector('#dlg[open] .games');
   await p.click('#dlg .games button:has-text("Skat")');
   await p.waitForSelector('#dlg', { state: 'hidden' });
@@ -171,8 +173,8 @@ try {
   await gesendet(m);
   await warte(700);
   await bild(m, 'handy-04-tagessieger');
-  await m.click('#tabs [data-v="statistik"]');
-  pruefe(await m.isVisible('text=Kommt bald'), 'Platzhalter-Reiter Statistik');
+  await m.click('#tabs [data-v="sammlung"]');
+  pruefe(await m.isVisible('text=Kommt bald'), 'Platzhalter-Reiter Sammlung');
   await bild(m, 'handy-05-platzhalter');
   await ctxM.close();
   await ctx.close();

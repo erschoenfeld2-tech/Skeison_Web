@@ -109,6 +109,7 @@ select t.ok((select (t.pers(j, t.k('Ben'))->>'dry')::int = 1 from s), 'Ben: seit
 -- Gast Kurt: zwei Schreibweisen, ein Schluessel, kein Konto
 select t.ok((select (t.pers(j, 'g:kurt')->>'meetings')::int = 2 and (t.pers(j, 'g:kurt')->>'guest')::boolean and t.pers(j, 'g:kurt')->'user_id' = 'null'::jsonb from s), 'Gast Kurt: 2 Treffen unter einem Namen, kein Konto');
 select t.ok((select (t.pers(j, 'g:kurt')->>'wins')::int = 1 and (t.pers(j, 'g:kurt')->>'dry')::int = 7 from s), 'Gast Kurt: 1 Sieg, seither 7 Runden ohne');
+select t.ok((select t.pers(j, 'g:kurt')->>'player_id' = t.p(33)::text and t.pers(j, t.k('Anna'))->'player_id' = 'null'::jsonb from s), 'Gast Kurt: Platz zum Zuordnen (neuestes eigenes Treffen), Konten ohne');
 -- Reihenfolge: nach Siegen
 select t.ok((select j->'people'->0->>'key' = t.k('Eric') and j->'people'->1->>'key' = t.k('Anna') from s), 'Rangliste: Eric vor Anna');
 -- Tagessieger-Historie
