@@ -34,6 +34,8 @@
           - site/games/**
           - supabase/spiele.sql
           - supabase/spiele_statistik.sql
+          - supabase/spiele_sammlung.sql
+          - supabase/functions/sc-*/**
           - site/cobblemon/**
           - site/skin/**
           - server/**
