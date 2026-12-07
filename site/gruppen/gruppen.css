@@ -29,7 +29,6 @@ body { background: #000; color: var(--text); }
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: rgba(10,10,11,.96); border-top: 1px solid #ffcb05; backdrop-filter: blur(8px); }
   .grp-bar button { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 54px; padding: 4px 0; border: 0; background: none; color: #a3a3ad; font: 700 .68rem/1.2 system-ui, sans-serif; cursor: pointer; }
   .grp-bar button span { font-size: 1.25rem; }
-  .grp-bar button.on { color: #f3f3f5; }
   .grp-bar .plus span { display: grid; place-items: center; width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; background: #ffcb05; color: #1a1500; font-size: 1.6rem; font-weight: 900; box-shadow: 0 6px 20px rgba(255,203,5,.25); }
   .grp-dot { position: absolute; top: 2px; left: 55%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #ffcb05; color: #1a1500; font-size: .66rem; line-height: 17px; }
   .grp-in.kal { border-radius: 12px; }

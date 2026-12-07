@@ -728,6 +728,8 @@ html[data-mode="light"] { --sale: #d6164a; }
 .banner.grp-inv .nt-text { flex: 1 1 220px; }
 .banner.grp-inv .inv-act { display: flex; gap: 8px; margin-left: auto; }
 .banner.grp-inv.done { opacity: .85; }
+/* Kalender unter "Besorgen": beim Springen nicht unter der festen Kopfleiste verschwinden */
+#kalender { scroll-margin-top: 84px; }
 .banner.notice .nt-text b { display: block; }
 .banner.notice .icon-btn { flex: none; }
 @media (max-width: 560px) { .banner.notice { flex-wrap: wrap; } .banner.notice .nt-text { flex-basis: calc(100% - 60px); } .banner.notice .btn { margin-left: auto; } }

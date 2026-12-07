@@ -80,7 +80,8 @@ main#inhalt > section { margin: 0; padding: clamp(48px, 7vw, 88px) 0; border-top
 
 /* Gaming-Hinweis */
 .teaser { background: var(--panel); }
-.teaser-ico { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--line); background: var(--bg); font-size: 2rem; }
+.teaser-ico { flex: none; align-self: flex-start; display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--line); background: var(--bg); font-size: 2rem; }
+@media (max-width: 480px) { .teaser-ico { width: 44px; height: 44px; font-size: 1.4rem; } }
 .teaser:hover { border-color: var(--text); }
 .addon { border-style: solid; margin-left: 0; }
 .addon:hover { border-color: var(--text); }
