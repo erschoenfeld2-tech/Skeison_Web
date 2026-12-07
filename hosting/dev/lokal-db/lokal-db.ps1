@@ -57,7 +57,7 @@ if (-not $NurTests) {
   $reihe = @('whitelist', 'wunschliste', 'wunschliste_sharing', 'wunschliste_profile_suggestions', 'wunschliste_fixes',
     'wunschliste_friend_links', 'wunschliste_hide_codes', 'wunschliste_hidden_lists', 'wunschliste_linked_items',
     'wunschliste_clone_prio_feedback', 'wunschliste_deals', 'gaming', 'gaming_ausbau', 'gaming_spotify', 'gaming_launcher',
-    'gaming_profilbild', 'druck3d', 'druck3d_server', 'druck3d_settings', 'druck3d_host', 'wunschliste_steam', 'hub')
+    'gaming_profilbild', 'druck3d', 'druck3d_server', 'druck3d_settings', 'druck3d_host', 'wunschliste_steam', 'hub', 'gruppen_kalender')
   $fehlt = Get-ChildItem "$repo\supabase\*.sql" | % BaseName | ? { $_ -notin $reihe -and $_ -notin 'freunde_bekannte_v2', 'freunde_bekannte_v2_rueckweg' }
   if ($fehlt) { throw "Nicht in der Reihenfolge: $($fehlt -join ', ') (lokal-db.ps1 ergaenzen)" }
 
