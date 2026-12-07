@@ -8,6 +8,8 @@ def keystore = System.getenv('WL_KEYSTORE')
 // Zum Testen auf dem Rechner: Debug-App laedt die Seite von einem lokalen Server (adb reverse), z. B.
 //   gradle :games:assembleDebug -PsgOrigin=http://localhost:5581
 def devOrigin = project.findProperty('sgOrigin') ?: 'http://localhost:5581'
+// Test-App: Adresse der Testumgebung (HTTPS ueber tailscale serve); nur eine http-Adresse erlaubt Klartext
+def testOrigin = project.findProperty('sgTestOrigin') ?: 'https://tiny-lab.taile167be.ts.net'
 
 android {
     namespace 'de.skeison.games'
@@ -40,6 +42,16 @@ android {
         debug {
             buildConfigField 'String', 'ORIGIN', "\"${devOrigin}\""
             manifestPlaceholders = [cleartext: 'true']
+        }
+        // Test-App fuer Erics Handy: laedt die Testumgebung auf tiny-lab (tailscale serve, HTTPS), liegt als
+        // "SK Games (Test)" (de.skeison.games.test) neben der echten App. Bauen: gradle :games:assembleProbe
+        probe {
+            initWith debug
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+            buildConfigField 'String', 'ORIGIN', "\"${testOrigin}\""
+            manifestPlaceholders = [cleartext: testOrigin.startsWith('http:') ? 'true' : 'false']
+            matchingFallbacks = ['debug']
         }
         release {
             minifyEnabled false
