@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob: https://pumdupjmmvimlxqvuymg.supabase.co; media-src 'self' blob:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co https://api.tcgdex.net https://api.scryfall.com https://db.ygoprodeck.com https://assets.tcgdex.net https://cards.scryfall.io 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Skeison Games</title>
 <meta name="description" content="Skeison Games: Kartenspiel-Tracker für Spieleabende. Ein Tipp auf den Rundensieger, am Ende der Tagessieger mit Podium.">
 <meta name="theme-color" content="#000000">
@@ -47,6 +47,8 @@
 <script src="../wunschliste/api.js"></script>
 <script src="../shared/meine-leute.js"></script>
 <script src="../wunschliste/qrcode.js"></script>
+<script src="scan.js"></script>
+<script src="sammlung.js"></script>
 <script src="games.js"></script>
 </body>
 </html>

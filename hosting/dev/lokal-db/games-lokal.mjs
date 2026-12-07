@@ -27,8 +27,8 @@ const LOKAL = 'http://127.0.0.1:54321', ECHT = 'https://pumdupjmmvimlxqvuymg.sup
 const ziel = fs.mkdtempSync(path.join(os.tmpdir(), 'skeison-games-'));
 fs.cpSync(path.join(HIER, '../../../site'), ziel, { recursive: true });
 const ersetze = (d, fn) => { const f = path.join(ziel, d); fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8'))); };
-ersetze('wunschliste/api.js', s => s.replace(ECHT, LOKAL).replace(/KEY = '[^']+'/, `KEY = '${KEY}'`));
-ersetze('games/index.html', s => s.replace('connect-src ' + ECHT, 'connect-src ' + LOKAL));
+ersetze('wunschliste/api.js', s => s.split(ECHT).join(LOKAL).replace(/KEY = '[^']+'/, `KEY = '${KEY}'`));
+ersetze('games/index.html', s => s.split(ECHT).join(LOKAL));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((req, res) => {
   let f = path.join(ziel, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -174,7 +174,8 @@ try {
   await warte(700);
   await bild(m, 'handy-04-tagessieger');
   await m.click('#tabs [data-v="sammlung"]');
-  pruefe(await m.isVisible('text=Kommt bald'), 'Platzhalter-Reiter Sammlung');
+  await m.waitForSelector('.sc-vtabs, .sc-vitrinen, [data-sc-cat]', { timeout: 8000 }).catch(() => {});
+  pruefe(!(await m.isVisible('text=Kommt bald')), 'Reiter Sammlung ist kein Platzhalter mehr');
   await bild(m, 'handy-05-platzhalter');
   await ctxM.close();
   await ctx.close();

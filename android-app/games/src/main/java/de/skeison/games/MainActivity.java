@@ -1,7 +1,9 @@
 package de.skeison.games;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -21,6 +23,9 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -48,6 +53,8 @@ import org.json.JSONObject;
  * Die Seite speichert Tipps selbst offline (localStorage) und sendet sie nach. Die App ergaenzt: Bildschirm bleibt an,
  * solange ein Treffen laeuft (window.GamesNative.postMessage({t:'awake', on:true})), Zurueck-Taste schliesst Fenster
  * der Seite, Links auf andere Seiten oeffnen im Browser. Muster: Modul :haushalt.
+ * Sammlung: Die Seite fragt die Kamera ueber getUserMedia an (Karten scannen). Die App gibt sie nur fuer die eigene
+ * Seite frei, nur Video, und fragt dafuer einmal die Android-Berechtigung CAMERA ab. Dateiauswahl fuer eigene Fotos.
  */
 public class MainActivity extends Activity {
 
@@ -64,6 +71,9 @@ public class MainActivity extends Activity {
     private volatile String currentUrl = "";
     private long backgroundSince;
     private ConnectivityManager.NetworkCallback netCallback;
+    private static final int REQ_CAMERA = 41, REQ_FILE = 42;
+    private PermissionRequest pendingCamera;
+    private ValueCallback<Uri[]> pendingFiles;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -108,6 +118,8 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        // Kamerabild (stummes Video) beim Scannen ohne extra Tipp abspielen
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         // Zuletzt geladene Seite aus dem Cache, wenn kein Netz da ist (Bar mit schlechtem Empfang)
@@ -118,6 +130,73 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web.addJavascriptInterface(new Bridge(), "GamesNative");
         web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+    }
+
+    // ------------------------------------------------------------------ Kamera und Dateiauswahl (Sammlung)
+
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest req) {
+            ui.post(() -> {
+                boolean video = false;
+                for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+                Uri from = req.getOrigin();
+                if (!video || from == null || !Uri.parse(ORIGIN).getAuthority().equalsIgnoreCase(from.getAuthority()) || !ours()) { req.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    if (pendingCamera != null) pendingCamera.deny();
+                    pendingCamera = req;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+                }
+            });
+        }
+
+        @Override
+        public void onPermissionRequestCanceled(PermissionRequest req) { if (pendingCamera == req) pendingCamera = null; }
+
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (!ours()) return false;
+            if (pendingFiles != null) pendingFiles.onReceiveValue(null);
+            pendingFiles = callback;
+            try { startActivityForResult(params.createIntent(), REQ_FILE); }
+            catch (Exception e) { pendingFiles = null; callback.onReceiveValue(null); toast("Keine App zur Bildauswahl gefunden."); }
+            return true;
+        }
+    }
+
+    /**
+     * WebView laesst getUserMedia ohne die Android-Berechtigung sofort scheitern (onPermissionRequest kommt dann nicht).
+     * Die Seite fragt deshalb vorher {t:'camera'}; Antwort ueber window.SGCamera(true|false).
+     */
+    private void askCamera() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { cameraAnswer(true); return; }
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+    }
+
+    private void cameraAnswer(boolean ok) {
+        if (web != null && ours()) web.evaluateJavascript("window.SGCamera && window.SGCamera(" + ok + ")", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code != REQ_CAMERA) return;
+        cameraAnswer(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+        if (pendingCamera == null) return;
+        PermissionRequest req = pendingCamera; pendingCamera = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        else req.deny();
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_FILE || pendingFiles == null) return;
+        pendingFiles.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        pendingFiles = null;
     }
 
     private String startUrl(Intent intent) {
@@ -154,6 +233,7 @@ public class MainActivity extends Activity {
             switch (m.optString("t")) {
                 case "awake": keepScreenOn(m.optBoolean("on")); break;
                 case "logout": keepScreenOn(false); break;
+                case "camera": askCamera(); break;
                 default: break;
             }
         } catch (Exception ignored) { }

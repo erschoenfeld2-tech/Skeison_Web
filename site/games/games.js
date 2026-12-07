@@ -202,7 +202,9 @@
     var f = nb.querySelector('[autofocus]'); if (f && !NATIVE && window.innerWidth > 760) f.focus();
   }
   function closeDlg() { if (dlg.open) dlg.close(); }
+  var dlgClosers = [];
   dlg.addEventListener('close', function () {
+    dlgClosers.forEach(function (f) { try { f(); } catch (e) {} });
     if (!dlgOpen) return;
     dlgOpen = false;
     var a = dlgAfter; dlgAfter = null;
@@ -267,6 +269,7 @@
     syncBadge();
     var awake = false;
     if (view === 'statistik') main.innerHTML = renderStats();
+    else if (view === 'sammlung' && window.Sammlung) main.innerHTML = Sammlung.render();
     else if (view !== 'runde') main.innerHTML = soon(view);
     else if (podiumFor && meetingIn(V(), podiumFor)) main.innerHTML = renderPodium(meetingIn(V(), podiumFor));
     else { podiumFor = null; var m = active(); if (m) { main.innerHTML = renderMeeting(m); awake = true; } else main.innerHTML = renderStart(); }
@@ -372,7 +375,6 @@
 
   var SOON = {
     kalender: ['📅', 'Kalender', 'Der Gruppen-Kalender aus der Wunschliste erscheint hier, mit denselben Daten.', ['Spieleabende planen und zusagen', 'Bei einem „Spieleabend“-Termin direkt das Treffen starten, Zusagen werden Spieler', 'Beendete Treffen mit Tagessieger im Kalender']],
-    sammlung: ['🗂️', 'Sammlung', 'Deine Sammelkarten in einer Vitrine.', ['Scannen über die Kartennummer', '3D-Ansicht mit eigener Skeison-Rückseite', 'Sichtbar nur für dich oder deine Freunde']],
     hub: ['🌐', 'Hub', 'Die öffentlichen Gaming-Profile der Community, wie auf skeison.de/hub.', ['Profile als Popup', 'Kartenabende und Vitrine als neue Kacheln']]
   };
   function soon(v) {
@@ -804,7 +806,9 @@
     e.preventDefault();
     startMeeting($('place').value.trim());
   });
+  main.addEventListener('change', function (e) { if (view === 'sammlung' && window.Sammlung) Sammlung.change(e); });
   main.addEventListener('click', function (e) {
+    if (view === 'sammlung' && window.Sammlung && Sammlung.click(e)) return;
     var tr = e.target.closest('tr[data-person]'); if (tr) return personDialog(tr.dataset.person);
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var d = b.dataset;
@@ -894,6 +898,12 @@
     if (await joinFromLink()) render();
     render(); flush();
   }
-  Api.onAuthChange(boot);
+  // Helfer fuer den Reiter Sammlung (sammlung.js)
+  if (window.Sammlung) Sammlung.init({
+    esc: esc, av: av, toast: toast, openDlg: openDlg, closeDlg: closeDlg, userErr: userErr, errText: errText, getLocal: getLocal, setLocal: setLocal,
+    people: people, render: render, me: function () { return S && S.me; }, view: function () { return view; }, dlgOpen: function () { return dlgOpen; },
+    onDlgClose: function (f) { dlgClosers.push(f); }
+  });
+  Api.onAuthChange(function () { if (window.Sammlung) Sammlung.reset(); boot(); });
   boot();
 })();
