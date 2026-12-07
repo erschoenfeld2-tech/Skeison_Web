@@ -289,10 +289,10 @@ begin
         'members', coalesce((select jsonb_agg(gm.user_id) from public.hh_group_members gm where gm.group_id = g.id), '[]')) order by g.created_at)
         from public.hh_groups g where g.household_id = hid), '[]'),
     'tasks', coalesce((select jsonb_agg(private.hh_task_json(t, day) order by t.next_due, t.title) from public.hh_tasks t where t.household_id = hid and t.active), '[]'),
-    'log', coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
+    'log', coalesce((select jsonb_agg(x order by (x->>'at')::timestamptz desc, (x->>'id')::bigint desc) from (
         select jsonb_build_object('id', l.id, 'task', l.task_id, 'title', t.title, 'emoji', t.emoji, 'user', l.user_id, 'kind', l.kind,
           'points', l.points, 'level', l.level, 'at', l.at) x
-        from public.hh_log l left join public.hh_tasks t on t.id = l.task_id where l.household_id = hid order by l.id desc limit 40) y), '[]'),
+        from public.hh_log l left join public.hh_tasks t on t.id = l.task_id where l.household_id = hid order by l.at desc, l.id desc limit 40) y), '[]'),
     'devices', coalesce((select jsonb_agg(jsonb_build_object('name', d.name, 'created_at', d.created_at, 'last_seen', d.last_seen, 'id', left(d.token_hash, 12))
         order by d.created_at) from public.hh_devices d where d.user_id = me), '[]'),
     'show_winner', (select show_winner from public.hh_households where id = hid),

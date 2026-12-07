@@ -205,7 +205,7 @@
   function doneRow(l) {
     return '<div class="task done"><button class="check on" type="button" data-undo="' + l.id + '" aria-label="' + esc(l.title) + ' wieder offen">✓</button>' +
       '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + esc(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
-      '<div class="t-meta"><span>+' + l.points + ' Punkte · ' + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
+      '<div class="t-meta"><span>+' + l.points + (l.points === 1 ? ' Punkt · ' : ' Punkte · ') + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
   }
 
   function renderToday() {
@@ -354,7 +354,7 @@
     var w = st.winner, crown = function (x, label) {
       if (!x) return "";
       var names = x.users.map(function (id) { var m = member(id); return m ? first(m.name) : null; }).filter(Boolean);
-      return "<div class=\"winner\"><span class=\"cr\">🏆</span><div><small>" + label + "</small><b>" + esc(names.join(" & ")) + "</b><span>" + x.points + " Punkte" + (names.length > 1 ? " · Gleichstand" : "") + "</span></div></div>";
+      return "<div class=\"winner\"><span class=\"cr\">🏆</span><div><small>" + label + "</small><b>" + esc(names.join(" & ")) + "</b><span>" + x.points + (x.points === 1 ? " Punkt" : " Punkte") + (names.length > 1 ? " · Gleichstand" : "") + "</span></div></div>";
     };
     return "<div class=\"sec-h\" style=\"margin-top:22px\"><h2>Statistik</h2><span>erledigt</span></div>" +
       (w && (w.woche || w.monat) ? "<div class=\"winners\">" + crown(w.woche, "Haushaltssieger der Woche") + crown(w.monat, "Sieger im Monat") + "</div>" : "") +
