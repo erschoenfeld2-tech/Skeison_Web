@@ -1,12 +1,15 @@
-// Gruppen-Kalender wie Nutzer gegen die LOKALE Supabase pruefen (NUR lokal), mit drei Testkonten:
+// Gruppen-Kalender wie Nutzer gegen die LOKALE Supabase pruefen (NUR lokal), mit Wegwerf-Konten:
 //   PW_DIR=<ordner mit playwright-core> node gruppen-kalender-lokal.mjs <publishable-key> [bilder-ordner]
-// Voraussetzungen: lokale Supabase mit supabase/gruppen_kalender.sql, Testkonten aus testdaten.sql (Eric, Anna, Cara;
-// Eric ist mit Anna und Cara verbunden, Anna und Cara nicht), Microsoft Edge.
+// Voraussetzungen: lokale Supabase mit supabase/gruppen_kalender.sql, Microsoft Edge.
+// Jeder Lauf legt eigene Konten an (t-<lauf>-eric/anna/cara/hugo@skeison.test; Eric ist mit Anna und Cara verbunden,
+// Anna und Cara nicht, Hugo mit niemandem) und entfernt sie am Ende samt Gruppen, Events und Listen wieder. Die festen
+// Konten aus testdaten.sql (eric@skeison.test usw.), deren Daten und die Demo-Daten fasst der Test nicht an.
 // Ablauf: Eric legt eine Gruppe an und laedt Anna (Personen) und Hugo (Name#CODE) ein, Cara kommt per Link, Cara traegt
 // Geburtstag und einen privaten Blocker ein, Eric legt ein Event an und erwaehnt beide (frei/belegt), Anna sagt zu und
 // startet "Termin finden", Eric stimmt ab und legt fest, Geschenk-Hinweis, Kalender unter "Besorgen" der Wunschliste mit
 // Besorgungstermin, Profil-Schalter Sichtbarkeit, Cara verlaesst die Gruppe (Eric sieht ihren Geburtstag als Freund weiter).
-// Am Ende werden die Testgruppen geloescht (BEHALTEN=1 laesst sie stehen).
+// Am Ende werden die Wegwerf-Konten mit allem geloescht (BEHALTEN=1 laesst sie stehen). Reste abgebrochener Laeufe,
+// die aelter als 2 Stunden sind, raeumt der naechste Lauf weg.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -49,23 +52,49 @@ let fehler = 0;
 const pruefe = (c, msg) => { console.log((c ? 'ok    ' : 'FEHLER ') + msg); if (!c) fehler++; };
 const warte = ms => new Promise(r => setTimeout(r, ms));
 const sql = q => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', q], { encoding: 'utf8' }).trim();
-const ID = n => sql(`select id from wl_profiles where name='${n}'`);
-const WER = "('Eric','Anna','Cara')";
-const altGeb = sql(`select coalesce(birthday::text,'') from wl_profile_private where id=(select id from wl_profiles where name='Cara')`);
-function aufraeumen() {
-  sql(`delete from grp_groups where created_by in (select id from wl_profiles where name in ${WER});
-    delete from grp_private_blocks where owner in (select id from wl_profiles where name in ${WER});
-    delete from grp_profile where id in (select id from wl_profiles where name in ${WER});
-    delete from grp_notify_settings where user_id in (select id from wl_profiles where name in ${WER});`);
+// Wegwerf-Konten dieses Laufs: eindeutiger Praefix, nur Kleinbuchstaben und Ziffern
+const LAUF = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const MAIL = wer => 't-' + LAUF + '-' + wer + '@skeison.test';
+const KONTEN = { eric: ['Eric', '😎'], anna: ['Anna', '🦊'], cara: ['Cara', '🐱'], hugo: ['Hugo', '🐢'] };
+// Alles entfernen, was an den gewaehlten Konten haengt (Fremdschluessel ohne Kaskade zuerst), dann die Konten selbst
+function wegraeumen(wo) {
+  const u = `(select id from auth.users where ${wo})`;
+  sql(`delete from grp_groups where created_by in ${u};
+    delete from grp_event_mentions where mentioned_by in ${u};
+    delete from grp_events where created_by in ${u};
+    delete from grp_invite_links where created_by in ${u};
+    delete from grp_members where invited_by in ${u};
+    delete from wl_feedback where user_id in ${u};
+    delete from auth.users where ${wo};`);
 }
-aufraeumen();
+// Reste abgebrochener Laeufe (aelter als 2 Stunden, damit parallele Laeufe nicht gestoert werden)
+wegraeumen(`email like 't-%@skeison.test' and created_at < now() - interval '2 hours'`);
+const U = {};
+try {
+  for (const [wer, [name, av]] of Object.entries(KONTEN)) {
+    U[wer] = sql(`with u as (insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+        raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+      values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', '${MAIL(wer)}',
+        extensions.crypt('${PW}', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}',
+        jsonb_build_object('name', '${name}'), now(), now(), '', '', '', '') returning id)
+      select id from u`).split('\n')[0];
+    sql(`insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+        values (gen_random_uuid(), '${U[wer]}', '${U[wer]}', jsonb_build_object('sub', '${U[wer]}', 'email', '${MAIL(wer)}', 'email_verified', true), 'email', now(), now(), now());
+      update wl_profiles set avatar = chr(${av.codePointAt(0)}) where id = '${U[wer]}';
+      insert into gp_profiles (id) values ('${U[wer]}') on conflict do nothing;`);
+  }
+  // Verbindungen wie bei den festen Testkonten: Eric-Anna bekannt, Cara-Eric befreundet, Hugo mit niemandem
+  sql(`insert into wl_friendships (requester, addressee, status, level) values
+    ('${U.eric}', '${U.anna}', 'accepted', 'known'), ('${U.cara}', '${U.eric}', 'accepted', 'friend');`);
+} catch (x) { wegraeumen(`email like 't-${LAUF}-%@skeison.test'`); throw x; }
+const ID = n => U[n.toLowerCase()];
 
 // Daten in Berliner Zeit
 const tag = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date(Date.now() + n * 864e5));
 const MORGEN = tag(1);
 const geb = (() => { const d = tag(20).split('-'); return (+d[0] - 25) + '-' + d[1] + '-' + d[2]; })();
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: 'msedge', headless: true }).catch(x => { wegraeumen(`email like 't-${LAUF}-%@skeison.test'`); throw x; });
 const pfehler = [];
 const PC = { viewport: { width: 1280, height: 900 } };
 const HANDY = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
@@ -81,7 +110,7 @@ const bild = async (p, n, full) => { if (BILDER) await p.screenshot({ path: path
 const dlg = p => p.locator('dialog.kal-dlg[open]').last();
 async function anmelden(p, wer) {
   await p.waitForSelector('#login:not([hidden]), #out:not([hidden])');
-  await p.fill('#login [name=email]', wer + '@skeison.test'); await p.fill('#login [name=password]', PW);
+  await p.fill('#login [name=email]', MAIL(wer)); await p.fill('#login [name=password]', PW);
   await p.click('#login [type=submit]');
   await p.waitForSelector('.kal-top', { timeout: 15000 });
 }
@@ -111,7 +140,7 @@ try {
   await dlg(e).locator('.kal-handle [type=submit]').click();
   await warte(600);
   pruefe(/Niemand mit diesem Namen/.test(await dlg(e).locator('.kal-handle .kal-msg').innerText()), 'Name#CODE falsch: Hinweis "nicht gefunden"');
-  await dlg(e).locator('.kal-handle [name=handle]').fill('Hugo#' + sql(`select code from wl_profiles where name='Hugo'`));
+  await dlg(e).locator('.kal-handle [name=handle]').fill('Hugo#' + sql(`select code from wl_profiles where id='${ID('Hugo')}'`));
   await dlg(e).locator('.kal-handle [type=submit]').click();
   await warte(900);
   pruefe(sql(`select status from grp_members where group_id='${gid}' and user_id='${ID('Hugo')}'`) === 'invited', 'Hugo (nicht verbunden) per Name#CODE eingeladen (Datenbank)');
@@ -257,12 +286,18 @@ try {
   await bild(c, '19-pc-cara-mein-kalender', true);
 
   // ------------------------------------------------ 7) Wunschliste (Handy, Eric): Kalender unter "Besorgen", Besorgungstermin, Benachrichtigungen
+  const wlLogin = async (p, wer) => {
+    await p.goto(SEITE + '/wunschliste/');
+    const t = await (await fetch(LOKAL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: MAIL(wer), password: PW }) })).json();
+    // Tutorial (leeres Konto) als gesehen markieren, sonst liegt es ueber der Uebersicht
+    await p.evaluate(([v, uid]) => { localStorage.setItem('wl-session', v); localStorage.setItem('wl-tutorial-seen:' + uid, '1'); },
+      [JSON.stringify({ access: t.access_token, refresh: t.refresh_token, exp: Date.now() + t.expires_in * 1000, user: { id: t.user.id, email: t.user.email } }), t.user.id]);
+    await p.goto(SEITE + '/wunschliste/');
+    await p.waitForSelector('.page-head', { timeout: 15000 });
+  };
   const w = await neu(HANDY);
-  await w.goto(SEITE + '/wunschliste/');
-  const s = await (await fetch(LOKAL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'eric@skeison.test', password: PW }) })).json();
-  await w.evaluate(v => localStorage.setItem('wl-session', v), JSON.stringify({ access: s.access_token, refresh: s.refresh_token, exp: Date.now() + s.expires_in * 1000, user: { id: s.user.id, email: s.user.email } }));
-  await w.goto(SEITE + '/wunschliste/');
+  await wlLogin(w, 'eric');
   await w.waitForSelector('#tabbar [data-tab="geschenke"]', { timeout: 15000 });
   pruefe(await w.locator('#tabbar [data-tab="kalender"]').count() === 0 && await w.locator('#tabbar [data-tab]').count() === 4, 'Wunschliste: kein eigener Reiter Kalender (wieder die bisherigen Reiter)');
   await w.click('#tabbar [data-tab="geschenke"]');
@@ -270,7 +305,11 @@ try {
   await warte(800);
   const wtxt = await w.textContent('#kalBox');
   pruefe(/Valorant-Abend/.test(wtxt), 'Besorgen: Kalender zeigt das Event der Gruppe');
-  pruefe(await w.locator('#kalBox .kal-item.extra', { hasText: 'Geschenk für Cara besorgen' }).count() === 1, 'Besorgen: Besorgungstermin fuer Cara (14 Tage vor dem Geburtstag)');
+  // Cara (Wegwerf-Konto) hat keine Listen: genau ein Besorgungstermin, der zum Geburtstag (Link aufs Profil).
+  // Erwartetes Datum aus dem Berliner Kalendertag, nicht aus der Uhrzeit.
+  const gebText = (() => { const [y, m, d] = tag(20).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' }); })();
+  const caraTexte = await w.locator('#kalBox .kal-item.extra', { hasText: 'Geschenk für Cara besorgen' }).allTextContents();
+  pruefe(caraTexte.length === 1 && caraTexte[0].includes('Geburtstag am ' + gebText), 'Besorgen: Besorgungstermin fuer Cara (14 Tage vor dem Geburtstag am ' + gebText + ')');
   pruefe(await w.locator('#kalBox .kal-banner.gift').count() === 0, 'Besorgen: keine doppelte Geschenk-Leiste');
   await bild(w, '20-handy-besorgen-kalender', true);
   await w.locator('#kalBox .kal-item.extra').first().scrollIntoViewIfNeeded();
@@ -292,16 +331,6 @@ try {
   await w.locator('#pform .priv-sec:has([name=discoverable])').screenshot({ path: BILDER ? path.join(BILDER, '26-handy-profil-sichtbarkeit.png') : path.join(os.tmpdir(), 'y.png') });
 
   // ------------------------------------------------ 7b) Hugo: Einladung als Karte auf der Wunschliste-Uebersicht (Handy + PC)
-  const wlLogin = async (p, wer) => {
-    await p.goto(SEITE + '/wunschliste/');
-    const t = await (await fetch(LOKAL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: wer + '@skeison.test', password: PW }) })).json();
-    // Tutorial (leeres Konto) als gesehen markieren, sonst liegt es ueber der Uebersicht
-    await p.evaluate(([v, uid]) => { localStorage.setItem('wl-session', v); localStorage.setItem('wl-tutorial-seen:' + uid, '1'); },
-      [JSON.stringify({ access: t.access_token, refresh: t.refresh_token, exp: Date.now() + t.expires_in * 1000, user: { id: t.user.id, email: t.user.email } }), t.user.id]);
-    await p.goto(SEITE + '/wunschliste/');
-    await p.waitForSelector('.page-head', { timeout: 15000 });
-  };
   const hugoId = ID('Hugo');
   sql(`delete from grp_notify_settings where user_id='${hugoId}'`);
   const hu = await neu(HANDY);
@@ -365,8 +394,8 @@ try {
   fehler++;
 } finally {
   await browser.close(); srv.close();
-  sql(`update wl_profile_private set birthday=${altGeb ? `'${altGeb}'` : 'null'} where id=(select id from wl_profiles where name='Cara')`);
-  if (!process.env.BEHALTEN) aufraeumen();
+  if (process.env.BEHALTEN) console.log('BEHALTEN: Konten t-' + LAUF + '-*@skeison.test bleiben stehen');
+  else try { wegraeumen(`email like 't-${LAUF}-%@skeison.test'`); } catch (x) { console.log('FEHLER Aufraeumen: ' + x.message.split('\n')[0]); fehler++; }
 }
 console.log(fehler ? fehler + ' Fehler' : 'Gruppen-Kalender gegen lokale Supabase: alles ok');
 process.exit(fehler ? 1 : 0);

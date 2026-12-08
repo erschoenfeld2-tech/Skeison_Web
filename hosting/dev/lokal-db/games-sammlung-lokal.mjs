@@ -51,8 +51,8 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n, full) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png'), fullPage: !!full }); };
 const psql = (args, input) => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', ...args], { encoding: 'utf8', input }).trim();
 const sql = q => psql(['-tA', '-c', q]);
-const id = n => `(select id from public.wl_profiles where name = '${n}')`;
-const ERIC = sql(`select id from public.wl_profiles where name = 'Eric'`);
+const id = n => `(select id from auth.users where email = lower('${n}') || '@skeison.test')`; // ueber die feste Test-Adresse, Wegwerf-Konten anderer Tests heissen gleich
+const ERIC = sql(`select ${id('Eric')}`);
 const fotos = () => sql(`select name from storage.objects where bucket_id = 'sc-photos' and name like '${ERIC}/%'`).split('\n').filter(Boolean);
 const aufraeumen = () => sql(`delete from public.sc_reports where card_owner = '${ERIC}'; delete from public.sc_cards where owner = '${ERIC}';
   delete from public.sc_energy where owner = '${ERIC}'; delete from public.sc_showcases where owner = '${ERIC}';`);
@@ -103,8 +103,18 @@ async function kontext(opts) {
     const a = await fetch(FN, { method: q.method(), headers: h, body: q.postData() });
     r.fulfill({ status: a.status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: await a.text() });
   });
+  // Richtwerte holt der Server (sc-prices, eigener Test games-preise-lokal.mjs); hier eine feste Antwort
+  await ctx.route('**/functions/v1/sc-prices', async r => {
+    const q = r.request();
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }, body: 'ok' });
+    const cards = JSON.parse(q.postData() || '{}').cards || [];
+    preisAnfragen.push(cards.map(c => c.ref).join(','));
+    r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ prices: cards.map(c => ({ source: c.source, ref: c.ref, variant: c.variant, eur: 2.5, fetched_on: new Date().toISOString().slice(0, 10) })) }) });
+  });
   return ctx;
 }
+const preisAnfragen = [];
 async function anmelden(ctx, wer) {
   const p = await ctx.newPage();
   p.on('pageerror', e => { console.log('Seitenfehler: ' + e.message); fehler++; });
@@ -142,7 +152,7 @@ try {
   await warte(800);
   await bild(p, '02-scan-kamera');
   await p.click('#scShoot');
-  await p.waitForFunction(() => { const s = document.getElementById('scStat'); return s && !/Lese Nummer/.test(s.textContent); }, null, { timeout: 90000 });
+  await p.waitForFunction(() => { const s = document.getElementById('scStat'); return s && !/Lese Nummer|Prüfe ähnliche/.test(s.textContent); }, null, { timeout: 90000 });
   const erkannt = await p.textContent('#scStat');
   pruefe(/Erkannt: \d+\/\d+/.test(erkannt), 'Texterkennung liest eine Kartennummer: ' + erkannt.trim());
   const kand = await p.$$eval('#scRes .sc-cand b', b => b.map(x => x.textContent));
@@ -160,11 +170,11 @@ try {
   pruefe(k1 && k1.scanned && k1.scan_score >= 0.8 && k1.photo_path === ERIC + '/' + k1.id + '.jpg', 'Karte gespeichert: gescannt, Bildvergleich ' + (k1 && k1.scan_score) + ', Foto im privaten Bucket');
   pruefe(fotos().length === 1, 'Foto liegt in sc-photos');
   pruefe(await p.$$eval('.sc-grid .sc-card .sc-scanned', b => b.length) === 1, 'Kachel mit Abzeichen "Gescannt"');
-  // Richtpreis (TCGdex, einmal am Tag in sc_prices)
+  // Richtwert: die Seite fragt den Server (sc-prices) und schreibt selbst nichts mehr in sc_prices
   await p.waitForFunction(() => !/–/.test((document.querySelector('.sc-grid .sc-p') || {}).textContent || '–'), null, { timeout: 30000 }).catch(() => {});
-  const preis = sql(`select coalesce(eur::text, 'leer') || ' am ' || fetched_on from public.sc_prices where source = 'tcgdex' and ref = 'sv01-081' and variant = 'normal'`);
-  pruefe(/am \d{4}-\d\d-\d\d/.test(preis), 'Richtpreis des Tages in sc_prices: ' + preis);
-  pruefe(/Richtwert/.test(await p.textContent('.sc-sum')), 'Gesamtwert der Vitrine mit Hinweis "Richtwert"');
+  pruefe(preisAnfragen.some(x => x.includes('sv01-081')), 'Seite fragt den Richtwert der neuen Karte beim Server an');
+  pruefe(sql(`select count(*) from public.sc_prices where ref = 'sv01-081' and fetched_on = current_date and eur = 2.5`) === '0', 'Seite schreibt keinen Richtwert selbst');
+  pruefe(/Richtwert, Stand/.test(await p.textContent('.sc-sum')), 'Gesamtwert der Vitrine mit "Richtwert, Stand ..."');
 
   // 3D-Karte: ziehen dreht, Tippen zeigt die eigene Rueckseite
   await p.click('.sc-grid .sc-card');
@@ -272,6 +282,7 @@ try {
   sql(`insert into public.sc_showcases (owner, category, visibility) values ('${ERIC}', 'other', 'circle') on conflict (owner, category) do update set visibility = 'circle'`);
   await a.reload(); await a.click('#tabs [data-v="sammlung"]'); await a.click('[data-sc-owner="' + ERIC + '"]'); await a.waitForSelector('.sc-shelf');
   await vitrine(a, 'other');
+  await a.waitForSelector('.sc-grid .sc-card', { timeout: 10000 }).catch(() => {});
   pruefe(await a.$$eval('.sc-grid .sc-card', b => b.length) === 1, 'Anna: Vitrine "Freunde und Bekannte" sichtbar');
 
   // ------------------------------------------------------------ Handy-Ansicht und offline

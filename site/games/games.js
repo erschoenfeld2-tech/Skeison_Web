@@ -1,4 +1,4 @@
-// Skeison Games: Kartenspiel-Tracker (Reiter "Runde" und "Statistik"); Kalender, Sammlung und Hub folgen in spaeteren Phasen.
+// Skeison Games: Kartenspiel-Tracker (Reiter "Runde" und "Statistik"); Sammlung steht in sammlung.js/scan.js, Kalender und Hub in kalhub.js.
 // Ablauf: Treffen starten -> Spieler (Freunde/Bekannte oder Gaeste) -> Spiel waehlen -> ein Tipp auf eine Kachel = ein
 // Rundensieg -> Treffen beenden mit Tagessieger-Podium. Datenbank: supabase/spiele.sql und spiele_statistik.sql (Tabellen sp_*, RLS).
 //
@@ -258,6 +258,8 @@
     list.forEach(function (x, i) { x.place = i && x.wins === list[i - 1].wins ? list[i - 1].place : i + 1; });
     return list;
   }
+  // "Anna", "Anna & Eric", "Ben, Anna & Eric"
+  function names(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' & ' + l[l.length - 1]; }
   function dayWinners(m) { var r = ranking(m); return r.length && r[0].wins ? r.filter(function (x) { return x.place === 1; }) : []; }
 
   // ---------------------------------------------------------------- Zeichnen
@@ -283,7 +285,6 @@
     else if (view === 'hub' && window.KalHub) main.innerHTML = KalHub.hub();
     else if (view === 'statistik') main.innerHTML = renderStats();
     else if (view === 'sammlung' && window.Sammlung) main.innerHTML = Sammlung.render();
-    else if (view !== 'runde') main.innerHTML = soon(view);
     else if (podiumFor && meetingIn(V(), podiumFor)) main.innerHTML = renderPodium(meetingIn(V(), podiumFor));
     else { podiumFor = null; var m = active(); if (m) { main.innerHTML = renderMeeting(m); awake = true; } else main.innerHTML = renderStart(); }
     keepAwake(awake);
@@ -303,7 +304,7 @@
     var recent = st.recent.map(function (m) {
       var w = dayWinners(m);
       return '<button class="row" type="button" data-show="' + m.id + '"><span class="cr">' + (w.length ? '🏆' : '·') + '</span><span class="grow"><b>' +
-        (w.length ? w.map(function (x) { return esc(first(x.p.name)); }).join(' & ') + ' gewinnt' : 'Ohne Sieger') + '</b>' +
+        (w.length ? names(w.map(function (x) { return esc(first(x.p.name)); })) + (w.length > 1 ? ' gewinnen' : ' gewinnt') : 'Ohne Sieger') + '</b>' +
         '<small>' + day(m.started_at) + (m.place ? ' · ' + esc(m.place) : '') + ' · ' + m.rounds.length + ' Runden</small></span>' +
         '<span class="avs">' + m.players.slice(0, 5).map(function (p) { return av(p); }).join('') + '</span></button>';
     }).join('');
@@ -384,17 +385,6 @@
     return '<p class="pod-guests"><span>Gäste mit Konto?</span>' + g.map(function (p) {
       return '<button type="button" class="btn ghost small" data-linkp="' + p.id + '" data-gname="' + esc(p.guest_name) + '">🔗 ' + esc(p.guest_name) + ' zuordnen</button>';
     }).join('') + '</p>';
-  }
-
-  var SOON = {
-    kalender: ['📅', 'Kalender', 'Der Gruppen-Kalender aus der Wunschliste erscheint hier, mit denselben Daten.', ['Spieleabende planen und zusagen', 'Bei einem „Spieleabend“-Termin direkt das Treffen starten, Zusagen werden Spieler', 'Beendete Treffen mit Tagessieger im Kalender']],
-    hub: ['🌐', 'Hub', 'Die öffentlichen Gaming-Profile der Community, wie auf skeison.de/hub.', ['Profile als Popup', 'Kartenabende und Vitrine als neue Kacheln']]
-  };
-  function soon(v) {
-    var s = SOON[v];
-    return '<div class="view"><section class="card hero soon"><span class="em">' + s[0] + '</span><span class="tag">Kommt bald</span><h1>' + s[1] + '</h1><p>' + s[2] + '</p>' +
-      '<ul>' + s[3].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
-      (v === 'hub' ? '<a class="btn ghost" href="../hub/">Hub im Browser öffnen</a>' : '') + '</section></div>';
   }
 
   // ---------------------------------------------------------------- Statistik (RPC sp_stats, supabase/spiele_statistik.sql)
@@ -698,6 +688,16 @@
           }
           paint(b);
         });
+        // QR-Code nachreichen, sobald das Treffen gespeichert ist (statt "Fenster neu oeffnen"); nur den Block tauschen, Eingaben bleiben
+        var tries = 0, wait = setInterval(function () {
+          var q = b.querySelector('details.qr'), a = active();
+          if (!b.isConnected || !q || !a || ++tries > 60) { clearInterval(wait); return; }
+          if (q.querySelector('.qr-img')) { clearInterval(wait); return; }
+          var saved = meetingIn(S, a.id);
+          // gespeichert (Warteschlange leer), aber Code noch nicht geladen: Zustand einmal holen (load laeuft bei offenem Fenster sonst nicht)
+          if ((!saved || !saved.join_code) && !Q.length && !busy && !(tries % 3)) { load().catch(function () {}); return; }
+          if (saved && saved.join_code && window.qrcode) { var open = q.open; q.outerHTML = qrBlock(a); var n = b.querySelector('details.qr'); if (n) n.open = open; clearInterval(wait); }
+        }, 1000);
       },
       submit: function (b) {
         var n = b.querySelector('#guest').value.trim(), a = active();
@@ -943,7 +943,7 @@
   }
   // Helfer fuer den Reiter Sammlung (sammlung.js)
   if (window.Sammlung) Sammlung.init({
-    esc: esc, av: av, toast: toast, openDlg: openDlg, closeDlg: closeDlg, userErr: userErr, errText: errText, getLocal: getLocal, setLocal: setLocal,
+    esc: esc, av: av, toast: toast, openDlg: openDlg, closeDlg: closeDlg, userErr: userErr, errText: errText, getLocal: getLocal, setLocal: setLocal, uuid: uuid,
     people: people, render: render, me: function () { return S && S.me; }, view: function () { return view; }, dlgOpen: function () { return dlgOpen; },
     onDlgClose: function (f) { dlgClosers.push(f); }
   });
@@ -961,6 +961,8 @@
       view = 'runde'; podiumFor = id; render(); window.scrollTo(0, 0);
     }
   });
+  // Offline-Start (sw.js: Netz zuerst, sonst die zuletzt geladene Fassung)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});
   Api.onAuthChange(function () { if (window.Sammlung) Sammlung.reset(); if (window.KalHub) KalHub.reset(); boot(); });
   boot();
 })();

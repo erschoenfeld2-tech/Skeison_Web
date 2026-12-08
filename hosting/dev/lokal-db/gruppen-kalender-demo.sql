@@ -3,7 +3,7 @@
 -- (Gruppen und Listen mit "[Demo]" in der Beschreibung, Erics privater Eintrag "Arzt").
 --   docker cp hosting/dev/lokal-db/gruppen-kalender-demo.sql supabase_db_skeison:/tmp/demo.sql
 --   docker exec supabase_db_skeison psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/demo.sql
--- Achtung: gruppen-kalender-lokal.mjs raeumt beim Start alle Gruppen von Eric, Anna und Cara weg (auch diese Demo).
+-- gruppen-kalender-lokal.mjs arbeitet mit eigenen Wegwerf-Konten und laesst diese Demo stehen.
 -- Inhalt:
 --   Zock-Runde (Admin Eric; Anna, Ben, Cara): Valorant-Abend uebermorgen, Spieleabend in 9 Tagen mit Abstimmung, Wanderung
 --   Familie (Admin Anna; Ben): Eric hat eine OFFENE Einladung von Anna (Karte auf der Wunschliste-Uebersicht, /gruppen/)

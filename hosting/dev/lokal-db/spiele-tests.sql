@@ -11,7 +11,7 @@ begin
   if not coalesce(c, false) then raise exception 'FEHLER: %', msg; end if;
   raise notice 'ok  %', msg;
 end $$;
-create function t.id(n text) returns uuid language sql security definer as $$ select id from public.wl_profiles where name = n $$;
+create function t.id(n text) returns uuid language sql security definer as $$ select id from auth.users where email = lower(n) || '@skeison.test' $$; -- feste Test-Adresse, nicht der Name
 create function t.als(n text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', t.id(n), 'role', 'authenticated')::text, true);
   select set_config('request.jwt.claim.sub', t.id(n)::text, true);
@@ -119,6 +119,13 @@ select t.ok(t.fehler($q$ insert into public.sp_rounds (meeting_id, game_id, winn
 delete from public.sp_rounds where meeting_id = t.m();
 select t.ok((select count(*) from public.sp_rounds where meeting_id = t.m()) = 5, 'nach dem Ende: Runden bleiben');
 select t.ok(t.fehler($q$ insert into public.sp_meeting_players (meeting_id, guest_name) values (t.m(), 'Zu spaet') $q$) <> '', 'nach dem Ende: keine neuen Spieler');
+-- Review 12/2026 (spiele_review.sql): Mitspieler macht sich nicht zum Ersteller, beendet bleibt beendet
+reset role; select t.als('Anna'); set local role authenticated;
+select t.ok(t.fehler($q$ update public.sp_meetings set created_by = t.id('Anna') where id = t.m() $q$) <> '', 'Mitspielerin wird nicht Erstellerin');
+select t.ok(t.fehler($q$ update public.sp_meetings set ended_at = null where id = t.m() $q$) <> '', 'beendetes Treffen laesst sich nicht wieder oeffnen');
+select t.ok(t.fehler($q$ update public.sp_meetings set join_code = 'aaaaaaaaaaaa' where id = t.m() $q$) <> '', 'Beitrittscode bleibt fest');
+reset role; select t.als('Eric'); set local role authenticated;
+select t.ok(t.fehler($q$ update public.sp_meetings set started_at = now() - interval '1 day' where id = t.m() $q$) <> '', 'Beginn bleibt fest (auch fuer den Ersteller)');
 -- Tagessieger wie auf der Seite: meiste Siege (Anna 3, Eric/Ben/Kurt je 1 -> Anna)
 select t.ok((select p.guest_name is null and p.user_id = t.id('Anna') from public.sp_rounds r join public.sp_meeting_players p on p.id = r.winner
   where r.meeting_id = t.m() group by p.id, p.user_id, p.guest_name order by count(*) desc limit 1), 'Tagessieger: Anna mit 3 Siegen');
