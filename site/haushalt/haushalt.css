@@ -423,3 +423,10 @@ textarea.inp { min-height: 74px; resize: vertical; }
   .cal-card { flex-wrap: wrap; } .cal-card .acts { width: 100%; margin-left: 0; } .cal-card .acts .btn { flex: 1; }
   .slot .days button { width: 36px; }
 }
+
+/* ---------------------------------------------------------------- Ansichten: Link zum Koppeln der Wohnzimmer-Ansicht */
+.vlink { display: flex; gap: 14px; align-items: flex-start; margin-top: 14px; padding: 12px; border: 1px solid var(--gold-line); border-radius: var(--r-s); background: var(--gold-soft); }
+.vlink .qr { flex: none; width: 132px; padding: 6px; border-radius: 10px; background: #fff; }
+.vlink .qr svg { display: block; width: 100%; height: auto; }
+.vlink .inp { font: .78rem var(--mono); }
+@media (max-width: 520px) { .vlink { flex-direction: column; align-items: center; } }

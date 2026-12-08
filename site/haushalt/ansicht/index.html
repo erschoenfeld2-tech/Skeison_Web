@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Wohnzimmer-Ansicht · Haushalt</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Wohnzimmer">
+<link rel="stylesheet" href="ansicht.css">
+</head>
+<body>
+<!-- Wohnzimmer-Ansicht: nur lesen, keine Bedienelemente. ansicht.js fuellt alles. -->
+<div class="screen" id="screen">
+  <header class="kopf">
+    <img class="logo" src="../../assets/skeison-logo.png" alt="" width="52" height="52">
+    <div class="titel"><h1 id="hName">Haushalt</h1><p class="unter">Haushalt · Wohnzimmer-Ansicht</p></div>
+    <div class="zeit"><p class="datum" id="datum"></p><p class="uhr" id="uhr">--:--</p></div>
+  </header>
+  <main class="raster" id="raster" aria-live="off"></main>
+  <footer class="fuss"><span class="stand"><span class="offline" id="offline" hidden></span><span id="stand"></span></span><span id="gekoppelt"></span></footer>
+</div>
+
+<div class="ziehen" id="ziehen" aria-hidden="true"><span id="ziehenText">Nach unten ziehen</span></div>
+<div class="nacht" aria-hidden="true"></div>
+
+<div class="start" id="start" hidden>
+  <button type="button" id="startBtn"><span class="gross">⛶</span>Vollbild starten<small>Einmal tippen: ganzer Bildschirm, das Display bleibt an</small></button>
+  <button type="button" class="ohne" id="ohneBtn">ohne Vollbild weiter</button>
+</div>
+<button type="button" class="vollbild-klein" id="vollbildKlein" hidden>⛶ Vollbild</button>
+
+<script src="ansicht.js"></script>
+</body>
+</html>
