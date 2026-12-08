@@ -981,11 +981,18 @@
     var p = S.profile || {};
     openDlg({ eyebrow: 'Skeison-Konto', title: p.name || 'Konto',
       body: '<div class="row"><span class="av lg" style="--c:' + esc(p.color || '#ffcb05') + '">' + esc(p.avatar || '🙂') + '</span><div class="grow"><b>' + esc(p.name || '') + '</b><small>' + esc(Api.user ? Api.user.email : '') + '</small></div></div>' +
-        '<div class="menu-list" style="margin-top:14px"><button type="button" data-settings><span class="em">⏰</span><span>Erinnerungen und App</span></button>' +
+        '<div class="menu-list" style="margin-top:14px">' +
+        (window.SkKonto ? '<button type="button" data-konto><span class="em">🔑</span><span>Skeison-Konto<small style="display:block;font-weight:500;color:var(--muted)">Ein Konto für alles: Profil, Apps, Feedback</small></span></button>' : '') +
+        '<button type="button" data-settings><span class="em">⏰</span><span>Erinnerungen und App</span></button>' +
         '<button type="button" data-houses><span class="em">🏘️</span><span>Meine Haushalte</span></button></div>' +
         '<p class="hint web-only" style="margin-top:14px">Name und Bild änderst du in der <a href="../wunschliste/">Wunschliste</a>.</p>',
       foot: '<button class="btn ghost" type="button" data-logout>Abmelden</button>',
-      init: function () { $('dlgFoot').querySelector('[data-logout]').onclick = function () { closeDlg(); native({ t: 'logout' }); Api.signOut(); }; } });
+      init: function () {
+        $('dlgFoot').querySelector('[data-logout]').onclick = function () { closeDlg(); native({ t: 'logout' }); Api.signOut(); };
+        // Gemeinsames Konto-Fenster (shared/konto.js); Abmelden dort meldet auch die App ab
+        var k = $('dlgBody').querySelector('[data-konto]');
+        if (k) k.onclick = function () { closeDlg(); SkKonto.setLogout(function () { native({ t: 'logout' }); Api.signOut(); }); SkKonto.open(); };
+      } });
   }
 
   // ---------------------------------------------------------------- Etagenplan
