@@ -43,8 +43,21 @@
     return S.members.filter(function (m) { return !g || g.members.indexOf(m.id) >= 0; });
   }
   function mine(t) { return t.mode === 'frei' ? pool(t).some(function (m) { return m.id === S.me; }) : t.assignee === S.me; }
+  function dayList(mask) { return DAYS.filter(function (_, i) { return mask & (1 << i); }).join(' '); }
+  function machineOf(t) { return t.machine_id ? (S.machines || []).filter(function (m) { return m.id === t.machine_id; })[0] : null; }
+  // Plan je Person in Kurzform: "Mo Mi Fr Anna · Di Do Ben · Sa So abwechselnd"
+  function planText(t) {
+    return (t.slots || []).map(function (s) { var m = s.user && member(s.user); return dayList(s.weekdays) + ' ' + (s.user ? (m ? first(m.name) : 'niemand') : 'abwechselnd'); }).join(' · ');
+  }
+  function rotEveryText(t) {
+    if (!t.rot_every || t.rot_every === 'done') return 'nach jedem Erledigen';
+    var n = t.rot_n || 1;
+    return t.rot_every === 'wochen' ? (n === 1 ? 'jede Woche' : 'alle ' + n + ' Wochen') : (n === 1 ? 'jeden Tag' : 'alle ' + n + ' Tage');
+  }
   function rhythm(t) {
     var n = t.freq_n;
+    if (t.machine_kind === 'unload') return 'Wenn die Maschine fertig ist';
+    if (t.mode === 'plan') return 'Nach Plan';
     if (t.freq_unit === 'einmal') return 'Einmalig';
     if (t.freq_unit === 'tag') return n === 1 ? 'Täglich' : 'Alle ' + n + ' Tage';
     if (t.freq_unit === 'monat') return n === 1 ? 'Monatlich' : 'Alle ' + n + ' Monate';
@@ -68,9 +81,9 @@
   function who(t) {
     if (t.mode === 'frei') { var g = t.group_id && group(t.group_id); return '<span class="who">🙋 wer Zeit hat' + (g ? ' · ' + esc(g.name) : '') + '</span>'; }
     var m = member(t.assignee);
-    if (t.mode === 'rotation') {
+    if (t.mode === 'rotation' || t.mode === 'plan') {
       var nx = member(t.next_after);
-      return '<span class="who">🔁 ' + (m ? av(m) + ' ' + esc(first(m.name)) : 'niemand') + (nx && nx !== m ? ' → ' + esc(first(nx.name)) : '') + '</span>';
+      return '<span class="who">' + (t.mode === 'plan' ? '📅 ' : '🔁 ') + (m ? av(m) + ' ' + esc(first(m.name)) : 'niemand') + (nx && nx !== m ? ' → ' + esc(first(nx.name)) : '') + '</span>';
     }
     return m ? '<span class="who">' + av(m) + ' ' + esc(first(m.name)) + '</span>' : '<span class="who">niemand zugeteilt</span>';
   }
@@ -121,9 +134,22 @@
     dlgOpen = false;
     if (history.state && history.state.hhDlg) history.back();
   });
+  // Schliessen per Klick auf den Hintergrund nur, wenn Druecken UND Loslassen dort waren.
+  // Sonst schliesst Text markieren (oder im Grundriss malen) und ausserhalb loslassen das Fenster,
+  // weil der click dann auf dem dialog selbst landet. Gleiches Muster wie Wunschliste/Valorant.
+  function onBackdrop(d, e) {
+    if (e.target !== d) return false;
+    var r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  }
+  function closeOnBackdrop(d, close) {
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = onBackdrop(d, e); });
+    d.addEventListener('click', function (e) { var hit = downOn && onBackdrop(d, e); downOn = false; if (hit) close(); });
+  }
+  closeOnBackdrop(dlg, closeDlg);
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
-    if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDlg(); }
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
   window.addEventListener('popstate', function () { if (dlgOpen) { dlgOpen = false; closeDlg(); } });
@@ -193,7 +219,9 @@
     opts = opts || {};
     var late = t.due_in < 0, meta = [];
     if (opts.showDue !== false) meta.push('<span class="' + (late ? 'late' + (t.urgent ? ' bad' : '') : '') + '">' + esc(dueText(t.due_in)) + '</span>');
-    meta.push('<span>' + esc(rhythm(t)) + '</span>');
+    var me_ = t.machine_kind === 'unload' && t.machine_ends_at && new Date(t.machine_ends_at);
+    if (me_ && me_ > new Date()) meta.push('<span class="late">⏱ läuft noch bis ' + me_.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span>');
+    else meta.push('<span>' + esc(rhythm(t)) + '</span>');
     if (opts.who !== false) meta.push(who(t));
     if (t.area && opts.area !== false) meta.push('<span>' + esc(t.area) + '</span>');
     var pl = placeName(t); if (pl && pl !== t.area) meta.push('<span>📍 ' + esc(pl) + '</span>');
@@ -308,7 +336,8 @@
         "<span class=\"muted\" id=\"mMh\"></span></div><p class=\"hint\">Grob reicht: Eco-Programme dauern oft 2½ bis 3½ Stunden. Die Zeit gilt für den ganzen Haushalt.</p></div>" +
         ((S.floors || []).length ? "<div class=\"field\"><label for=\"mR\">Wo steht sie?</label><select class=\"inp\" id=\"mR\"><option value=\"\">Kein bestimmter Ort</option>" +
           S.floors.slice().reverse().map(function (f) { return "<optgroup label=\"" + esc(f.name) + "\">" + f.rooms.map(function (r) {
-            return "<option value=\"" + r.id + "\"" + (m.room_id === r.id ? " selected" : "") + ">" + esc(r.emoji + " " + r.name) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></div>" : ""),
+            return "<option value=\"" + r.id + "\"" + (m.room_id === r.id ? " selected" : "") + ">" + esc(r.emoji + " " + r.name) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></div>" : "") +
+        machineTasksHtml(m),
       foot: (isNew ? "" : "<button class=\"btn danger left\" type=\"button\" data-del>Löschen</button>") + "<button class=\"btn ghost\" type=\"button\" data-close>Abbrechen</button><button class=\"btn\" type=\"button\" data-submit>Speichern</button>",
       init: function (b) {
         var hrs = function () { var v = +$("mM").value || 0; $("mMh").textContent = v >= 60 ? "= " + left(v * 60000) : ""; };
@@ -327,9 +356,20 @@
         var name = $("mN").value.trim(), min = Math.round(+$("mM").value);
         if (!name) throw userErr("Bitte einen Namen eingeben.");
         if (!(min >= 5 && min <= 600)) throw userErr("Bitte eine Dauer zwischen 5 und 600 Minuten eingeben.");
-        await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min, p_room: $("mR") ? $("mR").value || null : m.room_id || null });
+        var mid = await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min, p_room: $("mR") ? $("mR").value || null : m.room_id || null });
+        var st = $("mStart").checked ? Math.max(1, Math.min(60, parseInt($("mStartN").value, 10) || 1)) : null, ul = $("mUnload").checked;
+        if (st || ul || m.start_task || m.unload_task) await Api.rpc("hh_machine_tasks", { p_machine: mid || m.id, p_start_days: st, p_unload: ul });
         closeDlg(); await load(); toast(isNew ? name + " hinzugefügt. Antippen startet den Timer." : "Gespeichert");
       } });
+  }
+  // Aufgaben zur Maschine: anstellen im Rhythmus, ausraeumen wenn fertig
+  function machineTasksHtml(m) {
+    var st = m.start_task, ul = m.unload_task;
+    return '<div class="field"><span class="lb">Als Aufgabe</span>' +
+      '<label class="check-l"><input type="checkbox" id="mStart"' + (st ? ' checked' : '') + '> Anstellen, alle <input class="inp" id="mStartN" type="number" min="1" max="60" value="' +
+        (st ? st.freq_n : 3) + '" style="width:72px" aria-label="Alle wie viele Tage"> Tage</label>' +
+      '<label class="check-l"><input type="checkbox" id="mUnload"' + (ul ? ' checked' : '') + '> Ausräumen, sobald sie fertig ist</label>' +
+      '<p class="hint">Starten hakt „Anstellen“ ab und macht „Ausräumen“ fällig. Wer es macht (abwechselnd, fest oder nach Plan), stellst du danach in der Aufgabe ein.</p></div>';
   }
   async function machineStart(m) {
     await act(function () { return Api.rpc("hh_machine_start", { p_machine: m.id }); },
@@ -389,7 +429,20 @@
           by[a].sort(rank).map(function (t) { return row(t, { area: false }); }).join('') + '</div></section>';
       }).join('') : '<div class="empty"><span class="em">📋</span><b>' + (S.tasks.length ? 'Keine passenden Aufgaben' : 'Noch keine Aufgaben') + '</b>' +
         (S.tasks.length ? 'Anderen Filter wählen.' : 'Leg die erste an oder nimm eine Vorlage.') + '<p style="margin:14px 0 0"><button class="btn" type="button" data-tpl>Vorlagen ansehen</button></p></div>') +
+      waitingBox() +
       '</div><button class="btn fab" type="button" data-new>+ Neue Aufgabe</button>';
+  }
+  // Ausraeum-Aufgaben, die auf ihre Maschine warten (werden beim Starten faellig)
+  function waitingBox() {
+    var w = (S.waiting || []).filter(function (t) { return filter === 'alle' || (filter === 'meine' ? mine(t) || t.mode === 'plan' : (t.area || '') === filter.slice(2)); });
+    if (!w.length) return '';
+    return '<section class="area"><div class="sec-h"><h2>Wartet auf die Maschine</h2><span>' + w.length + '</span></div><div class="tasks">' + w.map(function (t) {
+      var m = machineOf(t);
+      return '<div class="task waiting" data-t="' + t.id + '"><span class="check wait" aria-hidden="true">⏸</span>' +
+        '<div class="t-main" data-wedit="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+        '<div class="t-meta"><span>fällig, sobald ' + esc(m ? m.name : 'die Maschine') + ' läuft</span>' + who(t) + '</div></div>' +
+        '<div class="t-side"><button class="icon-btn more" type="button" data-wedit="' + t.id + '" aria-label="' + esc(t.title) + ' bearbeiten">⋯</button></div></div>';
+    }).join('') + '</div></section>';
   }
 
   function renderHouse() {
@@ -399,6 +452,7 @@
       '<section class="card hh-card"><span class="big" aria-hidden="true">' + esc(h.emoji) + '</span><div><p class="eyebrow">Haushalt</p><h1>' + esc(h.name) + '</h1>' +
         '<span class="muted">' + S.members.length + (S.members.length === 1 ? ' Person' : ' Personen') + ' · ' + S.tasks.length + ' Aufgaben</span></div>' +
         '<div class="acts"><button class="btn ghost" type="button" data-edit-house>Bearbeiten</button><button class="btn" type="button" data-invite>Jemanden einladen</button></div></section>' +
+      calBox() +
       planBox() +
       '<div class="grid2"><div>' +
         '<div class="sec-h"><h2>Mitglieder</h2><span>' + S.members.length + '</span></div><div class="rows">' + S.members.map(function (m) {
@@ -430,6 +484,28 @@
         }).join('') : '<p class="hint" style="margin:6px 0 0">Noch nichts erledigt.</p>') + '</div>' +
         '<p style="margin-top:22px"><button class="btn danger small" type="button" data-leave>Haushalt verlassen</button></p>' +
       '</div></div></div>';
+  }
+
+  // Gemeinsamer Kalender: Vorschlag (Gruppe anlegen), Einladung annehmen oder Link zur Gruppe
+  function calBox() {
+    var c = S.calendar, h = house(); if (!c) return '';
+    if (c.group && c.status === 'member') return '<a class="row link cal-row" href="../gruppen/?gruppe=' + esc(c.group) + '"><span class="av lg">📅</span><div class="grow"><b>Gemeinsamer Kalender</b>' +
+      '<small>' + esc(c.group_name || h.name) + ' · kommende Aufgaben und eure Geburtstage</small></div><span class="muted">›</span></a>';
+    if (c.hint_off) return '<p class="hint cal-off"><button class="fold" type="button" data-cal-show>📅 Gemeinsamen Kalender wieder vorschlagen</button></p>';
+    if (!c.group && c.members < 2) return '';
+    var inv = c.group && c.status === 'invited';
+    return '<section class="card hh-card cal-card"><span class="big" aria-hidden="true">📅</span><div><p class="eyebrow">' + (inv ? 'Einladung' : 'Vorschlag') + '</p><h2>Gemeinsamer Kalender</h2>' +
+      '<p class="muted">' + (c.group ? 'Für „' + esc(h.name) + '“ gibt es eine Gruppe im Gruppen-Kalender' + (inv ? ' und du bist eingeladen' : '') + '. ' : 'Eine Gruppe im Gruppen-Kalender für alle aus „' + esc(h.name) + '“. ') +
+      'Darin stehen die kommenden Aufgaben mit der Person, die dran ist, und eure Geburtstage.' + (c.group ? '' : ' Die anderen werden eingeladen und entscheiden selbst.') + '</p></div>' +
+      '<div class="acts"><button class="btn ghost" type="button" data-cal-no>Nein danke</button><button class="btn" type="button" data-cal-make>' +
+      (inv ? 'Annehmen' : c.group ? 'Beitreten' : 'Gruppe anlegen') + '</button></div></section>';
+  }
+  async function calJoin(btn) {
+    var had = S.calendar && S.calendar.group;
+    btn.disabled = true;
+    try { await act(function () { return Api.rpc('hh_calendar_group', { p_household: S.household }); },
+      had ? 'Du bist jetzt in der Kalender-Gruppe' : 'Kalender-Gruppe angelegt · die anderen sind eingeladen'); }
+    finally { btn.disabled = false; }
   }
 
   function renderWelcome() {
@@ -466,18 +542,45 @@
   }
   function segVal(body, name) { var b = body.querySelector('[data-seg="' + name + '"] .on'); return b ? b.dataset.val : null; }
 
+  // Kreis einer Aufgabe in der eigenen Reihenfolge (rot_order zuerst, dann nach Beitritt), wie private.hh_pool
+  function orderedCircle(gid, order) {
+    var g = gid && group(gid), c = S.members.filter(function (m) { return !g || g.members.indexOf(m.id) >= 0; });
+    order = order || [];
+    return c.map(function (m, i) { return { m: m, k: order.indexOf(m.id) >= 0 ? order.indexOf(m.id) : 1000 + i }; })
+      .sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.m; });
+  }
+  function slotRow(s) {
+    return '<div class="slot" data-slot><div class="days" data-sdays>' + DAYS.map(function (d, i) {
+        return '<button type="button" data-i="' + i + '" class="' + (s.weekdays & (1 << i) ? 'on' : '') + '">' + d + '</button>'; }).join('') + '</div>' +
+      '<div class="slot-who"><select class="inp" data-suser aria-label="Wer an diesen Tagen?"><option value="">🔁 Abwechselnd (wöchentlich)</option>' +
+      S.members.map(function (m) { return '<option value="' + m.id + '"' + (s.user === m.id ? ' selected' : '') + '>' + esc(m.avatar + ' ' + m.name) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="icon-btn" data-srm aria-label="Diese Tage entfernen">✕</button></div></div>';
+  }
+
   function taskDialog(t, tpl, pre) {
     var isNew = !t;
     t = t || { title: '', emoji: '🧹', area: '', note: '', effort: 2, freq_unit: 'woche', freq_n: 1, weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me,
-      floor_id: null, room_id: null, split: false };
+      floor_id: null, room_id: null, split: false, rot_order: [], rot_every: 'done', rot_n: 1, slots: [] };
     if (pre) Object.keys(pre).forEach(function (k) { t[k] = pre[k]; });
     var fl = S.floors || [], place = t.room_id ? 'r:' + t.room_id : t.floor_id ? 'f:' + t.floor_id : t.split ? 'all' : '';
     if (tpl) { t.title = tpl[0]; t.emoji = tpl[1]; t.area = tpl[2]; t.freq_unit = tpl[3]; t.freq_n = tpl[4]; t.effort = tpl[5]; t.mode = tpl[6]; }
     var areas = []; S.tasks.forEach(function (x) { if (x.area && areas.indexOf(x.area) < 0) areas.push(x.area); });
     ['Küche', 'Bad', 'Wohnung', 'Wäsche', 'Einkauf', 'Garten'].forEach(function (a) { if (areas.indexOf(a) < 0) areas.push(a); });
     var due = isNew ? S.today : t.next_due;
+    var mach = machineOf(t), unload = t.machine_kind === 'unload' && mach;
+    var slots = t.slots && t.slots.length ? t.slots : [{ weekdays: 1 | 4 | 16, user: S.me }, { weekdays: 2 | 8, user: null }];
+    // "Wer faengt an?" gilt ab dem Termin im Fenster: Rotation = wer jetzt dran ist; Plan = wer in dieser Woche abwechselnd dran ist
+    var rotStarter = t.assignee;
+    if (t.mode === 'plan' && t.rot_first && t.rot_start) {
+      var c0 = orderedCircle(t.group_id, t.rot_order), i0 = c0.map(function (m) { return m.id; }).indexOf(t.rot_first);
+      var wk = function (d) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+      var k = Math.round((wk(due) - wk(t.rot_start)) / 864e5 / 7);
+      if (c0.length) rotStarter = c0[(((Math.max(0, i0) + k) % c0.length) + c0.length) % c0.length].id;
+    }
     openDlg({ eyebrow: isNew ? 'Neue Aufgabe' : 'Aufgabe bearbeiten', title: isNew ? (t.title || 'Neue Aufgabe') : t.title,
-      body: '<div class="field"><label for="fT">Was ist zu tun?</label><input class="inp" id="fT" maxlength="60" value="' + esc(t.title) + '" placeholder="z. B. Bad putzen" autofocus></div>' +
+      body: (mach ? '<div class="row mach-link"><span class="av lg">' + esc(mach.emoji) + '</span><div class="grow"><b>Gehört zur Maschine „' + esc(mach.name) + '“</b><small>' +
+          (unload ? 'Wird fällig, sobald die Maschine gestartet wurde, am Tag, an dem sie fertig ist. Abhaken beendet den Timer.' : 'Wird automatisch abgehakt, wenn jemand die Maschine startet.') + '</small></div></div>' : '') +
+        '<div class="field"><label for="fT">Was ist zu tun?</label><input class="inp" id="fT" maxlength="60" value="' + esc(t.title) + '" placeholder="z. B. Bad putzen" autofocus></div>' +
         '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" class="' + (e === t.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
         '<div class="field"><label for="fA">Bereich</label><input class="inp" id="fA" maxlength="30" list="areas" value="' + esc(t.area) + '" placeholder="z. B. Küche"><datalist id="areas">' +
           areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
@@ -487,51 +590,115 @@
               f.rooms.map(function (r) { return '<option value="r:' + r.id + '"' + (place === 'r:' + r.id ? ' selected' : '') + '>' + esc(r.emoji + ' ' + r.name) + '</option>'; }).join('') + '</optgroup>';
           }).join('') + '</select>' +
           '<label class="check-l" id="fSplitL"><input type="checkbox" id="fSplit"' + (t.split || place === '' ? ' checked' : '') + '> Raum für Raum abhaken (Pause zwischendurch möglich)</label></div>' : '') +
-        '<div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']], t.freq_unit) + '</div>' +
+        '<div id="fFreq"' + (unload ? ' hidden' : '') + '><div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']], t.freq_unit) + '</div>' +
         '<div class="field" id="fNWrap"><label for="fN">Abstand</label><div class="inline">alle <input class="inp" id="fN" type="number" min="1" max="365" value="' + t.freq_n + '" style="width:90px"> <span id="fNUnit"></span></div></div>' +
         '<div class="field" id="fDaysWrap"><span class="lb">An festen Tagen (optional)</span><div class="days" data-days>' + DAYS.map(function (d, i) {
           return '<button type="button" data-i="' + i + '" class="' + (t.weekdays & (1 << i) ? 'on' : '') + '">' + d + '</button>'; }).join('') + '</div></div>' +
-        '<p class="hint" id="fDaysHint">Ohne feste Tage zählt der Abstand ab dem Erledigen.</p>' +
+        '<p class="hint" id="fDaysHint">Ohne feste Tage zählt der Abstand ab dem Erledigen.</p></div>' +
         '<div class="field"><span class="lb">Intensität</span>' + seg('effort', [[1, 'Wenig<small>5 Minuten</small>'], [2, 'Mittel<small>bis 30 Minuten</small>'], [3, 'Hoch<small>länger</small>']], t.effort) + '</div>' +
         '<p class="hint">Bleibt die Aufgabe liegen, steigt die Intensität von selbst (höchstens bis „Hoch“).</p>' +
-        '<div class="field"><span class="lb">Wer macht es?</span>' + seg('mode', [['rotation', '🔁 Abwechselnd'], ['fest', '👤 Immer gleich'], ['frei', '🙋 Wer Zeit hat']], t.mode) + '</div>' +
+        '<div class="field"><span class="lb">Wer macht es?</span>' + seg('mode', [['rotation', '🔁 Abwechselnd'], ['fest', '👤 Immer gleich'], ['frei', '🙋 Wer Zeit hat']]
+          .concat(unload ? [] : [['plan', '📅 Nach Plan']]), t.mode) + '</div>' +
         '<div class="field" id="fGroupWrap"><span class="lb">Unter wem?</span><div class="people" data-group><button type="button" data-id="" class="' + (!t.group_id ? 'on' : '') + '">🏠 Alle im Haushalt</button>' +
           S.groups.map(function (g) { return '<button type="button" data-id="' + g.id + '" class="' + (t.group_id === g.id ? 'on' : '') + '">' + esc(g.emoji + ' ' + g.name) + '</button>'; }).join('') + '</div></div>' +
+        // Plan: Tage und Personen
+        '<div class="field" id="fPlanWrap"><span class="lb">Wer an welchen Tagen?</span><div class="slots" data-slots>' + slots.map(slotRow).join('') + '</div>' +
+          '<button type="button" class="btn ghost small" data-sadd>+ Weitere Tage</button>' +
+          '<p class="hint">Jeder Tag gehört zu einer Zeile. „Abwechselnd“ wechselt jede Woche; beide Tage eines Wochenendes macht dieselbe Person.</p></div>' +
+        // Rotation: Reihenfolge und Wechsel
+        '<div class="field" id="fOrderWrap"><span class="lb">Reihenfolge</span><ol class="order" data-order></ol>' +
+          '<p class="hint" style="margin:6px 0 0">Ziehen (⠿) oder mit ↑ ↓ verschieben.</p></div>' +
+        '<div class="field" id="fEveryWrap"><span class="lb">Wann ist die nächste Person dran?</span>' +
+          seg('every', [['done', 'Nach jedem Erledigen'], ['tage', 'Nach Tagen'], ['wochen', 'Nach Wochen']], t.rot_every || 'done') +
+          '<div class="inline" id="fRotNWrap" style="margin-top:8px">Wechsel alle <input class="inp" id="fRotN" type="number" min="1" max="52" value="' + (t.rot_n || 1) + '" style="width:80px"> <span id="fRotNUnit"></span></div></div>' +
         '<div class="field" id="fWhoWrap"><span class="lb" id="fWhoLb">Wer?</span><div class="people" data-who>' + S.members.map(function (m) {
-          return '<button type="button" data-id="' + m.id + '" class="' + (t.assignee === m.id ? 'on' : '') + '">' + av(m) + esc(first(m.name)) + '</button>'; }).join('') + '</div></div>' +
+          return '<button type="button" data-id="' + m.id + '" class="' + ((t.mode === 'rotation' || t.mode === 'plan' ? rotStarter : t.assignee) === m.id ? 'on' : '') + '">' + av(m) + esc(first(m.name)) + '</button>'; }).join('') + '</div></div>' +
         '<p class="hint" id="fRotHint"></p>' +
-        '<div class="field"><label for="fD">' + (isNew ? 'Erstes Mal fällig' : 'Nächstes Mal fällig') + '</label><input class="inp" id="fD" type="date" value="' + esc(due) + '"></div>' +
+        '<div class="field" id="fDWrap"' + (unload ? ' hidden' : '') + '><label for="fD">' + (isNew ? 'Erstes Mal fällig' : 'Nächstes Mal fällig') + '</label><input class="inp" id="fD" type="date" value="' + esc(due) + '"></div>' +
         '<div class="field"><label for="fNote">Notiz</label><textarea class="inp" id="fNote" maxlength="200" placeholder="z. B. Spiegel nicht vergessen">' + esc(t.note) + '</textarea></div>',
       foot: (isNew ? '' : '<button class="btn danger left" type="button" data-del>Löschen</button>') + '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>' + (isNew ? 'Anlegen' : 'Speichern') + '</button>',
       init: function (b) {
+        var order = (t.rot_order || []).slice();
+        function gid() { var x = (b.querySelector('[data-group] .on') || {}).dataset; return x ? x.id : ''; }
+        function curOrder() { return Array.prototype.map.call(b.querySelectorAll('[data-order] li'), function (li) { return li.dataset.id; }); }
+        function paintOrder() {
+          var list = orderedCircle(gid(), order);
+          b.querySelector('[data-order]').innerHTML = list.map(function (m, i) {
+            return '<li data-id="' + m.id + '"><span class="grip" aria-hidden="true">⠿</span><span class="nr">' + (i + 1) + '</span>' + av(m) + '<span class="nm">' + esc(m.name) + '</span>' +
+              '<button type="button" class="icon-btn" data-up aria-label="' + esc(first(m.name)) + ' nach oben"' + (i ? '' : ' disabled') + '>↑</button>' +
+              '<button type="button" class="icon-btn" data-dn aria-label="' + esc(first(m.name)) + ' nach unten"' + (i < list.length - 1 ? '' : ' disabled') + '>↓</button></li>';
+          }).join('');
+        }
         function sync() {
-          var unit = segVal(b, 'unit'), mode = segVal(b, 'mode');
+          var unit = segVal(b, 'unit'), mode = segVal(b, 'mode'), every = segVal(b, 'every');
+          var plan = mode === 'plan', rot = mode === 'rotation';
+          if (!unload) $('fFreq').hidden = plan;
           $('fNWrap').hidden = unit === 'einmal';
           $('fNUnit').textContent = { tag: 'Tage', woche: 'Wochen', monat: 'Monate' }[unit] || '';
           $('fDaysWrap').hidden = $('fDaysHint').hidden = unit !== 'woche';
           $('fGroupWrap').hidden = mode === 'fest' || !S.groups.length;
-          $('fWhoWrap').hidden = mode === 'frei';
-          $('fWhoLb').textContent = mode === 'rotation' ? 'Wer fängt an?' : 'Wer?';
-          var gid = (b.querySelector('[data-group] .on') || {}).dataset; gid = gid ? gid.id : '';
-          var g = gid && group(gid), circle = S.members.filter(function (m) { return !g || g.members.indexOf(m.id) >= 0; });
-          b.querySelectorAll('[data-who] button').forEach(function (x) { x.hidden = mode === 'rotation' && !circle.some(function (m) { return m.id === x.dataset.id; }); });
-          $('fRotHint').textContent = mode === 'rotation' ? 'Reihenfolge: ' + circle.map(function (m) { return first(m.name); }).join(' → ') + ' → … Nach jedem Erledigen ist die nächste Person dran.'
-            : mode === 'frei' ? 'Erscheint bei allen ' + (g ? 'in „' + g.name + '“' : 'im Haushalt') + '. Wer es erledigt, bekommt die Punkte.' : '';
+          $('fPlanWrap').hidden = !plan;
+          $('fOrderWrap').hidden = !rot || orderedCircle(gid(), order).length < 2;
+          $('fEveryWrap').hidden = !rot || unload;
+          $('fRotNWrap').hidden = every === 'done';
+          $('fRotNUnit').textContent = every === 'wochen' ? 'Wochen (immer montags)' : 'Tage';
+          var anyRot = plan && Array.prototype.some.call(b.querySelectorAll('[data-suser]'), function (s) { return !s.value; });
+          $('fWhoWrap').hidden = mode === 'frei' || (plan && !anyRot);
+          $('fWhoLb').textContent = rot ? 'Wer fängt an?' : plan ? 'Wer fängt beim Abwechseln an?' : 'Wer?';
+          var circle = orderedCircle(gid(), order);
+          b.querySelectorAll('[data-who] button').forEach(function (x) { x.hidden = (rot || plan) && !circle.some(function (m) { return m.id === x.dataset.id; }); });
+          var names = circle.map(function (m) { return first(m.name); }).join(' → ');
+          $('fRotHint').textContent = rot ? (every === 'done' ? 'Nach jedem Erledigen ist die nächste Person dran: ' + names + ' → …'
+              : 'Wechsel ' + rotEveryText({ rot_every: every, rot_n: +$('fRotN').value || 1 }) + ', egal wer erledigt: ' + names + ' → …')
+            : mode === 'frei' ? 'Erscheint bei allen ' + (gid() ? 'in „' + group(gid()).name + '“' : 'im Haushalt') + '. Wer es erledigt, bekommt die Punkte.' : '';
           $('fRotHint').hidden = !$('fRotHint').textContent;
           if ($('fP')) $('fSplitL').hidden = !/^(f:|all)/.test($('fP').value);
         }
+        paintOrder();
         if ($('fP')) $('fP').addEventListener('change', function () {
           var v = this.value, r = v.indexOf('r:') === 0 && roomById(v.slice(2)), g = v.indexOf('f:') === 0 && floorById(v.slice(2));
           var auto = $('fA').dataset.auto === '1' || !$('fA').value.trim();
           if (auto && (r || g)) { $('fA').value = (r || g).name; $('fA').dataset.auto = '1'; }
           sync();
         });
+        b.addEventListener('change', function (e) { if (e.target.matches('[data-suser]')) sync(); });
+        $('fRotN').addEventListener('input', sync);
         b.addEventListener('click', function (e) {
           var s = e.target.closest('[data-seg] button'); if (s) { s.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === s); }); sync(); }
           var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
           var d = e.target.closest('[data-days] button'); if (d) d.classList.toggle('on');
-          var p = e.target.closest('[data-group] button, [data-who] button'); if (p) { p.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === p); }); sync(); }
+          // Plan: ein Tag gehoert nur zu einer Zeile
+          var sd = e.target.closest('[data-sdays] button');
+          if (sd) { var on = !sd.classList.contains('on'), i = sd.dataset.i;
+            if (on) b.querySelectorAll('[data-sdays] button[data-i="' + i + '"]').forEach(function (x) { x.classList.remove('on'); });
+            sd.classList.toggle('on', on); }
+          if (e.target.closest('[data-sadd]')) {
+            var used = 0; b.querySelectorAll('[data-sdays] .on').forEach(function (x) { used |= 1 << +x.dataset.i; });
+            b.querySelector('[data-slots]').insertAdjacentHTML('beforeend', slotRow({ weekdays: 127 & ~used, user: null })); sync();
+          }
+          var rm = e.target.closest('[data-srm]'); if (rm && b.querySelectorAll('[data-slot]').length > 1) { rm.closest('[data-slot]').remove(); sync(); }
+          var up = e.target.closest('[data-up],[data-dn]');
+          if (up) { var li = up.closest('li'), ids = curOrder(), k = ids.indexOf(li.dataset.id), j = k + ('up' in up.dataset ? -1 : 1);
+            if (j >= 0 && j < ids.length) { ids.splice(j, 0, ids.splice(k, 1)[0]); order = ids; paintOrder(); sync();
+              var f = b.querySelector('[data-order] li[data-id="' + li.dataset.id + '"] [' + ('up' in up.dataset ? 'data-up' : 'data-dn') + ']'); if (f && !f.disabled) f.focus(); } }
+          var p = e.target.closest('[data-group] button, [data-who] button');
+          if (p) { p.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === p); }); if (p.closest('[data-group]')) paintOrder(); sync(); }
         });
+        // Reihenfolge per Ziehen am Griff (Maus und Finger)
+        var ol = b.querySelector('[data-order]'), drag = null;
+        ol.addEventListener('pointerdown', function (e) {
+          var g = e.target.closest('.grip'); if (!g) return;
+          e.preventDefault(); drag = g.closest('li'); drag.classList.add('drag'); ol.setPointerCapture(e.pointerId);
+        });
+        ol.addEventListener('pointermove', function (e) {
+          if (!drag) return;
+          var over = Array.prototype.filter.call(ol.children, function (li) { var r = li.getBoundingClientRect(); return li !== drag && e.clientY > r.top && e.clientY < r.bottom; })[0];
+          if (!over) return;
+          var r = over.getBoundingClientRect();
+          ol.insertBefore(drag, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+        });
+        function drop() { if (!drag) return; drag.classList.remove('drag'); drag = null; order = curOrder(); paintOrder(); sync(); }
+        ol.addEventListener('pointerup', drop); ol.addEventListener('pointercancel', drop);
         $('fT').addEventListener('input', function () { $('dlgTitle').textContent = this.value || 'Neue Aufgabe'; });
         var del = $('dlgFoot').querySelector('[data-del]');
         if (del) del.onclick = function () { confirmDlg('Aufgabe löschen?', '„' + t.title + '“ und ihr Verlauf werden entfernt.', 'Löschen', function () {
@@ -540,14 +707,31 @@
       },
       submit: async function (b) {
         var title = $('fT').value.trim(); if (!title) throw userErr('Bitte einen Namen eingeben.');
-        var unit = segVal(b, 'unit'), mode = segVal(b, 'mode'), wd = 0;
+        var unit = segVal(b, 'unit'), mode = segVal(b, 'mode'), every = segVal(b, 'every'), wd = 0;
         b.querySelectorAll('[data-days] .on').forEach(function (x) { wd |= 1 << +x.dataset.i; });
         var who = b.querySelector('[data-who] .on:not([hidden])'), grp = b.querySelector('[data-group] .on');
         if (mode === 'fest' && !who) throw userErr('Bitte auswählen, wer die Aufgabe macht.');
         var n = Math.max(1, Math.min(365, parseInt($('fN').value, 10) || 1));
+        var dueV = $('fD').value || S.today;
         var p = { title: title, emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
           effort: +segVal(b, 'effort'), freq_unit: unit, freq_n: unit === 'einmal' ? 1 : n, weekdays: unit === 'woche' ? wd : 0, mode: mode,
-          group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: $('fD').value || S.today };
+          group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: dueV };
+        if (unload) { delete p.freq_unit; delete p.freq_n; delete p.weekdays; delete p.due; }
+        if (mode === 'rotation') {
+          p.rot_order = Array.prototype.map.call(b.querySelectorAll('[data-order] li'), function (li) { return li.dataset.id; });
+          p.rot_every = unload ? 'done' : every;
+          p.rot_n = Math.max(1, Math.min(52, parseInt($('fRotN').value, 10) || 1));
+          if (p.rot_every !== 'done') { p.rot_first = p.assignee; p.rot_start = dueV; }
+        }
+        if (mode === 'plan') {
+          p.slots = []; var seen = 0;
+          b.querySelectorAll('[data-slot]').forEach(function (row) {
+            var m = 0; row.querySelectorAll('[data-sdays] .on').forEach(function (x) { m |= 1 << +x.dataset.i; });
+            if (m) { p.slots.push({ weekdays: m, user: row.querySelector('[data-suser]').value || null }); seen |= m; }
+          });
+          if (!p.slots.length) throw userErr('Bitte mindestens einen Tag auswählen.');
+          p.rot_first = p.assignee; p.rot_start = dueV;
+        }
         if ($('fP')) {
           var pv = $('fP').value;
           p.room_id = pv.indexOf('r:') === 0 ? pv.slice(2) : null;
@@ -579,8 +763,11 @@
         '<div class="row"><span class="av lg">📅</span><div class="grow"><b>' + esc(dueText(t.due_in).replace(/^heute$/, 'Heute fällig').replace(/^morgen$/, 'Morgen fällig')) + '</b><small>' + esc(rhythm(t)) + '</small></div></div>' +
         '<div class="row"><span class="av lg">⚡</span><div class="grow"><b>Intensität: ' + EFF[t.level] + '</b><small>' + (t.level > t.effort ? 'Gestiegen von „' + EFF[t.effort] + '“, weil liegen geblieben' : 'Grundstufe') +
           '</small></div>' + lvl(t).replace('lvl ', 'lvl show ') + '</div>' +
-        '<div class="row"><span class="av lg">' + (t.mode === 'rotation' ? '🔁' : t.mode === 'frei' ? '🙋' : '👤') + '</span><div class="grow"><b>' + who(t) + '</b><small>' +
-          { rotation: 'Abwechselnd', fest: 'Immer dieselbe Person', frei: 'Wer Zeit hat' }[t.mode] + '</small></div></div>' +
+        '<div class="row"><span class="av lg">' + (t.mode === 'rotation' ? '🔁' : t.mode === 'frei' ? '🙋' : t.mode === 'plan' ? '📅' : '👤') + '</span><div class="grow"><b>' + who(t) + '</b><small>' +
+          (t.mode === 'rotation' ? 'Abwechselnd, Wechsel ' + rotEveryText(t) : t.mode === 'plan' ? 'Nach Plan: ' + esc(planText(t))
+            : { fest: 'Immer dieselbe Person', frei: 'Wer Zeit hat' }[t.mode] || '') + '</small></div></div>' +
+        (machineOf(t) ? '<div class="row"><span class="av lg">' + esc(machineOf(t).emoji) + '</span><div class="grow"><b>' + esc(machineOf(t).name) + '</b><small>' +
+          (t.machine_kind === 'unload' ? 'Abhaken heißt: ausgeräumt, der Timer endet' : 'Wird abgehakt, wenn jemand die Maschine startet') + '</small></div></div>' : '') +
         (last ? '<div class="row"><span class="av lg">✅</span><div class="grow"><b>Zuletzt ' + last.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + '</b><small>von ' + esc(lb ? lb.name : 'jemandem') + '</small></div></div>' : '') +
         (t.note ? '<div class="row"><span class="av lg">📝</span><div class="grow">' + esc(t.note) + '</div></div>' : '') + '</div>' +
         '<div class="sec-h" style="margin-top:18px"><h2>Erledigt von …</h2></div><div class="people" data-by>' + S.members.map(function (m) {
@@ -788,8 +975,8 @@
     ['bad', 'Bad', '🛁', 3, 3], ['wc', 'WC', '🚽', 2, 2], ['schlafen', 'Schlafzimmer', '🛏️', 4, 3], ['kind', 'Kinderzimmer', '🧸', 3, 3],
     ['buero', 'Büro', '💻', 3, 3], ['gast', 'Gästezimmer', '🛌', 3, 3], ['treppe', 'Treppe', '🪜', 2, 2], ['abstell', 'Abstellraum', '📦', 2, 2],
     ['wasch', 'Waschküche', '🧺', 3, 3], ['hobby', 'Hobbyraum', '🎯', 4, 3], ['keller', 'Kellerraum', '🗄️', 3, 3], ['balkon', 'Balkon', '🌤️', 3, 2],
-    ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
-  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🚗', '🌳', '🎮', '🏋️'];
+    ['wintergarten', 'Wintergarten', '🪴', 4, 3], ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
+  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🪴', '🚗', '🌳', '🎮', '🏋️'];
   var FLOOR_EMOJI = ['⬇️', '🏠', '⬆️', '🔺', '🌳', '🏢'];
   var BUILDINGS = [['🏢', 'Wohnung', ['Wohnung']], ['🏡', 'Haus', ['Keller', 'Erdgeschoss', 'Obergeschoss']], ['🏘️', 'Haus mit Dach', ['Keller', 'Erdgeschoss', 'Obergeschoss', 'Dachgeschoss']]];
   // Rhythmus-Auswahl fuer Etagen-Aufgaben: Aus, w1 = jede Woche, w2 = alle 2 Wochen, m1 = monatlich
@@ -1178,6 +1365,10 @@
     if (d.room) { var rm = roomById(d.room); return rm && roomDialog(rm); }
     if (d.undo) return act(function () { return Api.rpc('hh_undo', { p_log: +d.undo }); }, 'Wieder offen');
     if (d.open) return details(t(d.open));
+    if (d.wedit) return taskDialog((S.waiting || []).filter(function (x) { return x.id === d.wedit; })[0]);
+    if ('calMake' in d) return calJoin(b);
+    if ('calNo' in d) return act(function () { return Api.rpc('hh_calendar_hint', { p_household: S.household, p_off: true }); }, 'Ausgeblendet. Unter „Haushalt“ geht es jederzeit wieder.');
+    if ('calShow' in d) return act(function () { return Api.rpc('hh_calendar_hint', { p_household: S.household, p_off: false }); });
     if ('fold' in d && !('group' in d)) { showDone = !showDone; return render(); }
     if (d.f) { filter = d.f; return render(); }
     if ('new' in d) return taskDialog(null);
@@ -1200,7 +1391,8 @@
 
   // ---------------------------------------------------------------- Start
   async function boot() {
-    var code = new URLSearchParams(location.search).get('code');
+    var q = new URLSearchParams(location.search), code = q.get('code'), hq = q.get('h');
+    if (hq) { try { localStorage.setItem('hh-last', hq); } catch (e) {} if (!code) history.replaceState(null, '', location.pathname); }
     if (code) { try { sessionStorage.setItem('hh-code', code); } catch (e) {} history.replaceState(null, '', location.pathname); }
     try { code = sessionStorage.getItem('hh-code') || code; } catch (e) {}
     if (!Api.user) { S = null; return renderGate(); }

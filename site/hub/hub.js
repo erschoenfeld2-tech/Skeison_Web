@@ -78,9 +78,14 @@
   }
   [$('pfDlg'), $('infoDlg')].forEach(function (d) {
     d.addEventListener('close', function () { closed(d); });
+    // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+    function onBackdrop(e) { if (e.target !== d) return false; var r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = onBackdrop(e); });
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { d.close(); return; }
-      if (e.target === d) { var r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); }
+      var bg = downOn && onBackdrop(e); downOn = false;
+      if (bg) d.close();
     });
   });
   window.addEventListener('popstate', function () { if (openDlg) { var d = openDlg; openDlg = null; d.close(); } });

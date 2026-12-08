@@ -163,8 +163,13 @@
     if (dlg) return;
     dlg = document.createElement('dialog'); dlg.className = 'ml-dlg'; dlg.setAttribute('aria-labelledby', 'mlTitle');
     document.body.appendChild(dlg);
+    // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+    var downOn = false;
+    dlg.addEventListener('pointerdown', function (e) { downOn = e.target === dlg; });
     dlg.addEventListener('click', async function (e) {
-      if (e.target === dlg || e.target.closest('[data-ml-close]')) return dlg.close();
+      var bg = downOn && e.target === dlg; downOn = false;
+      if (e.target === dlg && !bg) return;
+      if (bg || e.target.closest('[data-ml-close]')) return dlg.close();
       var t = e.target.closest('[data-ml-tab]'); if (t) { cur.tab = t.getAttribute('data-ml-tab'); cur.q = ''; paint(cache || []); return; }
       var b = e.target.closest('[data-ml-act]'); if (!b) return;
       var ok = await act(b);

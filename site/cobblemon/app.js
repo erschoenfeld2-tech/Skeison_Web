@@ -261,7 +261,10 @@
     setTimeout(function () { d.classList.remove('closing'); d.close(); }, 220);
   }
   document.querySelectorAll('dialog').forEach(function (d) {
-    d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.hasAttribute('data-close')) closeDlg(d); });
+    // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+    var downOn = false;
+    d.addEventListener('pointerdown', function (ev) { downOn = ev.target === d; });
+    d.addEventListener('click', function (ev) { var bg = downOn && ev.target === d; downOn = false; if (bg || ev.target.hasAttribute('data-close')) closeDlg(d); });
     d.addEventListener('cancel', function (ev) { ev.preventDefault(); closeDlg(d); });
   });
 
