@@ -10,7 +10,6 @@ html[data-mode="light"] { --bg: #f5f4f0; --panel: #ffffff; --panel2: #eeede8; --
   --accent: #f2bd00; --accent2: #2a2a27; --on-pink: #151513; --ok: #13804a; --bad: #c62f2f; --shadow: rgba(0,0,0,.12); }
 /* Gelb als Schrift ist auf Hell zu blass: dort dunkles Ocker */
 html[data-mode="light"] :is(.cd b, .srv.soon, .wl-st.res) { color: #7a5c00; }
-}
 
 /* Keine Farbschleier im Hintergrund */
 .fx-bg { display: none; }
@@ -171,14 +170,6 @@ main#inhalt > section.look { margin: clamp(28px, 5vw, 56px) 0; padding: clamp(24
 .look[data-look="kl"] .chart.up, .look[data-look="kl"] .chart.up .c-ch { color: var(--b-good); }
 .look[data-look="kl"] .c-val b { color: var(--b-ink); font-family: var(--b-mono); }
 
-/* Gaming und Cobblemon: Karten wie auf den Unterseiten */
-.look[data-look="gm"].teaser:hover { border-color: var(--b-accent); }
-.look[data-look="gm"] .go { color: var(--b-accent); }
-.look[data-look="gm"] .face { border-radius: 8px; }
-.look[data-look="cb"].addon { border-style: dashed; margin-top: 10px; }
-.look[data-look="cb"].addon:hover { border-color: var(--b-accent); }
-.look[data-look="cb"] > .arr { color: var(--b-accent); }
-
 /* Projekt-Kacheln im eigenen Aussehen: beim Zeigen Kante in der Projektfarbe */
 .project.look:hover { background: var(--b-surface); border-color: var(--b-accent); }
 
@@ -199,3 +190,148 @@ main#inhalt > section.look { margin: clamp(28px, 5vw, 56px) 0; padding: clamp(24
 @keyframes p3d-build { 0% { transform: scaleY(1); } 75%, 100% { transform: scaleY(0); } }
 @keyframes p3d-rise { 0% { transform: translateY(0); } 75%, 100% { transform: translateY(-96px); } }
 @keyframes p3d-sweep { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+
+/* =====================================================================================================
+   Gaming (neu): zwei grosse Kacheln (Gaming-Profil, Hub) und die Minecraft-Server mit Archiv.
+   Hauptdesign mit abgerundeten Ecken und gelber Kante; nur die Cobblemon-Kachel traegt ihr eigenes Aussehen (.look cb).
+   ===================================================================================================== */
+#gaming .sec-head { margin-bottom: 22px; }
+.gm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gm-tile { position: relative; display: flex; align-items: center; gap: 20px; min-height: 148px; padding: 26px 28px; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--panel); color: var(--text); text-decoration: none; overflow: hidden; transition: border-color .2s, background-color .2s, transform .3s var(--ease, ease); }
+.gm-tile::before { content: ""; position: absolute; left: 28px; top: -1px; width: 56px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.gm-tile:hover { color: var(--text); border-color: var(--accent); background: var(--panel2); }
+.gm-tile .face, .gm-ico { width: 64px; height: 64px; flex: none; border-radius: 14px; }
+.gm-tile .face.face-ctrl, .gm-ico { display: grid; place-items: center; color: var(--accent); background: var(--panel2); border: 1px solid var(--line); opacity: 1; box-shadow: none; }
+.gm-tile-text { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.gm-tile-text b { font-size: clamp(1.35rem, 2.6vw, 1.7rem); line-height: 1.15; letter-spacing: -.02em; }
+.gm-tile-text .muted { font-size: .95rem; line-height: 1.5; }
+.gm-kicker, .mc-kicker, .mc-arch-head span, .mc-meta, .mc-facts dt, .mc-st, .hh-shot span, .soon-tag { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.gm-kicker, .mc-kicker { color: var(--accent); font-weight: 600; }
+.gm-go { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); font-size: 1.2rem; transition: background-color .2s, color .2s, border-color .2s; }
+.gm-tile:hover .gm-go { background: var(--accent); border-color: var(--accent); color: #141410; }
+
+/* Minecraft-Server */
+.mc { margin-top: clamp(40px, 6vw, 64px); }
+.mc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.mc-head h3 { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2rem); }
+.mc-head p { margin: 0; }
+.mc-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; padding: clamp(22px, 4vw, 36px);
+  border: 1px solid var(--line); border-radius: 20px; background: var(--panel); overflow: hidden; }
+.mc-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--accent), transparent 70%); }
+.mc-logo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 18px; background: var(--panel2); border: 1px solid var(--line); color: var(--accent); }
+.mc-logo svg { width: 46px; height: 46px; }
+.mc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.mc-card h4 { margin: 8px 0 6px; font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.1; letter-spacing: -.025em; }
+.mc-card > .mc-body > .muted { margin: 0 0 18px; max-width: 62ch; }
+.mc-st { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+.mc-st .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mc-st.online { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.mc-st.bald { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 20px; }
+.mc-facts > div { padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.mc-facts dt { color: var(--muted); }
+.mc-facts dd { margin: 2px 0 0; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mc-copy { cursor: pointer; font: inherit; font-size: .75rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); background: none; color: var(--muted); }
+.mc-copy:hover { color: var(--text); border-color: var(--accent); }
+.mc-card .cta-row { margin: 0; }
+.mc-card .btn, .hh .btn, .pop .btn { border-radius: 10px; }
+
+/* Archiv: kleinere Kaestchen */
+.mc-arch-head { display: flex; align-items: center; gap: 14px; margin: 30px 0 14px; }
+.mc-arch-head span { color: var(--muted); font-weight: 600; }
+.mc-arch-head i { flex: 1; height: 1px; background: var(--line); }
+.mc-archive { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.mc-old { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 18px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); text-decoration: none; transition: border-color .2s, transform .3s var(--ease, ease); }
+.mc-old:hover { color: var(--text); border-color: var(--accent); }
+.mc-old .mc-logo { width: 52px; height: 52px; border-radius: 13px; }
+.mc-old .mc-logo svg { width: 30px; height: 30px; }
+.mc-old-text { display: grid; gap: 3px; }
+.mc-old-text b { font-size: 1.08rem; }
+.mc-old-text .muted { font-size: .9rem; line-height: 1.45; }
+.mc-meta { color: var(--muted); text-transform: none; letter-spacing: .02em; }
+.mc-go { grid-column: 2; margin-top: 8px; font-size: .85rem; font-weight: 700; color: var(--accent); }
+.mc-next { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 120px; background: none; border-style: dashed; }
+.mc-next .muted { font-size: .88rem; max-width: 30ch; }
+/* Cobblemon im Archiv: Nachtblau, Rot und Gelb der Cobblemon-Seite */
+.mc-old.look[data-look="cb"] { --b-radius: 16px; background: linear-gradient(150deg, color-mix(in srgb, #ee1515 10%, var(--b-surface)), var(--b-surface) 55%); }
+.mc-old.look[data-look="cb"]:hover { border-color: #ee1515; }
+.look[data-look="cb"] .mc-logo { background: var(--b-bg); border-color: var(--b-line); color: #eef2ff; }
+.look[data-look="cb"] .mc-meta { color: var(--b-muted); }
+.look[data-look="cb"] .mc-old-text b { color: var(--b-ink); }
+.look[data-look="cb"] .mc-go { color: #ffcb05; }
+html[data-mode="light"] .look[data-look="cb"] .mc-logo { color: #141a33; }
+html[data-mode="light"] .look[data-look="cb"] .mc-go { color: #8a6300; }
+
+/* =====================================================================================================
+   Haushaltsmanager (neu): aufgebaut wie die Wunschliste, im Hauptdesign mit abgerundeten Ecken
+   ===================================================================================================== */
+.hh .feature-text { align-self: center; }
+.hh .tag { border-radius: 6px; }
+.hh .checks li::before { border-radius: 3px; }
+.hh .checks li.soon { color: var(--muted); }
+.hh .checks li.soon::before { background: none; border: 1.5px solid var(--accent); box-sizing: border-box; }
+.soon-tag { margin-left: 6px; padding: 2px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); font-weight: 600; font-size: .66rem; vertical-align: .12em; }
+.hh-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hh-shot { position: relative; cursor: zoom-in; display: block; padding: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); transition: border-color .2s, transform .3s var(--ease, ease); }
+.hh-shot.wide { grid-column: 1 / -1; }
+.hh-shot img { display: block; width: 100%; height: auto; }
+.hh-shot:not(.wide) img { aspect-ratio: 2 / 1; object-fit: cover; object-position: left top; }
+.hh-shot span { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-weight: 600; text-align: left; }
+.hh-shot span::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
+.hh-shot:hover span { color: var(--text); }
+.hh-shot:hover { border-color: var(--accent); }
+.hh-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Popups (statt Vollbild): zentriert, abgerundet, gelbe Kante oben */
+html.pop-open { overflow: hidden; }
+dialog.pop { width: min(680px, calc(100vw - 24px)); max-height: min(88vh, 900px); padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--text);
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.8); overflow: hidden; display: none; flex-direction: column; }
+dialog.pop[open] { display: flex; animation: pop-in .22s var(--ease, ease) both; }
+dialog.pop::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(3px); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 16px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.pop-head h2 { margin: 4px 0 0; font-size: 1.5rem; }
+.pop-head .eyebrow { margin: 0; }
+.pop-x { flex: none; cursor: pointer; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 1.3rem; line-height: 1; }
+.pop-x:hover { border-color: var(--accent); }
+.pop-body { overflow: auto; padding: 20px 22px; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 22px; align-items: start; }
+.pop-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-top: 1px solid var(--line); background: var(--bg); }
+.pop-foot p { margin: 0; font-size: .9rem; flex: 1 1 240px; }
+.hh-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 14px; }
+.hh-steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 2px 12px; }
+.hh-steps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #141410; font-weight: 800; font-family: var(--mono); }
+.hh-steps span { color: var(--muted); font-size: .93rem; line-height: 1.5; }
+.hh-fig { margin: 0; }
+.hh-fig img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.hh-fig figcaption { margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.pop-img { width: min(980px, calc(100vw - 24px)); }
+.pop-img .pop-head { align-items: center; padding: 12px 14px 12px 22px; }
+.pop-img img { display: block; width: 100%; height: auto; max-height: calc(88vh - 70px); object-fit: contain; background: var(--bg); }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .gm-tile:hover, .mc-old:hover, .hh-shot:hover { transform: translateY(-2px); }
+}
+@media (max-width: 760px) {
+  .gm-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gm-tile { min-height: 0; padding: 20px; gap: 16px; }
+  .gm-tile::before { left: 20px; }
+  .gm-tile .face, .gm-ico { width: 54px; height: 54px; border-radius: 12px; }
+  .gm-go { width: 36px; height: 36px; }
+  .mc-card { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .mc-card > .mc-logo { position: absolute; top: 20px; right: 20px; width: 48px; height: 48px; border-radius: 12px; }
+  .mc-card > .mc-logo svg { width: 28px; height: 28px; }
+  .mc-card .mc-top { padding-right: 60px; min-height: 48px; }
+  .mc-next { min-height: 84px; }
+  .mc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mc-card .cta-row .btn { width: 100%; justify-content: center; }
+  .pop-body { grid-template-columns: minmax(0, 1fr); }
+  .hh-fig { max-width: 260px; }
+  .pop-foot .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 400px) {
+  .gm-tile-text .muted { font-size: .9rem; }
+  .gm-go { display: none; }
+  .mc-facts { grid-template-columns: minmax(0, 1fr); }
+}

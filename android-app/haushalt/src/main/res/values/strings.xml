@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Haushalt</string>
+    <string name="widget_name">Haushalt heute</string>
+    <string name="widget_desc">Was heute im Haushalt dran ist, zum Abhaken</string>
+</resources>

@@ -24,6 +24,8 @@
           - .github/workflows/android-app.yml
           - supabase/wunschliste*.sql
           - supabase/functions/wl-*/**
+          - site/haushalt/**
+          - supabase/haushalt.sql
           # Gruppen-Kalender (vorerst unter Wunschliste, eigener Bereich spaeter)
           - site/gruppen/**
           - supabase/gruppen_kalender.sql

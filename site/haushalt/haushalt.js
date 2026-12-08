@@ -1,0 +1,1218 @@
+// Haushaltsmanager: Tagesansicht ("Heute"), Aufgaben, Haushalt (Etagenplan, Mitglieder, Gruppen, Einladen, Verlauf, Erinnerungen).
+// Daten ueber die Funktionen aus supabase/haushalt.sql (hh_state laedt alles auf einmal, Aenderungen ueber hh_*).
+// Gleiches Skeison-Konto wie die Wunschliste (wunschliste/api.js). In der Android-App (HaushaltNative) bekommt die App
+// einen eigenen Geraete-Schluessel fuer Widget und Erinnerungen und wird nach jeder Aenderung benachrichtigt.
+(function () {
+  'use strict';
+  var URL_ = 'https://pumdupjmmvimlxqvuymg.supabase.co', KEY = 'sb_publishable_VcunJmqIHajV3s2gfUMWSQ_MlIpmkas';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var NATIVE = window.HaushaltNative || null;
+  if (NATIVE) document.documentElement.classList.add('in-app');
+  function native(o) { if (NATIVE) try { NATIVE.postMessage(JSON.stringify(o)); } catch (e) {} }
+
+  var S = null, view = 'heute', filter = 'alle', showDone = false;
+  var main = $('inhalt');
+  var HOUSE_EMOJI = ['🏠', '🏡', '🏢', '🏘️', '🛖', '🏰', '⛺', '🚐'];
+  var TASK_EMOJI = ['🧹', '🧽', '🍽️', '🗑️', '🛁', '🚽', '👕', '🧺', '🪴', '🛒', '🪟', '🛏️', '🧊', '🐾', '♻️', '🍳', '🧼', '🚗', '🌿', '📦', '🔧', '💡', '🐕', '📬'];
+  var GROUP_EMOJI = ['👥', '🧒', '🧑‍🤝‍🧑', '👪', '🏠', '⬆️', '⬇️', '⭐'];
+  var DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  var MACHINE_EMOJI = ['🍽️', '🧺', '🌀', '🧦', '🍞', '☕', '🤖', '🔥'];
+  // Vorschlaege fuer neue Maschinen: Name, Symbol, Minuten (grobe Programmdauer, im Haushalt anpassbar)
+  var MACHINES = [['Spülmaschine', '🍽️', 150], ['Waschmaschine', '🧺', 120], ['Trockner', '🌀', 90]];
+  var EFF = ['', 'Wenig', 'Mittel', 'Hoch'];
+  // Vorlagen: Titel, Emoji, Bereich, Einheit, Anzahl, Intensitaet, Zuteilung
+  var TEMPLATES = [
+    ['Spülmaschine ausräumen', '🍽️', 'Küche', 'tag', 1, 1, 'rotation'], ['Müll rausbringen', '🗑️', 'Küche', 'woche', 1, 1, 'rotation'],
+    ['Staubsaugen', '🧹', 'Wohnung', 'woche', 1, 2, 'rotation'], ['Bad putzen', '🛁', 'Bad', 'woche', 1, 3, 'rotation'],
+    ['Toilette putzen', '🚽', 'Bad', 'woche', 1, 2, 'rotation'], ['Wäsche waschen', '👕', 'Wäsche', 'tag', 3, 2, 'frei'],
+    ['Wäsche zusammenlegen', '🧺', 'Wäsche', 'tag', 3, 1, 'frei'], ['Pflanzen gießen', '🪴', 'Wohnung', 'tag', 3, 1, 'fest'],
+    ['Einkaufen', '🛒', 'Einkauf', 'woche', 1, 2, 'frei'], ['Küche wischen', '🧽', 'Küche', 'woche', 1, 2, 'rotation'],
+    ['Bettwäsche wechseln', '🛏️', 'Schlafzimmer', 'woche', 2, 2, 'fest'], ['Kühlschrank ausmisten', '🧊', 'Küche', 'monat', 1, 2, 'rotation'],
+    ['Fenster putzen', '🪟', 'Wohnung', 'monat', 3, 3, 'rotation'], ['Katzenklo', '🐾', 'Haustier', 'tag', 1, 1, 'rotation'],
+    ['Altglas wegbringen', '♻️', 'Einkauf', 'monat', 1, 1, 'frei']];
+
+  // ---------------------------------------------------------------- kleine Helfer
+  function member(id) { return S && S.members.filter(function (m) { return m.id === id; })[0]; }
+  function group(id) { return S && S.groups.filter(function (g) { return g.id === id; })[0]; }
+  function house() { return S && S.households.filter(function (h) { return h.id === S.household; })[0]; }
+  function av(m, cls) { return m ? '<span class="av' + (cls ? ' ' + cls : '') + '" style="--c:' + esc(m.color) + '" title="' + esc(m.name) + '">' + esc(m.avatar) + '</span>' : ''; }
+  function first(name) { return String(name || '').split(' ')[0]; }
+  function pool(t) {
+    var g = t.group_id && group(t.group_id);
+    return S.members.filter(function (m) { return !g || g.members.indexOf(m.id) >= 0; });
+  }
+  function mine(t) { return t.mode === 'frei' ? pool(t).some(function (m) { return m.id === S.me; }) : t.assignee === S.me; }
+  function rhythm(t) {
+    var n = t.freq_n;
+    if (t.freq_unit === 'einmal') return 'Einmalig';
+    if (t.freq_unit === 'tag') return n === 1 ? 'Täglich' : 'Alle ' + n + ' Tage';
+    if (t.freq_unit === 'monat') return n === 1 ? 'Monatlich' : 'Alle ' + n + ' Monate';
+    var d = DAYS.filter(function (_, i) { return t.weekdays & (1 << i); }).join(', ');
+    return (n === 1 ? 'Wöchentlich' : 'Alle ' + n + ' Wochen') + (d ? ' · ' + d : '');
+  }
+  function dueText(d) {
+    if (d < -1) return 'seit ' + (-d) + ' Tagen fällig';
+    if (d === -1) return 'seit gestern fällig';
+    if (d === 0) return 'heute';
+    if (d === 1) return 'morgen';
+    if (d < 7) return 'in ' + d + ' Tagen';
+    var x = new Date(S.today + 'T12:00:00'); x.setDate(x.getDate() + d);
+    return 'am ' + x.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  }
+  function lvl(t) {
+    var up = t.level > t.effort;
+    return '<span class="lvl l' + t.level + (up ? ' up' : '') + (t.level === 3 && t.urgent ? ' max' : '') + (up ? ' show' : '') + '" title="Intensität ' + t.level +
+      ' von 3' + (up ? ' (gestiegen, weil liegen geblieben)' : '') + '"><i></i><i></i><i></i></span>';
+  }
+  function who(t) {
+    if (t.mode === 'frei') { var g = t.group_id && group(t.group_id); return '<span class="who">🙋 wer Zeit hat' + (g ? ' · ' + esc(g.name) : '') + '</span>'; }
+    var m = member(t.assignee);
+    if (t.mode === 'rotation') {
+      var nx = member(t.next_after);
+      return '<span class="who">🔁 ' + (m ? av(m) + ' ' + esc(first(m.name)) : 'niemand') + (nx && nx !== m ? ' → ' + esc(first(nx.name)) : '') + '</span>';
+    }
+    return m ? '<span class="who">' + av(m) + ' ' + esc(first(m.name)) + '</span>' : '<span class="who">niemand zugeteilt</span>';
+  }
+  function dayOf(ts) { var d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function rank(a, b) { return (b.urgent - a.urgent) || (a.due_in - b.due_in) || (b.level - a.level) || a.title.localeCompare(b.title, 'de'); }
+  function errText(e) {
+    var c = (e && (e.code || e.message)) || '';
+    var map = { network: 'Keine Verbindung. Bitte gleich noch einmal versuchen.', invalid_code: 'Der Code stimmt nicht oder ist abgelaufen.', too_many: 'Das Limit ist erreicht.',
+      full: 'Der Haushalt ist voll (20 Personen).', forbidden: 'Dafür fehlen die Rechte.', no_profile: 'Bitte zuerst einmal die Wunschliste öffnen, damit dein Profil angelegt wird.',
+      invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.' };
+    for (var k in map) if (c.indexOf(k) >= 0) return map[k];
+    return 'Das hat nicht geklappt (' + esc(c || 'Fehler') + ').';
+  }
+
+  // ---------------------------------------------------------------- Meldung unten
+  var toastT;
+  function toast(text, undo) {
+    $('toastText').textContent = text;
+    var b = $('toastBtn'); b.hidden = !undo; b.onclick = function () { $('toast').classList.remove('show'); undo(); };
+    $('toast').classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function () { $('toast').classList.remove('show'); }, undo ? 6000 : 3200);
+  }
+
+  // ---------------------------------------------------------------- Fenster (eines fuer alles)
+  var dlg = $('dlg'), dlgOpen = false, dlgSubmit = null;
+  function openDlg(o) {
+    $('dlgEyebrow').textContent = o.eyebrow || (house() ? house().name : 'Haushalt');
+    $('dlgTitle').textContent = o.title;
+    // Inhalt jedes Mal neu, damit keine Klick-Handler frueherer Fenster haengen bleiben
+    var old = $('dlgBody'), nb = old.cloneNode(false);
+    nb.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+    old.parentNode.replaceChild(nb, old);
+    nb.innerHTML = o.body || '';
+    $('dlgFoot').innerHTML = o.foot || '';
+    $('dlgFoot').hidden = !o.foot;
+    dlgSubmit = o.submit || null;
+    if (!dlg.open) {
+      dlg.showModal();
+      if (!dlgOpen) { dlgOpen = true; try { history.pushState({ hhDlg: 1 }, ''); } catch (e) {} }
+    }
+    $('dlgBody').scrollTop = 0;
+    if (o.init) o.init($('dlgBody'));
+    var f = $('dlgBody').querySelector('[autofocus]'); if (f && !NATIVE && window.innerWidth > 700) f.focus();
+  }
+  function closeDlg() { if (dlg.open) dlg.close(); }
+  dlg.addEventListener('close', function () {
+    if (!dlgOpen) return;
+    dlgOpen = false;
+    if (history.state && history.state.hhDlg) history.back();
+  });
+  dlg.addEventListener('click', function (e) {
+    if (e.target.closest('[data-close]')) { closeDlg(); return; }
+    if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDlg(); }
+    var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
+  });
+  window.addEventListener('popstate', function () { if (dlgOpen) { dlgOpen = false; closeDlg(); } });
+  async function submit() {
+    if (!dlgSubmit) return;
+    var btn = $('dlgFoot').querySelector('[data-submit]'), body = $('dlgBody');
+    var old = body.querySelector('.err'); if (old) old.remove();
+    if (btn) btn.disabled = true;
+    try { await dlgSubmit(body); }
+    catch (e) { body.insertAdjacentHTML('afterbegin', '<p class="err">' + (e.user ? esc(e.message) : errText(e)) + '</p>'); body.scrollTop = 0; }
+    finally { if (btn) btn.disabled = false; }
+  }
+  function userErr(m) { var e = new Error(m); e.user = true; return e; }
+
+  // ---------------------------------------------------------------- Laden
+  async function load(hid) {
+    S = await Api.rpc('hh_state', { p_household: hid || (S && S.household) || null });
+    try { if (S.household) localStorage.setItem('hh-last', S.household); } catch (e) {}
+    render();
+    ensureDevice();
+    native({ t: 'changed', open: openToday().length });
+  }
+  async function act(fn, msg) {
+    try { var r = await fn(); await load(); if (msg) toast(typeof msg === 'function' ? msg(r) : msg); return r; }
+    catch (e) { toast(errText(e)); throw e; }
+  }
+
+  // In der App: eigener Schluessel fuer Widget und Erinnerungen (einmal je Konto und Geraet)
+  async function ensureDevice() {
+    if (!NATIVE || !S) return;
+    // Die App weiss, ob sie schon einen gueltigen Schluessel fuer dieses Konto hat (nach Abmelden oder Entfernen nicht mehr)
+    try { if (NATIVE.hasDevice && NATIVE.hasDevice(S.me)) return; } catch (e) { return; }
+    if (ensureDevice.busy) return;
+    ensureDevice.busy = true;
+    try {
+      var tok = await Api.rpc('hh_device_create', { p_name: 'Android-App' });
+      native({ t: 'device', token: tok, url: URL_, key: KEY, user: S.me });
+    } catch (e) { /* naechster Start versucht es erneut */ }
+    ensureDevice.busy = false;
+  }
+
+  // ---------------------------------------------------------------- Kopf
+  function header() {
+    var h = house(), logged = !!(Api.user && S);
+    $('tabs').hidden = !logged || !h; $('hhSwitch').hidden = !logged || !h; $('meBtn').hidden = !logged;
+    if (!logged) return;
+    $('meBtn').textContent = S.profile ? S.profile.avatar : '🙂';
+    if (!h) return;
+    $('hhEmoji').textContent = h.emoji; $('hhName').textContent = h.name;
+    var n = openToday().length;
+    $('badge').hidden = !n; $('badge').textContent = n;
+    Array.prototype.forEach.call($('tabs').children, function (b) {
+      var on = b.dataset.v === view; b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  function openToday() { return S && S.household ? S.tasks.filter(function (t) { return t.due_in <= 0 && mine(t); }) : []; }
+
+  // ---------------------------------------------------------------- Ansichten
+  function render() {
+    header();
+    if (!S.household) return renderWelcome();
+    if (view === 'aufgaben') renderTasks(); else if (view === 'haushalt') renderHouse(); else renderToday();
+  }
+
+  function row(t, opts) {
+    opts = opts || {};
+    var late = t.due_in < 0, meta = [];
+    if (opts.showDue !== false) meta.push('<span class="' + (late ? 'late' + (t.urgent ? ' bad' : '') : '') + '">' + esc(dueText(t.due_in)) + '</span>');
+    meta.push('<span>' + esc(rhythm(t)) + '</span>');
+    if (opts.who !== false) meta.push(who(t));
+    if (t.area && opts.area !== false) meta.push('<span>' + esc(t.area) + '</span>');
+    var pl = placeName(t); if (pl && pl !== t.area) meta.push('<span>📍 ' + esc(pl) + '</span>');
+    if (t.split && t.rooms && t.rooms.length) {
+      var nd = (t.rooms_done || []).length;
+      meta.push('<span class="rp" title="' + nd + ' von ' + t.rooms.length + ' Räumen"><span class="bar"><i style="width:' + Math.round(100 * nd / t.rooms.length) + '%"></i></span>' + nd + '/' + t.rooms.length + ' Räume</span>');
+    }
+    return '<div class="task' + (t.urgent ? ' urgent' : '') + '" data-t="' + t.id + '">' +
+      '<button class="check' + (t.split && t.rooms && t.rooms.length ? ' part' : '') + '" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + (t.split && t.rooms && t.rooms.length ? ' Raum für Raum abhaken' : ' erledigt') + '">' + (t.split && t.rooms && t.rooms.length ? '▦' : '✓') + '</button>' +
+      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-meta">' + meta.join('') + (t.urgent ? '<span class="tag bad">dringend</span>' : '') + '</div></div>' +
+      '<div class="t-side">' + lvl(t) + '<button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
+  }
+  function doneRow(l) {
+    return '<div class="task done"><button class="check on" type="button" data-undo="' + l.id + '" aria-label="' + esc(l.title) + ' wieder offen">✓</button>' +
+      '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + esc(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
+      '<div class="t-meta"><span>+' + l.points + (l.points === 1 ? ' Punkt · ' : ' Punkte · ') + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
+  }
+
+  function renderToday() {
+    var open = openToday().sort(rank);
+    var doneToday = S.log.filter(function (l) { return l.kind === 'done' && l.user === S.me && dayOf(l.at) === S.today && l.title; });
+    var soon = S.tasks.filter(function (t) { return t.due_in > 0 && t.due_in <= 7 && mine(t); }).sort(rank);
+    var total = open.length + doneToday.length, pct = total ? doneToday.length / total : 1;
+    var me = member(S.me) || {}, hour = new Date().getHours();
+    var hi = hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : 'Guten Abend';
+    var date = new Date(S.today + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    var C = 2 * Math.PI * 44;
+    var others = S.members.filter(function (m) { return m.id !== S.me; }).map(function (m) {
+      var t = S.tasks.filter(function (x) { return x.due_in <= 0 && x.mode !== 'frei' && x.assignee === m.id; });
+      return '<div class="other">' + av(m, 'lg') + '<div class="nm">' + esc(m.name) + '<small>' +
+        (t.length ? esc(t.map(function (x) { return x.emoji + ' ' + x.title; }).join(', ')) : 'heute nichts offen') + '</small></div>' +
+        '<span class="tag' + (t.length ? ' gold' : '') + '">' + t.length + ' offen</span></div>';
+    }).join('');
+    main.innerHTML = '<div class="view">' +
+      '<section class="card hello"><div><p class="eyebrow">' + esc(date) + '</p><h1>' + hi + ', ' + esc(first(me.name || (S.profile && S.profile.name))) + '</h1>' +
+      '<p>' + (open.length ? (open.length === 1 ? 'Eine Sache steht heute an.' : open.length + ' Dinge stehen heute an.') + (open.some(function (t) { return t.urgent; }) ? ' Einiges davon ist schon länger liegen geblieben.' : '')
+        : total ? 'Alles erledigt für heute. Stark!' : 'Heute steht nichts für dich an.') + '</p>' +
+      '<div class="stats"><span class="stat"><b>' + (me.points || 0) + '</b> Punkte diese Woche</span><span class="stat"><b>' + (me.done || 0) + '</b> erledigt</span></div></div>' +
+      '<div class="ring' + (total && !open.length ? ' full' : '') + '" role="img" aria-label="' + doneToday.length + ' von ' + total + ' erledigt"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/>' +
+      '<circle class="fgc" cx="50" cy="50" r="44" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)) + '"/></svg>' +
+      '<div class="lbl"><b>' + doneToday.length + '/' + total + '</b><span>erledigt</span></div></div></section>' +
+      '<div class="cols"><div>' +
+        '<div class="sec-h"><h2>Deine Daily Doings</h2><span>' + open.length + ' offen</span></div>' +
+        '<div class="tasks">' + (open.length ? open.map(function (t) { return row(t); }).join('')
+          : '<div class="empty"><span class="em">✨</span><b>Nichts offen</b>' + (S.tasks.length ? 'Genieß den Tag.' : 'Leg unter „Aufgaben“ los, z. B. mit einer Vorlage.') + '</div>') + '</div>' +
+        (doneToday.length ? '<div class="sec-h" style="margin-top:18px"><h2>Heute erledigt</h2><button class="fold" type="button" data-fold>' + (showDone ? 'Ausblenden' : 'Zeigen (' + doneToday.length + ')') + '</button></div>' +
+          (showDone ? '<div class="tasks">' + doneToday.map(doneRow).join('') + '</div>' : '') : '') +
+        (soon.length ? '<div class="sec-h" style="margin-top:18px"><h2>Demnächst</h2><span>7 Tage</span></div><div class="tasks">' + soon.slice(0, 8).map(function (t) { return row(t); }).join('') + '</div>' : '') +
+      '</div><div>' +
+        machinesBox() +
+        (others ? '<div class="sec-h"><h2>Die anderen heute</h2></div><div class="others">' + others + '</div>' : '') +
+        weekBox() +
+      '</div></div></div>';
+  }
+
+  function weekBox() {
+    var max = Math.max.apply(null, S.members.map(function (m) { return m.points; }).concat([1]));
+    return '<div class="sec-h" style="margin-top:18px"><h2>Diese Woche</h2><span>Punkte</span></div><div class="rows">' +
+      S.members.slice().sort(function (a, b) { return b.points - a.points; }).map(function (m) {
+        return '<div class="row">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + (isWinner(m.id) ? ' <span title="Haushaltssieger der Woche">👑</span>' : '') + '</b>' +
+          '<div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * m.points / max) + '%"></i></div></div><span class="pts">' + m.points + '</span></div>';
+      }).join('') + '</div><p class="hint" style="margin:10px 0 0">Punkte = Intensität beim Erledigen. Wer Liegengebliebenes übernimmt, bekommt mehr.</p>';
+  }
+
+  function isWinner(id) { var w = S.stats && S.stats.winner && S.stats.winner.woche; return !!(w && w.users.indexOf(id) >= 0); }
+
+  // ---------------------------------------------------------------- Maschinen
+  function left(ms) {
+    var min = Math.max(0, Math.ceil(ms / 60000));
+    return min >= 60 ? Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0") + " h" : min + " min";
+  }
+  function machineCard(m) {
+    var r = m.run, starter = r && member(r.user), where = m.room_id && roomById(m.room_id) ? ' · ' + esc(roomById(m.room_id).name) : '';
+    if (!r) return "<button class=\"mach\" type=\"button\" data-mstart=\"" + m.id + "\"><span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) +
+      "<small>" + left(m.minutes * 60000) + where + " · antippen zum Starten</small></span><span class=\"go\">Start</span></button>";
+    var end = new Date(r.ends_at).getTime(), start = new Date(r.started_at).getTime(), ready = r.status === "ready" || end <= Date.now();
+    var pct = ready ? 100 : Math.min(100, Math.round(100 * (Date.now() - start) / Math.max(1, end - start)));
+    return "<button class=\"mach " + (ready ? "ready" : "running") + "\" type=\"button\" data-mrun=\"" + m.id + "\" data-ends=\"" + end + "\" data-start=\"" + start + "\">" +
+      "<span class=\"em\">" + esc(m.emoji) + "</span><span class=\"nm\">" + esc(m.name) + "<small data-left>" +
+      (ready ? "Fertig! Ausräumen" : "noch " + left(end - Date.now()) + " · bis " + new Date(end).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })) +
+      (starter && starter.id !== S.me ? " · " + esc(first(starter.name)) : "") + where + "</small><span class=\"bar\"><i style=\"width:" + pct + "%\"></i></span></span>" +
+      "<span class=\"go\">" + (ready ? "🎉" : "⏱") + "</span></button>";
+  }
+  function machinesBox() {
+    if (!S.machines || !S.machines.length) return "<div class=\"sec-h\"><h2>Maschinen</h2></div><button class=\"mach add\" type=\"button\" data-mnew>" +
+      "<span class=\"em\">⏱</span><span class=\"nm\">Spül- oder Waschmaschine mit Timer<small>Starten, wenn sie läuft; die App meldet sich, wenn sie fertig ist.</small></span><span class=\"go\">+</span></button>";
+    return "<div class=\"sec-h\"><h2>Maschinen</h2><span>" + S.machines.filter(function (m) { return m.run; }).length + " aktiv</span></div><div class=\"machs\">" +
+      S.machines.map(machineCard).join("") + "</div><div style=\"height:18px\"></div>";
+  }
+  // Restzeit alle 20 Sekunden nachfuehren; ist eine Maschine fertig, neu laden
+  setInterval(function () {
+    var due = false;
+    document.querySelectorAll(".mach.running[data-ends]").forEach(function (el) {
+      var end = +el.dataset.ends, start = +el.dataset.start, l = el.querySelector("[data-left]"), b = el.querySelector(".bar i");
+      if (end <= Date.now()) { due = true; return; }
+      if (l) l.firstChild.textContent = "noch " + left(end - Date.now()) + " · bis " + new Date(end).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (b) b.style.width = Math.round(100 * (Date.now() - start) / Math.max(1, end - start)) + "%";
+    });
+    if (due && !dlgOpen) load().catch(function () {});
+  }, 20000);
+
+  function machineDialog(m) {
+    var isNew = !m; m = m || { name: "", emoji: "🧺", minutes: 120 };
+    var have = (S.machines || []).map(function (x) { return x.name; });
+    openDlg({ eyebrow: "Maschine", title: isNew ? "Maschine hinzufügen" : m.name,
+      body: (isNew ? "<div class=\"field\"><span class=\"lb\">Vorschläge</span><div class=\"chips\">" + MACHINES.filter(function (x) { return have.indexOf(x[0]) < 0; }).map(function (x, i) {
+          return "<button class=\"chip\" type=\"button\" data-preset=\"" + MACHINES.indexOf(x) + "\">" + x[1] + " " + esc(x[0]) + "</button>"; }).join("") + "</div></div>" : "") +
+        "<div class=\"field\"><label for=\"mN\">Name</label><input class=\"inp\" id=\"mN\" maxlength=\"30\" value=\"" + esc(m.name) + "\" placeholder=\"z. B. Waschmaschine\"></div>" +
+        "<div class=\"field\"><span class=\"lb\">Symbol</span><div class=\"emojis\" data-emoji>" + MACHINE_EMOJI.map(function (e) { return "<button type=\"button\" class=\"" + (e === m.emoji ? "on" : "") + "\">" + e + "</button>"; }).join("") + "</div></div>" +
+        "<div class=\"field\"><label for=\"mM\">Wie lange läuft sie? (Minuten)</label><div class=\"inline\"><input class=\"inp\" id=\"mM\" type=\"number\" min=\"5\" max=\"600\" step=\"5\" value=\"" + m.minutes + "\" style=\"max-width:120px\">" +
+        "<span class=\"muted\" id=\"mMh\"></span></div><p class=\"hint\">Grob reicht: Eco-Programme dauern oft 2½ bis 3½ Stunden. Die Zeit gilt für den ganzen Haushalt.</p></div>" +
+        ((S.floors || []).length ? "<div class=\"field\"><label for=\"mR\">Wo steht sie?</label><select class=\"inp\" id=\"mR\"><option value=\"\">Kein bestimmter Ort</option>" +
+          S.floors.slice().reverse().map(function (f) { return "<optgroup label=\"" + esc(f.name) + "\">" + f.rooms.map(function (r) {
+            return "<option value=\"" + r.id + "\"" + (m.room_id === r.id ? " selected" : "") + ">" + esc(r.emoji + " " + r.name) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></div>" : ""),
+      foot: (isNew ? "" : "<button class=\"btn danger left\" type=\"button\" data-del>Löschen</button>") + "<button class=\"btn ghost\" type=\"button\" data-close>Abbrechen</button><button class=\"btn\" type=\"button\" data-submit>Speichern</button>",
+      init: function (b) {
+        var hrs = function () { var v = +$("mM").value || 0; $("mMh").textContent = v >= 60 ? "= " + left(v * 60000) : ""; };
+        hrs(); $("mM").addEventListener("input", hrs);
+        b.addEventListener("click", function (e) {
+          var em = e.target.closest("[data-emoji] button"); if (em) em.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === em); });
+          var p = e.target.closest("[data-preset]");
+          if (p) { var x = MACHINES[+p.dataset.preset]; $("mN").value = x[0]; $("mM").value = x[2]; hrs();
+            b.querySelectorAll("[data-emoji] button").forEach(function (y) { y.classList.toggle("on", y.textContent === x[1]); }); }
+        });
+        var del = $("dlgFoot").querySelector("[data-del]");
+        if (del) del.onclick = function () { confirmDlg(m.name + " löschen?", "Die Zähler dieser Maschine gehen dabei verloren.", "Löschen", function () {
+          return act(function () { return Api.rpc("hh_machine_delete", { p_id: m.id }); }, "Maschine gelöscht"); }); };
+      },
+      submit: async function (b) {
+        var name = $("mN").value.trim(), min = Math.round(+$("mM").value);
+        if (!name) throw userErr("Bitte einen Namen eingeben.");
+        if (!(min >= 5 && min <= 600)) throw userErr("Bitte eine Dauer zwischen 5 und 600 Minuten eingeben.");
+        await Api.rpc("hh_machine_save", { p_household: S.household, p_id: isNew ? null : m.id, p_name: name, p_emoji: (b.querySelector("[data-emoji] .on") || {}).textContent || "🧺", p_minutes: min, p_room: $("mR") ? $("mR").value || null : m.room_id || null });
+        closeDlg(); await load(); toast(isNew ? name + " hinzugefügt. Antippen startet den Timer." : "Gespeichert");
+      } });
+  }
+  async function machineStart(m) {
+    await act(function () { return Api.rpc("hh_machine_start", { p_machine: m.id }); },
+      m.emoji + " " + m.name + " läuft · fertig gegen " + new Date(Date.now() + m.minutes * 60000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }));
+  }
+  function runDialog(m) {
+    var r = m.run, end = new Date(r.ends_at), ready = r.status === "ready" || end <= new Date(), st = member(r.user);
+    openDlg({ eyebrow: "Maschine", title: m.emoji + " " + m.name,
+      body: "<div class=\"rows\"><div class=\"row\"><span class=\"av lg\">" + (ready ? "🎉" : "⏱") + "</span><div class=\"grow\"><b>" + (ready ? "Fertig" : "Läuft noch " + left(end - new Date())) + "</b><small>" +
+        "Gestartet " + new Date(r.started_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + (st ? " von " + esc(first(st.name)) : "") +
+        " · " + (ready ? "fertig seit " : "fertig um ") + end.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + "</small></div></div></div>" +
+        (NATIVE && r.user === S.me && S.settings.machine_notify ? "<p class=\"hint\">Die App meldet sich, wenn die Zeit um ist.</p>" : ""),
+      foot: "<button class=\"btn ghost left\" type=\"button\" data-cancel>" + (ready ? "Nicht zählen" : "Abbrechen") + "</button><button class=\"btn ghost\" type=\"button\" data-edit>Dauer ändern</button>" +
+        "<button class=\"btn\" type=\"button\" data-submit>" + (ready ? "Ausgeräumt" : "Schon fertig") + "</button>",
+      init: function () {
+        var f = $("dlgFoot");
+        f.querySelector("[data-cancel]").onclick = function () { closeDlg(); act(function () { return Api.rpc("hh_machine_finish", { p_run: r.id, p_cancel: true }); }, "Abgebrochen, zählt nicht"); };
+        f.querySelector("[data-edit]").onclick = function () { machineDialog(m); };
+      },
+      submit: async function () { await Api.rpc("hh_machine_finish", { p_run: r.id, p_cancel: false }); closeDlg(); await load(); toast(m.emoji + " " + m.name + " ausgeräumt ✓"); } });
+  }
+
+  // ---------------------------------------------------------------- Statistik
+  function statsBox() {
+    var st = S.stats; if (!st) return "";
+    var P = [["tag", "Heute"], ["woche", "Woche"], ["monat", "Monat"], ["jahr", "Jahr"]];
+    var line = function (label, c, em) {
+      return "<tr><th>" + (em ? "<span class=\"em\">" + esc(em) + "</span>" : "") + esc(label) + "</th>" + P.map(function (p) { return "<td>" + (c[p[0]] || 0) + "</td>"; }).join("") + "</tr>";
+    };
+    var w = st.winner, crown = function (x, label) {
+      if (!x) return "";
+      var names = x.users.map(function (id) { var m = member(id); return m ? first(m.name) : null; }).filter(Boolean);
+      return "<div class=\"winner\"><span class=\"cr\">🏆</span><div><small>" + label + "</small><b>" + esc(names.join(" & ")) + "</b><span>" + x.points + (x.points === 1 ? " Punkt" : " Punkte") + (names.length > 1 ? " · Gleichstand" : "") + "</span></div></div>";
+    };
+    return "<div class=\"sec-h\" style=\"margin-top:22px\"><h2>Statistik</h2><span>erledigt</span></div>" +
+      (w && (w.woche || w.monat) ? "<div class=\"winners\">" + crown(w.woche, "Haushaltssieger der Woche") + crown(w.monat, "Sieger im Monat") + "</div>" : "") +
+      "<div class=\"card stat-t\"><table><thead><tr><th></th>" + P.map(function (p) { return "<th>" + p[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      line("Aufgaben, alle", st.tasks.alle) + line("Aufgaben, du", st.tasks.ich) +
+      st.machines.map(function (m) { return line(m.name, m.alle, m.emoji); }).join("") +
+      "</tbody></table></div>" +
+      (st.machines.length ? "<p class=\"hint\" style=\"margin:8px 0 0\">Maschinen zählen, wenn sie gestartet und nicht abgebrochen wurden.</p>" : "");
+  }
+
+  function renderTasks() {
+    var areas = [];
+    S.tasks.forEach(function (t) { var a = t.area || ''; if (areas.indexOf(a) < 0) areas.push(a); });
+    areas.sort(function (a, b) { return !a - !b || a.localeCompare(b, 'de'); });
+    var list = S.tasks.filter(function (t) { return filter === 'alle' || (filter === 'meine' ? mine(t) : (t.area || '') === filter.slice(2)); });
+    var by = {};
+    list.forEach(function (t) { (by[t.area || ''] = by[t.area || ''] || []).push(t); });
+    main.innerHTML = '<div class="view"><div class="toolbar"><div class="chips" id="chips">' +
+      [['alle', 'Alle'], ['meine', 'Meine']].concat(areas.filter(Boolean).map(function (a) { return ['a:' + a, a]; })).map(function (c) {
+        return '<button class="chip' + (filter === c[0] ? ' on' : '') + '" type="button" data-f="' + esc(c[0]) + '">' + esc(c[1]) + '</button>';
+      }).join('') + '</div><button class="btn ghost small" type="button" data-tpl>Vorlagen</button></div>' +
+      (list.length ? areas.filter(function (a) { return by[a]; }).map(function (a) {
+        return '<section class="area"><div class="sec-h"><h2>' + esc(a || 'Ohne Bereich') + '</h2><span>' + by[a].length + '</span></div><div class="tasks">' +
+          by[a].sort(rank).map(function (t) { return row(t, { area: false }); }).join('') + '</div></section>';
+      }).join('') : '<div class="empty"><span class="em">📋</span><b>' + (S.tasks.length ? 'Keine passenden Aufgaben' : 'Noch keine Aufgaben') + '</b>' +
+        (S.tasks.length ? 'Anderen Filter wählen.' : 'Leg die erste an oder nimm eine Vorlage.') + '<p style="margin:14px 0 0"><button class="btn" type="button" data-tpl>Vorlagen ansehen</button></p></div>') +
+      '</div><button class="btn fab" type="button" data-new>+ Neue Aufgabe</button>';
+  }
+
+  function renderHouse() {
+    var h = house(), owner = h.role === 'owner';
+    var names = function (ids) { return ids.map(function (id) { var m = member(id); return m ? first(m.name) : null; }).filter(Boolean).join(', ') || 'noch niemand'; };
+    main.innerHTML = '<div class="view">' +
+      '<section class="card hh-card"><span class="big" aria-hidden="true">' + esc(h.emoji) + '</span><div><p class="eyebrow">Haushalt</p><h1>' + esc(h.name) + '</h1>' +
+        '<span class="muted">' + S.members.length + (S.members.length === 1 ? ' Person' : ' Personen') + ' · ' + S.tasks.length + ' Aufgaben</span></div>' +
+        '<div class="acts"><button class="btn ghost" type="button" data-edit-house>Bearbeiten</button><button class="btn" type="button" data-invite>Jemanden einladen</button></div></section>' +
+      planBox() +
+      '<div class="grid2"><div>' +
+        '<div class="sec-h"><h2>Mitglieder</h2><span>' + S.members.length + '</span></div><div class="rows">' + S.members.map(function (m) {
+          return '<div class="row' + (owner && m.id !== S.me ? ' click" data-member="' + m.id : '') + '">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + '</b>' +
+            '<small>' + (m.role === 'owner' ? 'Verwaltet den Haushalt' : 'Mitglied') + ' · ' + m.done + ' erledigt diese Woche</small></div><span class="pts">' + m.points + ' P</span></div>';
+        }).join('') + '</div>' +
+        '<div class="sec-h" style="margin-top:22px"><h2>Gruppen</h2><button class="fold" type="button" data-group="">+ Neue Gruppe</button></div><div class="rows">' +
+        (S.groups.length ? S.groups.map(function (g) {
+          return '<div class="row click" data-group="' + g.id + '"><span class="av lg">' + esc(g.emoji) + '</span><div class="grow"><b>' + esc(g.name) + '</b><small>' + esc(names(g.members)) + '</small></div><span class="muted">›</span></div>';
+        }).join('') : '<p class="hint" style="margin:0">Teilt den Haushalt auf, z. B. „Kinder“ oder „WG oben“. Aufgaben lassen sich dann nur innerhalb einer Gruppe abwechseln.</p>') + '</div>' +
+        weekBox() +
+      '</div><div>' +
+        '<div class="sec-h"><h2>Erinnerungen und App</h2></div><div class="rows">' +
+          '<div class="row click" data-settings><span class="av lg">⏰</span><div class="grow"><b>Morgens um ' + esc(S.settings.remind_at) + '</b><small>' +
+            (S.settings.evening ? 'Abends um 19 Uhr an Offenes erinnern' : 'Keine Erinnerung am Abend') + ' · in der Android-App</small></div><span class="muted">›</span></div>' +
+          '<div class="row click" data-houses><span class="av lg">🏘️</span><div class="grow"><b>Meine Haushalte</b><small>' + S.households.length + ' · wechseln, neu anlegen, beitreten</small></div><span class="muted">›</span></div>' +
+        '</div>' +
+        '<div class="sec-h" style="margin-top:22px"><h2>Maschinen</h2><button class="fold" type="button" data-mnew>+ Maschine</button></div><div class="rows">' +
+        (S.machines.length ? S.machines.map(function (m) {
+          return '<div class="row click" data-medit="' + m.id + '"><span class="av lg">' + esc(m.emoji) + '</span><div class="grow"><b>' + esc(m.name) + '</b><small>' + left(m.minutes * 60000) + (m.run ? ' · läuft gerade' : '') + '</small></div><span class="muted">›</span></div>';
+        }).join('') : '<p class="hint" style="margin:0">Spül- und Waschmaschine mit Timer: starten, wenn sie läuft, und sehen, wann sie fertig ist. Jeder Durchgang wird gezählt.</p>') + '</div>' +
+        statsBox() +
+        '<div class="sec-h" style="margin-top:22px"><h2>Verlauf</h2><span>zuletzt</span></div><div class="log">' +
+        (S.log.length ? S.log.slice(0, 20).map(function (l) {
+          var m = member(l.user), d = new Date(l.at);
+          return '<div><time>' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</time>' +
+            '<span>' + esc(m ? first(m.name) : 'Jemand') + ' ' + (l.kind === 'snooze' ? 'hat verschoben: ' : '') + esc((l.emoji || '') + ' ' + (l.title || 'gelöschte Aufgabe')) + '</span>' +
+            (l.kind === 'done' ? '<span class="p">+' + l.points + '</span>' : '') + '</div>';
+        }).join('') : '<p class="hint" style="margin:6px 0 0">Noch nichts erledigt.</p>') + '</div>' +
+        '<p style="margin-top:22px"><button class="btn danger small" type="button" data-leave>Haushalt verlassen</button></p>' +
+      '</div></div></div>';
+  }
+
+  function renderWelcome() {
+    main.innerHTML = '<section class="card gate"><p class="eyebrow">Haushalt</p><h1>Willkommen' + (S.profile ? ', ' + esc(first(S.profile.name)) : '') + '</h1>' +
+      '<p>Leg deinen Haushalt an und lade die anderen ein, oder tritt mit einem Code bei, den du bekommen hast.</p>' +
+      '<p><button class="btn" type="button" data-new-house>Haushalt anlegen</button></p><p><button class="btn ghost" type="button" data-join>Mit Code beitreten</button></p>' +
+      '<ul class="feat"><li>Aufgaben mit Rhythmus: täglich, wöchentlich an festen Tagen, monatlich</li><li>Abwechselnd verteilt, fest oder „wer Zeit hat“</li>' +
+      '<li>Bleibt etwas liegen, steigt die Intensität von selbst</li><li>Spül- und Waschmaschine mit Timer, Zähler und Haushaltssieger</li><li>Etagenplan: Räume zusammenschieben, Etagen raumweise abhaken</li><li>Tagesansicht, Widget und Erinnerungen in der Android-App</li></ul></section>';
+  }
+
+  function renderGate() {
+    header();
+    main.innerHTML = '<form class="card gate" id="login" novalidate><p class="eyebrow">Skeison · Haushalt</p><h1>Gemeinsam den Haushalt schaffen</h1>' +
+      '<p>Melde dich mit deinem Skeison-Konto an, demselben wie bei der Wunschliste.</p>' +
+      '<div class="field"><label for="em">E-Mail</label><input class="inp" id="em" type="email" autocomplete="username" required></div>' +
+      '<div class="field"><label for="pw">Passwort</label><input class="inp" id="pw" type="password" autocomplete="current-password" required></div>' +
+      '<button class="btn" type="submit">Anmelden</button>' +
+      '<p class="alt">Noch kein Konto? <a href="../wunschliste/?registrieren">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen</a></p>' +
+      '<ul class="feat"><li>Daily Doings: was heute für dich ansteht</li><li>Aufgaben wechseln sich zwischen euch ab</li><li>Erinnerungen und Widget in der App</li></ul></form>';
+    $('login').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var b = this.querySelector('button'), old = this.querySelector('.err'); if (old) old.remove();
+      b.disabled = true;
+      try { await Api.signIn($('em').value.trim(), $('pw').value); }
+      catch (x) { b.insertAdjacentHTML('beforebegin', '<p class="err">' + errText(x) + '</p>'); }
+      finally { b.disabled = false; }
+    });
+  }
+
+  // ---------------------------------------------------------------- Fenster: Aufgabe
+  function seg(name, items, val) {
+    return '<div class="seg' + (name === 'effort' ? ' eff' : '') + '" data-seg="' + name + '">' + items.map(function (x) {
+      return '<button type="button" data-val="' + esc(x[0]) + '" class="' + (String(val) === String(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  function segVal(body, name) { var b = body.querySelector('[data-seg="' + name + '"] .on'); return b ? b.dataset.val : null; }
+
+  function taskDialog(t, tpl, pre) {
+    var isNew = !t;
+    t = t || { title: '', emoji: '🧹', area: '', note: '', effort: 2, freq_unit: 'woche', freq_n: 1, weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me,
+      floor_id: null, room_id: null, split: false };
+    if (pre) Object.keys(pre).forEach(function (k) { t[k] = pre[k]; });
+    var fl = S.floors || [], place = t.room_id ? 'r:' + t.room_id : t.floor_id ? 'f:' + t.floor_id : t.split ? 'all' : '';
+    if (tpl) { t.title = tpl[0]; t.emoji = tpl[1]; t.area = tpl[2]; t.freq_unit = tpl[3]; t.freq_n = tpl[4]; t.effort = tpl[5]; t.mode = tpl[6]; }
+    var areas = []; S.tasks.forEach(function (x) { if (x.area && areas.indexOf(x.area) < 0) areas.push(x.area); });
+    ['Küche', 'Bad', 'Wohnung', 'Wäsche', 'Einkauf', 'Garten'].forEach(function (a) { if (areas.indexOf(a) < 0) areas.push(a); });
+    var due = isNew ? S.today : t.next_due;
+    openDlg({ eyebrow: isNew ? 'Neue Aufgabe' : 'Aufgabe bearbeiten', title: isNew ? (t.title || 'Neue Aufgabe') : t.title,
+      body: '<div class="field"><label for="fT">Was ist zu tun?</label><input class="inp" id="fT" maxlength="60" value="' + esc(t.title) + '" placeholder="z. B. Bad putzen" autofocus></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" class="' + (e === t.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label for="fA">Bereich</label><input class="inp" id="fA" maxlength="30" list="areas" value="' + esc(t.area) + '" placeholder="z. B. Küche"><datalist id="areas">' +
+          areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
+        (fl.length ? '<div class="field"><label for="fP">Ort im Etagenplan</label><select class="inp" id="fP"><option value="">Kein bestimmter Ort</option>' +
+          '<option value="all"' + (place === 'all' ? ' selected' : '') + '>🏠 Ganzes Haus (alle Räume)</option>' + fl.slice().reverse().map(function (f) {
+            return '<optgroup label="' + esc(f.emoji + ' ' + f.name) + '"><option value="f:' + f.id + '"' + (place === 'f:' + f.id ? ' selected' : '') + '>Ganze Etage: ' + esc(f.name) + '</option>' +
+              f.rooms.map(function (r) { return '<option value="r:' + r.id + '"' + (place === 'r:' + r.id ? ' selected' : '') + '>' + esc(r.emoji + ' ' + r.name) + '</option>'; }).join('') + '</optgroup>';
+          }).join('') + '</select>' +
+          '<label class="check-l" id="fSplitL"><input type="checkbox" id="fSplit"' + (t.split || place === '' ? ' checked' : '') + '> Raum für Raum abhaken (Pause zwischendurch möglich)</label></div>' : '') +
+        '<div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']], t.freq_unit) + '</div>' +
+        '<div class="field" id="fNWrap"><label for="fN">Abstand</label><div class="inline">alle <input class="inp" id="fN" type="number" min="1" max="365" value="' + t.freq_n + '" style="width:90px"> <span id="fNUnit"></span></div></div>' +
+        '<div class="field" id="fDaysWrap"><span class="lb">An festen Tagen (optional)</span><div class="days" data-days>' + DAYS.map(function (d, i) {
+          return '<button type="button" data-i="' + i + '" class="' + (t.weekdays & (1 << i) ? 'on' : '') + '">' + d + '</button>'; }).join('') + '</div></div>' +
+        '<p class="hint" id="fDaysHint">Ohne feste Tage zählt der Abstand ab dem Erledigen.</p>' +
+        '<div class="field"><span class="lb">Intensität</span>' + seg('effort', [[1, 'Wenig<small>5 Minuten</small>'], [2, 'Mittel<small>bis 30 Minuten</small>'], [3, 'Hoch<small>länger</small>']], t.effort) + '</div>' +
+        '<p class="hint">Bleibt die Aufgabe liegen, steigt die Intensität von selbst (höchstens bis „Hoch“).</p>' +
+        '<div class="field"><span class="lb">Wer macht es?</span>' + seg('mode', [['rotation', '🔁 Abwechselnd'], ['fest', '👤 Immer gleich'], ['frei', '🙋 Wer Zeit hat']], t.mode) + '</div>' +
+        '<div class="field" id="fGroupWrap"><span class="lb">Unter wem?</span><div class="people" data-group><button type="button" data-id="" class="' + (!t.group_id ? 'on' : '') + '">🏠 Alle im Haushalt</button>' +
+          S.groups.map(function (g) { return '<button type="button" data-id="' + g.id + '" class="' + (t.group_id === g.id ? 'on' : '') + '">' + esc(g.emoji + ' ' + g.name) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field" id="fWhoWrap"><span class="lb" id="fWhoLb">Wer?</span><div class="people" data-who>' + S.members.map(function (m) {
+          return '<button type="button" data-id="' + m.id + '" class="' + (t.assignee === m.id ? 'on' : '') + '">' + av(m) + esc(first(m.name)) + '</button>'; }).join('') + '</div></div>' +
+        '<p class="hint" id="fRotHint"></p>' +
+        '<div class="field"><label for="fD">' + (isNew ? 'Erstes Mal fällig' : 'Nächstes Mal fällig') + '</label><input class="inp" id="fD" type="date" value="' + esc(due) + '"></div>' +
+        '<div class="field"><label for="fNote">Notiz</label><textarea class="inp" id="fNote" maxlength="200" placeholder="z. B. Spiegel nicht vergessen">' + esc(t.note) + '</textarea></div>',
+      foot: (isNew ? '' : '<button class="btn danger left" type="button" data-del>Löschen</button>') + '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>' + (isNew ? 'Anlegen' : 'Speichern') + '</button>',
+      init: function (b) {
+        function sync() {
+          var unit = segVal(b, 'unit'), mode = segVal(b, 'mode');
+          $('fNWrap').hidden = unit === 'einmal';
+          $('fNUnit').textContent = { tag: 'Tage', woche: 'Wochen', monat: 'Monate' }[unit] || '';
+          $('fDaysWrap').hidden = $('fDaysHint').hidden = unit !== 'woche';
+          $('fGroupWrap').hidden = mode === 'fest' || !S.groups.length;
+          $('fWhoWrap').hidden = mode === 'frei';
+          $('fWhoLb').textContent = mode === 'rotation' ? 'Wer fängt an?' : 'Wer?';
+          var gid = (b.querySelector('[data-group] .on') || {}).dataset; gid = gid ? gid.id : '';
+          var g = gid && group(gid), circle = S.members.filter(function (m) { return !g || g.members.indexOf(m.id) >= 0; });
+          b.querySelectorAll('[data-who] button').forEach(function (x) { x.hidden = mode === 'rotation' && !circle.some(function (m) { return m.id === x.dataset.id; }); });
+          $('fRotHint').textContent = mode === 'rotation' ? 'Reihenfolge: ' + circle.map(function (m) { return first(m.name); }).join(' → ') + ' → … Nach jedem Erledigen ist die nächste Person dran.'
+            : mode === 'frei' ? 'Erscheint bei allen ' + (g ? 'in „' + g.name + '“' : 'im Haushalt') + '. Wer es erledigt, bekommt die Punkte.' : '';
+          $('fRotHint').hidden = !$('fRotHint').textContent;
+          if ($('fP')) $('fSplitL').hidden = !/^(f:|all)/.test($('fP').value);
+        }
+        if ($('fP')) $('fP').addEventListener('change', function () {
+          var v = this.value, r = v.indexOf('r:') === 0 && roomById(v.slice(2)), g = v.indexOf('f:') === 0 && floorById(v.slice(2));
+          var auto = $('fA').dataset.auto === '1' || !$('fA').value.trim();
+          if (auto && (r || g)) { $('fA').value = (r || g).name; $('fA').dataset.auto = '1'; }
+          sync();
+        });
+        b.addEventListener('click', function (e) {
+          var s = e.target.closest('[data-seg] button'); if (s) { s.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === s); }); sync(); }
+          var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
+          var d = e.target.closest('[data-days] button'); if (d) d.classList.toggle('on');
+          var p = e.target.closest('[data-group] button, [data-who] button'); if (p) { p.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === p); }); sync(); }
+        });
+        $('fT').addEventListener('input', function () { $('dlgTitle').textContent = this.value || 'Neue Aufgabe'; });
+        var del = $('dlgFoot').querySelector('[data-del]');
+        if (del) del.onclick = function () { confirmDlg('Aufgabe löschen?', '„' + t.title + '“ und ihr Verlauf werden entfernt.', 'Löschen', function () {
+          return act(function () { return Api.rpc('hh_task_delete', { p_id: t.id }); }, 'Aufgabe gelöscht'); }); };
+        sync();
+      },
+      submit: async function (b) {
+        var title = $('fT').value.trim(); if (!title) throw userErr('Bitte einen Namen eingeben.');
+        var unit = segVal(b, 'unit'), mode = segVal(b, 'mode'), wd = 0;
+        b.querySelectorAll('[data-days] .on').forEach(function (x) { wd |= 1 << +x.dataset.i; });
+        var who = b.querySelector('[data-who] .on:not([hidden])'), grp = b.querySelector('[data-group] .on');
+        if (mode === 'fest' && !who) throw userErr('Bitte auswählen, wer die Aufgabe macht.');
+        var n = Math.max(1, Math.min(365, parseInt($('fN').value, 10) || 1));
+        var p = { title: title, emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
+          effort: +segVal(b, 'effort'), freq_unit: unit, freq_n: unit === 'einmal' ? 1 : n, weekdays: unit === 'woche' ? wd : 0, mode: mode,
+          group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: $('fD').value || S.today };
+        if ($('fP')) {
+          var pv = $('fP').value;
+          p.room_id = pv.indexOf('r:') === 0 ? pv.slice(2) : null;
+          p.floor_id = pv.indexOf('f:') === 0 ? pv.slice(2) : null;
+          p.split = /^(f:|all)/.test(pv) && $('fSplit').checked;
+        }
+        if (!isNew) p.id = t.id;
+        await Api.rpc('hh_task_save', { p_household: S.household, p: p });
+        closeDlg(); await load(); toast(isNew ? 'Aufgabe angelegt' : 'Gespeichert');
+      } });
+  }
+
+  function templates() {
+    var have = S.tasks.map(function (t) { return t.title; });
+    openDlg({ eyebrow: 'Schneller Start', title: 'Vorlagen', body: '<p class="hint" style="margin-top:0">Antippen, anpassen, anlegen. Rhythmus und Intensität sind Vorschläge.</p><div class="tpl">' +
+      TEMPLATES.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (have.indexOf(x[0]) >= 0 ? ' disabled style="opacity:.45"' : '') + '><span style="font-size:1.3rem">' + x[1] + '</span><span>' + esc(x[0]) +
+        '<small>' + esc(rhythm({ freq_unit: x[3], freq_n: x[4], weekdays: 0 })) + ' · ' + EFF[x[5]] + '</small></span></button>'; }).join('') + '</div>',
+      foot: '<button class="btn ghost" type="button" data-own>Eigene Aufgabe</button>',
+      init: function (b) {
+        b.addEventListener('click', function (e) { var x = e.target.closest('[data-i]'); if (x) taskDialog(null, TEMPLATES[+x.dataset.i]); });
+        $('dlgFoot').querySelector('[data-own]').onclick = function () { taskDialog(null); };
+      } });
+  }
+
+  function details(t) {
+    var last = t.last_done_at ? new Date(t.last_done_at) : null, lb = member(t.last_done_by);
+    openDlg({ eyebrow: placeName(t) || t.area || 'Aufgabe', title: t.emoji + ' ' + t.title,
+      body: '<div class="rows">' +
+        '<div class="row"><span class="av lg">📅</span><div class="grow"><b>' + esc(dueText(t.due_in).replace(/^heute$/, 'Heute fällig').replace(/^morgen$/, 'Morgen fällig')) + '</b><small>' + esc(rhythm(t)) + '</small></div></div>' +
+        '<div class="row"><span class="av lg">⚡</span><div class="grow"><b>Intensität: ' + EFF[t.level] + '</b><small>' + (t.level > t.effort ? 'Gestiegen von „' + EFF[t.effort] + '“, weil liegen geblieben' : 'Grundstufe') +
+          '</small></div>' + lvl(t).replace('lvl ', 'lvl show ') + '</div>' +
+        '<div class="row"><span class="av lg">' + (t.mode === 'rotation' ? '🔁' : t.mode === 'frei' ? '🙋' : '👤') + '</span><div class="grow"><b>' + who(t) + '</b><small>' +
+          { rotation: 'Abwechselnd', fest: 'Immer dieselbe Person', frei: 'Wer Zeit hat' }[t.mode] + '</small></div></div>' +
+        (last ? '<div class="row"><span class="av lg">✅</span><div class="grow"><b>Zuletzt ' + last.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + '</b><small>von ' + esc(lb ? lb.name : 'jemandem') + '</small></div></div>' : '') +
+        (t.note ? '<div class="row"><span class="av lg">📝</span><div class="grow">' + esc(t.note) + '</div></div>' : '') + '</div>' +
+        '<div class="sec-h" style="margin-top:18px"><h2>Erledigt von …</h2></div><div class="people" data-by>' + S.members.map(function (m) {
+          return '<button type="button" data-id="' + m.id + '">' + av(m) + esc(first(m.name)) + (m.id === S.me ? ' (ich)' : '') + '</button>'; }).join('') + '</div>',
+      foot: '<button class="btn ghost left" type="button" data-edit>Bearbeiten</button>' + (t.freq_unit !== 'einmal' || t.due_in <= 0 ? '<button class="btn ghost" type="button" data-snooze>Morgen</button>' : '') +
+        (t.split && t.rooms && t.rooms.length ? '<button class="btn ghost" type="button" data-rooms>Raum für Raum</button>' : '') +
+        '<button class="btn" type="button" data-me>Erledigt</button>',
+      init: function (b) {
+        b.querySelector('[data-by]').addEventListener('click', function (e) { var x = e.target.closest('[data-id]'); if (x) { closeDlg(); done(t, x.dataset.id); } });
+        var f = $('dlgFoot');
+        f.querySelector('[data-edit]').onclick = function () { taskDialog(t); };
+        f.querySelector('[data-me]').onclick = function () { closeDlg(); done(t); };
+        var rr = f.querySelector('[data-rooms]'); if (rr) rr.onclick = function () { roomsDialog(t); };
+        var s = f.querySelector('[data-snooze]');
+        if (s) s.onclick = function () { closeDlg(); act(function () { return Api.rpc('hh_snooze', { p_task: t.id, p_days: 1 }); }, 'Auf morgen verschoben'); };
+      } });
+  }
+
+  async function done(t, by) {
+    var el = main.querySelector('.task[data-t="' + t.id + '"]');
+    if (el) { var c = el.querySelector('.check'); if (c) c.classList.add('on'); el.classList.add('leaving'); }
+    try {
+      var lid = await Api.rpc('hh_done', { p_task: t.id, p_user: by || null });
+      await load();
+      var m = by && by !== S.me ? member(by) : null;
+      toast((m ? first(m.name) + ': ' : '') + t.title + ' erledigt · +' + t.level + (t.level === 1 ? ' Punkt' : ' Punkte'), function () {
+        act(function () { return Api.rpc('hh_undo', { p_log: lid }); }, 'Zurückgenommen');
+      });
+    } catch (e) { if (el) el.classList.remove('leaving'); toast(errText(e)); }
+  }
+
+  function confirmDlg(title, text, label, fn) {
+    openDlg({ eyebrow: 'Bitte bestätigen', title: title, body: '<p style="margin:0">' + esc(text) + '</p>',
+      foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn danger" type="button" data-submit>' + esc(label) + '</button>',
+      submit: async function () { await fn(); closeDlg(); } });
+  }
+
+  // ---------------------------------------------------------------- Fenster: Haushalt, Gruppen, Einladen, Einstellungen
+  function houseDialog(h) {
+    var isNew = !h; h = h || { name: '', emoji: '🏠' };
+    openDlg({ eyebrow: isNew ? 'Neuer Haushalt' : 'Haushalt', title: isNew ? 'Haushalt anlegen' : 'Haushalt bearbeiten',
+      body: '<div class="field"><label for="hN">Name</label><input class="inp" id="hN" maxlength="40" value="' + esc(h.name) + '" placeholder="z. B. Zuhause oder WG Sonnenweg" autofocus></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + HOUSE_EMOJI.map(function (e) { return '<button type="button" class="' + (e === h.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        (!isNew && h.role === 'owner' ? '<div class="field"><span class="lb">Haushaltssieger</span>' + seg('win', [['1', '🏆 Zeigen'], ['0', 'Nicht zeigen']], S.show_winner === false ? '0' : '1') +
+          '<p class="hint">Wer in der Woche und im Monat die meisten Punkte hat, bekommt eine Krone. Ausschalten, wenn es bei euch eher Druck macht als Spaß.</p></div>' : ''),
+      foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>' + (isNew ? 'Anlegen' : 'Speichern') + '</button>',
+      init: function (b) { b.addEventListener('click', function (e) { var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
+        var sg = e.target.closest('[data-seg] button'); if (sg) sg.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === sg); }); }); },
+      submit: async function (b) {
+        var name = $('hN').value.trim(); if (!name) throw userErr('Bitte einen Namen eingeben.');
+        var win = segVal(b, 'win');
+        if (win !== null && (win === '1') !== (S.show_winner !== false)) await Api.rpc('hh_household_winner', { p_household: h.id, p_show: win === '1' });
+        var id = await Api.rpc('hh_household_save', { p_id: isNew ? null : h.id, p_name: name, p_emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🏠' });
+        closeDlg(); if (isNew) view = 'heute'; await load(id); toast(isNew ? 'Haushalt angelegt. Lade jetzt die anderen ein.' : 'Gespeichert');
+      } });
+  }
+
+  function groupDialog(g) {
+    var isNew = !g; g = g || { name: '', emoji: '👥', members: [] };
+    openDlg({ eyebrow: 'Gruppe', title: isNew ? 'Neue Gruppe' : g.name,
+      body: '<div class="field"><label for="gN">Name</label><input class="inp" id="gN" maxlength="30" value="' + esc(g.name) + '" placeholder="z. B. Kinder" autofocus></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + GROUP_EMOJI.map(function (e) { return '<button type="button" class="' + (e === g.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><span class="lb">Wer gehört dazu?</span><div class="people">' + S.members.map(function (m) {
+          return '<label><input type="checkbox" value="' + m.id + '"' + (g.members.indexOf(m.id) >= 0 ? ' checked' : '') + '>' + av(m) + esc(first(m.name)) + '</label>'; }).join('') + '</div></div>',
+      foot: (isNew ? '' : '<button class="btn danger left" type="button" data-del>Löschen</button>') + '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>Speichern</button>',
+      init: function (b) {
+        b.addEventListener('click', function (e) { var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); }); });
+        var del = $('dlgFoot').querySelector('[data-del]');
+        if (del) del.onclick = function () { confirmDlg('Gruppe löschen?', 'Aufgaben der Gruppe bleiben und gelten dann für alle im Haushalt.', 'Löschen', function () {
+          return act(function () { return Api.rpc('hh_group_delete', { p_id: g.id }); }, 'Gruppe gelöscht'); }); };
+      },
+      submit: async function (b) {
+        var name = $('gN').value.trim(); if (!name) throw userErr('Bitte einen Namen eingeben.');
+        var ids = Array.prototype.map.call(b.querySelectorAll('input:checked'), function (x) { return x.value; });
+        await Api.rpc('hh_group_save', { p_household: S.household, p_id: isNew ? null : g.id, p_name: name, p_emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '👥', p_members: ids });
+        closeDlg(); await load(); toast('Gruppe gespeichert');
+      } });
+  }
+
+  async function invite() {
+    var code;
+    try { code = await Api.rpc('hh_invite', { p_household: S.household }); } catch (e) { toast(errText(e)); return; }
+    var link = 'https://skeison.de/haushalt/?code=' + code, h = house();
+    var text = 'Komm in unseren Haushalt „' + h.name + '“ auf Skeison: ' + link + ' (Code ' + code + ')';
+    openDlg({ eyebrow: h.emoji + ' ' + h.name, title: 'Jemanden einladen',
+      body: '<p style="margin-top:0">Schick den Link oder nenne den Code. Wer ihn öffnet, meldet sich mit seinem Skeison-Konto an und ist dabei.</p>' +
+        '<span class="code" aria-label="Code">' + esc(code) + '</span><div class="field"><label for="iL">Link</label><input class="inp" id="iL" readonly value="' + esc(link) + '"></div>' +
+        '<p class="hint">Der Code gilt 14 Tage und für bis zu 10 Personen.</p>',
+      foot: '<button class="btn ghost" type="button" data-copy>Kopieren</button><button class="btn" type="button" data-share>Teilen</button>',
+      init: function () {
+        var f = $('dlgFoot');
+        f.querySelector('[data-copy]').onclick = function () {
+          if (NATIVE) native({ t: 'copy', text: text }); else if (navigator.clipboard) navigator.clipboard.writeText(text);
+          toast('Einladung kopiert');
+        };
+        f.querySelector('[data-share]').onclick = function () {
+          if (NATIVE) native({ t: 'share', text: text });
+          else if (navigator.share) navigator.share({ title: 'Haushalt ' + h.name, text: text }).catch(function () {});
+          else { $('iL').select(); toast('Link markiert, zum Kopieren'); }
+        };
+      } });
+  }
+
+  function joinDialog(pre) {
+    openDlg({ eyebrow: 'Beitreten', title: 'Mit Code beitreten',
+      body: '<div class="field"><label for="jC">Code</label><input class="inp" id="jC" maxlength="8" value="' + esc(pre || '') + '" placeholder="8 Zeichen" autocapitalize="characters" autocomplete="off" style="font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase" autofocus></div>' +
+        '<div id="jPrev"></div>',
+      foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>Beitreten</button>',
+      init: function () {
+        var t;
+        async function prev() {
+          var c = $('jC').value.trim(); $('jPrev').innerHTML = '';
+          if (c.length !== 8) return;
+          try {
+            var p = await Api.rpc('hh_invite_preview', { p_code: c });
+            $('jPrev').innerHTML = p ? '<div class="row"><span class="av lg">' + esc(p.emoji) + '</span><div class="grow"><b>' + esc(p.name) + '</b><small>' + p.members + ' Personen · eingeladen von ' + esc(p.by || 'jemandem') +
+              (p.member ? ' · du bist schon dabei' : '') + '</small></div></div>' : '<p class="err">Der Code stimmt nicht oder ist abgelaufen.</p>';
+          } catch (e) { /* beim Beitreten zeigt sich der Fehler */ }
+        }
+        $('jC').addEventListener('input', function () { clearTimeout(t); t = setTimeout(prev, 250); });
+        prev();
+      },
+      submit: async function () {
+        var id = await Api.rpc('hh_join', { p_code: $('jC').value.trim() });
+        try { sessionStorage.removeItem('hh-code'); } catch (e) {}
+        closeDlg(); view = 'heute'; await load(id); toast('Willkommen im Haushalt!');
+      } });
+  }
+
+  function housesDialog() {
+    openDlg({ eyebrow: 'Wechseln', title: 'Meine Haushalte',
+      body: '<div class="menu-list">' + S.households.map(function (h) {
+        return '<button type="button" data-h="' + h.id + '" class="' + (h.id === S.household ? 'on' : '') + '"><span class="em">' + esc(h.emoji) + '</span><span>' + esc(h.name) +
+          '<small>' + h.members + (h.members === 1 ? ' Person' : ' Personen') + (h.open ? ' · ' + h.open + ' offen für dich' : '') + '</small></span>' +
+          (h.id === S.settings.fav ? '<span class="end">★ Start</span>' : '') + '</button>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin-top:12px">★ Start: dieser Haushalt öffnet sich zuerst und erscheint im Widget.</p>',
+      foot: '<button class="btn ghost left" type="button" data-fav>★ Als Start</button><button class="btn ghost" type="button" data-join>Beitreten</button><button class="btn" type="button" data-new-house>Neu</button>',
+      init: function (b) {
+        b.addEventListener('click', function (e) { var x = e.target.closest('[data-h]'); if (x) { closeDlg(); load(x.dataset.h); } });
+        var fav = $('dlgFoot').querySelector('[data-fav]');
+        fav.hidden = S.settings.fav === S.household;
+        fav.onclick = function () { closeDlg(); act(function () { return Api.rpc('hh_settings_save', { p_fav: S.household, p_remind_at: S.settings.remind_at, p_evening: S.settings.evening }); }, 'Startet ab jetzt mit ' + house().name); };
+      } });
+  }
+
+  function settingsDialog() {
+    openDlg({ eyebrow: 'Erinnerungen', title: 'Erinnerungen und App',
+      body: '<div class="field"><label for="sT">Morgens erinnern um</label><input class="inp" id="sT" type="time" value="' + esc(S.settings.remind_at) + '" style="max-width:160px"></div>' +
+        '<div class="field"><span class="lb">Abends</span>' + seg('eve', [['1', 'Um 19 Uhr an Offenes erinnern'], ['0', 'Nicht erinnern']], S.settings.evening ? '1' : '0') + '</div>' +
+        '<div class="field"><span class="lb">Maschinen</span>' + seg('mn', [['1', 'Melden, wenn fertig'], ['0', 'Nicht melden']], S.settings.machine_notify === false ? '0' : '1') +
+        '<p class="hint">Gilt für Maschinen, die du startest.</p></div>' +
+        (NATIVE ? '<div class="menu-list" style="margin-bottom:18px"><button type="button" data-widget><span class="em">🧩</span><span>Widget auf den Startbildschirm</span></button></div>'
+          : '<p class="hint">Erinnerungen und das Widget gibt es in der Android-App. Im Browser zeigt die Seite, was heute ansteht.</p>') +
+        '<div class="sec-h"><h2>Verbundene Handys</h2><span>' + S.devices.length + '</span></div><div class="rows">' +
+        (S.devices.length ? S.devices.map(function (d) {
+          return '<div class="row"><span class="av lg">📱</span><div class="grow"><b>' + esc(d.name) + '</b><small>seit ' + new Date(d.created_at).toLocaleDateString('de-DE') +
+            (d.last_seen ? ' · zuletzt ' + new Date(d.last_seen).toLocaleDateString('de-DE') : '') + '</small></div><button class="btn ghost small" type="button" data-dev="' + esc(d.id) + '">Trennen</button></div>';
+        }).join('') : '<p class="hint" style="margin:0">Noch kein Handy. Die Android-App verbindet sich beim ersten Öffnen von selbst.</p>') + '</div>',
+      foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>Speichern</button>',
+      init: function (b) {
+        b.addEventListener('click', function (e) {
+          var s = e.target.closest('[data-seg] button'); if (s) s.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === s); });
+          if (e.target.closest('[data-widget]')) native({ t: 'widget' });
+          var d = e.target.closest('[data-dev]');
+          if (d) act(function () { return Api.rpc('hh_device_delete', { p_id: d.dataset.dev }); }, 'Handy getrennt').then(function () { settingsDialog(); });
+        });
+      },
+      submit: async function (b) {
+        await Api.rpc('hh_settings_save', { p_fav: S.settings.fav || S.household, p_remind_at: $('sT').value || '08:00', p_evening: segVal(b, 'eve') === '1' });
+        await Api.rpc('hh_settings_machine', { p_notify: segVal(b, 'mn') !== '0' });
+        closeDlg(); await load(); toast('Gespeichert');
+      } });
+  }
+
+  function memberDialog(m) {
+    openDlg({ eyebrow: 'Mitglied', title: m.name,
+      body: '<div class="row">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + '</b><small>' + (m.role === 'owner' ? 'Verwaltet den Haushalt' : 'Mitglied') + ' · ' + m.points + ' Punkte diese Woche</small></div></div>',
+      foot: '<button class="btn danger left" type="button" data-rm>Entfernen</button><button class="btn ghost" type="button" data-role>' + (m.role === 'owner' ? 'Verwalten entziehen' : 'Darf verwalten') + '</button>',
+      init: function () {
+        var f = $('dlgFoot');
+        f.querySelector('[data-role]').onclick = function () { closeDlg(); act(function () { return Api.rpc('hh_member_set', { p_household: S.household, p_user: m.id, p_role: m.role === 'owner' ? 'member' : 'owner' }); }, 'Gespeichert'); };
+        f.querySelector('[data-rm]').onclick = function () { confirmDlg(m.name + ' entfernen?', 'Feste Aufgaben werden frei, Rotationen gehen an die nächste Person.', 'Entfernen', function () {
+          return act(function () { return Api.rpc('hh_member_set', { p_household: S.household, p_user: m.id, p_role: null }); }, m.name + ' entfernt'); }); };
+      } });
+  }
+
+  function meDialog() {
+    var p = S.profile || {};
+    openDlg({ eyebrow: 'Skeison-Konto', title: p.name || 'Konto',
+      body: '<div class="row"><span class="av lg" style="--c:' + esc(p.color || '#ffcb05') + '">' + esc(p.avatar || '🙂') + '</span><div class="grow"><b>' + esc(p.name || '') + '</b><small>' + esc(Api.user ? Api.user.email : '') + '</small></div></div>' +
+        '<div class="menu-list" style="margin-top:14px"><button type="button" data-settings><span class="em">⏰</span><span>Erinnerungen und App</span></button>' +
+        '<button type="button" data-houses><span class="em">🏘️</span><span>Meine Haushalte</span></button></div>' +
+        '<p class="hint web-only" style="margin-top:14px">Name und Bild änderst du in der <a href="../wunschliste/">Wunschliste</a>.</p>',
+      foot: '<button class="btn ghost" type="button" data-logout>Abmelden</button>',
+      init: function () { $('dlgFoot').querySelector('[data-logout]').onclick = function () { closeDlg(); native({ t: 'logout' }); Api.signOut(); }; } });
+  }
+
+  // ---------------------------------------------------------------- Etagenplan
+  // Etagen von unten nach oben, Raeume als Rechtecke im Raster COLS x ROWS. Der Assistent fuehrt in vier Schritten
+  // (Etagen, Raeume, Grundriss, Aufgaben) zum Plan; danach lassen sich Aufgaben und Maschinen Raeumen oder Etagen
+  // zuordnen, und Etagen-Aufgaben raumweise abhaken (hh_room_tick).
+  var COLS = 12, ROWS = 8, planFloor = null, tmpId = 0;
+  // Raumarten: Schluessel, Name, Symbol, Breite, Hoehe (grobe Vorgabe in Feldern)
+  var ROOM_TYPES = [['flur', 'Flur', '🚪', 2, 3], ['kueche', 'Küche', '🍳', 4, 3], ['wohnen', 'Wohnzimmer', '🛋️', 5, 4], ['essen', 'Esszimmer', '🍽️', 4, 3],
+    ['bad', 'Bad', '🛁', 3, 3], ['wc', 'WC', '🚽', 2, 2], ['schlafen', 'Schlafzimmer', '🛏️', 4, 3], ['kind', 'Kinderzimmer', '🧸', 3, 3],
+    ['buero', 'Büro', '💻', 3, 3], ['gast', 'Gästezimmer', '🛌', 3, 3], ['treppe', 'Treppe', '🪜', 2, 2], ['abstell', 'Abstellraum', '📦', 2, 2],
+    ['wasch', 'Waschküche', '🧺', 3, 3], ['hobby', 'Hobbyraum', '🎯', 4, 3], ['keller', 'Kellerraum', '🗄️', 3, 3], ['balkon', 'Balkon', '🌤️', 3, 2],
+    ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
+  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🚗', '🌳', '🎮', '🏋️'];
+  var FLOOR_EMOJI = ['⬇️', '🏠', '⬆️', '🔺', '🌳', '🏢'];
+  var BUILDINGS = [['🏢', 'Wohnung', ['Wohnung']], ['🏡', 'Haus', ['Keller', 'Erdgeschoss', 'Obergeschoss']], ['🏘️', 'Haus mit Dach', ['Keller', 'Erdgeschoss', 'Obergeschoss', 'Dachgeschoss']]];
+  // Rhythmus-Auswahl fuer Etagen-Aufgaben: Aus, w1 = jede Woche, w2 = alle 2 Wochen, m1 = monatlich
+  var PLAN_FREQ = [['', 'Aus'], ['w1', 'Jede Woche'], ['w2', 'Alle 2 Wochen'], ['m1', 'Monatlich']];
+  var PLAN_TASKS = [['saugen', 'saugen', '🧹', 2], ['wischen', 'wischen', '🧽', 2]];
+
+  function rtype(k) { return ROOM_TYPES.filter(function (x) { return x[0] === k; })[0]; }
+  function floorEmoji(name) { return /keller|unter/i.test(name) ? '⬇️' : /dach/i.test(name) ? '🔺' : /garten|au(ß|ss)en/i.test(name) ? '🌳' : /erd|wohnung/i.test(name) ? '🏠' : '⬆️'; }
+  function defaultKinds(name, single) {
+    if (single) return ['flur', 'kueche', 'wohnen', 'bad', 'schlafen'];
+    if (/keller/i.test(name)) return ['wasch', 'abstell', 'keller'];
+    if (/dach/i.test(name)) return ['abstell'];
+    if (/erd/i.test(name)) return ['flur', 'kueche', 'wohnen', 'wc'];
+    if (/garten|au(ß|ss)en/i.test(name)) return ['garten'];
+    return ['flur', 'bad', 'schlafen', 'kind'];
+  }
+  function allRooms() { var a = []; (S.floors || []).forEach(function (f) { f.rooms.forEach(function (r) { a.push(r); }); }); return a; }
+  function roomById(id) { return allRooms().filter(function (r) { return r.id === id; })[0]; }
+  function floorById(id) { return (S.floors || []).filter(function (f) { return f.id === id; })[0]; }
+  function floorOfRoom(id) { return (S.floors || []).filter(function (f) { return f.rooms.some(function (r) { return r.id === id; }); })[0]; }
+  function placeName(t) {
+    if (t.room_id) { var r = roomById(t.room_id), f = floorOfRoom(t.room_id); return r ? r.name + (f && S.floors.length > 1 ? ' · ' + f.name : '') : ''; }
+    if (t.floor_id) { var g = floorById(t.floor_id); return g ? g.name : ''; }
+    return t.split && t.rooms && t.rooms.length ? 'Ganzes Haus' : '';
+  }
+  function roomStyle(r) {
+    return 'left:' + (100 * r.x / COLS) + '%;top:' + (100 * r.y / ROWS) + '%;width:' + (100 * r.w / COLS) + '%;height:' + (100 * r.h / ROWS) + '%';
+  }
+  // Ein Grundriss; o.cls(r), o.attr(r), o.inner(r) ergaenzen je Raum
+  function planHtml(f, o) {
+    o = o || {};
+    return '<div class="plan' + (o.edit ? ' edit' : '') + '" data-plan="' + esc(f.id) + '">' + f.rooms.map(function (r) {
+      return '<button type="button" class="room ' + (o.cls ? o.cls(r) : '') + '" style="' + roomStyle(r) + '" data-rid="' + esc(r.id) + '"' + (o.attr ? ' ' + o.attr(r) : '') + '>' +
+        '<span class="re" aria-hidden="true">' + esc(r.emoji) + '</span><span class="rn">' + esc(r.name) + '</span>' + (o.inner ? o.inner(r) : '') +
+        (o.edit ? '<span class="rz" aria-hidden="true"></span>' : '') + '</button>';
+    }).join('') + (f.rooms.length ? '' : '<p class="plan-empty">Noch keine Räume</p>') + '</div>';
+  }
+  function overlaps(f, r) {
+    return f.rooms.some(function (o) { return o !== r && o.x >= 0 && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; });
+  }
+  // Raeume ohne Platz (x < 0) oder alle (neu) in freie Felder legen: groesste zuerst, von oben links
+  function pack(f, all) {
+    if (all) f.rooms.forEach(function (r) { r.x = -1; });
+    var list = f.rooms.filter(function (r) { return r.x < 0; }).sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+    list.forEach(function (r) {
+      var sizes = [[r.w, r.h], [r.h, r.w], [Math.min(r.w, 3), Math.min(r.h, 2)], [2, 2], [2, 1], [1, 1]];
+      for (var s = 0; s < sizes.length; s++) {
+        var w = Math.min(sizes[s][0], COLS), h = Math.min(sizes[s][1], ROWS);
+        for (var y = 0; y + h <= ROWS; y++) for (var x = 0; x + w <= COLS; x++) {
+          if (!overlaps(f, { x: x, y: y, w: w, h: h })) { r.x = x; r.y = y; r.w = w; r.h = h; return; }
+        }
+      }
+      r.x = 0; r.y = 0; r.w = 1; r.h = 1;   // kein Platz mehr: liegt oben links, der Editor zeigt die Ueberlappung
+    });
+  }
+  function newRoom(f, kind, name, emoji) {
+    var t = rtype(kind) || ['', name || 'Raum', emoji || '🚪', 2, 2], base = name || t[1];
+    var n = f.rooms.filter(function (r) { return r.name === base || r.name.indexOf(base + ' ') === 0; }).length;
+    var r = { id: 'n' + (++tmpId), name: n ? base + ' ' + (n + 1) : base, emoji: emoji || t[2], kind: kind || '', x: -1, y: 0, w: t[3], h: t[4] };
+    f.rooms.push(r);
+    return r;
+  }
+
+  // ---------- Ansicht im Haushalt
+  function planBox() {
+    var fl = S.floors || [];
+    if (!fl.length) return '<section class="card plan-cta"><span class="big" aria-hidden="true">🗺️</span><div><p class="eyebrow">Neu</p><h2>Etagenplan einrichten</h2>' +
+      '<p class="muted">Ein paar Minuten am Anfang: Etagen, Räume und ein grober Grundriss zum Zusammenschieben. Danach ordnest du Aufgaben und Maschinen den Räumen zu, ' +
+      'z. B. „Obergeschoss alle 2 Wochen saugen“, und hakst Raum für Raum ab, auch mit Pause dazwischen.</p></div>' +
+      '<button class="btn" type="button" data-plan-new>Los geht’s</button></section>';
+    if (!floorById(planFloor)) planFloor = (fl.filter(function (f) { return !/keller/i.test(f.name) && f.rooms.length; })[0] || fl[0]).id;
+    var f = floorById(planFloor);
+    var here = function (r) {
+      var tasks = S.tasks.filter(function (t) { return t.room_id === r.id || (t.split && t.rooms.indexOf(r.id) >= 0); });
+      var due = tasks.filter(function (t) { return t.due_in <= 0 && !(t.rooms_done || []).some(function (x) { return x.room === r.id; }); }).length;
+      var ms = (S.machines || []).filter(function (m) { return m.room_id === r.id; });
+      return '<span class="rb">' + ms.map(function (m) { return '<i class="' + (m.run ? 'run' : '') + '">' + esc(m.emoji) + '</i>'; }).join('') +
+        (due ? '<b title="heute fällig">' + due + '</b>' : '') + '</span>';
+    };
+    var ftasks = S.tasks.filter(function (t) { return t.split && t.rooms.length && (t.floor_id === f.id || !t.floor_id); }).sort(rank);
+    return '<div class="sec-h"><h2>Etagenplan</h2><button class="fold" type="button" data-plan-edit>Plan bearbeiten</button></div>' +
+      '<div class="card plan-card"><div class="chips floor-tabs">' + fl.slice().reverse().map(function (x) {
+        return '<button class="chip' + (x.id === f.id ? ' on' : '') + '" type="button" data-pfloor="' + x.id + '">' + esc(x.emoji + ' ' + x.name) + ' <small>' + x.rooms.length + '</small></button>';
+      }).join('') + '</div>' + planHtml(f, { inner: here, attr: function (r) { return 'data-room="' + esc(r.id) + '"'; } }) +
+      '<p class="hint" style="margin:10px 0 0">Raum antippen: was dort zu tun ist, Aufgabe für den Raum anlegen. Zahl = heute fällig, Symbol = Maschine.</p></div>' +
+      (ftasks.length ? '<div class="sec-h" style="margin-top:18px"><h2>Für die ganze Etage</h2><span>' + ftasks.length + '</span></div><div class="tasks">' + ftasks.map(function (t) { return row(t, { area: false }); }).join('') + '</div>' : '') +
+      '<div style="height:22px"></div>';
+  }
+
+  function roomDialog(r) {
+    var f = floorOfRoom(r.id);
+    var own = S.tasks.filter(function (t) { return t.room_id === r.id; }).sort(rank);
+    var wide = S.tasks.filter(function (t) { return t.split && t.rooms.indexOf(r.id) >= 0; }).sort(rank);
+    var ms = (S.machines || []).filter(function (m) { return m.room_id === r.id; });
+    openDlg({ eyebrow: f ? f.emoji + ' ' + f.name : 'Raum', title: r.emoji + ' ' + r.name,
+      body: (ms.length ? '<div class="machs" style="margin-bottom:16px">' + ms.map(machineCard).join('') + '</div>' : '') +
+        '<div class="sec-h"><h2>Aufgaben hier</h2><span>' + own.length + '</span></div><div class="rows">' +
+        (own.length ? own.map(function (t) {
+          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + esc(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
+        }).join('') : '<p class="hint" style="margin:0">Noch keine Aufgabe nur für diesen Raum.</p>') + '</div>' +
+        (wide.length ? '<div class="sec-h" style="margin-top:18px"><h2>Gehört zu</h2></div><div class="rows">' + wide.map(function (t) {
+          var ok = (t.rooms_done || []).some(function (x) { return x.room === r.id; });
+          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : esc(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
+            (ok ? 'Hier schon erledigt' : esc(dueText(t.due_in))) + ' · ' + t.rooms_done.length + '/' + t.rooms.length + ' Räume</small></div><span class="muted">›</span></div>';
+        }).join('') + '</div>' : ''),
+      foot: '<button class="btn ghost" type="button" data-close>Schließen</button><button class="btn" type="button" data-here>+ Aufgabe für den Raum</button>',
+      init: function (b) {
+        $('dlgFoot').querySelector('[data-here]').onclick = function () { taskDialog(null, null, { room_id: r.id, area: r.name }); };
+        b.addEventListener('click', function (e) {
+          var x = e.target.closest('[data-topen]'); if (x) return details(S.tasks.filter(function (t) { return t.id === x.dataset.topen; })[0]);
+          var y = e.target.closest('[data-ttick]'); if (y) return roomsDialog(S.tasks.filter(function (t) { return t.id === y.dataset.ttick; })[0]);
+          var m = e.target.closest('[data-mstart], [data-mrun]');
+          if (m) { var mm = S.machines.filter(function (z) { return z.id === (m.dataset.mstart || m.dataset.mrun); })[0]; if (m.dataset.mstart) { closeDlg(); return machineStart(mm); } return runDialog(mm); }
+        });
+      } });
+  }
+
+  // ---------- Raumweise abhaken: der Grundriss fuellt sich Raum fuer Raum
+  function roomsDialog(t) {
+    var cur = { done: (t.rooms_done || []).slice() };
+    var floors = (S.floors || []).filter(function (f) { return f.rooms.some(function (r) { return t.rooms.indexOf(r.id) >= 0; }); });
+    function isDone(id) { return cur.done.some(function (x) { return x.room === id; }); }
+    function draw() {
+      var n = cur.done.filter(function (x) { return t.rooms.indexOf(x.room) >= 0; }).length, all = t.rooms.length;
+      $('dlgBody').innerHTML = '<div class="tick-head"><b>' + n + ' von ' + all + ' Räumen</b><span class="bar"><i style="width:' + Math.round(100 * n / Math.max(1, all)) + '%"></i></span></div>' +
+        '<p class="hint" style="margin:8px 0 14px">Raum antippen, wenn er fertig ist. Zwischendurch aufhören geht: der Fortschritt bleibt, bis alle Räume dran waren.</p>' +
+        floors.map(function (f) {
+          return (floors.length > 1 ? '<p class="eyebrow" style="margin:12px 0 6px">' + esc(f.emoji + ' ' + f.name) + '</p>' : '') + planHtml(f, {
+            cls: function (r) { return t.rooms.indexOf(r.id) < 0 ? 'dim' : isDone(r.id) ? 'on' : 'todo'; },
+            attr: function (r) { return t.rooms.indexOf(r.id) < 0 ? 'disabled' : 'data-tick="' + esc(r.id) + '" aria-pressed="' + isDone(r.id) + '"'; },
+            inner: function (r) { var d = cur.done.filter(function (x) { return x.room === r.id; })[0], m = d && member(d.user); return d ? '<span class="rk">' + (m ? esc(m.avatar) : '✓') + '</span>' : ''; } });
+        }).join('');
+    }
+    openDlg({ eyebrow: placeName(t) || 'Raum für Raum', title: t.emoji + ' ' + t.title, body: '',
+      foot: '<button class="btn ghost left" type="button" data-all>Alles auf einmal</button><button class="btn" type="button" data-close>Pause</button>',
+      init: function (b) {
+        draw();
+        $('dlgFoot').querySelector('[data-all]').onclick = function () { closeDlg(); done(t); };
+        b.addEventListener('click', async function (e) {
+          var x = e.target.closest('[data-tick]'); if (!x || x.disabled || x.dataset.busy) return;
+          var id = x.dataset.tick, on = !isDone(id);
+          if (on) cur.done.push({ room: id, user: S.me }); else cur.done = cur.done.filter(function (y) { return y.room !== id; });
+          draw();
+          try {
+            var r = await Api.rpc('hh_room_tick', { p_task: t.id, p_room: id, p_on: on });
+            if (r && r.complete) {
+              closeDlg(); await load();
+              toast('🎉 ' + t.title + ' komplett · +' + t.level + (t.level === 1 ? ' Punkt' : ' Punkte'), function () { act(function () { return Api.rpc('hh_undo', { p_log: r.log }); }, 'Zurückgenommen'); });
+            } else load().catch(function () {});
+          } catch (er) {
+            if (on) cur.done = cur.done.filter(function (y) { return y.room !== id; }); else cur.done.push({ room: id, user: S.me });
+            draw(); toast(errText(er));
+          }
+        });
+      } });
+  }
+
+  // ---------- Assistent (neu: ab Schritt 1) und Editor (bestehender Plan: ab Schritt 3)
+  function planWizard(step) {
+    var W = { cur: 0, sel: null, freq: {}, mach: {}, seeded: {} };
+    W.floors = (S.floors || []).map(function (f) {
+      W.seeded[f.id] = true;
+      return { id: f.id, name: f.name, emoji: f.emoji, rooms: f.rooms.map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h }; }) };
+    });
+    W.step = step || (W.floors.length ? 3 : 1);
+    if (planFloor) W.floors.forEach(function (f, i) { if (f.id === planFloor) W.cur = i; });
+    (S.machines || []).forEach(function (m) { W.mach[m.id] = m.room_id || ''; });
+    var fresh = !W.floors.length;
+    var TITLES = ['', 'Welche Etagen gibt es?', 'Welche Räume?', 'Grob anordnen', 'Was ist wo zu tun?'];
+    function floorsTopDown() { return W.floors.slice().reverse(); }
+    function existing(f, key) {
+      var e = PLAN_TASKS.filter(function (p) { return p[0] === key; })[0];
+      return S.tasks.filter(function (t) { return t.split && t.floor_id === f.id && t.emoji === e[2]; })[0];
+    }
+    function selRoom() { var f = W.floors[W.cur]; return f && f.rooms.filter(function (x) { return x.id === W.sel; })[0]; }
+
+    function body1() {
+      return '<p class="hint" style="margin-top:0">Von oben nach unten. Namen kannst du ändern; der Plan lässt sich später jederzeit anpassen.</p>' +
+        (fresh ? '<div class="field"><span class="lb">Schnellstart</span><div class="chips">' + BUILDINGS.map(function (b, i) {
+          return '<button class="chip" type="button" data-bld="' + i + '">' + b[0] + ' ' + esc(b[1]) + '</button>'; }).join('') + '</div></div>' : '') +
+        '<div class="field"><span class="lb">Etagen (' + W.floors.length + ')</span><div class="floor-list">' + floorsTopDown().map(function (f) {
+          var i = W.floors.indexOf(f);
+          return '<div class="floor-row"><button class="icon-btn" type="button" data-fem="' + i + '" aria-label="Symbol wechseln">' + esc(f.emoji) + '</button>' +
+            '<input class="inp" data-fname="' + i + '" maxlength="30" value="' + esc(f.name) + '" aria-label="Name der Etage">' +
+            '<span class="muted small">' + f.rooms.length + ' Räume</span><button class="icon-btn" type="button" data-fdel="' + i + '" aria-label="Etage entfernen">×</button></div>';
+        }).join('') + (W.floors.length ? '' : '<p class="hint" style="margin:0">Noch keine Etage. Nimm einen Schnellstart oder füge eine hinzu.</p>') + '</div></div>' +
+        '<div class="inline"><button class="btn ghost small" type="button" data-fadd="top">+ Etage oben</button><button class="btn ghost small" type="button" data-fadd="bottom">+ Etage unten</button></div>';
+    }
+    function body2() {
+      return '<p class="hint" style="margin-top:0">Ungefähr reicht. Vorschläge sind schon drin; mit + und − anpassen. Mehrere gleiche Räume werden durchnummeriert.</p>' +
+        floorsTopDown().map(function (f) {
+          var i = W.floors.indexOf(f), by = {}, other = [];
+          f.rooms.forEach(function (r) { if (rtype(r.kind)) by[r.kind] = (by[r.kind] || 0) + 1; else other.push(r); });
+          return '<section class="card room-pick"><h3>' + esc(f.emoji + ' ' + f.name) + ' <small class="muted">' + f.rooms.length + ' Räume</small></h3><div class="rt-list">' +
+            ROOM_TYPES.filter(function (t) { return by[t[0]]; }).map(function (t) {
+              return '<div class="rt"><span>' + t[2] + ' ' + esc(t[1]) + '</span><button class="icon-btn" type="button" data-rm="' + i + ':' + t[0] + '" aria-label="' + esc(t[1]) + ' weniger">−</button>' +
+                '<b>' + by[t[0]] + '</b><button class="icon-btn" type="button" data-ra="' + i + ':' + t[0] + '" aria-label="' + esc(t[1]) + ' mehr">+</button></div>';
+            }).join('') + other.map(function (r) {
+              return '<div class="rt"><span>' + esc(r.emoji + ' ' + r.name) + '</span><button class="icon-btn" type="button" data-rx="' + i + ':' + esc(r.id) + '" aria-label="' + esc(r.name) + ' entfernen">×</button></div>';
+            }).join('') + '</div><div class="chips add-rooms">' + ROOM_TYPES.filter(function (t) { return !by[t[0]]; }).map(function (t) {
+              return '<button class="chip" type="button" data-ra="' + i + ':' + t[0] + '">+ ' + t[2] + ' ' + esc(t[1]) + '</button>'; }).join('') +
+            '<button class="chip" type="button" data-rown="' + i + '">+ Eigener Raum</button></div></section>';
+        }).join('');
+    }
+    function body3() {
+      var f = W.floors[W.cur]; if (!f) return '<p>Erst eine Etage anlegen.</p>';
+      pack(f, false);
+      var r = selRoom();
+      return '<div class="chips floor-tabs">' + floorsTopDown().map(function (x) {
+          return '<button class="chip' + (x === f ? ' on' : '') + '" type="button" data-wfloor="' + W.floors.indexOf(x) + '">' + esc(x.emoji + ' ' + x.name) + '</button>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin:10px 0">Ziehen zum Verschieben, an der Ecke unten rechts größer oder kleiner ziehen. Antippen zum Umbenennen. Grob reicht völlig.</p>' +
+        planHtml(f, { edit: true, cls: function (x) { return (x.id === W.sel ? 'sel' : '') + (overlaps(f, x) ? ' bad' : ''); } }) +
+        '<div class="inline" style="margin-top:10px"><button class="btn ghost small" type="button" data-pack>Neu anordnen</button><button class="btn ghost small" type="button" data-radd>+ Raum</button></div>' +
+        (r ? '<div class="card room-edit"><div class="field"><label for="rN">Name</label><input class="inp" id="rN" maxlength="30" value="' + esc(r.name) + '"></div>' +
+          '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-remoji>' + ROOM_EMOJI.map(function (e) { return '<button type="button" class="' + (e === r.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+          '<div class="inline"><span class="muted">Größe</span><button class="icon-btn" type="button" data-rs="w-1" aria-label="schmaler">◀</button><button class="icon-btn" type="button" data-rs="w1" aria-label="breiter">▶</button>' +
+          '<button class="icon-btn" type="button" data-rs="h-1" aria-label="niedriger">▲</button><button class="icon-btn" type="button" data-rs="h1" aria-label="höher">▼</button>' +
+          '<button class="btn danger small" type="button" data-rdel style="margin-left:auto">Raum entfernen</button></div></div>' : '');
+    }
+    function guessRoom(m) {
+      var want = /spül/i.test(m.name) ? ['kueche'] : /wasch|trock/i.test(m.name) ? ['wasch', 'bad', 'keller'] : [];
+      for (var i = 0; i < want.length; i++) for (var j = 0; j < W.floors.length; j++) {
+        var r = W.floors[j].rooms.filter(function (x) { return x.kind === want[i]; })[0]; if (r) return r.id;
+      }
+      return '';
+    }
+    function body4() {
+      var ms = S.machines || [], opts = function (val) {
+        return '<option value="">Kein bestimmter Ort</option>' + floorsTopDown().map(function (f) {
+          return '<optgroup label="' + esc(f.name) + '">' + f.rooms.map(function (r) { return '<option value="' + esc(r.id) + '"' + (val === r.id ? ' selected' : '') + '>' + esc(r.emoji + ' ' + r.name) + '</option>'; }).join('') + '</optgroup>';
+        }).join('');
+      };
+      return '<p class="hint" style="margin-top:0">Für jede Etage ein Rhythmus. Die Aufgaben wechseln sich zwischen euch ab und lassen sich Raum für Raum abhaken, auch mit Pause.</p>' +
+        floorsTopDown().filter(function (f) { return f.rooms.length; }).map(function (f) {
+          return '<section class="card room-pick"><h3>' + esc(f.emoji + ' ' + f.name) + ' <small class="muted">' + f.rooms.length + ' Räume</small></h3>' + PLAN_TASKS.map(function (p) {
+            var ex = existing(f, p[0]);
+            if (ex) return '<div class="field"><span class="lb">' + p[2] + ' ' + esc(p[1]) + '</span><p class="muted" style="margin:0">Schon angelegt: ' + esc(rhythm(ex)) + '</p></div>';
+            var key = f.id + ':' + p[0], val = key in W.freq ? W.freq[key] : (p[0] === 'saugen' && !/keller|garten|au(ß|ss)en/i.test(f.name) ? 'w2' : '');
+            W.freq[key] = val;
+            return '<div class="field"><span class="lb">' + p[2] + ' ' + esc(p[1]) + '</span>' + seg(key, PLAN_FREQ, val) + '</div>';
+          }).join('') + '</section>';
+        }).join('') +
+        (ms.length ? '<div class="sec-h" style="margin-top:6px"><h2>Wo stehen die Maschinen?</h2></div>' + ms.map(function (m) {
+          if (!W.mach[m.id]) W.mach[m.id] = guessRoom(m);
+          return '<div class="field"><label for="wm' + m.id + '">' + esc(m.emoji + ' ' + m.name) + '</label><select class="inp" id="wm' + m.id + '" data-wm="' + m.id + '">' + opts(W.mach[m.id]) + '</select></div>';
+        }).join('') : '');
+    }
+    function draw() {
+      var b = $('dlgBody'), y = b.scrollTop;
+      $('dlgEyebrow').textContent = 'Etagenplan · Schritt ' + W.step + ' von 4';
+      $('dlgTitle').textContent = TITLES[W.step];
+      b.innerHTML = '<div class="steps" aria-hidden="true">' + [1, 2, 3, 4].map(function (s) { return '<span class="' + (s < W.step ? 'ok' : s === W.step ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
+        [null, body1, body2, body3, body4][W.step]();
+      $('dlgFoot').innerHTML = (W.step > 1 ? '<button class="btn ghost left" type="button" data-back>Zurück</button>' : '<button class="btn ghost left" type="button" data-close>Abbrechen</button>') +
+        (W.step < 4 ? '<button class="btn" type="button" data-next>Weiter</button>' : '') + '<button class="btn' + (W.step < 4 ? ' ghost' : '') + '" type="button" data-submit>Plan speichern</button>';
+      $('dlgFoot').hidden = false;
+      var bk = $('dlgFoot').querySelector('[data-back]'); if (bk) bk.onclick = function () { go(W.step - 1); };
+      var nx = $('dlgFoot').querySelector('[data-next]'); if (nx) nx.onclick = function () { go(W.step + 1); };
+      // Ohne fertigen Plan erst bis zum Ende durchgehen
+      var sv = $('dlgFoot').querySelector('[data-submit]'); if (sv && W.step < 4 && fresh) sv.hidden = true;
+      b.scrollTop = y;
+    }
+    function go(s) {
+      if (W.step === 1 && s > 1) {
+        W.floors = W.floors.filter(function (f) { return f.name.trim(); });
+        if (!W.floors.length) { $('dlgBody').insertAdjacentHTML('afterbegin', '<p class="err">Bitte mindestens eine Etage anlegen.</p>'); return; }
+        // neue Etagen bekommen Vorschlaege fuer Raeume
+        W.floors.forEach(function (f) {
+          if (W.seeded[f.id]) return; W.seeded[f.id] = true;
+          if (!f.rooms.length) defaultKinds(f.name, W.floors.length === 1).forEach(function (k) { newRoom(f, k); });
+        });
+      }
+      if (s === 3 && W.step < 3) { var g = W.floors.filter(function (f) { return /erd|wohnung/i.test(f.name); })[0]; W.cur = g ? W.floors.indexOf(g) : W.floors.length - 1; }
+      if (W.cur >= W.floors.length) W.cur = 0;
+      W.step = s; W.sel = null; draw(); $('dlgBody').scrollTop = 0;
+    }
+    openDlg({ eyebrow: 'Etagenplan', title: TITLES[W.step], body: '', foot: ' ',
+      init: function (b) {
+        draw();
+        b.addEventListener('input', function (e) {
+          var n = e.target.dataset.fname; if (n != null) { var fl = W.floors[+n]; fl.name = e.target.value; if (!W.seeded[fl.id]) fl.emoji = floorEmoji(e.target.value); }
+          if (e.target.id === 'rN') { var r = selRoom(); if (r && e.target.value.trim()) { r.name = e.target.value; var el = b.querySelector('.room.sel .rn'); if (el) el.textContent = e.target.value; } }
+        });
+        b.addEventListener('change', function (e) { if (e.target.dataset.wm) W.mach[e.target.dataset.wm] = e.target.value; });
+        b.addEventListener('click', function (e) {
+          var bt = e.target.closest('button'); if (!bt || bt.closest('.plan.edit')) return;
+          var d = bt.dataset, f = W.floors[W.cur];
+          if (d.bld != null) { W.floors = BUILDINGS[+d.bld][2].map(function (n) { return { id: 'n' + (++tmpId), name: n, emoji: floorEmoji(n), rooms: [] }; }); W.seeded = {}; return draw(); }
+          if (d.fem != null) { var x = W.floors[+d.fem]; x.emoji = FLOOR_EMOJI[(FLOOR_EMOJI.indexOf(x.emoji) + 1) % FLOOR_EMOJI.length]; W.seeded[x.id] = W.seeded[x.id] || 'emoji'; return draw(); }
+          if (d.fdel != null) { W.floors.splice(+d.fdel, 1); return draw(); }
+          if (d.fadd) {
+            var top = d.fadd === 'top', ups = W.floors.filter(function (z) { return /obergeschoss/i.test(z.name); }).length;
+            var nm = !top ? 'Keller' : !W.floors.length ? 'Erdgeschoss' : ups ? (ups + 1) + '. Obergeschoss' : 'Obergeschoss';
+            if (top && ups === 1) W.floors.forEach(function (z) { if (/^Obergeschoss$/.test(z.name)) z.name = '1. Obergeschoss'; });
+            var nf = { id: 'n' + (++tmpId), name: nm, emoji: floorEmoji(nm), rooms: [] };
+            if (top) W.floors.push(nf); else W.floors.unshift(nf);
+            return draw();
+          }
+          if (d.ra) { var p = d.ra.split(':'); newRoom(W.floors[+p[0]], p[1]); return draw(); }
+          if (d.rm) { var q = d.rm.split(':'), fq = W.floors[+q[0]], last = fq.rooms.filter(function (r) { return r.kind === q[1]; }).pop(); fq.rooms.splice(fq.rooms.indexOf(last), 1); return draw(); }
+          if (d.rx) { var z = d.rx.split(':'), fz = W.floors[+z[0]]; fz.rooms = fz.rooms.filter(function (r) { return r.id !== z[1]; }); return draw(); }
+          if (d.rown != null) { newRoom(W.floors[+d.rown], '', 'Raum', '🚪'); return draw(); }
+          if (d.wfloor != null) { W.cur = +d.wfloor; W.sel = null; return draw(); }
+          if ('pack' in d) { pack(f, true); return draw(); }
+          if ('radd' in d) { var nr = newRoom(f, '', 'Raum', '🚪'); pack(f, false); W.sel = nr.id; return draw(); }
+          if ('rdel' in d) { f.rooms = f.rooms.filter(function (r) { return r.id !== W.sel; }); W.sel = null; return draw(); }
+          if (d.rs) {
+            var sr = selRoom(), ax = d.rs[0], dv = +d.rs.slice(1), old = sr[ax];
+            sr[ax] = Math.max(1, Math.min(ax === 'w' ? COLS - sr.x : ROWS - sr.y, old + dv)); if (overlaps(f, sr)) { sr[ax] = old; toast('Da liegt schon ein Raum'); } return draw();
+          }
+          var em = e.target.closest('[data-remoji] button'); if (em) { selRoom().emoji = em.textContent; return draw(); }
+          var sg = e.target.closest('[data-seg] button');
+          if (sg) { sg.parentNode.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === sg); }); W.freq[sg.parentNode.dataset.seg] = sg.dataset.val; }
+        });
+        // Ziehen und Groesse aendern im Grundriss (Schritt 3); ohne Bewegung ist es ein Antippen (Raum auswaehlen)
+        b.addEventListener('pointerdown', function (e) {
+          var el = e.target.closest('.plan.edit .room'); if (!el || e.button > 0) return;
+          var f = W.floors[W.cur], r = f.rooms.filter(function (x) { return x.id === el.dataset.rid; })[0]; if (!r) return;
+          e.preventDefault();
+          var box = el.parentNode.getBoundingClientRect(), cw = box.width / COLS, ch = box.height / ROWS, rz = !!e.target.closest('.rz');
+          var st = { x: r.x, y: r.y, w: r.w, h: r.h, px: e.clientX, py: e.clientY }, moved = false;
+          try { el.setPointerCapture(e.pointerId); } catch (x) {}
+          el.classList.add('drag');
+          function mv(ev) {
+            var dx = Math.round((ev.clientX - st.px) / cw), dy = Math.round((ev.clientY - st.py) / ch);
+            if (Math.abs(ev.clientX - st.px) + Math.abs(ev.clientY - st.py) > 6) moved = true;
+            if (rz) { r.w = Math.max(1, Math.min(COLS - r.x, st.w + dx)); r.h = Math.max(1, Math.min(ROWS - r.y, st.h + dy)); }
+            else { r.x = Math.max(0, Math.min(COLS - r.w, st.x + dx)); r.y = Math.max(0, Math.min(ROWS - r.h, st.y + dy)); }
+            el.setAttribute('style', roomStyle(r)); el.classList.toggle('bad', overlaps(f, r));
+          }
+          function up(ev) {
+            if (ev && ev.type === 'pointerup') mv(ev);
+            el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+            if (overlaps(f, r)) { r.x = st.x; r.y = st.y; r.w = st.w; r.h = st.h; if (moved) toast('Da liegt schon ein Raum'); }
+            if (!moved) W.sel = W.sel === r.id ? null : r.id;
+            draw();
+            if (!moved && W.sel) { var ed = $('dlgBody').querySelector('.room-edit'); if (ed) ed.scrollIntoView({ block: 'nearest' }); }
+          }
+          el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        });
+      },
+      submit: async function () {
+        W.floors = W.floors.filter(function (f) { return f.name.trim(); });
+        W.floors.forEach(function (f) { pack(f, false); });
+        var payload = { floors: W.floors.map(function (f) {
+          return { id: f.id, name: f.name.trim(), emoji: f.emoji, rooms: f.rooms.map(function (r) { return { id: r.id, name: r.name.trim() || 'Raum', emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h }; }) };
+        }) };
+        var map = await Api.rpc('hh_plan_save', { p_household: S.household, p: payload }) || {};
+        var made = 0;
+        if (W.step === 4) {
+          for (var i = 0; i < W.floors.length; i++) {
+            var f = W.floors[i], fid = map[f.id]; if (!fid || !f.rooms.length) continue;
+            for (var j = 0; j < PLAN_TASKS.length; j++) {
+              var p = PLAN_TASKS[j], v = W.freq[f.id + ':' + p[0]]; if (!v || existing(f, p[0])) continue;
+              await Api.rpc('hh_task_save', { p_household: S.household, p: { title: (f.name.trim() + ' ' + p[1]).slice(0, 60), emoji: p[2], area: f.name.trim().slice(0, 30), effort: p[3],
+                freq_unit: v[0] === 'm' ? 'monat' : 'woche', freq_n: +v.slice(1), weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me, due: S.today,
+                floor_id: fid, room_id: null, split: true } });
+              made++;
+            }
+          }
+          var ms = S.machines || [];
+          for (var k = 0; k < ms.length; k++) {
+            var want = W.mach[ms[k].id] ? map[W.mach[ms[k].id]] || null : null;
+            if (want !== (ms[k].room_id || null))
+              await Api.rpc('hh_machine_save', { p_household: S.household, p_id: ms[k].id, p_name: ms[k].name, p_emoji: ms[k].emoji, p_minutes: ms[k].minutes, p_room: want });
+          }
+        }
+        closeDlg(); view = 'haushalt'; await load();
+        toast('Etagenplan gespeichert' + (made ? ' · ' + made + (made === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt' : ''));
+      } });
+  }
+
+  // ---------------------------------------------------------------- Klicks
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button, .t-main, .row.click'); if (!b || !S) return;
+    var t = function (id) { return S.tasks.filter(function (x) { return x.id === id; })[0]; };
+    var d = b.dataset;
+    if (d.v) { view = d.v; filter = view === 'aufgaben' ? filter : 'alle'; render(); window.scrollTo(0, 0); return; }
+    if (b.id === 'hhSwitch' || 'houses' in d) return housesDialog();
+    if (b.id === 'meBtn') return meDialog();
+    if (dlg.contains(b) && !('settings' in d) && !('houses' in d) && !('join' in d) && !('newHouse' in d)) return;   // Fenster regelt seine Knoepfe selbst
+    if (d.done) { var td = t(d.done); return td.split && td.rooms && td.rooms.length ? roomsDialog(td) : done(td); }
+    if ('planNew' in d) return planWizard(1);
+    if ('planEdit' in d) return planWizard(3);
+    if (d.pfloor) { planFloor = d.pfloor; return render(); }
+    if (d.room) { var rm = roomById(d.room); return rm && roomDialog(rm); }
+    if (d.undo) return act(function () { return Api.rpc('hh_undo', { p_log: +d.undo }); }, 'Wieder offen');
+    if (d.open) return details(t(d.open));
+    if ('fold' in d && !('group' in d)) { showDone = !showDone; return render(); }
+    if (d.f) { filter = d.f; return render(); }
+    if ('new' in d) return taskDialog(null);
+    if ('tpl' in d) return templates();
+    if ('invite' in d) return invite();
+    if ('editHouse' in d) return houseDialog(house());
+    if ('newHouse' in d) return houseDialog(null);
+    if ('join' in d) return joinDialog();
+    if ('group' in d) return groupDialog(d.group ? group(d.group) : null);
+    if ('settings' in d) return settingsDialog();
+    if (d.member) return memberDialog(member(d.member));
+    var mach = function (id) { return S.machines.filter(function (x) { return x.id === id; })[0]; };
+    if ("mnew" in d) return machineDialog(null);
+    if (d.medit) return machineDialog(mach(d.medit));
+    if (d.mstart) return machineStart(mach(d.mstart));
+    if (d.mrun) return runDialog(mach(d.mrun));
+    if ('leave' in d) return confirmDlg('Haushalt verlassen?', 'Deine festen Aufgaben werden frei, Rotationen gehen ohne dich weiter.' + (S.members.length === 1 ? ' Du bist die letzte Person: der Haushalt wird gelöscht.' : ''),
+      'Verlassen', function () { return Api.rpc('hh_household_leave', { p_id: S.household }).then(function () { S.household = null; return load(null); }); });
+  });
+
+  // ---------------------------------------------------------------- Start
+  async function boot() {
+    var code = new URLSearchParams(location.search).get('code');
+    if (code) { try { sessionStorage.setItem('hh-code', code); } catch (e) {} history.replaceState(null, '', location.pathname); }
+    try { code = sessionStorage.getItem('hh-code') || code; } catch (e) {}
+    if (!Api.user) { S = null; return renderGate(); }
+    main.innerHTML = '<p class="loading">Lädt …</p>';
+    var last = null; try { last = localStorage.getItem('hh-last'); } catch (e) {}
+    try { await load(last); }
+    catch (e) { main.innerHTML = '<div class="empty" style="margin-top:40px"><span class="em">📡</span><b>Laden hat nicht geklappt</b>' + errText(e) + '<p><button class="btn" type="button" onclick="location.reload()">Neu laden</button></p></div>'; return; }
+    if (code) joinDialog(code);
+  }
+  Api.onAuthChange(function () { if (!Api.user) { try { Object.keys(localStorage).forEach(function (k) { if (/^hh-/.test(k)) localStorage.removeItem(k); }); } catch (e) {} } boot(); });
+  // App: nach Rueckkehr in den Vordergrund neu laden (vom Widget abgehakt)
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S && Api.user && !dlgOpen) load().catch(function () {}); });
+  window.HaushaltPage = { reload: function () { if (S && !dlgOpen) load().catch(function () {}); } };
+  boot();
+})();
