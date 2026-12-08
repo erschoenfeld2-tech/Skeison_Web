@@ -11,7 +11,7 @@ begin
   if not coalesce(c, false) then raise exception 'FEHLER: %', msg; end if;
   raise notice 'ok  %', msg;
 end $$;
-create function t.id(n text) returns uuid language sql security definer as $$ select id from public.wl_profiles where name = n $$;
+create function t.id(n text) returns uuid language sql security definer as $$ select id from auth.users where email = lower(n) || '@skeison.test' $$; -- feste Test-Adresse, nicht der Name
 create function t.als(n text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', t.id(n), 'role', 'authenticated')::text, true);
   select set_config('request.jwt.claim.sub', t.id(n)::text, true);

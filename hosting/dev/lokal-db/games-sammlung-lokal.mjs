@@ -51,8 +51,8 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n, full) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png'), fullPage: !!full }); };
 const psql = (args, input) => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', ...args], { encoding: 'utf8', input }).trim();
 const sql = q => psql(['-tA', '-c', q]);
-const id = n => `(select id from public.wl_profiles where name = '${n}')`;
-const ERIC = sql(`select id from public.wl_profiles where name = 'Eric'`);
+const id = n => `(select id from auth.users where email = lower('${n}') || '@skeison.test')`; // ueber die feste Test-Adresse, Wegwerf-Konten anderer Tests heissen gleich
+const ERIC = sql(`select ${id('Eric')}`);
 const fotos = () => sql(`select name from storage.objects where bucket_id = 'sc-photos' and name like '${ERIC}/%'`).split('\n').filter(Boolean);
 const aufraeumen = () => sql(`delete from public.sc_reports where card_owner = '${ERIC}'; delete from public.sc_cards where owner = '${ERIC}';
   delete from public.sc_energy where owner = '${ERIC}'; delete from public.sc_showcases where owner = '${ERIC}';`);
