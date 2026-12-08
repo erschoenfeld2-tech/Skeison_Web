@@ -270,11 +270,12 @@ try {
   await warte(800);
   const wtxt = await w.textContent('#kalBox');
   pruefe(/Valorant-Abend/.test(wtxt), 'Besorgen: Kalender zeigt das Event der Gruppe');
-  // Nur den Termin zum Geburtstag pruefen: andere datierte Listen von Cara (z. B. Demo-Daten von gestern) ergeben eigene Termine.
-  // Erwartetes Datum aus dem Berliner Kalendertag (tag(20)), nicht aus der Uhrzeit.
+  // Unabhaengig vom uebrigen DB-Inhalt: Cara kann weitere datierte Listen haben (Demo-Daten, andere Sitzungen). Gezaehlt werden nur
+  // Termine fuer den Tag des Geburtstags. Faellt eine Liste auf denselben Tag, fasst der Code beides zu einem Eintrag zusammen
+  // (dann verlinkt er auf die Liste statt aufs Profil), deshalb ist "genau einer" richtig. Datum aus dem Berliner Kalendertag, nicht der Uhrzeit.
   const gebText = (() => { const [y, m, d] = tag(20).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' }); })();
-  const caraGeb = w.locator('#kalBox .kal-item.extra[href*="seite=freund"]', { hasText: 'Geschenk für Cara besorgen' });
-  pruefe(await caraGeb.count() === 1 && (await caraGeb.textContent()).includes('Geburtstag am ' + gebText), 'Besorgen: Besorgungstermin fuer Cara (14 Tage vor dem Geburtstag am ' + gebText + ')');
+  const caraTexte = await w.locator('#kalBox .kal-item.extra', { hasText: 'Geschenk für Cara besorgen' }).allTextContents();
+  pruefe(caraTexte.filter(t => t.includes(' am ' + gebText)).length === 1, 'Besorgen: Besorgungstermin fuer Cara (14 Tage vor dem Geburtstag am ' + gebText + ')');
   pruefe(await w.locator('#kalBox .kal-banner.gift').count() === 0, 'Besorgen: keine doppelte Geschenk-Leiste');
   await bild(w, '20-handy-besorgen-kalender', true);
   await w.locator('#kalBox .kal-item.extra').first().scrollIntoViewIfNeeded();
