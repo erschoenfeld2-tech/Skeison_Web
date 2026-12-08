@@ -42,7 +42,7 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n, full) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png'), fullPage: !!full }); };
 const psql = (args, input) => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', ...args], { encoding: 'utf8', input }).trim();
 const sql = q => psql(['-tA', '-c', q]);
-const id = n => `(select id from public.wl_profiles where name = '${n}')`;
+const id = n => `(select id from auth.users where email = lower('${n}') || '@skeison.test')`; // ueber die feste Test-Adresse, Wegwerf-Konten anderer Tests heissen gleich
 const aufraeumen = () => {
   sql(`delete from public.sp_meetings where created_by = ${id('Eric')} and id::text not like 'dede0000-%';`);
   sql(`delete from public.sc_cards where id::text like 'de51a000-%';`);

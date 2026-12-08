@@ -3,8 +3,8 @@
 // Liefert site/ aus und reicht die Supabase-API auf derselben Adresse an die lokale Supabase (127.0.0.1:54321) weiter.
 // Davor steht "tailscale serve" mit HTTPS (https://<rechner>.<tailnet>.ts.net), damit Kamera und Anmeldung im Handy
 // funktionieren. Die Seite bekommt als Supabase-Adresse ihre eigene Herkunft, so braucht es nur eine Adresse und kein CORS.
-// /functions/v1/sc-ref-image geht an einen eigenen Edge-Runtime-Container (Port 54399), weil die lokale Supabase die
-// Funktion nicht kennt. /sk-games-test.apk liefert die Test-App aus dem APK-Ordner.
+// /functions/v1/sc-ref-image und /functions/v1/sc-prices gehen an eigene Edge-Runtime-Container (Port 54399 bzw. 54398),
+// weil die lokale Supabase die Funktionen nicht kennt. /sk-games-test.apk liefert die Test-App aus dem APK-Ordner.
 // Lauscht nur auf 127.0.0.1: von aussen erreichbar nur ueber tailscale serve (Tailnet) bzw. adb reverse (Emulator).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const PORT = +(process.argv[2] || 5594);
 const APK_DIR = process.argv[3] || path.resolve(HIER, '../../../../testumgebung-games');
 const KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 const ECHT = 'https://pumdupjmmvimlxqvuymg.supabase.co';
-const SUPA = { host: '127.0.0.1', port: 54321 }, EDGE = { host: '127.0.0.1', port: 54399 };
+const SUPA = { host: '127.0.0.1', port: 54321 }, EDGE = { host: '127.0.0.1', port: 54399 }, PREISE = { host: '127.0.0.1', port: 54398 };
 const API = /^\/(rest|auth|storage|functions|realtime)\/v1\//;
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -46,6 +46,7 @@ function proxy(req, res, ziel) {
 http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.startsWith('/functions/v1/sc-ref-image')) return proxy(req, res, EDGE);
+  if (p.startsWith('/functions/v1/sc-prices')) return proxy(req, res, PREISE);
   if (API.test(p)) return proxy(req, res, SUPA);
   if (p === '/' ) { res.writeHead(302, { Location: '/games/' }); return res.end(); }
   if (p === '/sk-games-test.apk') {

@@ -1,6 +1,10 @@
-/* Seite /gruppen/: schwarz mit gelben Linien wie die Hauptseite; der Kalender selbst steht in shared/kalender.css */
+/* Seite /gruppen/: schwarz mit gelben Linien wie die Hauptseite; angemeldet traegt sie das Wunschlisten-Design des Kontos
+   (body[data-theme], gesetzt von gruppen.js nach dem Ereignis kal:theme, Farben aus wunschliste/themes.css).
+   Der Kalender selbst steht in shared/kalender.css. */
 html, html[data-mode="light"] { --bg: #000; --panel: #111113; --line: #2a2a30; --text: #f3f3f5; --muted: #a3a3ad; --accent: #ffcb05; --accent2: #ffcb05; }
 body { background: #000; color: var(--text); }
+body[data-theme] { background-color: var(--bg); font-family: var(--font); }
+body[data-theme] .grp-bar button { color: var(--text); }
 .grp { padding-top: 24px; padding-bottom: 60px; }
 .grp section { margin: 0; }
 .grp-out { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: start; padding: 40px 0; }
@@ -26,11 +30,11 @@ body { background: #000; color: var(--text); }
   .grp-signed { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .grp-signed .foot { display: none; }
   .grp-signed .grp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: rgba(10,10,11,.96); border-top: 1px solid #ffcb05; backdrop-filter: blur(8px); }
-  .grp-bar button { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 54px; padding: 4px 0; border: 0; background: none; color: #a3a3ad; font: 700 .68rem/1.2 system-ui, sans-serif; cursor: pointer; }
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--accent); backdrop-filter: blur(8px); }
+  .grp-bar button { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 54px; padding: 4px 0; border: 0; background: none; color: var(--muted); font: 700 .68rem/1.2 system-ui, sans-serif; cursor: pointer; }
   .grp-bar button span { font-size: 1.25rem; }
-  .grp-bar .plus span { display: grid; place-items: center; width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; background: #ffcb05; color: #1a1500; font-size: 1.6rem; font-weight: 900; box-shadow: 0 6px 20px rgba(255,203,5,.25); }
-  .grp-dot { position: absolute; top: 2px; left: 55%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #ffcb05; color: #1a1500; font-size: .66rem; line-height: 17px; }
+  .grp-bar .plus span { display: grid; place-items: center; width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; background: var(--accent); color: var(--on-accent, #1a1500); font-size: 1.6rem; font-weight: 900; box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .grp-dot { position: absolute; top: 2px; left: 55%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: var(--on-accent, #1a1500); font-size: .66rem; line-height: 17px; }
   .grp-in.kal { border-radius: 12px; }
   /* Glocke, Einstellungen und "+ Neu" stehen am Handy in der Leiste unten */
   .grp-in .kal-tools .kal-icon, .grp-in .kal-tools > .kal-btn { display: none; }

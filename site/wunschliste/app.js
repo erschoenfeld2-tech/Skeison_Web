@@ -2162,6 +2162,7 @@
         });
         if (!!d.sizes_known !== !!me.sizesForKnown) { await Api.rpc('wl_set_sizes_for_known', { p_on: !!d.sizes_known }); me.sizesForKnown = !!d.sizes_known; }
         me = Object.assign(me, out, { code: me.code, bio: d.bio, birthday: d.birthday, likes: d.likes, dislikes: d.dislikes, sizesList: d.sizesList }); $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
+        if (window.Kalender) Kalender.setTheme(me.theme);
         say(m, 'Gespeichert ✓', true); FX.toast('Profil gespeichert');
       } catch (err) { say(m, errText(err), false); }
     };
@@ -2656,9 +2657,12 @@
       Api.rpc('wl_my_reservations').catch(function () { return []; })]).then(function (x) {
       var fr = x[0], lists = x[1] || [], open = {}, seen = {}, out = [], t = today();
       (x[2] || []).forEach(function (g) { if (!g.purchased) open[g.list_id] = (open[g.list_id] || 0) + 1; });
+      // Liegt der Besorgungstermin schon zurueck, das Datum aber noch vor uns: heute zeigen (sonst fiele er in "Was kommt" weg)
       function add(target, o) {
         var d = new Date(target.getFullYear(), target.getMonth(), target.getDate() - BESORGEN_TAGE);
-        if (target < t || d < from || d >= to) return;
+        if (target < t) return;
+        if (d < t) { d = t; o.sub += ' · läuft schon'; }
+        if (d < from || d >= to) return;
         o.date = d; out.push(o);
       }
       lists.forEach(function (l) {
