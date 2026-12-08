@@ -34,7 +34,7 @@ Abwärtskompatibel:
 - `hh_widget`, `hh_widget_done` und `hh_machine_*` haben dieselben Signaturen. Das Android-Widget und der MachineWorker brauchen deshalb **kein APK-Update**, und am Ordner `android-app/` hat sich nichts geändert.
 
 Nicht enthalten:
-- Den Grundriss mit freien Formen und Zeichen-Modus trägt ein eigener Thread nach.
+- ~~Grundriss mit freien Formen und Zeichen-Modus~~: jetzt enthalten, siehe „Grundriss“ unten.
 - ~~Private, nur vorübergehend gespeicherte Termine~~: jetzt enthalten, siehe „Kalender-Fundament“ unten.
 
 ### Steam-Einrichtung einmalig (Merge von `lokal/steam-einrichtung-einmalig`, `63eeaab`)
@@ -55,13 +55,47 @@ Nicht enthalten:
 - **Sicherheit:** `scripts/secret-check.mjs` mit Allowlist (nur SHA-256), `.gitignore` für Kalenderdateien und Schlüssel. Doku, Live-Schritte und Prüfung: `docs/kalender-schnittstellen.md`.
 - **Beim Merge:** Konflikte in `README.md`, `kalender.css` und `kalender.js`. Beide Seiten bleiben erhalten (Haushalts-Aufgaben `.kal-item.chore`, `.kal-banner.hh`, `hh_calendar_*` und Kalenderquellen). Eigene Termine haben die CSS-Klasse `.kal-item.privat`, weil `.mine` beim Haushalt schon eigene Aufgaben markiert.
 
+### Grundriss (Merge von `lokal/grundriss`, `b2e6879`, `c78682d`, `7cc1415`)
+
+Umgesetzt nach dem Konzept https://claude.ai/artifact/EXJXsqq6N2CKGUKrMvtUw5. Worktree `C:\Users\tiny-lab\skeison-dev\wt-grundriss`, aufgesetzt auf `lokal/haushalt-rhythmus` (`aa7ecbb`).
+
+- **Freie Raumformen im Raster** (`hh_rooms.cells`):
+  - Räume bestehen aus vollen, halben und diagonalen Feldern.
+  - Werkzeuge: Verschieben, Feld, Halb, Diagonal, Radieren.
+  - Ein Raum bleibt zusammenhängend. Zerteilt Radieren ihn, kommt die Frage „In zwei Räume teilen?“.
+  - Der Name steht im größten Stück des Raums.
+- **Zusammenführen gleichnamiger Räume:**
+  - Gleich heißt: Groß- und Kleinschreibung zählt nicht. „Kinderzimmer 2“ gilt als anderer Name.
+  - Liegen zwei gleichnamige Räume aneinander, kommt eine Rückfrage mit Vorschau: „Zusammenführen“ oder „Getrennt lassen“. Nach „Getrennt lassen“ fragt der Editor für dieses Paar nicht wieder.
+  - Nach dem Zusammenführen gibt es ein paar Sekunden lang „Rückgängig“.
+  - Der größere Raum bleibt bestehen. `hh_plan_save` nimmt `merged` an und zieht Aufgaben, Maschinen und Raum-Häkchen (`hh_task_rooms`) auf ihn um.
+- **Etagen zeichnen wie in draw.io** (`hh_floors.mode = 'zeichnen'`, `hh_floors.drawing`):
+  - Werkzeuge: Wände (rasten an halben Feldern und an Wandenden ein), Türen, Fenster, gestrichelte Bereichsgrenzen, Löschen.
+  - Geschlossene Flächen werden erkannt. Jede bekommt eine oder mehrere Nutzungen, z. B. eine offene Wohn-/Ess-/Küche. Jede Nutzung ist ein eigener Raum mit `hh_rooms.area`.
+  - Beim Anlegen einer Etage wählt man Raster oder Zeichnen.
+  - Eine Raster-Etage lässt sich in eine Zeichnung umwandeln. Vorher kommt der Hinweis, dass das nicht rückgängig zu machen ist.
+  - Handy: größere Griffe, Zoomen mit zwei Fingern.
+- **Ansichten:** Plan, „Raum antippen“ und Abhaken je Raum zeigen freie Formen und Zeichen-Etagen.
+- **Popups:** Den Fix für das Markieren über den Popup-Rand und den Wintergarten gab es schon mit `d741174` (Haushalt-Rhythmus), deshalb hier kein zweiter Fix. Neu behoben: Tippte man schnell zweimal, schloss sich die kleine Rückfrage über dem Editor von selbst.
+- **Abwärtskompatibel:**
+  - Alte Pläne bleiben Rechtecke (`cells` ist null) und funktionieren unverändert.
+  - Schickt ein alter Client einen Plan ohne `cells`, bleiben die gespeicherten Formen erhalten.
+  - Zwei alte Rechtecke dürfen sich weiterhin überlappen.
+  - Die Android-App lädt die Seite und braucht kein APK-Update. Das Widget nutzt keine Geometrie.
+- **Beim Merge:** Nur in der SQL-Reihenfolge in der README gab es einen Konflikt. Beide Seiten sind erhalten.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
 
 1. `supabase/haushalt_rhythmus.sql`
-2. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
-3. `supabase/kalender_fundament.sql`, als letzte Datei. Eric spielt sie selbst ein. Sie braucht `gruppen_kalender.sql`, `supabase_vault` und `pg_cron` und ist idempotent. SHA-256 (LF, ohne BOM): `526a67a5ca302208aeee299175752124a66476a3f85404ef7824561b8c0e7bac`, 689 Zeilen.
+2. `supabase/haushalt_grundriss.sql`
+   - Braucht `haushalt_rhythmus.sql`. Rückweg: `supabase/haushalt_grundriss_rueckweg.sql`.
+   - Neue Spalten mit Prüfungen: `hh_rooms.cells`, `hh_rooms.area`, `hh_floors.mode` (Standard `raster`), `hh_floors.drawing`.
+   - Neue Prüf-Funktionen in `private`, ein neues `hh_plan_save` (mit `merged`) und `hh_state` mit den neuen Feldern.
+   - Die Datei löscht nichts.
+3. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
+4. `supabase/kalender_fundament.sql`, als letzte Datei. Eric spielt sie selbst ein. Sie braucht `gruppen_kalender.sql`, `supabase_vault` und `pg_cron` und ist idempotent. SHA-256 (LF, ohne BOM): `526a67a5ca302208aeee299175752124a66476a3f85404ef7824561b8c0e7bac`, 689 Zeilen.
 
 Die Datei ist idempotent und ergänzt nur: neue Spalten mit Standardwerten, die Tabelle `hh_task_slots` und Funktionen, die per `create or replace` ersetzt werden.
 Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktionen aus `haushalt.sql` wieder her und entfernt alles Neue.
@@ -70,7 +104,7 @@ Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktio
 
 ## Livegehen
 
-1. `supabase/haushalt_rhythmus.sql` im SQL-Editor ausführen.
+1. `supabase/haushalt_rhythmus.sql` im SQL-Editor ausführen, danach `supabase/haushalt_grundriss.sql` (Eric sieht die Datei vorher an). Die neue Seite braucht beide, sonst scheitert „Plan speichern“.
 2. `supabase/kalender_fundament.sql` im SQL-Editor ausführen. Danach den Advisor prüfen: Neu sein darf nichts außer den bekannten `grp_*`- und `hh_calendar_*`-Hinweisen.
 3. **Eric** setzt unter Edge Functions → Secrets `KALENDER_TITEL_KEY` (32 zufällige Bytes als Base64, auf dem eigenen Rechner erzeugt, z. B. `openssl rand -base64 32`). Der Wert kommt nie in den Chat oder ins Repo. `KALENDER_CORS_URSPRUENGE` live **nicht** setzen.
 4. Edge Function `kalender-privat` deployen (`index.ts` plus `../_shared/kalender_crypto.ts`), **Verify JWT AN**.
@@ -97,7 +131,18 @@ Alles auf der lokalen Datenbank und aus diesem Worktree nach dem Merge (Seite ü
   - `haushalt-lokal.mjs` scheitert wie bekannt am Neuladen nach „Pause: Fortschritt 2/4“, genauso auf `lokal/haushalt-rhythmus` ohne den Merge.
 - **Nicht gelaufen:** `haushalt-lokal.mjs`. Der Test scheitert laut den Notizen vom 07.12. reproduzierbar schon auf `lokal/haushalt` allein, beim Neuladen nach „Pause: Fortschritt 2/4“.
 - Die lokale Datenbank hat `haushalt_rhythmus.sql` eingespielt. Sicherung von vorher: `C:\Users\tiny-lab\skeison-dev\lokal-db-sicherung-2026-12-08\vor-haushalt-rhythmus.dump`.
+- **Grundriss** (Seite aus diesem Worktree auf Port 5628, nach dem Merge):
+  - `haushalt-grundriss-tests.sql` 47/47 bestanden, `haushalt-rhythmus-tests.sql` ebenfalls. Den Rückweg habe ich in einer Transaktion geprüft, die danach zurückgerollt wurde.
+  - `haushalt-grundriss-lokal.mjs` 45/45 am Computer und am Handy. Geprüft sind:
+    - Formen, Teilen, Zusammenführen samt Aufgaben, Maschine und Raum-Häkchen
+    - Zeichnen mit Wänden, Grenze, Tür und Fenstern
+    - offene Wohn-/Esszimmer-Fläche mit zwei Nutzungen
+    - Ecke ziehen, Zoom, Umwandeln ohne Speichern
+  - Der Test legt einen eigenen Haushalt „Grundriss-Test“ an und löscht ihn danach wieder.
+  - Android-Emulator (Chrome 113 über `adb reverse`): Die Zeichen-Etage läuft in Ansicht und Editor, ohne Skriptfehler.
+  - Die lokale Datenbank hat `haushalt_grundriss.sql` eingespielt. Sicherung von vorher: `C:\Users\tiny-lab\skeison-dev\lokal-db-sicherung-2026-12-08\vor-haushalt-grundriss.dump`.
 
 Screenshots:
+- `C:\Users\tiny-lab\skeison-dev\testlab\screens-grundriss\`: Grundriss `01` bis `21` (`20` und `21` aus dem Android-Emulator), der Lauf nach dem Merge liegt in `abend-merge\`
 - `C:\Users\tiny-lab\skeison-dev\.screens\abend-update-2026-12-08-2\`: Lauf nach dem Merge, Computer `desktop-01` bis `desktop-09`, Handy `handy-01` bis `handy-05`
 - `C:\Users\tiny-lab\skeison-dev\.screens\haushalt-rhythmus\`: Lauf im Branch
