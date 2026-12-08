@@ -35,7 +35,7 @@ Abwärtskompatibel:
 
 Nicht enthalten:
 - Den Grundriss mit freien Formen und Zeichen-Modus trägt ein eigener Thread nach.
-- Private, nur vorübergehend gespeicherte Termine kommen aus dem Thread `lokal/kalender-fundament`.
+- ~~Private, nur vorübergehend gespeicherte Termine~~: jetzt enthalten, siehe „Kalender-Fundament“ unten.
 
 ### Steam-Einrichtung einmalig (Merge von `lokal/steam-einrichtung-einmalig`, `63eeaab`)
 
@@ -45,12 +45,23 @@ Nicht enthalten:
 - **App:** Die Android-App lädt dieselbe Seite von skeison.de. Ein APK-Update ist nicht nötig.
 - **Getestet:** Browser gegen die lokale DB mit Dora: vorher 1 Fehler, nachher 5/5. Nur Doras Steam-Liste wurde angelegt und wieder entfernt. Die SQL-Datei lief in einer Transaktion, die zurückgerollt wurde: Zweimal `wl_steam_start` ergibt dieselbe Liste. Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\steam-einmalig\`.
 
+### Kalender-Fundament (Merge von `lokal/kalender-fundament`, `a07258f`, `9137feb`, `cf635af`)
+
+- **Kalenderquellen** unter Einstellungen → „Kalenderquellen“. Drei getrennte Einwilligungen ab 16: Zeiten holen, Details nur für mich, andere sehen „belegt“. Verknüpft werden kann noch nichts (Platzhalter „Bald: ICS, Stundenplan, Google, Microsoft“), das Fundament steht.
+- **Andere sehen nur grau „belegt“** (`busy_fuer_gruppe`), pro Quelle und pro Gruppe abschaltbar, nie Titel, Ort oder Quelle. Private Einträge 🔒 nur mit eigenem Schalter je Gruppe (Standard aus). `grp_availability` hat einen optionalen 5. Parameter `p_group`. Ohne ihn verhält sie sich wie bisher.
+- **Eigene Termine nur für mich:** Titel und Ort AES-256-GCM-verschlüsselt (Edge Function `kalender-privat`), in „Mein Kalender“ mit „nur für dich“.
+- **Fristen:** Zeitblöcke 14 Tage zurück bis 60 Tage voraus, Titel bis 7 Tage nach Ende (pg_cron `kalender-aufraeumen` täglich 03:15 UTC).
+- **Datenschutz:** neuer Abschnitt „Kalender-Verknüpfung, Stundenplan und Frei/Belegt-Anzeige“ (`site/datenschutz/index.html#kalender`). Mit TODO für Eric zum Gegenlesen.
+- **Sicherheit:** `scripts/secret-check.mjs` mit Allowlist (nur SHA-256), `.gitignore` für Kalenderdateien und Schlüssel. Doku, Live-Schritte und Prüfung: `docs/kalender-schnittstellen.md`.
+- **Beim Merge:** Konflikte in `README.md`, `kalender.css` und `kalender.js`. Beide Seiten bleiben erhalten (Haushalts-Aufgaben `.kal-item.chore`, `.kal-banner.hh`, `hh_calendar_*` und Kalenderquellen). Eigene Termine haben die CSS-Klasse `.kal-item.privat`, weil `.mine` beim Haushalt schon eigene Aufgaben markiert.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
 
 1. `supabase/haushalt_rhythmus.sql`
 2. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
+3. `supabase/kalender_fundament.sql`, als letzte Datei. Eric spielt sie selbst ein. Sie braucht `gruppen_kalender.sql`, `supabase_vault` und `pg_cron` und ist idempotent. SHA-256 (LF, ohne BOM): `526a67a5ca302208aeee299175752124a66476a3f85404ef7824561b8c0e7bac`, 689 Zeilen.
 
 Die Datei ist idempotent und ergänzt nur: neue Spalten mit Standardwerten, die Tabelle `hh_task_slots` und Funktionen, die per `create or replace` ersetzt werden.
 Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktionen aus `haushalt.sql` wieder her und entfernt alles Neue.
@@ -60,7 +71,10 @@ Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktio
 ## Livegehen
 
 1. `supabase/haushalt_rhythmus.sql` im SQL-Editor ausführen.
-2. Pushen, PR anlegen, mergen und die Seite deployen.
+2. `supabase/kalender_fundament.sql` im SQL-Editor ausführen. Danach den Advisor prüfen: Neu sein darf nichts außer den bekannten `grp_*`- und `hh_calendar_*`-Hinweisen.
+3. **Eric** setzt unter Edge Functions → Secrets `KALENDER_TITEL_KEY` (32 zufällige Bytes als Base64, auf dem eigenen Rechner erzeugt, z. B. `openssl rand -base64 32`). Der Wert kommt nie in den Chat oder ins Repo. `KALENDER_CORS_URSPRUENGE` live **nicht** setzen.
+4. Edge Function `kalender-privat` deployen (`index.ts` plus `../_shared/kalender_crypto.ts`), **Verify JWT AN**.
+5. Pushen, PR anlegen, mergen und die Seite deployen.
 3. Android: nichts zu tun.
 
 ## Getestet
@@ -75,6 +89,12 @@ Alles auf der lokalen Datenbank und aus diesem Worktree nach dem Merge (Seite ü
 - **Browser (Playwright, Edge):**
   - Rhythmus-Oberfläche 25/25 am Computer und am Handy, ohne Seitenfehler. Die Test-WG Lindenhof wird danach wieder gelöscht, die WG Sonnenweg bleibt unberührt.
   - Popups in 8 Bereichen 16/16.
+- **Nach dem Merge von `lokal/kalender-fundament`:**
+  - `kalender-fundament-test.mjs` 113/113 (Datenbank und Edge Function in einem eigenen Container mit einem Wegwerf-Schlüssel, CORS)
+  - `kalender-fundament-ui-lokal.mjs` 19/19 am Computer und am Handy
+  - `gruppen-kalender-lokal.mjs` alles ok
+  - `gruppen-kalender-tests.sql`, `haushalt-rhythmus-tests.sql`, `haushalt-tests.sql` und `spiele-kalender-tests.sql` bestanden
+  - `haushalt-lokal.mjs` scheitert wie bekannt am Neuladen nach „Pause: Fortschritt 2/4“, genauso auf `lokal/haushalt-rhythmus` ohne den Merge.
 - **Nicht gelaufen:** `haushalt-lokal.mjs`. Der Test scheitert laut den Notizen vom 07.12. reproduzierbar schon auf `lokal/haushalt` allein, beim Neuladen nach „Pause: Fortschritt 2/4“.
 - Die lokale Datenbank hat `haushalt_rhythmus.sql` eingespielt. Sicherung von vorher: `C:\Users\tiny-lab\skeison-dev\lokal-db-sicherung-2026-12-08\vor-haushalt-rhythmus.dump`.
 
