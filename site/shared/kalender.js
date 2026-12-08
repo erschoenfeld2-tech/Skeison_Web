@@ -143,9 +143,13 @@
     d.innerHTML = '<div class="kal-dlg-in">' + html + '</div>';
     paintTheme(d);
     document.body.appendChild(d);
+    // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = e.target === d; });
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-k-close]')) { e.preventDefault(); d.close(); return; }
-      if (e.target === d && !opts.form) d.close();
+      var bg = downOn && e.target === d; downOn = false;
+      if (bg && !opts.form) d.close();
     });
     d.addEventListener('close', function () { openDlgs = openDlgs.filter(function (x) { return x !== d; }); d.remove(); if (opts.onClose) opts.onClose(); });
     d.showModal();

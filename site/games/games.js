@@ -226,9 +226,14 @@
     } else if (a) a();
   });
   function runAfter() { var a = pendingAfter; pendingAfter = null; if (a) a(); }
+  // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+  function onBackdrop(e) { if (e.target !== dlg) return false; var r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
+  var downOnBackdrop = false;
+  dlg.addEventListener('pointerdown', function (e) { downOnBackdrop = onBackdrop(e); });
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
-    if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDlg(); }
+    var bg = downOnBackdrop && onBackdrop(e); downOnBackdrop = false;
+    if (bg) { closeDlg(); return; }
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
   window.addEventListener('popstate', function () {

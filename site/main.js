@@ -261,7 +261,10 @@
   function openPop(d) { if (!d) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); document.documentElement.classList.add('pop-open'); }
   Array.prototype.forEach.call(document.querySelectorAll('dialog.pop'), function (d) {
     d.addEventListener('close', function () { document.documentElement.classList.remove('pop-open'); });
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); // Klick neben das Fenster schliesst
+    // Klick neben das Fenster schliesst, aber nur wenn Druecken UND Loslassen dort waren (Text markieren bleibt offen)
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = e.target === d; });
+    d.addEventListener('click', function (e) { var bg = downOn && e.target === d; downOn = false; if (bg || e.target.closest('[data-close]')) d.close(); });
   });
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-open]'); if (o) return openPop($(o.getAttribute('data-open')));
