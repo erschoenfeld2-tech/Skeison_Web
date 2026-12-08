@@ -4,7 +4,7 @@
 //   - die Seite fragt fuer eigene Karten ohne Richtwert beim Server nach, der Server holt und speichert (Stand heute)
 //   - zweite Anfrage: kein neuer Abruf (Richtwert frisch), fremde Karten und Abmeldung werden abgelehnt
 //   - Monatslauf: falsches Geheimnis abgelehnt, richtiges arbeitet die Warteschlange ab (Richtwert aelter als ein Monat)
-//   - Scryfall-Abstand (Function 110 ms, Pruefung am Empfaenger >= 80 ms), fremdsprachiger Magic-Druck ohne Preis -> englischer Druck
+//   - Scryfall-Abstand (Function 110 ms, am Empfaenger mindestens 50 ms wie von Scryfall verlangt), fremdsprachiger Magic-Druck ohne Preis -> englischer Druck
 //   - Anzeige "Richtwert, Stand ..." an Vitrine und Karte, eigener Preis gilt nur in der eigenen Sammlung
 // Legt nur eigene Testkarten (ids eeee0000-...) und Richtwerte (zz-...) an und raeumt sie wieder weg.
 // Aufruf: node games-preise-lokal.mjs <publishable-key> [edge.env]   (edge.env: SUPABASE_URL, ANON und SERVICE_ROLE KEY,
@@ -120,7 +120,7 @@ try {
   pruefe(stand === `99999901=0.12@${heute} zz-poke-1=3.20@${heute} zz-scry-1=0.25@${heute} zz-scry-2=2.00@${heute}`, 'Server hat die Richtwerte gespeichert (Reverse = Holo-Trend, deutscher Magic-Druck -> englischer): ' + stand);
   pruefe(!/zz-poke-cara/.test(stand), 'Caras Karte nicht mit abgerufen');
   const scry = abrufe.filter(a => a.url.startsWith('/scry/'));
-  pruefe(scry.length === 3 && scry.every((a, i) => i === 0 || a.at - scry[i - 1].at >= 80), 'Scryfall: 3 Abrufe mit Abstand (Function wartet 110 ms, gemessen beim Empfaenger, Spielraum fuer Laufzeit-Schwankung): ' + scry.map((a, i) => i ? a.at - scry[i - 1].at : 0).join(','));
+  pruefe(scry.length === 3 && scry.every((a, i) => i === 0 || a.at - scry[i - 1].at >= 50), 'Scryfall: 3 Abrufe mit mindestens 50 ms Abstand (Scryfall verlangt 50-100 ms; Function wartet 110 ms, der erste Abruf kommt durch Verbindungsaufbau spaeter an): ' + scry.map((a, i) => i ? a.at - scry[i - 1].at : 0).join(','));
   pruefe(abrufe.every(a => /SkeisonGames/.test(a.ua)), 'Kartendienste sehen einen eigenen User-Agent');
   // Anzeige
   await p.click('[data-sc-cat="pokemon"]'); await warte(600);
