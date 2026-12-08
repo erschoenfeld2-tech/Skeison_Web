@@ -13,11 +13,23 @@
     d.hidden = !n; d.textContent = n > 9 ? '9+' : n;
   }
 
+  // Angemeldet traegt die ganze Seite das Wunschlisten-Design des Kontos (der Kalender laedt es und meldet kal:theme);
+  // die Browserleiste uebernimmt die Hintergrundfarbe wie in der Wunschliste
+  var metaColor = $('meta[name="theme-color"]');
+  function pageTheme() {
+    var t = window.Api && Api.user && window.Kalender ? Kalender.theme : null;
+    if (t) document.body.setAttribute('data-theme', t); else document.body.removeAttribute('data-theme');
+    var c = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    if (metaColor) metaColor.setAttribute('content', /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#0a0a0b');
+  }
+  document.addEventListener('kal:theme', pageTheme);
+  document.addEventListener('wl:mode', pageTheme);
+
   function show() {
     var inn = !!(window.Api && Api.user);
     out.hidden = inn; box.hidden = !inn; bar.hidden = !inn;
     document.body.classList.toggle('grp-signed', inn);
-    if (!inn) { if (k) { k.destroy(); k = null; } return; }
+    if (!inn) { if (k) { k.destroy(); k = null; } pageTheme(); return; }
     if (k) return k.reload();
     k = Kalender.mount(box, { gruppe: null, onChange: function () { setTimeout(dot, 50); } });
     var tok = q.get('beitreten'), g = q.get('gruppe'), ev = q.get('event');

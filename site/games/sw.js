@@ -1,9 +1,10 @@
 // Skeison Games: Offline-Start. Netz zuerst, bei fehlendem Netz die zuletzt geladene Fassung aus dem Zwischenspeicher.
 // Gespeichert werden nur eigene Dateien der Seite (gleicher Ursprung), keine Datenbank-Anfragen und nicht die Texterkennung
 // (vendor/, mehrere MB; ohne Netz gibt es ohnehin keinen Kartenabgleich). Neue Fassungen kommen beim naechsten Laden mit Netz.
-var CACHE = 'sk-games-1';
+var CACHE = 'sk-games-2';
 var SHELL = ['./', 'index.html', 'games.css', 'karten.css', 'games.js', 'sammlung.js', 'scan.js', 'kalhub.js', 'icon.svg', 'manifest.webmanifest',
-  '../assets/mode.js', '../wunschliste/api.js', '../wunschliste/qrcode.js', '../shared/meine-leute.js', '../shared/kalender.js', '../shared/kalender.css'];
+  '../assets/mode.js', '../wunschliste/api.js', '../wunschliste/qrcode.js', '../shared/meine-leute.js', '../shared/kalender.js', '../shared/kalender.css',
+  '../wunschliste/themes.css'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}).then(function () { return self.skipWaiting(); }));
