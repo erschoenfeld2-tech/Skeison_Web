@@ -2,7 +2,8 @@
 // Braucht window.Api (wunschliste/api.js) und die Datenbank-Funktionen aus supabase/freunde_bekannte_v2.sql.
 // Stufen: Freund (beide wollen es) oder Bekannt. Freund werden geht nur mit Zustimmung beider, zurueckstufen darf jeder allein.
 //
-//   MeineLeute.open({ tab, href, onChange })   Fenster mit Reitern Freunde / Bekannte / Anfragen
+//   MeineLeute.open({ tab, href, onChange, look })   Fenster mit Reitern Freunde / Bekannte / Anfragen
+//                                              look 'ged': Aufbau wie "Bearbeiten" im Gaming-Profil (Klassen aus gaming/editor.css)
 //   MeineLeute.navButton(el, opts)             Knopf "Personen" mit Zaehler offener Anfragen in eine Navigation haengen
 //   MeineLeute.load(force)                     alle Verbindungen (wl_my_people), kurz zwischengespeichert
 //   MeineLeute.state(p) / badge(p) / actions(p) / run(act, p)   fuer eigene Ansichten (Profilseiten, Auswahllisten)
@@ -100,16 +101,18 @@
     return '<span class="ml-av" style="--c:' + c + '" aria-hidden="true">' + esc(p.avatar || '🙂') + '</span>';
   }
   // skip: Aktionen, die die Seite selbst anbietet (z. B. ['remove'] mit eigener Rueckfrage)
-  function btns(p, skip) {
+  // ged: Knoepfe wie im Bearbeiten-Fenster (btn, btn ghost, link-btn danger-text)
+  var GED_BTN = { main: 'btn small', ghost: 'btn small ghost', danger: 'link-btn danger-text' };
+  function btns(p, skip, ged) {
     return actions(p).filter(function (a) { return !skip || skip.indexOf(a[0]) < 0; }).map(function (a) {
-      return '<button type="button" class="ml-btn ml-' + a[2] + '" data-ml-act="' + a[0] + '" data-ml-id="' + esc(p.id) + '"' +
+      return '<button type="button" class="' + (ged ? GED_BTN[a[2]] : 'ml-btn ml-' + a[2]) + '" data-ml-act="' + a[0] + '" data-ml-id="' + esc(p.id) + '"' +
         (CONFIRM[a[0]] ? ' data-ml-confirm="' + esc(CONFIRM[a[0]]) + '"' : '') + '>' + esc(a[1]) + '</button>';
     }).join('');
   }
   function row(p) {
     var href = cur.href ? cur.href(p) : '';
     var name = href ? '<a href="' + esc(href) + '">' + esc(p.name) + '</a>' : '<b>' + esc(p.name) + '</b>';
-    return '<li class="ml-row" data-ml-row="' + esc(p.id) + '">' + avatar(p) + '<span class="ml-who">' + name + badge(p) + '</span><span class="ml-acts">' + btns(p) + '</span></li>';
+    return '<li class="ml-row" data-ml-row="' + esc(p.id) + '">' + avatar(p) + '<span class="ml-who">' + name + badge(p) + '</span><span class="ml-acts">' + btns(p, null, cur.look === 'ged') + '</span></li>';
   }
   function groups(list) {
     var g = { freunde: [], bekannte: [], anfragen: [] };
@@ -140,6 +143,7 @@
     var tabs = [['freunde', 'Freunde'], ['bekannte', 'Bekannte'], ['anfragen', 'Anfragen']];
     var shown = g[tab].filter(function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; });
     var n = incoming(list);
+    if (cur.look === 'ged') return paintGed(g, tab, shown, n, q);
     dlg.innerHTML = '<div class="ml-head"><div><p class="ml-eyebrow">Skeison</p><h2 id="mlTitle">Personen</h2></div>' +
       '<button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div>' +
       '<div class="ml-tabs" role="tablist">' + tabs.map(function (t) {
@@ -151,6 +155,29 @@
       (shown.length ? '<ul class="ml-list">' + shown.map(row).join('') + '</ul>' : '<p class="ml-empty">' + (q ? 'Niemand mit diesem Namen.' : EMPTY[tab]) + '</p>') +
       '<form class="ml-add" novalidate><label>Freund per Code hinzufügen<span><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40"><button type="submit" class="ml-btn ml-main">Anfrage senden</button></span></label><p class="ml-msg" role="status"></p></form>' +
       '</div>';
+    var qi = dlg.querySelector('.ml-q');
+    if (qi && cur.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
+  }
+
+  // Gleicher Aufbau wie das Bearbeiten-Fenster im Gaming-Profil: Kopf mit "Schliessen", links die Reiter als Bereiche,
+  // rechts Kopf des Bereichs und Karten. Daten-Attribute und Formular wie oben, damit alle Aktionen gleich bleiben.
+  var GED_TABS = [['freunde', 'Freunde', '🤝', 'Deine Freunde'], ['bekannte', 'Bekannte', '👋', 'Deine Bekannten'], ['anfragen', 'Anfragen', '📨', 'Offene Anfragen']];
+  function paintGed(g, tab, shown, n, q) {
+    var t = GED_TABS.filter(function (x) { return x[0] === tab; })[0] || GED_TABS[0], num = GED_TABS.indexOf(t) + 1;
+    dlg.innerHTML = '<header class="ged-top"><button type="button" class="ged-back" data-ml-close aria-label="Schließen">✕ <span>Schließen</span></button>' +
+      '<div class="ged-title"><p class="ged-eyebrow">Gaming-Profil</p><h2 id="mlTitle">Personen</h2></div></header>' +
+      '<div class="ged-main"><nav class="ged-nav" role="tablist" aria-label="Bereiche"><p class="ged-group" aria-hidden="true">Personen</p>' + GED_TABS.map(function (x, i) {
+        var on = x[0] === tab, neu = x[0] === 'anfragen' && n;
+        return '<button type="button" role="tab" aria-selected="' + on + '" data-ml-tab="' + x[0] + '"' + (on ? ' class="on"' : '') + '><span class="ti" aria-hidden="true">0' + (i + 1) + '</span>' +
+          '<span class="tl">' + x[1] + '</span><i class="tc' + (neu ? ' ml-new' : '') + '">' + (neu ? n : g[x[0]].length) + '</i></button>'; }).join('') + '</nav>' +
+      '<div class="ged-body"><header class="ed-head"><span class="ed-ic" aria-hidden="true">' + t[2] + '</span><div><p class="ed-step">0' + num + ' / Personen</p>' +
+      '<h3>' + t[1] + '</h3><p class="muted">' + HELP[tab] + '</p></div></header><div class="ed-content">' +
+      '<section class="ecard"><h3>' + t[3] + '</h3>' +
+      (tab !== 'anfragen' && g[tab].length > 6 ? '<input type="search" class="ml-q" placeholder="Name suchen" aria-label="Name suchen" value="' + esc(cur.q || '') + '">' : '') +
+      (shown.length ? '<ul class="ml-list">' + shown.map(row).join('') + '</ul>' : '<p class="ml-empty">' + (q ? 'Niemand mit diesem Namen.' : EMPTY[tab]) + '</p>') + '</section>' +
+      '<form class="ecard" novalidate><h3>Freund per Code hinzufügen</h3><label>Name und Code<span class="ml-addrow"><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40">' +
+      '<button type="submit" class="btn">Anfrage senden</button></span></label><p class="ml-msg" role="status"></p></form>' +
+      '</div></div></div>';
     var qi = dlg.querySelector('.ml-q');
     if (qi && cur.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
   }
@@ -219,6 +246,7 @@
     if (!window.Api || !Api.user) return;
     cur = Object.assign({ tab: 'freunde' }, opts || {});
     ensureDlg();
+    dlg.className = cur.look === 'ged' ? 'gdlg ged ml-ged' : 'ml-dlg';
     dlg.innerHTML = '<p class="ml-empty">Lädt …</p>';
     if (!dlg.open) dlg.showModal();
     load(true).then(function (l) {
