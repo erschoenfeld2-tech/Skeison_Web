@@ -233,7 +233,38 @@
     return best ? [(best[0] + best[1]) / 2, cy] : [cx, cy];
   }
 
+  // Abstand Punkt - Strecke und Lage t (0..1) auf der Strecke
+  function nearSeg(s, x, y) {
+    var dx = s[2] - s[0], dy = s[3] - s[1], L = dx * dx + dy * dy, t = L ? ((x - s[0]) * dx + (y - s[1]) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t));
+    var px = s[0] + dx * t, py = s[1] + dy * t;
+    return { d: Math.hypot(x - px, y - py), t: t, len: Math.sqrt(L) };
+  }
+  // Umrisse (in Feldern) zu Waenden: in halbe Schritte zerlegen, doppelte (gemeinsame Kanten) einmal, gerade Stuecke zusammen
+  function wallsFromLoops(loops) {
+    var steps = {}, k = function (a, b) { return a < b ? a + '|' + b : b + '|' + a; };
+    loops.forEach(function (l) {
+      for (var i = 0; i < l.length; i++) {
+        var a = l[i], b = l[(i + 1) % l.length], n = Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 2);
+        for (var s = 0; s < n; s++) {
+          var p = [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n], q = [a[0] + (b[0] - a[0]) * (s + 1) / n, a[1] + (b[1] - a[1]) * (s + 1) / n];
+          steps[k(p.join(','), q.join(','))] = [p, q];
+        }
+      }
+    });
+    var left = Object.keys(steps), used = {}, out = [];
+    left.forEach(function (key) {
+      if (used[key]) return; used[key] = 1;
+      var s = steps[key], a = s[0].slice(), b = s[1].slice(), dx = b[0] - a[0], dy = b[1] - a[1], go = true;
+      while (go) { go = false; var nb = [b[0] + dx, b[1] + dy], kk = k(b.join(','), nb.join(',')); if (steps[kk] && !used[kk]) { used[kk] = 1; b = nb; go = true; } }
+      go = true;
+      while (go) { go = false; var na = [a[0] - dx, a[1] - dy], ka = k(na.join(','), a.join(',')); if (steps[ka] && !used[ka]) { used[ka] = 1; a = na; go = true; } }
+      out.push([a[0], a[1], b[0], b[1]]);
+    });
+    return out;
+  }
+
   window.Grundriss = { PIECES: PIECES, COMP: COMP, HALVES: HALVES, DIAGS: DIAGS, area: area, cellsOf: cellsOf, normalize: normalize, bbox: bbox,
     isRect: isRect, surface: surface, outline: outline, pathD: pathD, components: components, labelBox: labelBox, pieceHas: pieceHas, fits: fits,
-    shift: shift, touching: touching, faces: faces, polyArea: polyArea, inPoly: inPoly, inner: inner };
+    shift: shift, touching: touching, faces: faces, polyArea: polyArea, inPoly: inPoly, inner: inner, nearSeg: nearSeg, wallsFromLoops: wallsFromLoops };
 })();

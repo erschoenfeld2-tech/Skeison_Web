@@ -161,13 +161,15 @@
   function ask(o) {
     return new Promise(function (res) {
       $('askTitle').textContent = o.title; $('askBody').innerHTML = o.body || '';
+      if (o.init) o.init($('askBody'));
       $('askFoot').innerHTML = o.buttons.map(function (b, i) { return '<button class="btn' + (b[2] ? ' ' + b[2] : '') + (i === 0 && o.buttons.length > 1 ? ' left' : '') + '" type="button" data-ask="' + esc(b[0]) + '">' + esc(b[1]) + '</button>'; }).join('');
       askDone = function (v) { askDone = null; if (dlg2.open) dlg2.close(); res(v == null ? o.cancel : v); };
       dlg2.showModal();
     });
   }
   dlg2.addEventListener('click', function (e) { var b = e.target.closest('[data-ask]'); if (b && askDone) askDone(b.dataset.ask); });
-  dlg2.addEventListener('close', function () { if (askDone) askDone(null); });
+  // close kommt verzoegert: war die Rueckfrage schon wieder offen, gehoert es zur vorigen
+  dlg2.addEventListener('close', function () { if (askDone && !dlg2.open) askDone(null); });
   closeOnBackdrop(dlg2, function () { if (askDone) askDone(null); });
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
@@ -1053,6 +1055,69 @@
     if (f.mode === 'zeichnen') return drawPlanHtml(f, o);
     return '<div class="plan' + (o.edit ? ' edit' : '') + (o.tool && o.tool !== 'move' ? ' paint' : '') + '" data-plan="' + esc(f.id) + '">' + planInner(f, o) + '</div>';
   }
+  // ---------- Zeichen-Etagen: Waende, Tueren, Fenster, Bereichsgrenzen, Flaechen mit einer oder mehreren Nutzungen
+  function fx(n) { return +(+n).toFixed(3); }
+  function polyD(pts) { return 'M' + pts.map(function (p) { return fx(p[0]) + ' ' + fx(p[1]); }).join('L') + 'Z'; }
+  function polyBox(pts) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    return { x: x0, y: y0, w: Math.max(x1 - x0, 0.01), h: Math.max(y1 - y0, 0.01) };
+  }
+  // Lage einer Tuer oder eines Fensters auf ihrer Wand: Anfang p1, Ende p2, Richtung u, Normale n
+  function onWall(d, o) {
+    var s = d.walls[o.w]; if (!s) return null;
+    var L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, u = [(s[2] - s[0]) / L, (s[3] - s[1]) / L], b = Math.min(o.b, L);
+    var c = Math.max(b / 2, Math.min(L - b / 2, o.t * L));
+    return { p1: [s[0] + u[0] * (c - b / 2), s[1] + u[1] * (c - b / 2)], p2: [s[0] + u[0] * (c + b / 2), s[1] + u[1] * (c + b / 2)], u: u, n: [-u[1], u[0]], b: b };
+  }
+  function line(a, b, cls) { return '<line class="' + cls + '" x1="' + fx(a[0]) + '" y1="' + fx(a[1]) + '" x2="' + fx(b[0]) + '" y2="' + fx(b[1]) + '"/>'; }
+  // Striche einer Zeichnung (fuer Ansicht und Editor), sel: {kind, i} hervorheben
+  function drawStrokes(d, sel) {
+    d = d || {};
+    var h = (d.bounds || []).map(function (s, i) { return line([s[0], s[1]], [s[2], s[3]], 'bd' + (sel && sel.kind === 'bounds' && sel.i === i ? ' hl' : '')); }).join('');
+    h += (d.walls || []).map(function (s, i) { return line([s[0], s[1]], [s[2], s[3]], 'wl' + (sel && sel.kind === 'walls' && sel.i === i ? ' hl' : '')); }).join('');
+    h += (d.windows || []).map(function (o, i) {
+      var g = onWall(d, o); if (!g) return '';
+      var off = function (p, k) { return [p[0] + g.n[0] * k, p[1] + g.n[1] * k]; };
+      return '<g class="win' + (sel && sel.kind === 'windows' && sel.i === i ? ' hl' : '') + '">' + line(g.p1, g.p2, 'gap') + line(off(g.p1, 0.06), off(g.p2, 0.06), 'wf') + line(off(g.p1, -0.06), off(g.p2, -0.06), 'wf') + line(g.p1, g.p2, 'wm') + '</g>';
+    }).join('');
+    h += (d.doors || []).map(function (o, i) {
+      var g = onWall(d, o); if (!g) return '';
+      var f = o.f || 0, hinge = f & 1 ? g.p2 : g.p1, other = f & 1 ? g.p1 : g.p2, s = f & 2 ? -1 : 1;
+      var leaf = [hinge[0] + g.n[0] * g.b * s, hinge[1] + g.n[1] * g.b * s];
+      var cr = (leaf[0] - hinge[0]) * (other[1] - hinge[1]) - (leaf[1] - hinge[1]) * (other[0] - hinge[0]);
+      return '<g class="door' + (sel && sel.kind === 'doors' && sel.i === i ? ' hl' : '') + '">' + line(g.p1, g.p2, 'gap') + line(hinge, leaf, 'leaf') +
+        '<path class="arc" d="M' + fx(leaf[0]) + ' ' + fx(leaf[1]) + 'A' + fx(g.b) + ' ' + fx(g.b) + ' 0 0 ' + (cr > 0 ? 1 : 0) + ' ' + fx(other[0]) + ' ' + fx(other[1]) + '"/></g>';
+    }).join('');
+    return h;
+  }
+  // Ansicht einer Zeichen-Etage. Eine Flaeche mit genau einer Nutzung ist selbst der Raum-Knopf (Form wie bei freien
+  // Raeumen); mehrere Nutzungen teilen sich die Flaeche: gestreift, mit je einem kleinen Knopf pro Nutzung.
+  function drawPlanHtml(f, o) {
+    var d = f.drawing || {}, areas = d.areas || [], h = '', free = f.rooms.filter(function (r) { return !r.area || !areas.some(function (a) { return a.id === r.area; }); });
+    areas.forEach(function (a) {
+      var rs = f.rooms.filter(function (r) { return r.area === a.id; }), b = polyBox(a.pts), pd = polyD(a.pts.map(function (p) { return [p[0] - b.x, p[1] - b.y]; }));
+      var ip = G.inner(a.pts), lx = 100 * (ip[0] - b.x) / b.w, ly = 100 * (ip[1] - b.y) / b.h;
+      if (rs.length === 1) {
+        var r = rs[0], id = 'rc' + (++clipN);
+        h += '<button type="button" class="room shaped area1 ' + (o.cls ? o.cls(r) : '') + '" style="' + roomStyle(b) + '" data-rid="' + esc(r.id) + '" data-area="' + esc(a.id) + '"' + (o.attr ? ' ' + o.attr(r) : '') + ' aria-label="' + esc(r.name) + '">' +
+          '<svg class="rs" viewBox="0 0 ' + fx(b.w) + ' ' + fx(b.h) + '" preserveAspectRatio="none" aria-hidden="true"><clipPath id="' + id + '"><path d="' + pd + '"/></clipPath>' +
+          '<path class="rf" d="' + pd + '"/><path class="rk" d="' + pd + '" clip-path="url(#' + id + ')"/><path class="rg" d="' + pd + '" clip-path="url(#' + id + ')"/></svg>' +
+          '<span class="rl at" style="left:' + lx + '%;top:' + ly + '%"><span class="re" aria-hidden="true">' + esc(r.emoji) + '</span><span class="rn">' + esc(r.name) + '</span>' + (o.inner ? o.inner(r) : '') + '</span></button>';
+      } else {
+        h += '<div class="area' + (rs.length ? ' multi' : ' empty') + '" style="' + roomStyle(b) + '" data-area="' + esc(a.id) + '"><svg viewBox="0 0 ' + fx(b.w) + ' ' + fx(b.h) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + pd + '"/></svg>' +
+          '<div class="uses" style="left:' + lx + '%;top:' + ly + '%">' + (rs.length ? rs.map(function (r) {
+            return '<button type="button" class="room use ' + (o.cls ? o.cls(r) : '') + '" data-rid="' + esc(r.id) + '"' + (o.attr ? ' ' + o.attr(r) : '') + '><span class="re" aria-hidden="true">' + esc(r.emoji) + '</span><span class="rn">' + esc(r.name) + '</span>' + (o.inner ? o.inner(r) : '') + '</button>';
+          }).join('') : (o.edit ? '<span class="hint-use">Nutzung?</span>' : '')) + '</div></div>';
+      }
+    });
+    h += '<svg class="dw" viewBox="0 0 ' + COLS + ' ' + ROWS + '" preserveAspectRatio="none" aria-hidden="true">' + drawStrokes(d) + '</svg>';
+    if (!areas.length && !(d.walls || []).length) h += '<p class="plan-empty">' + (o.edit ? 'Mit „Wand“ die Räume zeichnen' : 'Noch nichts gezeichnet') + '</p>';
+    return '<div class="plan draw' + (o.edit ? ' edit' : '') + '" data-plan="' + esc(f.id) + '"><div class="zoomer">' + h + '</div></div>' +
+      (free.length ? '<div class="free-uses"><span class="muted small">Noch ohne Fläche:</span>' + free.map(function (r) {
+        return '<button type="button" class="room use ' + (o.cls ? o.cls(r) : '') + '" data-rid="' + esc(r.id) + '"' + (o.attr ? ' ' + o.attr(r) : '') + '><span class="re" aria-hidden="true">' + esc(r.emoji) + '</span><span class="rn">' + esc(r.name) + '</span>' + (o.inner ? o.inner(r) : '') + '</button>';
+      }).join('') + '</div>' : '');
+  }
   // Ueberschneiden sich zwei Feld-Listen? Erlaubt sind nur zwei sich ergaenzende Stuecke im selben Feld.
   function clash(a, b) {
     var m = {}; a.forEach(function (c) { m[c[0] + ',' + c[1]] = c[2]; });
@@ -1227,6 +1292,7 @@
           var i = W.floors.indexOf(f);
           return '<div class="floor-row"><button class="icon-btn" type="button" data-fem="' + i + '" aria-label="Symbol wechseln">' + esc(f.emoji) + '</button>' +
             '<input class="inp" data-fname="' + i + '" maxlength="30" value="' + esc(f.name) + '" aria-label="Name der Etage">' +
+            '<button class="chip fmt" type="button" data-fmt="' + i + '" title="Raster oder Zeichnen">' + (f.mode === 'zeichnen' ? '✏️ Zeichnen' : '▦ Raster') + '</button>' +
             '<span class="muted small">' + f.rooms.length + ' Räume</span><button class="icon-btn" type="button" data-fdel="' + i + '" aria-label="Etage entfernen">×</button></div>';
         }).join('') + (W.floors.length ? '' : '<p class="hint" style="margin:0">Noch keine Etage. Nimm einen Schnellstart oder füge eine hinzu.</p>') + '</div></div>' +
         '<div class="inline"><button class="btn ghost small" type="button" data-fadd="top">+ Etage oben</button><button class="btn ghost small" type="button" data-fadd="bottom">+ Etage unten</button></div>';
@@ -1264,13 +1330,112 @@
           return '<button type="button" data-tool="' + t[0] + '" class="' + (t[0] === W.tool ? 'on' : '') + '" aria-pressed="' + (t[0] === W.tool) + '"><span aria-hidden="true">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
         '<p class="hint" style="margin:10px 0" data-toolhint>' + esc(tool[3]) + (W.tool !== 'move' && !r ? ' <b>Erst einen Raum antippen.</b>' : r && W.tool !== 'move' ? ' Gewählt: ' + esc(r.emoji + ' ' + r.name) + '.' : '') + '</p>' +
         planHtml(f, { edit: true, tool: W.tool, cls: function (x) { return (x.id === W.sel ? 'sel' : '') + (overlaps(f, x) ? ' bad' : ''); } }) +
-        '<div class="inline" style="margin-top:10px"><button class="btn ghost small" type="button" data-pack>Neu anordnen</button><button class="btn ghost small" type="button" data-radd>+ Raum</button></div>' +
+        '<div class="inline" style="margin-top:10px"><button class="btn ghost small" type="button" data-pack>Neu anordnen</button><button class="btn ghost small" type="button" data-radd>+ Raum</button>' +
+        '<button class="btn ghost small" type="button" data-fmode style="margin-left:auto">✏️ In Zeichnung umwandeln</button></div>' +
         (r ? '<div class="card room-edit"><div class="field"><label for="rN">Name</label><input class="inp" id="rN" maxlength="30" value="' + esc(r.name) + '"></div>' +
           '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-remoji>' + ROOM_EMOJI.map(function (e) { return '<button type="button" class="' + (e === r.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
           '<div class="inline">' + (shaped(r) ? '<span class="muted">Freie Form · ' + String(G.surface(r.cells)).replace('.', ',') + ' Felder</span>'
             : '<span class="muted">Größe</span><button class="icon-btn" type="button" data-rs="w-1" aria-label="schmaler">◀</button><button class="icon-btn" type="button" data-rs="w1" aria-label="breiter">▶</button>' +
           '<button class="icon-btn" type="button" data-rs="h-1" aria-label="niedriger">▲</button><button class="icon-btn" type="button" data-rs="h1" aria-label="höher">▼</button>') +
           '<button class="btn danger small" type="button" data-rdel style="margin-left:auto">Raum entfernen</button></div></div>' : '');
+    }
+    // ---- Zeichen-Etage (Bastel-Werkzeug wie ein Zeichenprogramm)
+    var DTOOLS = [['move', '✋', 'Verschieben', 'Ecken und Wandenden ziehen, Türen und Fenster entlang der Wand schieben. Vergrößert: auf freier Fläche ziehen verschiebt die Ansicht.'],
+      ['wand', '▬', 'Wand', 'Linie ziehen. Sie rastet an halben Feldern und an Wandenden ein.'],
+      ['tuer', '🚪', 'Tür', 'Auf eine Wand tippen. Nochmal tippen dreht die Öffnungsrichtung.'],
+      ['fenster', '🪟', 'Fenster', 'Auf eine Wand tippen. Nochmal tippen ändert die Breite.'],
+      ['grenze', '┄', 'Grenze', 'Gestrichelte Linie ohne Wand: teilt offene Bereiche, z. B. Küche, Essen und Wohnen.'],
+      ['nutzung', '🏷️', 'Nutzung', 'Fläche antippen und eine oder mehrere Nutzungen wählen (z. B. Küche und Esszimmer).'],
+      ['loeschen', '⌫', 'Löschen', 'Wand, Grenze, Tür oder Fenster antippen.']];
+    function emptyDrawing() { return { walls: [], bounds: [], doors: [], windows: [], areas: [] }; }
+    function drawBody(f) {
+      if (!f.drawing) f.drawing = emptyDrawing();
+      if (!DTOOLS.some(function (t) { return t[0] === W.dtool; })) W.dtool = 'wand';
+      var r = selRoom(), tool = DTOOLS.filter(function (t) { return t[0] === W.dtool; })[0];
+      return '<div class="chips floor-tabs">' + floorsTopDown().map(function (x) {
+          return '<button class="chip' + (x === f ? ' on' : '') + '" type="button" data-wfloor="' + W.floors.indexOf(x) + '">' + esc(x.emoji + ' ' + x.name) + (x.mode === 'zeichnen' ? ' ✏️' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="tools dtools" role="toolbar" aria-label="Werkzeug">' + DTOOLS.map(function (t) {
+          return '<button type="button" data-dtool="' + t[0] + '" class="' + (t[0] === W.dtool ? 'on' : '') + '" aria-pressed="' + (t[0] === W.dtool) + '"><span aria-hidden="true">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin:10px 0">' + esc(tool[3]) + '</p>' +
+        '<div class="dwrap">' + drawPlanHtml(f, { edit: true, cls: function (x) { return x.id === W.sel ? 'sel' : ''; } }) +
+        '</div>' +
+        '<div class="inline" style="margin-top:10px"><span class="muted small">Klar getrennt mit Wänden, fließend mit gestrichelten Grenzen.</span>' +
+        '<span class="inline" style="margin-left:auto;gap:8px"><div class="zoom-btns"><button class="icon-btn" type="button" data-zoom="1" aria-label="Vergrößern">＋</button><button class="icon-btn" type="button" data-zoom="-1" aria-label="Verkleinern">−</button></div><button class="btn ghost small" type="button" data-radd>+ Nutzung ohne Fläche</button></span></div>' +
+        (r ? '<div class="card room-edit"><div class="field"><label for="rN">Name</label><input class="inp" id="rN" maxlength="30" value="' + esc(r.name) + '"></div>' +
+          '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-remoji>' + ROOM_EMOJI.map(function (e) { return '<button type="button" class="' + (e === r.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+          '<div class="inline"><span class="muted">' + (r.area ? 'Auf einer Fläche' : 'Noch ohne Fläche: mit „Nutzung“ einer Fläche geben') + '</span><button class="btn danger small" type="button" data-rdel style="margin-left:auto">Entfernen</button></div></div>' : '');
+    }
+    // Raum-Rechteck (x/y/w/h, ganze Felder) aus seiner Flaeche, fuer Sortierung und Datenbank-Pruefung
+    function boxFromArea(r, a) {
+      var b = polyBox(a.pts), x = Math.max(0, Math.min(15, Math.floor(b.x + 1e-6))), y = Math.max(0, Math.min(11, Math.floor(b.y + 1e-6)));
+      r.x = x; r.y = y; r.w = Math.max(1, Math.min(16 - x, Math.ceil(b.x + b.w - 1e-6) - x)); r.h = Math.max(1, Math.min(12 - y, Math.ceil(b.y + b.h - 1e-6) - y));
+    }
+    // Flaechen nach jeder Aenderung neu erkennen; alte Flaechen behalten ihre id, wenn ihr Innenpunkt in der neuen liegt
+    // (fallen zwei zusammen, wandern die Nutzungen mit)
+    function recalcAreas(f) {
+      var d = f.drawing, old = d.areas || [], n = 0;
+      old.forEach(function (a) { var m = /^a(\d+)$/.exec(a.id); if (m) n = Math.max(n, +m[1]); });
+      var faces = G.faces((d.walls || []).concat(d.bounds || [])), map = {}, taken = {};
+      d.areas = faces.map(function (fc) {
+        var pts = fc.pts.map(function (p) { return [fx(p[0]), fx(p[1])]; });
+        var inside = old.filter(function (a) { var ip = G.inner(a.pts); return G.inPoly(pts, ip[0], ip[1]); });
+        var keep = inside.filter(function (a) { return !taken[a.id]; })[0], id = keep ? keep.id : 'a' + (++n);
+        taken[id] = 1; inside.forEach(function (a) { map[a.id] = id; });
+        return { id: id, pts: pts };
+      });
+      f.rooms.forEach(function (r) {
+        if (!r.area) return;
+        r.area = map[r.area] || (d.areas.some(function (a) { return a.id === r.area; }) ? r.area : null);
+        var a = d.areas.filter(function (z) { return z.id === r.area; })[0]; if (a) boxFromArea(r, a);
+      });
+    }
+    // Raster-Etage in eine Zeichnung umwandeln: Umrisse werden Waende, jeder Raum die Nutzung seiner Flaeche
+    function convertToDrawing(f) {
+      var loops = [];
+      f.rooms.filter(function (r) { return r.x >= 0; }).forEach(function (r) {
+        G.outline(G.cellsOf(r)).forEach(function (l) { loops.push(l.map(function (p) { return [p[0] / 2, p[1] / 2]; })); });
+      });
+      f.mode = 'zeichnen'; f.drawing = emptyDrawing(); f.drawing.walls = G.wallsFromLoops(loops);
+      recalcAreas(f);
+      f.rooms.forEach(function (r) {
+        var lb = r.x >= 0 ? G.labelBox(G.cellsOf(r)) : null, a = lb && f.drawing.areas.filter(function (z) { return G.inPoly(z.pts, lb.x + lb.w / 2, lb.y + lb.h / 2); })[0];
+        r.cells = null; r.area = a ? a.id : null; if (a) boxFromArea(r, a);
+      });
+    }
+    function askConvert(f) {
+      ask({ title: 'In eine Zeichnung umwandeln?', cancel: 'no',
+        body: '<p>Die Umrisse der Räume von „' + esc(f.name) + '“ werden zu Wänden, die Räume bleiben mit ihren Aufgaben erhalten. Danach kannst du Wände ziehen, Türen und Fenster setzen und Bereiche fließend teilen.</p><p class="hint"><b>Zurück zum Raster geht danach nicht.</b></p>',
+        buttons: [['no', 'Abbrechen', 'ghost'], ['yes', 'Umwandeln', '']] }).then(function (v) { if (v === 'yes') { convertToDrawing(f); W.dtool = 'move'; W.sel = null; draw(); } });
+    }
+    // Nutzungen einer Flaeche waehlen (mehrere moeglich)
+    function askUses(f, a) {
+      var here = f.rooms.filter(function (r) { return r.area === a.id; }), free = f.rooms.filter(function (r) { return !r.area; });
+      var other = here.filter(function (r) { return !rtype(r.kind); });
+      var chip = function (attr, on, label) { return '<button class="chip' + (on ? ' on' : '') + '" type="button" ' + attr + ' aria-pressed="' + on + '">' + label + '</button>'; };
+      ask({ title: 'Wofür wird die Fläche genutzt?', cancel: 'no',
+        body: '<p class="hint" style="margin-top:0">Eine oder mehrere Nutzungen, z. B. Küche und Esszimmer im offenen Wohnbereich. Jede Nutzung bekommt eigene Aufgaben.</p>' +
+          '<div class="chips" data-uses>' + ROOM_TYPES.map(function (t) { return chip('data-kind="' + t[0] + '"', here.some(function (r) { return r.kind === t[0]; }), t[2] + ' ' + esc(t[1])); }).join('') +
+          other.map(function (r) { return chip('data-rid="' + esc(r.id) + '"', true, esc(r.emoji + ' ' + r.name)); }).join('') + '</div>' +
+          (free.length ? '<div class="field" style="margin-top:12px"><span class="lb">Noch ohne Fläche</span><div class="chips" data-uses>' + free.map(function (r) { return chip('data-rid="' + esc(r.id) + '"', false, esc(r.emoji + ' ' + r.name)); }).join('') + '</div></div>' : '') +
+          '<div class="field" style="margin-top:12px"><label for="useOwn">Eigene Nutzung</label><input class="inp" id="useOwn" maxlength="30" placeholder="z. B. Leseecke"></div>',
+        init: function (bd) { bd.onclick = function (e) { var c = e.target.closest('[data-uses] .chip'); if (c) { c.classList.toggle('on'); c.setAttribute('aria-pressed', c.classList.contains('on')); } }; },
+        buttons: [['no', 'Abbrechen', 'ghost'], ['ok', 'Übernehmen', '']] }).then(function (v) {
+        if (v !== 'ok') return;
+        var bd = $('askBody');
+        bd.querySelectorAll('[data-kind]').forEach(function (c) {
+          var k = c.dataset.kind, has = here.filter(function (r) { return r.kind === k; });
+          if (c.classList.contains('on') && !has.length) { var t = rtype(k), nr = { id: 'n' + (++tmpId), name: nextName(f, t[1]), emoji: t[2], kind: k, area: a.id, cells: null, x: 0, y: 0, w: 1, h: 1 }; boxFromArea(nr, a); f.rooms.push(nr); }
+          if (!c.classList.contains('on') && has.length) f.rooms = f.rooms.filter(function (r) { return has.indexOf(r) < 0; });
+        });
+        bd.querySelectorAll('[data-rid]').forEach(function (c) {
+          var r = f.rooms.filter(function (x) { return x.id === c.dataset.rid; })[0]; if (!r) return;
+          if (c.classList.contains('on')) { r.area = a.id; boxFromArea(r, a); }
+          else if (r.area === a.id) r.area = null;
+        });
+        var own = ($('useOwn').value || '').trim();
+        if (own) { var orr = { id: 'n' + (++tmpId), name: nextName(f, own), emoji: '🚪', kind: '', area: a.id, cells: null, x: 0, y: 0, w: 1, h: 1 }; boxFromArea(orr, a); f.rooms.push(orr); }
+        draw();
+      });
     }
     function guessRoom(m) {
       var want = /spül/i.test(m.name) ? ['kueche'] : /wasch|trock/i.test(m.name) ? ['wasch', 'bad', 'keller'] : [];
@@ -1314,6 +1479,7 @@
       // Ohne fertigen Plan erst bis zum Ende durchgehen
       var sv = $('dlgFoot').querySelector('[data-submit]'); if (sv && W.step < 4 && fresh) sv.hidden = true;
       b.scrollTop = y;
+      if (W.step === 3 && W.afterDraw) W.afterDraw();
     }
     function go(s) {
       if (W.step === 1 && s > 1) {
@@ -1351,7 +1517,7 @@
             var top = d.fadd === 'top', ups = W.floors.filter(function (z) { return /obergeschoss/i.test(z.name); }).length;
             var nm = !top ? 'Keller' : !W.floors.length ? 'Erdgeschoss' : ups ? (ups + 1) + '. Obergeschoss' : 'Obergeschoss';
             if (top && ups === 1) W.floors.forEach(function (z) { if (/^Obergeschoss$/.test(z.name)) z.name = '1. Obergeschoss'; });
-            var nf = { id: 'n' + (++tmpId), name: nm, emoji: floorEmoji(nm), rooms: [] };
+            var nf = { id: 'n' + (++tmpId), name: nm, emoji: floorEmoji(nm), mode: 'raster', drawing: null, rooms: [] };
             if (top) W.floors.push(nf); else W.floors.unshift(nf);
             return draw();
           }
@@ -1359,8 +1525,12 @@
           if (d.rm) { var q = d.rm.split(':'), fq = W.floors[+q[0]], last = fq.rooms.filter(function (r) { return r.kind === q[1]; }).pop(); fq.rooms.splice(fq.rooms.indexOf(last), 1); return draw(); }
           if (d.rx) { var z = d.rx.split(':'), fz = W.floors[+z[0]]; fz.rooms = fz.rooms.filter(function (r) { return r.id !== z[1]; }); return draw(); }
           if (d.rown != null) { newRoom(W.floors[+d.rown], '', 'Raum', '🚪'); return draw(); }
-          if (d.wfloor != null) { W.cur = +d.wfloor; W.sel = null; return draw(); }
+          if (d.wfloor != null) { W.cur = +d.wfloor; W.sel = null; W.zoom = 1; W.pan = [0, 0]; return draw(); }
           if (d.tool) { W.tool = d.tool; return draw(); }
+          if (d.dtool) { W.dtool = d.dtool; W.dsel = null; return draw(); }
+          if (d.zoom) { var z0 = W.zoom || 1, zc = [(W.pan || [0, 0])[0] + COLS / z0 / 2, (W.pan || [0, 0])[1] + ROWS / z0 / 2]; W.zoom = Math.max(1, Math.min(4, z0 * (+d.zoom > 0 ? 1.5 : 1 / 1.5))); W.pan = [zc[0] - COLS / W.zoom / 2, zc[1] - ROWS / W.zoom / 2]; return W.afterDraw && W.afterDraw(); }
+          if ('fmode' in d) return askConvert(f);
+          if (d.fmt != null) { var mf = W.floors[+d.fmt]; if (mf.mode === 'zeichnen') { if (mf.drawing && (mf.drawing.walls.length || mf.drawing.bounds.length)) { toast('Zurück zum Raster geht nicht, die Zeichnung bleibt'); return; } mf.mode = 'raster'; mf.drawing = null; return draw(); } if (S.floors.some(function (z) { return z.id === mf.id && z.rooms.length; })) { W.cur = W.floors.indexOf(mf); return askConvert(mf); } mf.mode = 'zeichnen'; mf.drawing = emptyDrawing(); mf.rooms.forEach(function (r) { r.cells = null; r.area = null; }); return draw(); }
           if ('pack' in d) { pack(f, true); return draw(); }
           if ('radd' in d) { var nr = newRoom(f, '', 'Raum', '🚪'); pack(f, false); W.sel = nr.id; return draw(); }
           if ('rdel' in d) { f.rooms = f.rooms.filter(function (r) { return r.id !== W.sel; }); W.sel = null; return draw(); }
@@ -1411,6 +1581,170 @@
           }
           el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
         });
+        // ---- Zeichen-Editor: Zeigen, Ziehen, Zoomen (zwei Finger oder + / −)
+        var ptrs = {}, op = null;
+        function zoomer() { return $('dlgBody').querySelector('.plan.draw.edit .zoomer'); }
+        function applyZoom() {
+          var z = zoomer(); if (!z) return;
+          W.zoom = Math.max(1, Math.min(4, W.zoom || 1)); W.pan = W.pan || [0, 0];
+          W.pan[0] = Math.max(0, Math.min(COLS - COLS / W.zoom, W.pan[0])); W.pan[1] = Math.max(0, Math.min(ROWS - ROWS / W.zoom, W.pan[1]));
+          z.style.transform = W.zoom > 1 ? 'scale(' + W.zoom + ') translate(' + (-100 * W.pan[0] / COLS) + '%,' + (-100 * W.pan[1] / ROWS) + '%)' : '';
+          paintEdit(W.floors[W.cur]);
+        }
+        W.afterDraw = applyZoom;
+        function ppu() { var z = zoomer(); return z ? z.getBoundingClientRect().width / COLS : 50; }
+        function unitAt(ev) { var r = zoomer().getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * COLS, (ev.clientY - r.top) / r.height * ROWS]; }
+        function ends(d) {
+          var a = [];
+          ['walls', 'bounds'].forEach(function (k) { (d[k] || []).forEach(function (s, i) { a.push({ k: k, i: i, j: 0, p: [s[0], s[1]] }, { k: k, i: i, j: 2, p: [s[2], s[3]] }); }); });
+          return a;
+        }
+        // auf Wandenden (in Reichweite) oder halbe Felder einrasten
+        function snap(d, p, R, skip) {
+          var best = null;
+          ends(d).forEach(function (e) {
+            if (skip && skip(e)) return;
+            var dd = Math.hypot(e.p[0] - p[0], e.p[1] - p[1]); if (dd < R && (!best || dd < best.d)) best = { d: dd, p: e.p };
+          });
+          if (best) return best.p.slice();
+          return [Math.max(0, Math.min(COLS, Math.round(p[0] * 2) / 2)), Math.max(0, Math.min(ROWS, Math.round(p[1] * 2) / 2))];
+        }
+        function paintEdit(f, extra) {
+          var z = zoomer(); if (!z || !f || f.mode !== 'zeichnen') return;
+          var d = f.drawing, r = 8 / ppu(), dw = z.querySelector('.dw'), de = z.querySelector('.dedit');
+          if (!de) { z.insertAdjacentHTML('beforeend', '<svg class="dedit" viewBox="0 0 ' + COLS + ' ' + ROWS + '" preserveAspectRatio="none" aria-hidden="true"></svg>'); de = z.querySelector('.dedit'); }
+          dw.innerHTML = drawStrokes(d, W.dsel);
+          var seen = {};
+          de.innerHTML = (W.dtool === 'move' || W.dtool === 'wand' || W.dtool === 'grenze' ? ends(d).filter(function (e) { var k = e.p.join(','); if (seen[k]) return false; return (seen[k] = 1); }).map(function (e) {
+            return '<circle class="hd" cx="' + fx(e.p[0]) + '" cy="' + fx(e.p[1]) + '" r="' + fx(r) + '" style="stroke-width:' + fx(r / 3) + '"/>'; }).join('') : '') + (extra || '');
+        }
+        function nearest(d, kinds, p, R) {
+          var best = null;
+          kinds.forEach(function (k) { (d[k] || []).forEach(function (s, i) { var q = G.nearSeg(s, p[0], p[1]); if (q.d < R && (!best || q.d < best.d)) best = { k: k, i: i, d: q.d, t: q.t, len: q.len }; }); });
+          return best;
+        }
+        function nearOpening(d, p, R) {
+          var best = null;
+          ['doors', 'windows'].forEach(function (k) { (d[k] || []).forEach(function (o, i) {
+            var g = onWall(d, o); if (!g) return;
+            var c = [(g.p1[0] + g.p2[0]) / 2, (g.p1[1] + g.p2[1]) / 2], dd = Math.hypot(c[0] - p[0], c[1] - p[1]);
+            if (dd < Math.max(R, g.b / 2) && (!best || dd < best.d)) best = { k: k, i: i, d: dd };
+          }); });
+          return best;
+        }
+        function removeWall(d, k, i) {
+          d[k].splice(i, 1);
+          if (k === 'walls') ['doors', 'windows'].forEach(function (z) {
+            d[z] = d[z].filter(function (o) { return o.w !== i; }).map(function (o) { return o.w > i ? Object.assign({}, o, { w: o.w - 1 }) : o; });
+          });
+        }
+        b.addEventListener('pointerdown', function (e) {
+          var f = W.floors[W.cur]; if (!f || f.mode !== 'zeichnen' || e.button > 0) return;
+          var plan = e.target.closest('.plan.draw.edit'); if (!plan) return;
+          e.preventDefault();
+          try { plan.setPointerCapture(e.pointerId); } catch (x) {}
+          ptrs[e.pointerId] = [e.clientX, e.clientY];
+          var ids = Object.keys(ptrs);
+          if (ids.length === 2) {
+            // zwei Finger: Zoomen und Verschieben; angefangene Linie verwerfen
+            var a = ptrs[ids[0]], c = ptrs[ids[1]];
+            if (op && op.undo) op.undo();
+            op = { type: 'pinch', d0: Math.hypot(a[0] - c[0], a[1] - c[1]), z0: W.zoom || 1, mid: unitAt({ clientX: (a[0] + c[0]) / 2, clientY: (a[1] + c[1]) / 2 }) };
+            return;
+          }
+          if (ids.length > 2) return;
+          var d = f.drawing, p = unitAt(e), touch = e.pointerType === 'touch', R = (touch ? 20 : 12) / ppu(), R2 = Math.max(R, 0.3);
+          var t = W.dtool;
+          W.dsel = null;
+          if (t === 'wand' || t === 'grenze') { var s0 = snap(d, p, R); op = { type: 'line', k: t === 'wand' ? 'walls' : 'bounds', a: s0, b: s0, R: R }; return paintEdit(f, line(s0, s0, 'pv')); }
+          if (t === 'move') {
+            var hit = ends(d).filter(function (x) { return Math.hypot(x.p[0] - p[0], x.p[1] - p[1]) < R; });
+            if (hit.length) {
+              var at = hit.sort(function (x, y) { return Math.hypot(x.p[0] - p[0], x.p[1] - p[1]) - Math.hypot(y.p[0] - p[0], y.p[1] - p[1]); })[0].p.slice();
+              var all = ends(d).filter(function (x) { return Math.abs(x.p[0] - at[0]) < 1e-6 && Math.abs(x.p[1] - at[1]) < 1e-6; });
+              op = { type: 'corner', list: all, from: at, R: R, before: JSON.stringify(d) }; return;
+            }
+            var opn = nearOpening(d, p, R2);
+            if (opn) { op = { type: 'slide', k: opn.k, i: opn.i }; W.dsel = { kind: opn.k, i: opn.i }; return paintEdit(f); }
+            op = { type: 'pan', start: [e.clientX, e.clientY], pan0: (W.pan || [0, 0]).slice(), target: e.target, moved: false }; return;
+          }
+          if (t === 'tuer' || t === 'fenster') {
+            var k = t === 'tuer' ? 'doors' : 'windows', ex = nearOpening(d, p, R2);
+            if (ex && ex.k === k) {
+              var o = d[k][ex.i];
+              if (k === 'doors') o.f = ((o.f || 0) + 1) % 4; else o.b = o.b >= 2 ? 0.5 : o.b + 0.5;
+            } else {
+              var w = nearest(d, ['walls'], p, R2); if (!w) { toast(t === 'tuer' ? 'Türen gehören auf eine Wand' : 'Fenster gehören auf eine Wand'); return; }
+              var bw = Math.min(k === 'doors' ? 1 : 1.5, w.len);
+              d[k].push({ w: w.i, t: fx(w.t), b: bw, f: 0 });
+              if (k === 'windows') delete d[k][d[k].length - 1].f;
+            }
+            op = null; return paintEdit(f);
+          }
+          if (t === 'loeschen') {
+            var del = nearOpening(d, p, R2);
+            if (del) d[del.k].splice(del.i, 1);
+            else { var ln = nearest(d, ['walls', 'bounds'], p, R2); if (!ln) return; removeWall(d, ln.k, ln.i); recalcAreas(f); }
+            op = null; return draw();
+          }
+          if (t === 'nutzung') {
+            var ar = (d.areas || []).filter(function (z) { return G.inPoly(z.pts, p[0], p[1]); });
+            ar.sort(function (x, y) { return G.polyArea(x.pts) - G.polyArea(y.pts); });
+            if (!ar.length) { toast('Hier ist keine geschlossene Fläche. Wände oder Grenzen schließen sie.'); return; }
+            op = null; delete ptrs[e.pointerId]; return askUses(f, ar[0]);
+          }
+        });
+        b.addEventListener('pointermove', function (e) {
+          if (!(e.pointerId in ptrs)) return;
+          ptrs[e.pointerId] = [e.clientX, e.clientY];
+          var f = W.floors[W.cur]; if (!op || !f) return;
+          var d = f.drawing;
+          if (op.type === 'pinch') {
+            var ids = Object.keys(ptrs); if (ids.length < 2) return;
+            var a = ptrs[ids[0]], c = ptrs[ids[1]], dist = Math.hypot(a[0] - c[0], a[1] - c[1]);
+            W.zoom = Math.max(1, Math.min(4, op.z0 * dist / (op.d0 || 1)));
+            var zr = zoomer().parentNode.getBoundingClientRect(), mx = ((a[0] + c[0]) / 2 - zr.left) / zr.width, my = ((a[1] + c[1]) / 2 - zr.top) / zr.height;
+            W.pan = [op.mid[0] - mx * COLS / W.zoom, op.mid[1] - my * ROWS / W.zoom];
+            return applyZoom();
+          }
+          var p = unitAt(e);
+          if (op.type === 'line') { op.b = snap(d, p, op.R); return paintEdit(f, line(op.a, op.b, 'pv')); }
+          if (op.type === 'corner') {
+            var np = snap(d, p, op.R, function (x) { return op.list.some(function (y) { return y.k === x.k && y.i === x.i && y.j === x.j; }); });
+            op.list.forEach(function (x) { var s = d[x.k][x.i]; s[x.j] = np[0]; s[x.j + 1] = np[1]; });
+            return paintEdit(f);
+          }
+          if (op.type === 'slide') { var o = d[op.k][op.i], s = d.walls[o.w]; if (s) o.t = fx(G.nearSeg(s, p[0], p[1]).t); return paintEdit(f); }
+          if (op.type === 'pan') {
+            var dx = e.clientX - op.start[0], dy = e.clientY - op.start[1];
+            if (Math.abs(dx) + Math.abs(dy) > 6) op.moved = true;
+            if ((W.zoom || 1) > 1) { W.pan = [op.pan0[0] - dx / ppu(), op.pan0[1] - dy / ppu()]; applyZoom(); }
+          }
+        });
+        function drawUp(e) {
+          if (!(e.pointerId in ptrs)) return;
+          delete ptrs[e.pointerId];
+          var f = W.floors[W.cur]; if (!op || !f) return;
+          var d = f.drawing, o = op;
+          if (o.type === 'pinch') { if (!Object.keys(ptrs).length) op = null; return; }
+          op = null;
+          if (o.type === 'line') {
+            if (Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]) < 0.25) return paintEdit(f);
+            d[o.k].push([o.a[0], o.a[1], o.b[0], o.b[1]]); recalcAreas(f); return draw();
+          }
+          if (o.type === 'corner') {
+            // Wand auf Laenge null weg
+            ['walls', 'bounds'].forEach(function (k) { for (var i = d[k].length - 1; i >= 0; i--) { var s = d[k][i]; if (Math.hypot(s[2] - s[0], s[3] - s[1]) < 0.01) removeWall(d, k, i); } });
+            recalcAreas(f); return draw();
+          }
+          if (o.type === 'slide') return draw();
+          if (o.type === 'pan' && !o.moved) {
+            var rb = o.target && o.target.closest && o.target.closest('[data-rid]');
+            W.sel = rb ? (W.sel === rb.dataset.rid ? null : rb.dataset.rid) : null; draw();
+            if (W.sel) { var ed = $('dlgBody').querySelector('.room-edit'); if (ed) ed.scrollIntoView({ block: 'nearest' }); }
+          }
+        }
+        b.addEventListener('pointerup', drawUp); b.addEventListener('pointercancel', drawUp);
         // ---- Malen
         function cellAt(plan, ev) {
           var box = plan.getBoundingClientRect(), gx = (ev.clientX - box.left) / box.width * COLS, gy = (ev.clientY - box.top) / box.height * ROWS;
@@ -1548,7 +1882,8 @@
             rooms: f.rooms.map(function (r) {
               var c = shaped(r) ? G.normalize(r.cells) : null;
               if (c && G.isRect(c)) { var bb = G.bbox(c); r.x = bb.x; r.y = bb.y; r.w = bb.w; r.h = bb.h; c = null; }
-              return { id: r.id, name: r.name.trim() || 'Raum', emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h, cells: c, area: f.mode === 'zeichnen' ? r.area || null : null };
+              if (f.mode === 'zeichnen' && (!r.area || r.x < 0)) { r.x = Math.max(0, r.x); r.y = Math.max(0, r.y); r.w = Math.max(1, Math.min(16 - r.x, r.w)); r.h = Math.max(1, Math.min(12 - r.y, r.h)); }
+              return { id: r.id, name: r.name.trim() || 'Raum', emoji: r.emoji, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h, cells: f.mode === 'zeichnen' ? null : c, area: f.mode === 'zeichnen' ? r.area || null : null };
             }) };
         }), merged: W.merged };
         var map = await Api.rpc('hh_plan_save', { p_household: S.household, p: payload }) || {};

@@ -2,8 +2,8 @@
 //   PW_DIR=<ordner mit playwright-core> node haushalt-grundriss-lokal.mjs <seiten-url> [bilder-ordner]
 //   <seiten-url> z. B. http://localhost:5627/haushalt/ (testlab/serve.mjs liefert site/ mit lokaler Supabase aus)
 // Voraussetzungen: lokale Supabase mit haushalt.sql, gruppen_kalender.sql, haushalt_rhythmus.sql, haushalt_grundriss.sql,
-// Demo-Haushalt "WG Sonnenweg" (Eric, Anna, Ben) und dessen Erdgeschoss als Rechteck-Plan (Flur, Kueche, Wohnzimmer, Bad,
-// Schlafzimmer wie in der Testbeschreibung). Der Test aendert den Plan dieses Haushalts.
+// Testkonto Eric (testdaten.sql). Der Test legt einen eigenen Haushalt "Grundriss-Test" an (BEHALTEN=1 laesst ihn stehen),
+// setzt ihn als Erics Favoriten und stellt den alten Favoriten am Ende wieder her.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -24,11 +24,15 @@ let fehler = 0;
 const pruefe = (c, msg) => { console.log((c ? 'ok    ' : 'FEHLER ') + msg); if (!c) fehler++; };
 const warte = ms => new Promise(r => setTimeout(r, ms));
 const sql = q => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', q], { encoding: 'utf8' }).trim();
-const HH = sql(`select id from public.hh_households where name = 'WG Sonnenweg'`);
 const ERIC = sql(`select id from public.wl_profiles where name = 'Eric'`);
 const raum = n => sql(`select id from public.hh_rooms where household_id = '${HH}' and name = '${n}' order by created_at limit 1`);
 const als = `select set_config('request.jwt.claims', '{"sub":"${ERIC}","role":"authenticated"}', true), set_config('request.jwt.claim.sub', '${ERIC}', true);`;
 const alsEric = q => sql(`begin; ${als} ${q}; commit;`);
+// eigener Test-Haushalt fuer Eric (als Favorit, damit die Seite ihn zeigt); wird am Ende geloescht
+sql(`delete from public.hh_households where name = 'Grundriss-Test'`);
+const HH = alsEric(`select public.hh_household_save(null, 'Grundriss-Test', '🏡')`).split(/\s+/).filter(l => /^[0-9a-f-]{36}$/.test(l))[0];
+const favVorher = sql(`select coalesce(fav_household::text, '') from public.hh_settings where user_id = '${ERIC}'`);
+sql(`insert into public.hh_settings (user_id, fav_household) values ('${ERIC}', '${HH}') on conflict (user_id) do update set fav_household = excluded.fav_household`);
 
 // Ausgangsplan herstellen: Erdgeschoss mit fuenf Rechtecken (Raeume neu, also ohne alte Formen)
 sql(`delete from public.hh_floors where household_id = '${HH}'`);
@@ -75,6 +79,7 @@ const raumImEditor = (p, name) => p.locator('#dlgBody .plan.edit .room', { hasTe
 
 try {
   const p = await neu();
+  globalThis.P = p;
   await p.goto(BASIS);
   await anmelden(p, 'eric');
   await p.click('#tabs [data-v="haushalt"]');
@@ -201,6 +206,87 @@ try {
   pruefe(await p.locator('#dlg .plan .room.shaped.on', { hasText: 'Wohnzimmer' }).count() === 1, 'Abhaken: Form antippen hakt den Raum ab');
   await p.keyboard.press('Escape');
 
+  // ---------------------------------------------------------------- Zeichen-Etage mit offener Wohn-Ess-Kueche
+  sql(`delete from public.hh_floors where household_id = '${HH}' and name = 'Obergeschoss'`);
+  await p.reload(); await p.waitForSelector('.hello');
+  await p.evaluate(() => document.querySelector('#tabs [data-v="haushalt"]').click());
+  await p.waitForSelector('.plan-card .plan');
+  await p.click('[data-plan-edit]');
+  await p.waitForSelector('#dlgBody .tools');
+  await p.click('#dlgFoot [data-back]'); await p.click('#dlgFoot [data-back]');
+  await p.click('#dlgBody [data-fadd="top"]');
+  const og = p.locator('#dlgBody .floor-row', { has: p.locator('input[value="Obergeschoss"]') });
+  await og.locator('[data-fmt]').click();
+  pruefe((await og.locator('[data-fmt]').textContent()).includes('Zeichnen'), 'Etage anlegen: Wahl Raster oder Zeichnen');
+  await warte(300); await bild(p, '13-etage-zeichnen-waehlen');
+  await p.click('#dlgFoot [data-next]'); await p.click('#dlgFoot [data-next]');
+  await p.locator('#dlgBody .floor-tabs .chip', { hasText: 'Obergeschoss' }).click();
+  await p.waitForSelector('#dlgBody .plan.draw.edit');
+  pruefe(await p.locator('#dlgBody .dtools button').count() === 7, 'Zeichen-Editor mit 7 Werkzeugen');
+  const pkt = async (x, y) => { const b = await p.locator('#dlgBody .plan.draw.edit .zoomer').boundingBox(); return { x: b.x + x * b.width / COLS, y: b.y + y * b.height / ROWS }; };
+  const ziehe = async (a, c) => { const q0 = await pkt(...a), q1 = await pkt(...c); await p.mouse.move(q0.x, q0.y); await p.mouse.down(); await p.mouse.move(q1.x, q1.y, { steps: 8 }); await p.mouse.up(); await warte(150); };
+  const tip = async (x, y) => { const q = await pkt(x, y); await p.mouse.click(q.x, q.y); await warte(200); };
+  await p.click('#dlgBody [data-dtool="wand"]');
+  await ziehe([0.5, 0.5], [9.5, 0.5]); await ziehe([9.5, 0.5], [9.5, 6.5]); await ziehe([9.5, 6.5], [0.5, 6.5]); await ziehe([0.5, 6.5], [0.5, 0.5]);
+  await ziehe([7, 0.5], [7, 6.5]);
+  pruefe(await p.locator('#dlgBody .plan.draw .area').count() + await p.locator('#dlgBody .plan.draw .room.area1').count() === 2, 'Waende: zwei geschlossene Flaechen erkannt');
+  await p.click('#dlgBody [data-dtool="grenze"]');
+  await ziehe([3.5, 0.52], [3.5, 6.48]);
+  pruefe(await p.locator('#dlgBody .plan.draw .area').count() === 3, 'Gestrichelte Grenze teilt den offenen Bereich (3 Flaechen)');
+  await p.click('#dlgBody [data-dtool="tuer"]'); await tip(7, 3.5); await tip(7, 3.5);
+  await p.click('#dlgBody [data-dtool="fenster"]'); await tip(2, 0.5); await tip(8.25, 0.5);
+  // Nutzungen: links Kueche, Mitte Wohnzimmer + Esszimmer (eine Flaeche, zwei Nutzungen), rechts Bad
+  await p.click('#dlgBody [data-dtool="nutzung"]');
+  await tip(2, 3.5); await p.waitForSelector('.dlg-ask[open]');
+  await p.locator('#askBody .chip[data-kind="kueche"]').click(); await p.click('.dlg-ask [data-ask="ok"]');
+  await tip(5.2, 3.5);
+  await p.waitForSelector('.dlg-ask[open]');
+  await p.locator('#askBody .chip[data-kind="wohnen"]').click(); await p.locator('#askBody .chip[data-kind="essen"]').click();
+  await warte(300); await bild(p, '14-nutzung-waehlen');
+  await p.click('.dlg-ask [data-ask="ok"]');
+  await tip(8.25, 3.5); await p.waitForSelector('.dlg-ask[open]');
+  await p.locator('#askBody [data-uses]').nth(1).locator('.chip', { hasText: 'Bad' }).click(); await p.click('.dlg-ask [data-ask="ok"]');
+  await warte(200);
+  pruefe(await p.locator('#dlgBody .plan.draw .area.multi .room.use').count() === 2, 'Offener Bereich mit zwei Nutzungen');
+  // Ecke verschieben: obere rechte Ecke ein halbes Feld nach rechts
+  await p.click('#dlgBody [data-dtool="move"]');
+  await ziehe([9.5, 0.5], [10, 0.5]);
+  pruefe(await p.evaluate(() => !!document.querySelector('#dlgBody .dw .wl[x2="10"], #dlgBody .dw .wl[x1="10"]')), 'Ecke verschoben, Waende ziehen mit');
+  await bild(p, '15-zeichnen-editor');
+  // Zoom
+  await p.click('#dlgBody [data-zoom="1"]');
+  pruefe(/scale\(1\.5/.test(await p.locator('#dlgBody .zoomer').getAttribute('style') || ''), 'Vergroessern');
+  await bild(p, '16-zeichnen-zoom');
+  await p.click('#dlgBody [data-zoom="-1"]');
+  await p.click('#dlgFoot [data-submit]');
+  await p.waitForSelector('#dlg', { state: 'hidden' });
+  const ogId = sql(`select id from public.hh_floors where household_id = '${HH}' and name = 'Obergeschoss'`);
+  pruefe(sql(`select mode || ',' || jsonb_array_length(drawing->'walls') || ',' || jsonb_array_length(drawing->'bounds') || ',' || jsonb_array_length(drawing->'doors') || ',' || jsonb_array_length(drawing->'windows') || ',' || jsonb_array_length(drawing->'areas') from public.hh_floors where id = '${ogId}'`) === 'zeichnen,5,1,1,2,3', 'DB: Zeichnung mit 5 Waenden, 1 Grenze, 1 Tuer, 2 Fenstern, 3 Flaechen');
+  pruefe(sql(`select count(distinct area) || ',' || count(*) from public.hh_rooms where floor_id = '${ogId}' and name in ('Wohnzimmer', 'Esszimmer')`) === '1,2', 'DB: Wohnzimmer und Esszimmer teilen sich eine Flaeche');
+  pruefe(sql(`select count(*) from public.hh_rooms where floor_id = '${ogId}' and area is not null`) === '4', 'DB: vier Nutzungen mit Flaeche');
+  // Ansicht
+  await p.locator('.plan-card [data-pfloor]', { hasText: 'Obergeschoss' }).click();
+  await p.waitForSelector('.plan-card .plan.draw');
+  await p.locator('.plan-card').scrollIntoViewIfNeeded();
+  await bild(p, '17-zeichnung-ansicht');
+  await p.locator('.plan-card .room.use', { hasText: 'Esszimmer' }).click();
+  await p.waitForSelector('#dlg[open]');
+  pruefe(/Esszimmer/.test(await p.textContent('#dlgTitle')), 'Nutzung antippen oeffnet den Raum');
+  await p.keyboard.press('Escape'); await p.waitForSelector('#dlg', { state: 'hidden' });
+  // Raster-Etage umwandeln (nur ansehen, nicht speichern)
+  await p.locator('.plan-card [data-pfloor]', { hasText: 'Erdgeschoss' }).click();
+  await p.click('[data-plan-edit]');
+  await p.waitForSelector('#dlgBody [data-fmode]');
+  await p.click('#dlgBody [data-fmode]');
+  await p.waitForSelector('.dlg-ask[open]');
+  pruefe(/Zurück zum Raster geht danach nicht/.test(await p.textContent('#askBody')), 'Umwandeln: Hinweis, dass es kein Zurueck gibt');
+  await p.click('.dlg-ask [data-ask="yes"]');
+  await p.waitForSelector('#dlgBody .plan.draw.edit');
+  pruefe(await p.locator('#dlgBody .plan.draw .room.area1').count() >= 4, 'Umgewandelt: Raeume sitzen auf ihren Flaechen');
+  await warte(200); await bild(p, '18-raster-umgewandelt');
+  await p.click('#dlg .dlg-top [data-close]'); await p.waitForSelector('#dlg', { state: 'hidden' });
+  pruefe(sql(`select mode from public.hh_floors where household_id = '${HH}' and name = 'Erdgeschoss'`) === 'raster', 'Ohne Speichern bleibt das Erdgeschoss ein Raster');
+
   // Handy
   const m = await neu({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto(BASIS);
@@ -214,12 +300,28 @@ try {
   await m.click('#dlgBody [data-tool="feld"]');
   await bild(m, '12-handy-editor');
   pruefe(await m.evaluate(() => { const t = document.querySelector('#dlgBody .tools'); return t.scrollWidth <= t.clientWidth + 2; }), 'Handy: Werkzeugleiste passt in die Breite');
+  // Handy: Zeichen-Etage im Editor, Nutzung per Finger antippen
+  await m.locator('#dlgBody .floor-tabs .chip', { hasText: 'Obergeschoss' }).click();
+  await m.waitForSelector('#dlgBody .plan.draw.edit');
+  pruefe(await m.evaluate(() => { const t = document.querySelector('#dlgBody .dtools'); return t.scrollWidth <= t.clientWidth + 2; }), 'Handy: Zeichen-Werkzeuge passen in die Breite');
+  await m.click('#dlgBody [data-dtool="nutzung"]');
+  { const b = await m.locator('#dlgBody .plan.draw.edit .zoomer').boundingBox(); await m.touchscreen.tap(b.x + 2 * b.width / COLS, b.y + 3.5 * b.height / ROWS); }
+  await m.waitForSelector('.dlg-ask[open]');
+  pruefe(await m.locator('#askBody .chip.on[data-kind="kueche"]').count() === 1, 'Handy: Fläche antippen zeigt ihre Nutzung');
+  await m.click('.dlg-ask [data-ask="no"]'); await m.waitForSelector('.dlg-ask', { state: 'hidden' });
+  await bild(m, '19-handy-zeichnen');
 
   pruefe(!pfehler.length, 'Keine Skriptfehler' + (pfehler.length ? ': ' + pfehler.join(' | ') : ''));
 } catch (e) {
-  console.log('FEHLER Abbruch: ' + e.message); fehler++;
+  console.log('FEHLER Abbruch: ' + e.message.split(String.fromCharCode(10))[0]); fehler++;
+  if (pfehler.length) console.log('Skriptfehler: ' + pfehler.join(' | '));
+  if (globalThis.P && BILDER) await globalThis.P.screenshot({ path: path.join(BILDER, 'fehler.png') }).catch(() => {});
 } finally {
   await browser.close();
+}
+if (!process.env.BEHALTEN) {
+  sql(`delete from public.hh_households where id = '${HH}'`);
+  sql(`update public.hh_settings set fav_household = (select id from public.hh_households where id::text = '${favVorher}') where user_id = '${ERIC}'`);
 }
 console.log(fehler ? fehler + ' Fehler' : 'Alle Grundriss-Pruefungen bestanden');
 console.log('Plan vorher: ' + vorher);
