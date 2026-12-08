@@ -121,6 +121,33 @@ Umgesetzt nach dem Konzept https://claude.ai/artifact/EXJXsqq6N2CKGUKrMvtUw5. Wo
 - Screenshots vorher und nachher: `C:\Users\tiny-lab\skeison-dev\wt-gaming-personen-design\_screens\`.
 - **Beim Merge:** keine Konflikte.
 
+### Hauptseite breit (Merge von `lokal/hauptseite-breit`, `17f8163`, `8c3df6f`, `03fe6ad`, Merges `b78733a` und `9e40521`)
+
+- **Neue Reihenfolge:** Wunschliste | Kalender nebeneinander, darunter Gaming (Profil und Hub | Skeison Games, dann Minecraft-Server), darunter 3D-Druck | Haushaltsmanager nebeneinander, ganz unten Projekte. Die große Hausmesse-Kachel ist weg, die kleine Raumbuchungs-Kachel unter Projekte bleibt. Ihr Knopf „Zur Hausmesse ↗“ führt jetzt zur Stand-23-Seite.
+- **Breite:**
+  - Neue Datei `site/home-grid.css` mit CSS Grid und Container-Queries (`container-type: inline-size` je Kachel und für `main`). Media-Queries gibt es nur als Rückfall in `@supports not`.
+  - `.wrap` ist bis 2480px breit.
+  - Je breiter eine Kachel, desto mehr zeigt sie (`.hg-mehr`):
+    - Beispielwoche und „Als Nächstes“ im Kalender
+    - Eckdaten beim 3D-Druck
+    - 2 weitere Demo-Wünsche und eine Schritte-Leiste in der Wunschliste
+    - 3 Haushaltsbilder in einer Reihe
+  - Ab 1700px stehen Profil/Hub, Games und Minecraft in drei Spalten, die Projekte in 4 Spalten.
+  - Am Handy ist alles einspaltig.
+- **Skeison Games:**
+  - Eigene Kachel mit Funktionen-Liste und Beispiel-Podium (je nach Breite).
+  - Der Knopf „App laden“ (`games-latest/SK-Games.apk`) erscheint nur am Handy (bis 760px, Touch, wie die App-Leiste der Konto-Leiste). Auf dem iPhone blendet `main.js` ihn aus.
+  - Neu: „Games“ in der Navigation (ohne Konto-Knopf zwischen 761 und 1180px ausgeblendet, im Konto-Menü sichtbar) und „Skeison Games“ in der Fußzeile.
+- **Kalender-Vorschau:** `#kalVorschau` steht schon in der Kalender-Kachel. Beim späteren Merge von `lokal/kalender-vorschau` kommt nur `home-kalender.js` dazu. Falls git in `index.html` einen Konflikt meldet: `-X diff-algorithm=patience` mergt sauber.
+- **Umfang:** `main.js` läuft auch ohne `#hausmesse`. Keine SQL nötig, kein APK-Update.
+- **Beim Merge:** keine Konflikte (Konto-Leiste war schon drin, beide Skripte hinter `main.js` bleiben).
+- **Getestet:**
+  - `hosting/test/rauchtest.mjs`: 6/6 Seiten ok.
+  - Hauptseite bei 390, 820, 1440 und 2560px ohne Skriptfehler, App-Knopf und Games-Link wie oben geprüft.
+  - Bei 820, 1440 und 2560px scrollt die Seite nicht waagerecht.
+  - **Bei 390px scrollt sie 20px waagerecht.** Das liegt am Kopf der Konto-Leiste (Early-Access-Pill und Profil-Symbol schieben den Menü-Knopf auf 410px). Es tritt genauso vor diesem Merge auf (`afb5561`). Auf `lokal/hauptseite-breit` allein scrollt nichts waagerecht.
+  - Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\abend-update-2026-12-08-2\hauptseite-breit-*.png`, Vorher/Nachher aus dem Branch: `C:\Users\tiny-lab\skeison-dev\.screens\hauptseite-breit\`.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
