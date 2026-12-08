@@ -45,12 +45,13 @@
   var esc = function (s) { return SG.esc(s); };
 
   // ---------------------------------------------------------------- Hilfen
-  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function eur(v) { return v == null || isNaN(v) ? '–' : (+v).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
   function catOf(k) { return CATS.filter(function (c) { return c.k === k; })[0]; }
   function okey(o) { return o || 'me'; }
   function cur() { return st.data[okey(st.owner)] || null; }
-  function cardPrice(c) { return c.source === 'manual' ? (c.manual_price == null ? null : +c.manual_price) : (c.price == null ? null : +c.price); }
+  // Eigener Preis (nur diese Sammlung) vor dem gemeinsamen Richtwert
+  function cardPrice(c) { return c.manual_price != null ? +c.manual_price : c.source === 'manual' || c.price == null ? null : +c.price; }
+  function stand(d) { return new Date(d + 'T12:00:00').toLocaleDateString('de-DE'); }
   function uuid() { return SG.uuid(); }
   // Bildadresse: Referenzbild der Quelle (TCGdex-Basis + Groesse, Scryfall direkt, Yu-Gi-Oh! aus sc-ref) oder eigenes Foto
   function refUrl(c, big) {
@@ -93,24 +94,24 @@
     if (!paths.length) return;
     try { var m = await Api.signedUrls('sc-photos', paths, 3600); for (var p in m) { st.photos[p] = m[p]; at[p] = now; } } catch (e) { /* ohne Fotos weiter */ }
   }
-  // Richtpreise der eigenen Karten einmal am Tag aus der Quelle holen und in sc_prices ablegen (fuer alle sichtbar)
+  // Richtwerte: holt und speichert nur der Server (Edge Function sc-prices, monatlich und auf Anfrage). Die Seite fragt fuer
+  // eigene Karten ohne Richtwert oder mit Richtwert aelter als ein Monat nach; der Server prueft das selbst noch einmal.
   async function refreshPrices() {
     if (st.pricing) return; st.pricing = true;
-    var d = st.data.me, t = today(), changed = false, n = 0;
+    var d = st.data.me, changed = false, alt = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
     try {
-      var todo = (d && d.cards || []).filter(function (c) { return c.source !== 'manual' && c.price_on !== t; });
-      var seen = {};
-      for (var i = 0; i < todo.length && n < 40; i++) {
-        var c = todo[i], key = c.source + '|' + c.ref + '|' + c.variant;
-        if (seen[key]) continue; seen[key] = 1; n++;
-        var v = null;
-        try { v = await SCScan.price(c); } catch (e) { if (e.code === 'network') break; continue; }
-        try { await Api.upsert('sc_prices', [{ source: c.source, ref: c.ref, variant: c.variant, eur: v == null ? null : Math.round(v * 100) / 100, fetched_on: t }]); }
-        catch (e) { /* hat heute schon jemand eingetragen */ }
-        d.cards.forEach(function (x) { if (x.source === c.source && x.ref === c.ref && x.variant === c.variant) { x.price = v; x.price_on = t; } });
-        changed = true;
-      }
-    } finally {
+      var seen = {}, todo = (d && d.cards || []).filter(function (c) {
+        var k = c.source + '|' + c.ref + '|' + c.variant;
+        if (c.source === 'manual' || seen[k] || (c.price_on && c.price_on > alt)) return false;
+        return (seen[k] = true);
+      }).slice(0, 20);
+      if (!todo.length) return;
+      var r = await Api.fn('sc-prices', { cards: todo.map(function (c) { return { source: c.source, ref: c.ref, variant: c.variant }; }) });
+      (r && r.prices || []).forEach(function (p) {
+        d.cards.forEach(function (x) { if (x.source === p.source && x.ref === p.ref && x.variant === p.variant) { x.price = p.eur; x.price_on = p.fetched_on; changed = true; } });
+      });
+    } catch (e) { /* ohne Netz: beim naechsten Laden */ }
+    finally {
       st.pricing = false;
       if (changed) { SG.setLocal('sc-me', d); if (SG.view() === 'sammlung' && !SG.dlgOpen()) SG.render(); }
     }
@@ -143,12 +144,14 @@
       friends.map(function (p) { return chip(p.id, p, String(p.name || '').split(' ')[0]); }).join('') + '</div>';
   }
   function stats(d, cat) {
-    var n = 0, v = 0, priced = 0;
+    var n = 0, v = 0, priced = 0, on = null;
     d.cards.forEach(function (c) {
       if (c.category !== cat) return; n += c.qty;
       var p = cardPrice(c); if (p != null) { v += p * c.qty; priced++; }
+      // aeltester Stand der verwendeten Richtwerte (eigene Preise zaehlen nicht)
+      if (p != null && c.manual_price == null && c.price_on && (!on || c.price_on < on)) on = c.price_on;
     });
-    return { n: n, v: priced ? v : null };
+    return { n: n, v: priced ? v : null, on: on };
   }
   function shelfTabs(d) {
     return '<nav class="sc-tabs" aria-label="Vitrinen">' + CATS.map(function (c) {
@@ -163,7 +166,7 @@
     if (!sc.visible) return '<section class="card sc-shelf"><div class="empty"><span class="em">🔒</span><b>Nicht freigegeben</b>' + who + ' Vitrine „' + esc(c.n) + '“ ist nur für ' + (sc.visibility === 'me' ? 'die Besitzerin oder den Besitzer selbst' : 'Freunde') + ' sichtbar.</div></section>';
     var s = stats(d, c.k), cards = d.cards.filter(function (x) { return x.category === c.k; });
     var h = '<section class="card sc-shelf"><div class="sc-head"><div><p class="eyebrow">' + who + ' Vitrine</p><h1>' + esc(c.n) + '</h1>' +
-      '<p class="sc-sum"><b>' + s.n + '</b> ' + (s.n === 1 ? 'Karte' : 'Karten') + (s.v != null ? ' · <b>' + eur(s.v) + '</b> <span class="sc-rw" title="Richtwert aus Cardmarket-Preisen, keine Bewertung">Richtwert</span>' : '') + '</p></div>';
+      '<p class="sc-sum"><b>' + s.n + '</b> ' + (s.n === 1 ? 'Karte' : 'Karten') + (s.v != null ? ' · <b>' + eur(s.v) + '</b> <span class="sc-rw" title="Richtwert aus Cardmarket-Preisen, keine Bewertung">Richtwert' + (s.on ? ', Stand ' + stand(s.on) : '') + '</span>' : '') + '</p></div>';
     if (d.mine) {
       h += '<div class="sc-acts"><label class="sc-vis"><span>Sichtbar für</span><select data-sc-vis>' + Object.keys(VIS).map(function (v) {
         return '<option value="' + v + '"' + (sc.visibility === v ? ' selected' : '') + '>' + VIS[v] + '</option>'; }).join('') + '</select></label>' +
@@ -310,20 +313,21 @@
       c.rarity ? ['Seltenheit', c.rarity] : null,
       ['Variante', VNAME[c.variant] || c.variant], ['Zustand', COND[c.condition] || c.condition],
       c.artist ? ['Illustration', c.artist] : null,
-      ['Richtpreis', eur(p) + (c.qty > 1 && p != null ? ' · ×' + c.qty + ' = ' + eur(p * c.qty) : '') + (c.source !== 'manual' && c.price_on ? ' (Cardmarket, Stand ' + new Date(c.price_on + 'T12:00:00').toLocaleDateString('de-DE') + ')' : '')]
+      ['Preis', eur(p) + (c.qty > 1 && p != null ? ' · ×' + c.qty + ' = ' + eur(p * c.qty) : '') + (c.manual_price != null ? ' (eigener Preis)' : c.source !== 'manual' && c.price_on ? ' (Richtwert, Stand ' + stand(c.price_on) + ')' : '')],
+      c.manual_price != null && c.source !== 'manual' ? ['Richtwert', c.price == null ? 'keiner' : eur(+c.price) + (c.price_on ? ' (Stand ' + stand(c.price_on) + ')' : '')] : null
     ].filter(Boolean);
     var body = '<div class="sc-detail">' + card3d(c, front, glare) +
       (ref && ph ? '<p class="sc-toggle"><button class="btn ghost small" type="button" data-sc-photo>' + (front === ph ? 'Datenbankbild zeigen' : 'Eigenes Foto zeigen') + '</button></p>' : '') +
       '<p class="hint">Ziehen dreht die Karte, Tippen zeigt die Rückseite (eigenes Skeison-Motiv).</p>' +
       (c.scanned ? '<p class="sc-badge-line"><span class="sc-scanned">Gescannt</span> Per Kamera erfasst, Code erkannt und Bild mit der Datenbank verglichen (' + Math.round((c.scan_score || 0) * 100) + ' %). Kein Echtheitsnachweis.</p>' : '') +
       '<dl class="sc-facts">' + facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' +
-      '<p class="sc-rwnote">Richtwert: Durchschnitt bzw. Trend von Cardmarket, täglich übernommen. Keine Bewertung und kein Angebot.</p>';
+      '<p class="sc-rwnote">Richtwert: Trend bzw. Durchschnitt von Cardmarket, einmal im Monat vom Server geprüft. Keine Bewertung und kein Angebot.</p>';
     if (mine) {
       body += '<fieldset class="sc-edit"><legend>Bearbeiten</legend><div class="sc-2">' +
         '<div class="field"><label for="scQty">Anzahl</label><input class="inp" id="scQty" type="number" min="1" max="999" value="' + c.qty + '"></div>' +
         '<div class="field"><label for="scVar">Variante</label><select class="inp" id="scVar">' + (VARIANTS[c.category] || ['normal']).map(function (v) { return '<option value="' + v + '"' + (v === c.variant ? ' selected' : '') + '>' + VNAME[v] + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label for="scCond">Zustand</label><select class="inp" id="scCond">' + Object.keys(COND).map(function (v) { return '<option value="' + v + '"' + (v === c.condition ? ' selected' : '') + '>' + COND[v] + '</option>'; }).join('') + '</select></div></div>' +
-        (c.source === 'manual' ? '<div class="field"><label for="scPrice">Eigener Preis in € (optional)</label><input class="inp" id="scPrice" type="text" inputmode="decimal" autocomplete="off" value="' + (c.manual_price == null ? '' : c.manual_price) + '"></div>' : '') +
+        ('<div class="field"><label for="scPrice">Eigener Preis in € (optional' + (c.source === 'manual' ? '' : ', gilt nur für deine Sammlung') + ')</label><input class="inp" id="scPrice" type="text" inputmode="decimal" autocomplete="off" value="' + (c.manual_price == null ? '' : c.manual_price) + '"></div>') +
         '<label class="check"><input type="checkbox" id="scFav"' + (c.favorite ? ' checked' : '') + '> Lieblingskarte (steht oben in der Vitrine)</label></fieldset>';
     }
     SG.openDlg({

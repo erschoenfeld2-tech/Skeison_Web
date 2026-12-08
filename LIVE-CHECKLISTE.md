@@ -27,8 +27,14 @@ Deshalb kann die Datenbank vorher live gehen, ohne dass auf skeison.de etwas kap
    - Trigger `private.sp_grp_check`
    - `sp_meeting_json` mit Gruppe/Termin
    - `sp_profile_cards` (Hub-Profil)
-6. [ ] Danach Security- und Performance-Advisor ansehen. Neue Warnungen zu `grp_*`, `sp_*`, `sc_*` klären.
-7. [ ] Kurzprobe als angemeldeter Nutzer:
+6. [ ] `supabase/spiele_review.sql`: Trigger `private.sp_meeting_guard` (Ersteller, Beginn und Code eines Treffens fest, beendet bleibt beendet).
+7. [ ] `supabase/spiele_preise.sql` (Richtwerte nur vom Server, monatlich):
+   - `sc_prices` für Nutzer nur noch lesbar, `sc_price_queue`/`sc_price_store` nur `service_role`
+   - Geheimnis `app_config.sc_price_secret`, `private.sc_price_run()`
+   - pg_cron-Job `sc-prices-monthly` (`*/10 2-3 1-3 * *`, UTC: am 1. bis 3. nachts alle 10 Minuten eine Portion bis 150 Karten)
+   - Voraussetzung: Edge Function `sc-prices` ist deployt (siehe 3), sonst laufen die Aufrufe ins Leere (schadet nicht)
+8. [ ] Danach Security- und Performance-Advisor ansehen. Neue Warnungen zu `grp_*`, `sp_*`, `sc_*` klären.
+9. [ ] Kurzprobe als angemeldeter Nutzer:
    - `select public.sp_state();` liefert `recent`.
    - `select public.grp_calendar(now(), now() + interval '7 days', null);` liefert `{events: …}`.
    - anon darf `sp_profile_cards` nicht aufrufen.
@@ -57,6 +63,14 @@ Rückweg, falls nötig: die Dateien in umgekehrter Reihenfolge zurücknehmen. `s
   1. Angemeldet eine Yu-Gi-Oh!-Karte suchen.
   2. In `sc-ref/ygo/` erscheint `<id>.jpg`.
   3. Ein zweiter Aufruf lädt nichts neu.
+- [ ] `supabase/functions/sc-prices` deployen, **Verify JWT aus** (der Monatslauf aus pg_cron kommt ohne Nutzer-Token,
+  mit `x-webhook-secret`; Nutzer-Anfragen prüft die Function selbst per `auth.getUser`). Nur Standard-Secrets.
+- [ ] Probe Richtwerte:
+  1. Angemeldet eine neue Karte in die Sammlung legen: nach kurzer Zeit steht „Richtwert, Stand <heute>“ an Karte und Vitrine,
+     in `sc_prices` steht eine Zeile mit `fetched_on = heute`.
+  2. Als Nutzer `insert into sc_prices …` bzw. `update` versuchen: abgelehnt.
+  3. Monatslauf von Hand anstoßen: `select private.sc_price_run();` (macht nur etwas, wenn ein Richtwert fehlt oder älter als ein Monat ist);
+     in den Function-Logs erscheint der Aufruf, danach `select jobname, schedule from cron.job where jobname = 'sc-prices-monthly';`.
 - `wl-steam-sync` ist schon live, keine Änderung.
 
 ## 4. Seite (Merge nach main → `pages.yml` lädt nach Hetzner und GitHub Pages)
@@ -115,6 +129,8 @@ Seite (`PW_DIR=<playwright-core>`, `node <datei> <lokaler-key> [ordner]`):
 - `games-lokal.mjs`
 - `games-statistik-lokal.mjs`
 - `games-sammlung-lokal.mjs` (mit `SC_FN`)
+- `games-preise-lokal.mjs` (startet `sc-prices` in einem eigenen Container mit einer Attrappe der Kartendienste)
+- `games-nutzertest-lokal.mjs`
 - `games-design-lokal.mjs`
 - `games-kalender-hub-lokal.mjs`
 - `gruppen-kalender-lokal.mjs`

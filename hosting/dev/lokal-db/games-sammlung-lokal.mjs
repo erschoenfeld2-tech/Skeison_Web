@@ -103,8 +103,18 @@ async function kontext(opts) {
     const a = await fetch(FN, { method: q.method(), headers: h, body: q.postData() });
     r.fulfill({ status: a.status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: await a.text() });
   });
+  // Richtwerte holt der Server (sc-prices, eigener Test games-preise-lokal.mjs); hier eine feste Antwort
+  await ctx.route('**/functions/v1/sc-prices', async r => {
+    const q = r.request();
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }, body: 'ok' });
+    const cards = JSON.parse(q.postData() || '{}').cards || [];
+    preisAnfragen.push(cards.map(c => c.ref).join(','));
+    r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ prices: cards.map(c => ({ source: c.source, ref: c.ref, variant: c.variant, eur: 2.5, fetched_on: new Date().toISOString().slice(0, 10) })) }) });
+  });
   return ctx;
 }
+const preisAnfragen = [];
 async function anmelden(ctx, wer) {
   const p = await ctx.newPage();
   p.on('pageerror', e => { console.log('Seitenfehler: ' + e.message); fehler++; });
@@ -160,11 +170,11 @@ try {
   pruefe(k1 && k1.scanned && k1.scan_score >= 0.8 && k1.photo_path === ERIC + '/' + k1.id + '.jpg', 'Karte gespeichert: gescannt, Bildvergleich ' + (k1 && k1.scan_score) + ', Foto im privaten Bucket');
   pruefe(fotos().length === 1, 'Foto liegt in sc-photos');
   pruefe(await p.$$eval('.sc-grid .sc-card .sc-scanned', b => b.length) === 1, 'Kachel mit Abzeichen "Gescannt"');
-  // Richtpreis (TCGdex, einmal am Tag in sc_prices)
+  // Richtwert: die Seite fragt den Server (sc-prices) und schreibt selbst nichts mehr in sc_prices
   await p.waitForFunction(() => !/–/.test((document.querySelector('.sc-grid .sc-p') || {}).textContent || '–'), null, { timeout: 30000 }).catch(() => {});
-  const preis = sql(`select coalesce(eur::text, 'leer') || ' am ' || fetched_on from public.sc_prices where source = 'tcgdex' and ref = 'sv01-081' and variant = 'normal'`);
-  pruefe(/am \d{4}-\d\d-\d\d/.test(preis), 'Richtpreis des Tages in sc_prices: ' + preis);
-  pruefe(/Richtwert/.test(await p.textContent('.sc-sum')), 'Gesamtwert der Vitrine mit Hinweis "Richtwert"');
+  pruefe(preisAnfragen.some(x => x.includes('sv01-081')), 'Seite fragt den Richtwert der neuen Karte beim Server an');
+  pruefe(sql(`select count(*) from public.sc_prices where ref = 'sv01-081' and fetched_on = current_date and eur = 2.5`) === '0', 'Seite schreibt keinen Richtwert selbst');
+  pruefe(/Richtwert, Stand/.test(await p.textContent('.sc-sum')), 'Gesamtwert der Vitrine mit "Richtwert, Stand ..."');
 
   // 3D-Karte: ziehen dreht, Tippen zeigt die eigene Rueckseite
   await p.click('.sc-grid .sc-card');

@@ -23,8 +23,8 @@ create function t.foto(wer text, n int) returns text language sql as $$ select t
 -- Sammlung als jsonb aus Sicht der aktuellen Person
 create function t.vit(s jsonb, cat text) returns jsonb language sql as $$ select v from jsonb_array_elements(s->'showcases') v where v->>'category' = cat $$;
 create function t.karten(s jsonb, cat text) returns int language sql as $$ select count(*)::int from jsonb_array_elements(s->'cards') c where c->>'category' = cat $$;
-grant usage on schema t to authenticated, anon;
-grant execute on all functions in schema t to authenticated;
+grant usage on schema t to authenticated, anon, service_role;
+grant execute on all functions in schema t to authenticated, service_role;
 -- Vorhandene Sammlungen (z. B. aus dem Browser-Test) nur in dieser Transaktion beiseite
 delete from public.sc_cards; delete from public.sc_energy; delete from public.sc_showcases; delete from public.sc_reports; delete from public.sc_prices;
 
@@ -64,16 +64,33 @@ select t.ok(public.sc_energy_add('psychic', 'reverse', 2) = 2, 'Psycho Holo/Reve
 select t.ok(t.fehler($q$ select public.sc_energy_add('pikachu', 'normal', 1) $q$) like '%check%', 'unbekannter Energietyp: abgelehnt');
 select t.ok(t.fehler($q$ select public.sc_energy_add('fire', 'gold', 1) $q$) like '%check%', 'unbekannte Seltenheit: abgelehnt');
 
--- ---------------------------------------------------------------- Preise (Tageswert)
-select t.ok(t.fehler($q$ insert into public.sc_prices (source, ref, variant, eur) values ('tcgdex', 'swsh3-136', 'reverse', 0.33) $q$) = '', 'Tagespreis eintragen');
-select t.ok(t.fehler($q$ insert into public.sc_prices (source, ref, variant, eur, fetched_on) values ('tcgdex', 'base1-4', 'normal', 1, current_date - 1) $q$) <> '', 'Preis mit altem Datum: abgelehnt');
-update public.sc_prices set eur = 999 where ref = 'swsh3-136';
-select t.ok((select eur from public.sc_prices where ref = 'swsh3-136') = 0.33, 'heutigen Preis ueberschreiben: wirkt nicht');
+-- ---------------------------------------------------------------- Richtwerte (spiele_preise.sql): nur der Server schreibt
+select t.ok(t.fehler($q$ insert into public.sc_prices (source, ref, variant, eur) values ('tcgdex', 'swsh3-136', 'reverse', 999) $q$) like '%permission%', 'Nutzer darf keinen Richtwert eintragen');
 reset role;
-update public.sc_prices set fetched_on = current_date - 2 where ref = 'swsh3-136';
+insert into public.sc_prices (source, ref, variant, eur, fetched_on) values ('tcgdex', 'base1-4', 'normal', 300, current_date - 40);
 select t.als('Eric'); set local role authenticated;
-update public.sc_prices set eur = 0.35, fetched_on = current_date where ref = 'swsh3-136';
-select t.ok((select eur from public.sc_prices where ref = 'swsh3-136') = 0.35, 'Preis von vorgestern erneuern');
+select t.ok(t.fehler($q$ update public.sc_prices set eur = 1 where ref = 'base1-4' $q$) like '%permission%', 'Nutzer darf keinen Richtwert aendern');
+select t.ok(t.fehler($q$ delete from public.sc_prices where ref = 'base1-4' $q$) like '%permission%', 'Nutzer darf keinen Richtwert loeschen');
+select t.ok(t.fehler($q$ select public.sc_price_store('[{"source": "tcgdex", "ref": "swsh3-136", "variant": "reverse", "eur": 999}]') $q$) like '%permission%', 'Nutzer darf sc_price_store nicht aufrufen');
+select t.ok(t.fehler($q$ select * from public.sc_price_queue(10) $q$) like '%permission%', 'Nutzer darf sc_price_queue nicht aufrufen');
+select t.ok((select eur from public.sc_prices where ref = 'base1-4') = 300, 'Richtwert unveraendert');
+-- eigener Preis: nur in der eigenen Sammlung, der gemeinsame Richtwert bleibt
+update public.sc_cards set manual_price = 250 where id = t.k(2);
+select t.ok((select manual_price from public.sc_cards where id = t.k(2)) = 250 and (select eur from public.sc_prices where ref = 'base1-4') = 300, 'eigener Preis fuer eine Pokemon-Karte, Richtwert bleibt 300');
+update public.sc_cards set manual_price = null where id = t.k(2);
+reset role;
+set local role service_role;
+-- Warteschlange: ohne Richtwert zuerst, dann aelter als ein Monat; frische Werte nicht
+select t.ok((select count(*) from public.sc_price_queue(50)) = 4, 'Warteschlange: Wiesenior, Llanowar, Blue-Eyes (ohne Wert) und Glurak (40 Tage alt): ' || (select string_agg(ref, ',') from public.sc_price_queue(50)));
+select t.ok(exists (select 1 from public.sc_price_queue(50) where ref = 'base1-4'), 'Richtwert aelter als ein Monat steht in der Warteschlange');
+select t.ok(not exists (select 1 from public.sc_price_queue(50) where source = 'manual'), 'Uno/Sonstige (manual) nie in der Warteschlange');
+select t.ok((select count(*) from public.sc_price_queue(50, t.id('Cara'))) = 0, 'Warteschlange nur fuer Caras Karten: leer');
+select t.ok(public.sc_price_store('[{"source": "tcgdex", "ref": "swsh3-136", "variant": "reverse", "eur": 0.354}, {"source": "tcgdex", "ref": "base1-4", "variant": "normal", "eur": 310}, {"source": "ygoprodeck", "ref": "89631146", "variant": "normal", "eur": null}, {"source": "tcgdex", "ref": "x", "variant": "normal", "eur": -5}]') = 3, 'Server legt 3 Werte ab (negativer verworfen)');
+select t.ok((select eur from public.sc_prices where ref = 'swsh3-136') = 0.35 and (select fetched_on from public.sc_prices where ref = 'base1-4') = current_date, 'gerundet, Stand heute');
+select t.ok(not exists (select 1 from public.sc_price_queue(50) where ref in ('swsh3-136', 'base1-4', '89631146')), 'abgelegte Werte (auch "kein Preis") sind fuer einen Monat aus der Warteschlange');
+reset role;
+select t.ok((select count(*) from cron.job where jobname = 'sc-prices-monthly' and schedule = '*/10 2-3 1-3 * *') = 1, 'Monatslauf eingeplant (1. bis 3., nachts)');
+select t.als('Eric'); set local role authenticated;
 select t.ok(((public.sc_collection()->'cards') @> '[{"name": "Wiesenior", "price": 0.35}]'), 'Sammlung zeigt den Richtpreis an der Karte');
 -- eigene Sammlung
 select t.ok((public.sc_collection()->>'mine')::boolean and t.karten(public.sc_collection(), 'pokemon') = 2, 'eigene Sammlung: 2 Pokemon-Karten');

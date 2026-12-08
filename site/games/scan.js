@@ -2,11 +2,12 @@
 // Kartendatenbanken und Bildvergleich. Nur Werkzeuge, die Oberflaeche steht in sammlung.js.
 //
 // Quellen und ihre Regeln:
-// - Pokemon: TCGdex (api.tcgdex.net, Deutsch bevorzugt). Preise: pricing.cardmarket (trend / trend-holo).
+// - Pokemon: TCGdex (api.tcgdex.net, Deutsch bevorzugt).
 // - Magic: Scryfall (api.scryfall.com): mindestens 100 ms zwischen Anfragen, Antworten werden zwischengespeichert,
-//   Bilder unveraendert mit Illustrator. Preise: prices.eur / eur_foil (bei deutschen Drucken oft leer -> englischer Druck).
+//   Bilder unveraendert mit Illustrator.
 // - Yu-Gi-Oh!: YGOPRODeck (db.ygoprodeck.com): hoechstens 20 Anfragen je Sekunde, Bilder NICHT verlinken -> Edge Function
-//   sc-ref-image legt sie im Bucket sc-ref ab. Preis: card_prices[0].cardmarket_price (guenstigster Druck).
+//   sc-ref-image legt sie im Bucket sc-ref ab.
+// Richtwerte (Preise) holt nur der Server: supabase/functions/sc-prices (monatlich und auf Anfrage).
 // Der Bildvergleich (perceptual hash, DCT 8x8 aus 32x32) laeuft auf dem Geraet; Aehnlichkeit = 1 - Hamming/64.
 (function () {
   'use strict';
@@ -563,28 +564,7 @@
   }
 
   // ---------------------------------------------------------------- Richtpreise (Cardmarket, EUR)
-  async function price(card) {
-    if (card.source === 'tcgdex') {
-      var d = await getJSON(TCG + (card.lang || 'de') + '/cards/' + card.ref, 20 * 36e5);
-      var cm = d && d.pricing && d.pricing.cardmarket; if (!cm) return null;
-      var holo = card.variant === 'holo' || card.variant === 'reverse';
-      var v = holo ? (cm['trend-holo'] || cm['avg30-holo'] || cm.trend) : (cm.trend || cm.avg30 || cm.avg);
-      return v == null ? null : +v;
-    }
-    if (card.source === 'scryfall') {
-      var s = await getJSON(SCRY + 'cards/' + card.ref, 20 * 36e5);
-      var pick = function (x) { return x && x.prices ? (card.variant === 'foil' ? x.prices.eur_foil : x.prices.eur) || x.prices.eur || x.prices.eur_foil : null; };
-      var e = pick(s);
-      if (e == null && s && s.lang !== 'en') e = pick(await getJSON(SCRY + 'cards/' + s.set + '/' + s.collector_number, 20 * 36e5));
-      return e == null ? null : +e;
-    }
-    if (card.source === 'ygoprodeck') {
-      var y = await getJSON(YGO + 'cardinfo.php?id=' + card.ref, 20 * 36e5);
-      var p = y && y.data && y.data[0] && y.data[0].card_prices && y.data[0].card_prices[0];
-      return p && p.cardmarket_price != null ? +p.cardmarket_price : null;
-    }
-    return null;
-  }
+  // Richtwerte holt der Server (Edge Function sc-prices), nicht mehr die Seite
 
   // ---------------------------------------------------------------- Bildvergleich (perceptual hash)
   var COS = (function () { var t = []; for (var u = 0; u < 8; u++) { t[u] = []; for (var x = 0; x < 32; x++) t[u][x] = Math.cos((2 * x + 1) * u * Math.PI / 64); } return t; })();
@@ -627,6 +607,6 @@
   // nur was sammlung.js braucht
   window.SCScan = {
     SCAN_MIN: SCAN_MIN, openCamera: openCamera, stopCamera: stopCamera, guide: guide, capture: capture, fromImage: fromImage, ocrReady: ocrReady,
-    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, price: price, compare: compare
+    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, compare: compare
   };
 })();
