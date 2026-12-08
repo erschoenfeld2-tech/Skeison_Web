@@ -1,0 +1,195 @@
+/* Skeison-Konto, App-Leiste, Early Access und Feedback (shared/konto.js, shared/feedback.js).
+   Design der Hauptseite: schwarzer Grund, Gelb #ffcb05, Systemschrift, abgerundet, Fenster als Popup
+   (am Handy als Blatt von unten). Hell ueber html[data-mode="light"] (assets/mode.js). Eigene Variablen,
+   damit alles in Wunschliste (Designs), Haushalt, Games und Cobblemon gleich aussieht. */
+.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast {
+  --skk-bg: #050505; --skk-panel: #111110; --skk-panel2: #1a1a18; --skk-line: #2a2a27; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
+  --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #f2f1ec; --skk-muted: #a3a19a; --skk-bad: #ff6b6b;
+  --skk-font: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+html[data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast) {
+  --skk-bg: #fbf8f1; --skk-panel: #ffffff; --skk-panel2: #f2eee4; --skk-line: #ddd6c6; --skk-gold-line: rgba(176, 134, 0, .5);
+  --skk-gold-soft: rgba(255, 203, 5, .18); --skk-text: #17150f; --skk-muted: #6b6659; --skk-bad: #c62828;
+}
+
+/* ------------------------------------------------ Kopfzeile: Profil-Symbol ganz rechts */
+.nav.skk-has { justify-content: flex-start; }
+.nav.skk-has > .links { margin-left: auto; }
+.skk-slot { order: 5; flex: none; display: flex; align-items: center; margin-left: 10px; font-family: var(--skk-font); }
+.skk-me-btn, .skk-in-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--skk-gold-line); background: var(--skk-panel); color: var(--skk-text); font: 700 .92rem/1 var(--skk-font);
+  transition: border-color .2s, background-color .2s, transform .2s; }
+.skk-me-btn:hover, .skk-in-btn:hover { border-color: var(--skk-gold); background: var(--skk-panel2); }
+.skk-me-btn:active, .skk-in-btn:active { transform: scale(.97); }
+.skk-in-btn { padding-right: 16px; background: var(--skk-gold); border-color: var(--skk-gold); color: var(--skk-on-gold); }
+.skk-in-btn:hover { background: var(--skk-gold); filter: brightness(1.06); }
+.skk-in-btn .skk-av { background: rgba(0, 0, 0, .14); color: var(--skk-on-gold); }
+.skk-me-n { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Breite Navigation (Hauptseite): Links nicht umbrechen; den Namen erst zeigen, wenn genug Platz ist */
+.nav.skk-has .links a { white-space: nowrap; }
+@media (max-width: 1399px) { .skk-me-n { display: none; } .skk-me-btn { padding: 3px; } }
+/* Mittlere Breiten (Tablet, kleines Fenster): mit Pill und Konto-Knopf passen die Links nicht mehr in eine Zeile.
+   Dann wie am Handy ins Menue (gleiche Regeln wie assets/fx.css bis 760px, nur fuer Navigationen mit Konto-Knopf). */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .nav.skk-has > .menu-btn { display: grid; order: 6; }
+  .nav.skk-has > .skk-slot { margin-left: auto; margin-right: 6px; }
+  .nav.skk-has > .links { position: absolute; top: calc(100% + 6px); right: 16px; left: auto; width: min(360px, calc(100vw - 32px)); margin: 0;
+    flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel);
+    box-shadow: 0 24px 48px -24px var(--shadow, rgba(0,0,0,.6)); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .25s, transform .35s var(--ease), visibility .25s; }
+  .nav-bar.open .nav.skk-has > .links { opacity: 1; visibility: visible; transform: none; }
+  .nav.skk-has .links a { padding: 12px; font-size: 1rem; }
+  .nav.skk-has .links .nav-cta { margin: 6px 0 0; text-align: center; }
+  .nav.skk-has .nav-ind { display: none; }
+  .nav.skk-has :is(.motion-btn, .mode-btn) { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: auto; height: auto; margin: 0; padding: 12px; font-size: 1rem; }
+  .nav.skk-has :is(.motion-btn, .mode-btn) .mb-t { display: inline; }
+}
+@media (max-width: 760px) {
+  .nav.skk-has > .menu-btn { order: 6; }
+  .skk-slot { order: 4; margin-left: auto; margin-right: 6px; }
+  .skk-me-n { display: none; }
+  .skk-me-btn { padding: 3px; }
+  .skk-in-btn { padding: 3px 13px 3px 3px; font-size: .88rem; }
+}
+
+/* Avatar: Bild, sonst Emoji auf der eigenen Farbe */
+.skk-av { flex: none; width: 34px; height: 34px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; font-size: 1.1rem; line-height: 1;
+  background: color-mix(in srgb, var(--skk-c, #ffcb05) 28%, var(--skk-panel2)); box-shadow: inset 0 0 0 2px var(--skk-c, #ffcb05); }
+.skk-av img { width: 100%; height: 100%; object-fit: cover; }
+.skk-av.lg { width: 56px; height: 56px; font-size: 1.7rem; }
+.skk-av-anon { box-shadow: none; background: var(--skk-panel2); color: var(--skk-muted); }
+.skk-av-anon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* ------------------------------------------------ Early-Access-Pill neben dem Logo */
+.skk-pill { display: inline-flex; align-items: center; flex: none; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--skk-gold);
+  background: var(--skk-gold-soft); color: var(--skk-gold); font: 800 .68rem/1.2 var(--skk-font); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+html[data-mode="light"] .skk-pill { color: #7a5c00; }
+button.skk-pill { cursor: pointer; transition: background-color .2s, transform .2s; }
+button.skk-pill:hover { background: var(--skk-gold); color: var(--skk-on-gold); }
+button.skk-pill:active { transform: scale(.96); }
+.skk-ea-pill { margin-left: -2px; }
+.skk-ea-short { display: none; }
+@media (max-width: 420px) {
+  .skk-ea-pill { padding: 3px 7px; font-size: .6rem; letter-spacing: .04em; }
+}
+@media (max-width: 350px) { .skk-ea-long { display: none; } .skk-ea-short { display: inline; } }
+
+/* ------------------------------------------------ App-Leiste am Handy */
+.skk-appbar { position: relative; display: flex; align-items: center; gap: 4px; margin: 10px 12px 2px; padding: 4px; border-radius: 16px;
+  background: var(--skk-gold); color: var(--skk-on-gold); font-family: var(--skk-font); box-shadow: 0 8px 24px rgba(255, 203, 5, .18); z-index: 2;
+  animation: skk-in .45s cubic-bezier(.22, 1, .36, 1) both; }
+.skk-appbar-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border: 0; background: none; color: inherit;
+  cursor: pointer; text-align: left; font: inherit; border-radius: 12px; }
+.skk-appbar-go img { flex: none; border-radius: 8px; background: #000; }
+.skk-appbar-go > span:not(.skk-appbar-cta) { flex: 1; min-width: 0; display: grid; }
+.skk-appbar-go b { font-size: .95rem; line-height: 1.2; }
+.skk-appbar-go small { font-size: .74rem; opacity: .78; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skk-appbar-cta { flex: none; padding: 8px 14px; border-radius: 999px; background: #0a0a0a; color: var(--skk-gold); font-weight: 800; font-size: .85rem; }
+.skk-appbar-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.skk-appbar-x svg, .skk-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@keyframes skk-in { from { opacity: 0; transform: translateY(-6px); } }
+:is(.fx-idle, .fx-still) .skk-appbar { animation: none; }
+@media (prefers-reduced-motion: reduce) { .skk-appbar { animation: none; } }
+
+/* ------------------------------------------------ Fenster */
+html.skk-lock { overflow: hidden; }
+.skk-dlg { width: min(460px, calc(100vw - 24px)); max-height: min(88vh, 760px); padding: 0; border: 1px solid var(--skk-gold-line); border-radius: 18px;
+  background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 80px rgba(0, 0, 0, .55); overflow: auto; }
+.skk-dlg::backdrop { background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.skk-dlg[open] { animation: skk-pop .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes skk-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+.skk-card { padding: 18px 20px 20px; }
+.skk-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.skk-head > div { flex: 1; min-width: 0; }
+.skk-eyebrow { margin: 0 0 2px; color: var(--skk-gold); font: 800 .7rem/1.3 var(--skk-font); letter-spacing: .1em; text-transform: uppercase; }
+html[data-mode="light"] .skk-eyebrow { color: #8a6800; }
+.skk-head h2 { margin: 0; font: 800 1.35rem/1.2 var(--skk-font); letter-spacing: -.01em; color: var(--skk-text); }
+.skk-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; margin: -6px -8px 0 0; padding: 0; border: 1px solid var(--skk-line); border-radius: 50%;
+  background: var(--skk-panel); color: var(--skk-muted); cursor: pointer; }
+.skk-x:hover { color: var(--skk-text); border-color: var(--skk-gold-line); }
+.skk-body { display: grid; gap: 12px; }
+.skk-body p { margin: 0; }
+.skk-lead { color: var(--skk-muted); }
+.skk-fine { color: var(--skk-muted); font-size: .82rem; }
+.skk-body a:not(.skk-btn):not(.skk-row) { color: var(--skk-gold); }
+html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00; }
+.skk-me { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--skk-panel); border: 1px solid var(--skk-line); }
+.skk-me > span:last-child { display: grid; min-width: 0; }
+.skk-me b { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; }
+.skk-me small { color: var(--skk-muted); overflow: hidden; text-overflow: ellipsis; }
+.skk-areas { display: flex; flex-wrap: wrap; gap: 6px; }
+.skk-areas a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel);
+  color: var(--skk-text) !important; text-decoration: none; font-weight: 600; font-size: .86rem; }
+.skk-areas a:hover { border-color: var(--skk-gold-line); }
+.skk-areas a.on { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.skk-list { display: grid; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); overflow: hidden; }
+.skk-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-top: 1px solid var(--skk-line); background: none;
+  color: var(--skk-text); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+.skk-row:first-child { border-top: 0; }
+.skk-row:hover { background: var(--skk-panel2); }
+.skk-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--skk-gold-soft); color: var(--skk-gold); font-size: 1rem; }
+.skk-rt { flex: 1; min-width: 0; display: grid; }
+.skk-rt b { font-weight: 700; }
+.skk-rt small { color: var(--skk-muted); font-size: .8rem; line-height: 1.3; }
+.skk-chev { color: var(--skk-muted); font-size: 1.3rem; }
+.skk-label { margin: 0 0 6px !important; color: var(--skk-muted); font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.skk-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel); }
+.skk-seg button { min-height: 38px; border: 0; border-radius: 999px; background: none; color: var(--skk-muted); font: 700 .86rem/1 var(--skk-font); cursor: pointer; }
+.skk-seg button.on { background: var(--skk-gold); color: var(--skk-on-gold); }
+.skk-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.skk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--skk-line); background: var(--skk-panel); color: var(--skk-text) !important; font: 700 .92rem/1 var(--skk-font); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.skk-btn:hover { border-color: var(--skk-gold-line); }
+.skk-btn:disabled { opacity: .6; cursor: progress; }
+.skk-primary { background: var(--skk-gold); border-color: var(--skk-gold); color: var(--skk-on-gold) !important; }
+.skk-primary:hover { filter: brightness(1.06); border-color: var(--skk-gold); }
+.skk-danger { margin-right: auto; color: var(--skk-bad) !important; }
+.skk-wide { width: 100%; }
+.skk-link { margin-right: auto; font-size: .88rem; font-weight: 600; }
+.skk-form { display: grid; gap: 12px; }
+.skk-form label { display: grid; gap: 5px; font-weight: 600; font-size: .9rem; }
+.skk-form input:not([type=radio]), .skk-form textarea { width: 100%; box-sizing: border-box; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--skk-line);
+  background: var(--skk-panel); color: var(--skk-text); font: 400 1rem/1.4 var(--skk-font); }
+.skk-form textarea { resize: vertical; min-height: 110px; }
+.skk-form input:focus, .skk-form textarea:focus { outline: none; border-color: var(--skk-gold); box-shadow: 0 0 0 3px var(--skk-gold-soft); }
+.skk-msg { min-height: 1.2em; font-size: .88rem; color: var(--skk-muted); }
+.skk-msg:empty { display: none; }
+.skk-msg.bad { color: var(--skk-bad); }
+.skk-alt { text-align: center; font-size: .88rem; color: var(--skk-muted); }
+.skk-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.skk-kinds legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: .9rem; }
+.skk-kinds label { display: inline-flex !important; cursor: pointer; }
+.skk-kinds input { position: absolute; opacity: 0; pointer-events: none; }
+.skk-kinds span { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel); font-weight: 700; font-size: .88rem; }
+.skk-kinds input:checked + span { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.skk-kinds input:focus-visible + span { outline: 2px solid var(--skk-gold); outline-offset: 2px; }
+.skk-ea-hero { display: flex; }
+.skk-ea-hero .skk-pill { font-size: .78rem; padding: 5px 12px; }
+.skk-ticks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.skk-ticks li { position: relative; padding-left: 26px; }
+.skk-ticks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--skk-gold); font-weight: 800; }
+.skk-apps-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.skk-apps-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); }
+.skk-apps-list li.mine { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.skk-apps-list img { flex: none; border-radius: 10px; background: #000; }
+.skk-apps-list em { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--skk-gold); color: var(--skk-on-gold); font: 800 .62rem/1.5 var(--skk-font);
+  letter-spacing: .05em; text-transform: uppercase; font-style: normal; vertical-align: 2px; }
+.skk-apps-list .skk-btn { min-height: 38px; padding: 0 14px; }
+.skk-share { display: inline-block; padding: 0 5px; border-radius: 6px; border: 1px solid var(--skk-line); }
+@media (max-width: 560px) {
+  /* Am Handy als Blatt von unten */
+  .skk-dlg { width: 100vw; max-width: 100vw; max-height: 90vh; margin: auto 0 0; border-radius: 20px 20px 0 0; border-bottom: 0; }
+  .skk-dlg[open] { animation-name: skk-sheet; }
+  .skk-card { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .skk-card::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 4px; background: var(--skk-line); }
+  .skk-foot .skk-btn { flex: 1 1 auto; }
+  .skk-link { flex: 1 1 100%; text-align: center; margin: 0; }
+  .skk-danger { margin-right: 0; }
+}
+@keyframes skk-sheet { from { transform: translateY(40px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .skk-dlg[open] { animation: none; } }
+
+/* ------------------------------------------------ Kurzmeldung */
+.skk-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 2147483000; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 999px;
+  background: var(--skk-gold); color: var(--skk-on-gold); font: 700 .92rem/1.3 var(--skk-font); box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+.skk-toast.on { opacity: 1; transform: translate(-50%, 0); }

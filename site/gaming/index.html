@@ -16,6 +16,7 @@
 <script>document.documentElement.classList.add('fx');</script>
 <!-- three.js fuer das 3D-Modell "Void-Pionier" (pionier3d.js), wird erst bei Wahl dieses Designs geladen -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<link rel="stylesheet" href="../shared/konto.css">
 </head>
 <body class="gaming is-demo">
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -42,6 +43,8 @@
         <button type="button" role="menuitem" data-me="view"><span class="pm-ic" aria-hidden="true">👤</span><span>Mein Profil ansehen</span></button>
         <button type="button" role="menuitem" data-me="share"><span class="pm-ic" aria-hidden="true">↗</span><span>Profil teilen<small>Link und QR-Code</small></span></button>
         <hr>
+        <!-- Gemeinsames Konto-Fenster (shared/konto.js): Darstellung, Apps, Feedback, alle Bereiche -->
+        <button type="button" role="menuitem" data-skk-open="konto"><span class="pm-ic" aria-hidden="true">🔑</span><span>Skeison-Konto<small>Ein Konto für alles: Apps, Darstellung, Feedback</small></span></button>
         <button type="button" role="menuitem" id="btnLogout" class="pm-danger"><span class="pm-ic" aria-hidden="true">⎋</span><span>Abmelden</span></button>
       </div>
     </div>
@@ -282,5 +285,7 @@
 <script src="editor.js"></script>
 <script src="editor-extra.js"></script>
 <script src="profile.js"></script>
+<script src="../shared/konto.js"></script>
+<script src="../shared/feedback.js"></script>
 </body>
 </html>
