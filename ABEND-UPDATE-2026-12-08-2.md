@@ -84,6 +84,43 @@ Umgesetzt nach dem Konzept https://claude.ai/artifact/EXJXsqq6N2CKGUKrMvtUw5. Wo
   - Die Android-App lädt die Seite und braucht kein APK-Update. Das Widget nutzt keine Geometrie.
 - **Beim Merge:** Nur in der SQL-Reihenfolge in der README gab es einen Konflikt. Beide Seiten sind erhalten.
 
+### Skeison-Konto überall (Merge von `lokal/konto-leiste`, `f7c032d`, Merge `0bfa728`)
+
+- **Profil-Symbol oben rechts:**
+  - Seiten: Hauptseite, Hub, Gruppen, 3D-Druck, Cobblemon, Handbuch, Impressum, Datenschutz.
+  - Abgemeldet steht dort „Anmelden“. Das Anmelde-Fenster öffnet sich direkt auf der Seite.
+  - Angemeldet steht dort der Avatar. Er öffnet das Fenster „Dein Skeison-Konto“: Bereiche, Profil bearbeiten, Meine Apps, Feedback, Hell/Dunkel, Abmelden.
+  - Gaming-Menü, Wunschliste-Link „Profil“ und die Konto-Fenster von Haushalt und Games führen in dasselbe Fenster. Abmelden dort meldet auch die Android-App ab.
+  - Zwischen 761 und 1180 px klappt die Navigation ins Menü. Kein Querscrollen mehr.
+- **App-Leiste am Handy:**
+  - Nur auf Wunschliste, Haushalt und Games, nur auf Android/iPhone, nicht in den Apps und nicht als Web-App.
+  - Weggeklickt bleibt sie 14 Tage aus.
+  - „Meine Apps“ bietet alle drei APKs (`app-latest`, `haushalt-latest`, `games-latest`), auf dem iPhone die Anleitung „Zum Home-Bildschirm“.
+- **Early Access und Feedback:**
+  - Pill „Early Access“ neben dem Logo auf allen Seiten, mit kurzer Erklärung und Feedback-Fenster.
+  - Gesendet wird über `wl_send_feedback` (live), `page` = Bereich + Pfad. Nur für Angemeldete.
+- **Neue Dateien:** `site/shared/konto.js`, `konto.css`, `feedback.js`.
+- **Kleine Eingriffe:**
+  - `gaming/index.html`: Menü-Eintrag
+  - `haushalt/haushalt.js`: meDialog
+  - `games/games.js`: accountDialog
+  - `games/sw.js`: Cache `sk-games-3` mit den neuen Dateien
+- **Keine SQL nötig, kein APK-Update nötig.**
+- **Beim Merge:** keine Konflikte.
+- **Getestet nach dem Merge:**
+  - Playwright gegen die lokale DB (Port 5597, Konto ben@skeison.test), 133/133 auf 12 Seiten, Computer 1280 und Handy 390 mit Android-UA, ohne Skriptfehler.
+  - Die einzige Konsolenmeldung ist ein 401 auf der Hauptseite. Er kommt von `serve.mjs`, das auch den Kurs-Schlüssel ersetzt, nicht von der Konto-Leiste.
+  - Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\konto-leiste\abend-merge\`.
+
+### Gaming-Profil: Personen im Bearbeiten-Design (Merge von `lokal/gaming-personen-design`, `597a40d`)
+
+- Das Fenster „Personen“ im Gaming-Profil hat jetzt denselben Aufbau wie „Bearbeiten“: Kopf mit „Gaming-Profil / Personen“ und „✕ Schließen“, links die Bereiche Freunde, Bekannte und Anfragen (01–03, mit Zählern; am Handy als wischbare Knöpfe), rechts Karten für die Liste und „Freund per Code hinzufügen“, Knöpfe wie bei Bearbeiten.
+- Nur das Aussehen hat sich geändert. Aktionen, Rückfragen und Datenbankaufrufe sind gleich geblieben.
+- Die Wunschliste nutzt denselben Baustein und behält ihr bisheriges Aussehen (Option `look: 'ged'` setzt nur das Gaming-Profil).
+- 3 Dateien: `site/shared/meine-leute.js`, `site/gaming/profile.js`, `site/gaming/editor.css`. Keine SQL nötig, kein APK-Update.
+- Screenshots vorher und nachher: `C:\Users\tiny-lab\skeison-dev\wt-gaming-personen-design\_screens\`.
+- **Beim Merge:** keine Konflikte.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
