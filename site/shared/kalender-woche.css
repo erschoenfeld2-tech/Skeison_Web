@@ -1,0 +1,59 @@
+/* Gruppen-Kalender: Wochenansicht, Vorschau (kompakt) und weitere Quellen. Laedt kalender.js selbst nach.
+   Farben nur ueber die Kalender-Variablen (--k-*), damit die zwoelf Wunschlisten-Designs und hell/dunkel mitgehen.
+   Schmal (Handy): 7 Tage untereinander; ab 680 px Breite des Kalenders: 7 Spalten Mo-So. */
+.kal-week { container-type: inline-size; }
+.kal-week .kal-btn[disabled] { opacity: .45; cursor: default; filter: none; }
+.kal-wgrid { display: grid; gap: 0; }
+.kal-wday { position: relative; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--k-line); min-width: 0; }
+.kal-wday:first-child { border-top: 0; }
+.kal-wday.past { opacity: .62; }
+.kal-whead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 34px; padding: 2px 0; border: 0; background: none; color: var(--k-muted); font: inherit; text-align: left; cursor: pointer; }
+.kal-whead span { width: 22px; font: 700 .72rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.kal-whead b { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 4px; border-radius: calc(15px * var(--k-rf, 1));
+  color: var(--k-text); font-size: 1.05rem; line-height: 1; }
+.kal-whead small { flex-basis: 100%; color: var(--k-acc-t, var(--k-acc)); font-weight: 700; font-size: .72rem; }
+.kal-whead:hover b { background: var(--k-panel2); }
+.kal-wday.today .kal-whead span { color: var(--k-acc-t, var(--k-acc)); }
+.kal-wday.today .kal-whead b { background: var(--k-acc); color: var(--k-on-acc); }
+/* heute: Balken links im Rand, ohne die Spalten zu verschieben */
+.kal-wday.today::before { content: ""; position: absolute; left: -10px; top: 7px; bottom: 7px; width: 3px; border-radius: 3px; background: var(--k-acc); }
+.kal-wlist { display: grid; gap: 5px; min-width: 0; }
+.kal-wfree { padding: 7px 0; color: var(--k-muted); font-size: .82rem; }
+.kal-wchip { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; min-height: 34px; padding: 6px 9px; box-sizing: border-box;
+  border: 1px solid var(--k-line); border-left: 3px solid var(--t, var(--k-acc)); border-radius: calc(9px * var(--k-rf, 1));
+  background: color-mix(in srgb, var(--t, var(--k-acc)) 12%, var(--k-panel)); color: var(--k-text); font: inherit; font-size: .86rem; line-height: 1.35;
+  text-align: left; text-decoration: none; cursor: pointer; }
+span.kal-wchip { cursor: default; }
+.kal-wchip:hover { border-color: color-mix(in srgb, var(--k-acc) 60%, var(--k-line)); color: var(--k-text); }
+.kal-wchip.block { color: var(--k-muted); border-left-color: var(--k-muted);
+  background: repeating-linear-gradient(135deg, var(--k-panel), var(--k-panel) 6px, var(--k-stripe, #1d1d21) 6px, var(--k-stripe, #1d1d21) 12px); }
+.kal-wt { flex: none; font: 700 .76rem/1.35 ui-monospace, Consolas, monospace; color: var(--k-muted); }
+.kal-wn { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal-wn i { font-style: normal; }
+.kal-wchip .kal-my { flex: none; align-self: center; width: 18px; height: 18px; font-size: .66rem; }
+
+@container (min-width: 680px) {
+  .kal-wgrid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .kal-wday, .kal-wday:first-child { display: flex; flex-direction: column; gap: 8px; min-height: 180px; padding: 8px; border: 1px solid var(--k-line);
+    border-radius: calc(10px * var(--k-rf, 1)); background: var(--k-panel); }
+  .kal-wday.today { box-shadow: inset 0 0 0 1px var(--k-acc); border-color: var(--k-acc); }
+  .kal-wday.today::before { display: none; }
+  .kal-whead span { width: auto; }
+  .kal-whead small { flex-basis: auto; }
+  .kal-whead { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+  .kal-whead b { margin-left: 0; font-size: 1rem; min-width: 28px; height: 28px; }
+  .kal-wlist { width: 100%; }
+  .kal-wchip { flex-direction: column; gap: 0; padding: 5px 7px; font-size: .8rem; position: relative; }
+  .kal-wn { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .kal-wchip .kal-my { position: absolute; top: 5px; right: 5px; }
+  .kal-wchip:has(.kal-my) > :first-child { padding-right: 20px; }
+  .kal-wfree { padding: 2px 0; }
+}
+
+/* Vorschau: kurze Liste, Rest im ganzen Kalender */
+.kal.kompakt .kal-body { margin-top: 14px; }
+.kal.kompakt .kal-list > .kal-day:nth-child(n+6) { display: none; }
+.kal-wnone { margin: 12px 0 0; }
+.kal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--k-line); }
+.kal-foot a { text-decoration: none; }
+@media (max-width: 640px) { .kal-foot .kal-btn { flex: 1; } }

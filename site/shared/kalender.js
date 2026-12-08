@@ -11,6 +11,15 @@
 //                                  eigene Zusatz-Eintraege nur in "Mein Kalender" (Wunschliste: Besorgungstermine)
 //     geschenkHinweise: false,     Geschenk-Leiste oben ausblenden (Standard: an)
 //     onChange: function () {}     nach jeder Aenderung (z. B. Zaehler auffrischen)
+//     -- Woche, Vorschau, weitere Quellen (Abschnitt "Woche" weiter unten, Aussehen in kalender-woche.css):
+//     ansicht: auch 'woche'        7 Tage Mo-So mit Vor/Zurueck; PC 7 Spalten, schmal (Handy) untereinander
+//     kompakt: true,               Vorschau (Hauptseite): nur Titel, Umschalter Liste/Woche/Monat und die Ansicht
+//     eyebrow: 'Vorschau', fuss: '<a ...>',  Vorschau: Zeile ueber dem Titel und HTML unter der Ansicht
+//     onAnsicht: function (v) {},  wenn jemand die Ansicht umschaltet ('liste' | 'woche' | 'monat'), z. B. im Konto speichern
+//     quellen: [function (von, bis) { return Promise.resolve([{ start, end, all_day, title, sub, ico, color, href, busy }]); }],
+//                                  weitere Terminquellen (spaeter z. B. importierte Kalender); in allen Ansichten.
+//                                  start/end: Date oder ISO-Text, end exklusiv (ganztags: Folgetag 00:00).
+//                                  busy: true = nur "belegt" (gestreift wie private Blocker), sonst normaler Termin.
 //   });
 //   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
@@ -31,6 +40,10 @@
     if (!document.querySelector('link[href*="kalender.css"]')) {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = me.src.replace(/kalender\.js/, 'kalender.css');
       document.head.appendChild(l);
+    }
+    if (!document.querySelector('link[href*="kalender-woche.css"]')) {
+      var w = document.createElement('link'); w.rel = 'stylesheet'; w.href = me.src.replace(/kalender\.js.*$/, 'kalender-woche.css');
+      document.head.appendChild(w);
     }
   })();
 
@@ -223,6 +236,7 @@
     var st = { group: opts.gruppe || null, view: opts.ansicht || (isWide() ? 'monat' : 'liste'), picked: !!opts.ansicht, month: dayStart(new Date()),
       groups: [], data: null, feed: null, seq: 0, alive: true };
     st.month.setDate(1);
+    st.week = weekStart(new Date());
     el.classList.add('kal');
     paintTheme(el);
     loadTheme();
@@ -241,6 +255,7 @@
     }
 
     function range() {
+      if (st.view === 'woche') return [st.week, addDays(st.week, 7)];
       if (st.view === 'monat') {
         var first = new Date(st.month), off = (first.getDay() + 6) % 7, s = addDays(first, -off);
         return [s, addDays(s, 42)];
@@ -254,6 +269,7 @@
       var my = ++st.seq, r = range();
       // Zusatz-Eintraege der einbindenden Seite (z. B. Besorgungstermine der Wunschliste); nur in "Mein Kalender"
       var extra = opts.extras && !st.group ? Promise.resolve().then(function () { return opts.extras(r[0], r[1]); }).catch(function () { return []; }) : [];
+      if (opts.quellen && opts.quellen.length) extra = Promise.all([extra, loadQuellen(r)]).then(function (a) { if (my === st.seq) st.src = a[1]; return a[0]; });
       return Promise.all([rpc('grp_my_groups'), rpc('grp_calendar', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }),
         rpc('grp_feed').catch(function () { return null; }), extra]).then(function (x) {
         if (my !== st.seq || !st.alive) return;
@@ -277,6 +293,7 @@
       });
       if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) dat('birthdays').forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
       dat('blocks').forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
+      (st.src || []).forEach(function (x) { out.push(srcItem(x)); });
       (st.group ? [] : st.extra || []).forEach(function (x) { if (x && x.date) out.push({ kind: 'extra', at: dayStart(new Date(x.date)), x: x }); });
       var RANK = { extra: 0, bday: 1 };
       out.sort(function (a, b) { return a.at - b.at || (a.kind in RANK ? RANK[a.kind] : 2) - (b.kind in RANK ? RANK[b.kind] : 2); });
@@ -293,6 +310,7 @@
     function groupLabel(id) { var g = groupById(id); return g ? '<span class="kal-gtag">' + esc(g.emoji) + ' ' + esc(g.name) + '</span>' : ''; }
 
     function itemRow(it, compact) {
+      if (it.kind === 'src') return srcRow(it, compact);
       if (it.kind === 'extra') {
         var x = it.x, tag = x.href ? 'a' : 'span';
         return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, 'var(--k-acc)') + '">' +
@@ -347,6 +365,7 @@
     }
 
     function listView() {
+      if (st.view === 'woche') return weekView();
       var all = items(), byDay = {}, keys = [];
       all.forEach(function (it) {
         // in der Liste zaehlt der erste Tag ab heute
@@ -365,6 +384,7 @@
     }
 
     function chipStyle(it) {
+      if (it.kind === 'src') return srcStyle(it);
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
         : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, 'var(--k-acc)') } : typeOf(it.ev);
     }
@@ -381,6 +401,7 @@
           '<span class="kal-dn">' + d.getDate() + '</span>' +
           list.slice(0, 3).map(function (it) {
             var c = chipStyle(it);
+            if (it.kind === 'src') return srcChip(it, c);
             var label = it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title) : it.ev.title;
             return '<span class="kal-chip' + (it.kind === 'block' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + '</span>';
           }).join('') + (list.length > 3 ? '<span class="kal-more">+' + (list.length - 3) + '</span>' : '') +
@@ -391,7 +412,75 @@
       return h + '</div></div>';
     }
 
+    // ------------------------------------------------ Woche, Vorschau, weitere Quellen
+    // Eigener Block, damit Aenderungen an Liste/Monat und an diesem Teil getrennt bleiben (Aussehen: kalender-woche.css).
+    var WD2 = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    function weekStart(d) { var x = dayStart(d); return addDays(x, -((x.getDay() + 6) % 7)); }
+    function weekLabel(s) {
+      var e = addDays(s, 6);
+      if (s.getMonth() === e.getMonth()) return s.getDate() + '.–' + e.getDate() + '. ' + MON[e.getMonth()] + ' ' + e.getFullYear();
+      return s.getDate() + '. ' + MON[s.getMonth()] + (s.getFullYear() !== e.getFullYear() ? ' ' + s.getFullYear() : '') + ' – ' + e.getDate() + '. ' + MON[e.getMonth()] + ' ' + e.getFullYear();
+    }
+    function weekChip(it, k) {
+      var c = chipStyle(it), first = ymd(dayStart(it.at)) === k, t = '', label, attr, tag = 'button', cls = '';
+      if (it.kind === 'event') { t = it.ev.all_day || !first ? '' : hm(it.at); label = it.ev.title; attr = ' data-k="event" data-id="' + esc(it.ev.id) + '"'; cls = it.ev.my ? ' my-' + it.ev.my : ''; }
+      else if (it.kind === 'bday') { label = it.b.me ? 'Dein Geburtstag' : it.b.name; attr = ' data-k="bday" data-id="' + esc(it.b.id) + '"'; }
+      else if (it.kind === 'block') { t = it.bl.all_day || !first ? '' : hm(it.at); label = it.bl.title || 'Privat'; attr = ' data-k="block" data-id="' + esc(it.bl.id) + '"'; cls = ' block'; }
+      else {
+        var x = it.x; label = it.kind === 'src' ? (x.title || (x.busy ? 'Belegt' : 'Termin')) : (x.short || x.title);
+        if (it.kind === 'src' && !x.all_day && first) t = hm(it.at);
+        if (it.kind === 'src' && x.busy) cls = ' block';
+        tag = x.href ? 'a' : 'span'; attr = x.href ? ' href="' + esc(x.href) + '"' : '';
+      }
+      return '<' + tag + (tag === 'button' ? ' type="button"' : '') + ' class="kal-wchip' + cls + '"' + attr + ' style="--t:' + c.c + '" title="' + esc(label) + '">' +
+        (t ? '<span class="kal-wt">' + t + '</span>' : '') + '<span class="kal-wn"><i>' + c.ico + '</i> ' + esc(label) + '</span>' +
+        (it.kind === 'event' && it.ev.my ? '<span class="kal-my ' + it.ev.my + '" aria-label="' + ANSWER[it.ev.my] + '">' + ANSWER_ICO[it.ev.my] + '</span>' : '') + '</' + tag + '>';
+    }
+    function weekView() {
+      var all = items(), byDay = {}, today = ymd(new Date()), s = st.week, now = sameDay(s, weekStart(new Date()));
+      all.forEach(function (it) { daysOf(it).forEach(function (k) { (byDay[k] = byDay[k] || []).push(it); }); });
+      var h = '<div class="kal-week"><div class="kal-mhead"><button type="button" class="kal-icon" data-k="wprev" aria-label="Vorige Woche">‹</button>' +
+        '<h3>' + weekLabel(s) + '</h3><button type="button" class="kal-icon" data-k="wnext" aria-label="Nächste Woche">›</button>' +
+        '<button type="button" class="kal-btn small ghost" data-k="wtoday"' + (now ? ' disabled' : '') + '>Heute</button></div><div class="kal-wgrid">';
+      for (var i = 0; i < 7; i++) {
+        var d = addDays(s, i), k = ymd(d), list = byDay[k] || [];
+        h += '<section class="kal-wday' + (k === today ? ' today' : '') + (k < today ? ' past' : '') + '">' +
+          '<button type="button" class="kal-whead" data-k="day" data-day="' + k + '" aria-label="' + fmtDay(d) + (k === today ? ' (heute)' : '') + ', ' + plural(list.length, 'Eintrag', 'Einträge') + '">' +
+          '<span>' + WD2[i] + '</span><b>' + d.getDate() + '.</b>' + (k === today ? '<small>Heute</small>' : '') + '</button>' +
+          '<div class="kal-wlist">' + (list.length ? list.map(function (it) { return weekChip(it, k); }).join('') : '<span class="kal-wfree">frei</span>') + '</div></section>';
+      }
+      return h + '</div></div>';
+    }
+    // Vorschau (opts.kompakt): Titel, Umschalter und Ansicht; Gruppen, Glocke und Hinweise gibt es im ganzen Kalender
+    function renderKompakt() {
+      var v = st.view, title = v === 'woche' ? 'Deine Woche' : v === 'monat' ? 'Dein Monat' : 'Was kommt';
+      var seg = '<div class="kal-seg" role="group" aria-label="Ansicht">' + [['liste', 'Liste'], ['woche', 'Woche'], ['monat', 'Monat']].map(function (x) {
+        return '<button type="button" data-k="view" data-v="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      var none = !st.groups.length ? '<p class="kal-muted kal-wnone">Du bist noch in keiner Gruppe. Im ganzen Kalender legst du eine an und lädst Freunde ein.</p>' : '';
+      el.classList.add('kompakt');
+      el.innerHTML = '<div class="kal-top"><div class="kal-title"><p class="kal-eyebrow">' + esc(opts.eyebrow || 'Gruppen-Kalender') + '</p><h2>' + title + '</h2></div>' +
+        '<div class="kal-tools">' + seg + '</div></div>' + none + '<div class="kal-body">' + (v === 'monat' ? monthView() : listView()) + '</div>' + (opts.fuss || '');
+    }
+    // weitere Terminquellen (opts.quellen): Fehler einer Quelle blenden nur diese aus
+    function loadQuellen(r) {
+      return Promise.all(opts.quellen.map(function (f) { return Promise.resolve().then(function () { return f(r[0], r[1]); }).catch(function () { return []; }); }))
+        .then(function (l) { return [].concat.apply([], l.map(function (x) { return Array.isArray(x) ? x : []; })).filter(function (x) { return x && x.start && !isNaN(new Date(x.start)); }); });
+    }
+    function srcItem(x) {
+      var s = new Date(x.start), e = x.end ? new Date(x.end) : null;
+      return { kind: 'src', at: s, end: e && e > s ? new Date(e - 1) : null, x: x };
+    }
+    function srcStyle(it) { return { ico: esc(it.x.ico || (it.x.busy ? '⛔' : '📌')), c: it.x.busy ? '#6b6b6b' : color(it.x.color, 'var(--k-acc)') }; }
+    function srcChip(it, c) { return '<span class="kal-chip' + (it.x.busy ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(it.x.title || (it.x.busy ? 'Belegt' : 'Termin')) + '</span>'; }
+    function srcRow(it, compact) {
+      var x = it.x, tag = x.href ? 'a' : 'span';
+      return '<' + tag + ' class="kal-item src' + (x.busy ? ' block' : '') + '"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + srcStyle(it).c + '">' +
+        '<span class="kal-time">' + (x.all_day ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' + srcStyle(it).ico + ' ' + esc(x.title || (x.busy ? 'Belegt' : 'Termin')) + '</b>' +
+        (compact || !(x.sub || x.busy) ? '' : '<small>' + esc(x.sub || 'Belegt') + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
+    }
+
     function render() {
+      if (opts.kompakt) return renderKompakt();
       var gs = myGroups(), unread = st.feed ? st.feed.unread : 0, g = st.group ? groupById(st.group) : null;
       var chips = opts.gruppe ? '' : '<div class="kal-chips" role="tablist" aria-label="Gruppe wählen">' +
         '<button type="button" role="tab" class="kal-fchip' + (!st.group ? ' on' : '') + '" aria-selected="' + !st.group + '" data-k="group" data-id="">🗓️ Mein Kalender</button>' +
@@ -399,6 +488,7 @@
         '<button type="button" class="kal-fchip add" data-k="groups">+ Gruppe</button></div>';
       var top = '<div class="kal-top"><div class="kal-title"><p class="kal-eyebrow">Gruppen-Kalender</p><h2>' + (g ? esc(g.emoji) + ' ' + esc(g.name) : 'Mein Kalender') + '</h2></div>' +
         '<div class="kal-tools"><div class="kal-seg" role="group" aria-label="Ansicht"><button type="button" data-k="view" data-v="liste" aria-pressed="' + (st.view === 'liste') + '">Was kommt</button>' +
+        '<button type="button" data-k="view" data-v="woche" aria-pressed="' + (st.view === 'woche') + '">Woche</button>' +
         '<button type="button" data-k="view" data-v="monat" aria-pressed="' + (st.view === 'monat') + '">Monat</button></div>' +
         '<button type="button" class="kal-icon bell" data-k="bell" aria-label="Neu in deinen Gruppen' + (unread ? ': ' + unread + ' neu' : '') + '">🔔' + (unread ? '<b class="kal-dot">' + (unread > 9 ? '9+' : unread) + '</b>' : '') + '</button>' +
         '<button type="button" class="kal-icon" data-k="settings" aria-label="Einstellungen">⚙️</button>' +
@@ -418,6 +508,8 @@
       var b = e.target.closest('[data-k]'); if (!b || !el.contains(b)) return;
       var k = b.getAttribute('data-k'), id = b.getAttribute('data-id');
       if (k === 'retry') return reload();
+      if (k === 'view' && opts.onAnsicht) try { opts.onAnsicht(b.getAttribute('data-v')); } catch (x) {}
+      if (k === 'wprev' || k === 'wnext' || k === 'wtoday') { st.week = k === 'wtoday' ? weekStart(new Date()) : addDays(st.week, k === 'wprev' ? -7 : 7); return reload(); }
       if (k === 'view') { st.view = b.getAttribute('data-v'); st.picked = true; return reload(); }
       if (k === 'group') { st.group = id || null; return reload(); }
       if (k === 'prev' || k === 'next') { st.month = new Date(st.month.getFullYear(), st.month.getMonth() + (k === 'prev' ? -1 : 1), 1); return reload(); }
