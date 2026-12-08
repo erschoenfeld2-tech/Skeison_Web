@@ -16,8 +16,10 @@
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
 //   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
+//   Kalender.setTheme(id)         Design setzen (sonst laedt mount() das Design der Wunschliste aus wl_profiles)
 //
-// Alle Fenster sind Popups (am Handy als Blatt von unten), kein Vollbild. Die Seite bleibt schwarz mit gelben Linien.
+// Alle Fenster sind Popups (am Handy als Blatt von unten), kein Vollbild. Farben: das Wunschlisten-Design des Kontos
+// (data-theme, siehe Abschnitt Design), ohne Konto schwarz mit gelben Linien.
 (function () {
   'use strict';
 
@@ -101,6 +103,36 @@
   // Farben aus Zusatz-Eintraegen der Seite nur als Hex-Wert uebernehmen
   function color(c, dflt) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : dflt; }
 
+  // ---------------------------------------------------------------- Design
+  // Der Kalender traegt das Design, das jemand fuer seine Wunschliste gewaehlt hat (wl_profiles.theme; Farben aus
+  // wunschliste/themes.css, hell/dunkel ueber assets/mode.js). Ohne Konto oder Design bleibt er schwarz mit gelben Linien.
+  // Gemerkt je Konto, damit er beim naechsten Laden nicht erst schwarz aufblitzt. Seiten hoeren auf das Ereignis "kal:theme".
+  var THEMES = ['polarlicht', 'geschenkpapier', 'pixel', 'kaufhaus', 'magazin', 'weihnacht', 'ostern', 'herbst', 'winter', 'gold', 'sommer', 'barbie'];
+  var THEME_KEY = 'kal-theme', theme = null;
+  function uid() { return window.Api && Api.user ? Api.user.id : null; }
+  function storedTheme() {
+    try { var s = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); return s && s.u === uid() && THEMES.indexOf(s.t) >= 0 ? s.t : null; } catch (e) { return null; }
+  }
+  function themeCss() {
+    if (document.querySelector('link[href*="themes.css"]')) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'wunschliste/themes.css';
+    document.head.appendChild(l);
+  }
+  function paintTheme(el) { if (theme) el.setAttribute('data-theme', theme); else el.removeAttribute('data-theme'); }
+  function setTheme(t) {
+    t = THEMES.indexOf(t) >= 0 && uid() ? t : null;
+    try { if (uid()) localStorage.setItem(THEME_KEY, JSON.stringify({ u: uid(), t: t })); } catch (e) {}
+    if (t) themeCss();
+    var was = theme; theme = t;
+    $$('.kal, .kal-dlg').forEach(paintTheme);
+    if (was !== t) try { document.dispatchEvent(new CustomEvent('kal:theme', { detail: t })); } catch (e) {}
+  }
+  function loadTheme() {
+    if (!uid()) return setTheme(null);
+    if (!theme) setTheme(storedTheme());
+    return Api.get('wl_profiles', 'id=eq.' + uid() + '&select=theme').then(function (r) { setTheme(r && r[0] ? r[0].theme : null); }, function () {});
+  }
+
   // ---------------------------------------------------------------- Popups
   // form: Fenster mit Eingaben schliesst nicht per Klick daneben (wie die Wunschliste)
   var openDlgs = [];
@@ -109,6 +141,7 @@
     var d = document.createElement('dialog');
     d.className = 'kal-dlg' + (opts.wide ? ' wide' : '') + (opts.small ? ' small' : '');
     d.innerHTML = '<div class="kal-dlg-in">' + html + '</div>';
+    paintTheme(d);
     document.body.appendChild(d);
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-k-close]')) { e.preventDefault(); d.close(); return; }
@@ -191,6 +224,8 @@
       groups: [], data: null, feed: null, seq: 0, alive: true };
     st.month.setDate(1);
     el.classList.add('kal');
+    paintTheme(el);
+    loadTheme();
     el.innerHTML = '<p class="kal-muted kal-pad">Kalender lädt …</p>';
 
     function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) {} }
@@ -260,7 +295,7 @@
     function itemRow(it, compact) {
       if (it.kind === 'extra') {
         var x = it.x, tag = x.href ? 'a' : 'span';
-        return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, '#ffcb05') + '">' +
+        return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, 'var(--k-acc)') + '">' +
           '<span class="kal-time">' + esc(x.ico || '🛍️') + '</span><span class="kal-it"><b>' + esc(x.title) + '</b>' +
           (compact || !x.sub ? '' : '<small>' + esc(x.sub) + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
       }
@@ -331,7 +366,7 @@
 
     function chipStyle(it) {
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
-        : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, '#ffcb05') } : typeOf(it.ev);
+        : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, 'var(--k-acc)') } : typeOf(it.ev);
     }
     function monthView() {
       var r = range(), all = items(), byDay = {};
@@ -942,9 +977,9 @@
       newEvent: function (pre) { eventForm(null, pre || {}); }, findTime: function (pre) { pollForm(pre || {}); }, newBlock: function () { blockForm(null); },
       setGroup: function (id) { st.group = id || null; return reload(); }, setView: function (v) { st.view = v; st.picked = true; return reload(); },
       get unread() { return st.feed ? st.feed.unread : 0; },
-      destroy: function () { st.alive = false; el.removeEventListener('click', onClick); if (onResize) window.removeEventListener('resize', onResize); el.innerHTML = ''; el.classList.remove('kal'); }
+      destroy: function () { st.alive = false; el.removeEventListener('click', onClick); if (onResize) window.removeEventListener('resize', onResize); el.innerHTML = ''; el.classList.remove('kal'); el.removeAttribute('data-theme'); }
     };
   }
 
-  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
+  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, setTheme: setTheme, get theme() { return theme; }, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
 })();

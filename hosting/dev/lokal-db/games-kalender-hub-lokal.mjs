@@ -92,7 +92,11 @@ try {
   await p.click('#gkal [data-k="view"][data-v="liste"]');
   await p.waitForSelector(`#gkal [data-k="event"][data-id="${E}"]`, { timeout: 15000 });
   pruefe(true, 'Kalender: Zock-Event "Kartenabend bei Cara" sichtbar');
-  pruefe(await p.$eval('#gkal', e => e.classList.contains('kal') && getComputedStyle(e).boxShadow.split('rgb').length > 4), 'Kalender im Karten-Design (gestapelte Karte)');
+  // Der Kalender traegt das Wunschlisten-Design des Kontos (wl_profiles.theme), nicht das Karten-Design von Games
+  const DESIGN = sql(`select theme from wl_profiles where id = ${id('Eric')}`);
+  await p.waitForSelector(`#gkal[data-theme="${DESIGN}"]`, { timeout: 10000 }).catch(() => {});
+  pruefe(await p.$eval('#gkal', (e, t) => e.classList.contains('kal') && e.getAttribute('data-theme') === t &&
+    getComputedStyle(e).getPropertyValue('--k-acc').trim() === getComputedStyle(e).getPropertyValue('--accent').trim(), DESIGN), 'Kalender im Wunschlisten-Design des Kontos (' + DESIGN + ')');
   await bild(p, 'dunkel-desktop-01-kalender');
   await p.click(`#gkal [data-k="event"][data-id="${E}"]`);
   await kalDlg(p).locator('[data-x]', { hasText: 'Treffen starten' }).waitFor();
@@ -189,7 +193,7 @@ try {
   await m.waitForSelector('#gkal .kal-body', { timeout: 15000 }); await warte(1500);
   pruefe(await m.isVisible(`#gkal [data-k="event"][data-id="${E}"]`), 'Handy: "Was kommt" zeigt den Kartenabend');
   pruefe(await breit(), 'Handy Kalender: nichts ragt seitlich heraus');
-  pruefe(await m.$eval('#gkal', e => getComputedStyle(e).getPropertyValue('--k-acc').trim() === '#a07400'), 'Kalender hell: dunkleres Gold für Schrift');
+  pruefe(await m.$eval('#gkal', (e, t) => e.getAttribute('data-theme') === t && document.documentElement.getAttribute('data-mode') === 'light', DESIGN), 'Kalender hell: Wunschlisten-Design in der hellen Fassung');
   await bild(m, 'hell-handy-01-kalender');
   await m.click(`#gkal [data-k="event"][data-id="${E}"]`);
   await kalDlg(m).locator('[data-x]', { hasText: 'Treffen starten' }).waitFor();

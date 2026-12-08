@@ -60,7 +60,10 @@
   async function openCamera(video) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { var e = new Error('no_camera'); e.code = 'no_camera'; throw e; }
     if (!(await nativeCamera())) { var d = new Error('denied'); d.name = 'NotAllowedError'; throw d; }
-    var stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    // Webcam am Rechner (Maus/Touchpad): Bild liegt quer, die Karte nutzt nur ~78 % der Hoehe -> so hoch aufgeloest wie
+    // die Kamera kann (bis 4K); Handy wie bisher Full HD (hochkant ist die Karte ohnehin gross genug)
+    var desk = !!(window.matchMedia && matchMedia('(pointer: fine)').matches);
+    var stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: desk ? 3840 : 1920 }, height: { ideal: desk ? 2160 : 1080 } } });
     video.muted = true; video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('autoplay', '');
     video.srcObject = stream;
     await video.play().catch(function () {});

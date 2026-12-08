@@ -2162,6 +2162,7 @@
         });
         if (!!d.sizes_known !== !!me.sizesForKnown) { await Api.rpc('wl_set_sizes_for_known', { p_on: !!d.sizes_known }); me.sizesForKnown = !!d.sizes_known; }
         me = Object.assign(me, out, { code: me.code, bio: d.bio, birthday: d.birthday, likes: d.likes, dislikes: d.dislikes, sizesList: d.sizesList }); $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
+        if (window.Kalender) Kalender.setTheme(me.theme);
         say(m, 'Gespeichert ✓', true); FX.toast('Profil gespeichert');
       } catch (err) { say(m, errText(err), false); }
     };

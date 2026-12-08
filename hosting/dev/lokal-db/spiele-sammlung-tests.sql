@@ -171,6 +171,11 @@ select t.ok(t.fehler($q$ select public.sc_collection() $q$) like '%permission de
 select t.ok(t.fehler($q$ select count(*) from public.sc_cards $q$) like '%permission denied%', 'ohne Anmeldung: Tabelle gesperrt');
 reset role;
 
+-- spiele_advisor.sql: jeder Fremdschluessel von Games, Sammlung und Gruppen-Kalender hat einen Index (Konto loeschen bleibt schnell)
+select t.ok(not exists (select 1 from pg_constraint c where c.contype = 'f' and c.conrelid::regclass::text ~ '^(sp_|sc_|grp_)'
+  and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and (i.indkey::int2[])[0] = c.conkey[1])),
+  'alle Fremdschluessel von sp_/sc_/grp_ haben einen Index');
+
 \o
 \echo 'Alle Sammlungs-Tests bestanden (zurueckgerollt).'
 rollback;

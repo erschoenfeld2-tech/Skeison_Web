@@ -282,6 +282,7 @@ try {
   sql(`insert into public.sc_showcases (owner, category, visibility) values ('${ERIC}', 'other', 'circle') on conflict (owner, category) do update set visibility = 'circle'`);
   await a.reload(); await a.click('#tabs [data-v="sammlung"]'); await a.click('[data-sc-owner="' + ERIC + '"]'); await a.waitForSelector('.sc-shelf');
   await vitrine(a, 'other');
+  await a.waitForSelector('.sc-grid .sc-card', { timeout: 10000 }).catch(() => {});
   pruefe(await a.$$eval('.sc-grid .sc-card', b => b.length) === 1, 'Anna: Vitrine "Freunde und Bekannte" sichtbar');
 
   // ------------------------------------------------------------ Handy-Ansicht und offline
