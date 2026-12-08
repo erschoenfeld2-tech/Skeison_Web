@@ -265,7 +265,7 @@
     var downOn = false;
     d.addEventListener('pointerdown', function (ev) { downOn = ev.target === d; });
     d.addEventListener('click', function (ev) { var bg = downOn && ev.target === d; downOn = false; if (bg || ev.target.hasAttribute('data-close')) closeDlg(d); });
-    d.addEventListener('cancel', function (ev) { ev.preventDefault(); closeDlg(d); });
+    d.addEventListener('cancel', function (ev) { if (ev.target !== d) return; ev.preventDefault(); closeDlg(d); });
   });
 
   // Whitelist-Bewerbung

@@ -141,7 +141,9 @@
     flushAll().then(function () { if (s && s.onDone && s.changed) s.onDone(); });
   }
   function close() { if (!dlg.open) return; finish(); dlg.close(); }
-  dlg.addEventListener('cancel', function () { finish(); });   // Escape
+  // Nur Escape am Dialog selbst: Ein abgebrochener Dateidialog (<input type=file>) loest ebenfalls ein 'cancel' aus, das bis
+  // hierher hochblubbert. Frueher leerte finish() dann den Editor, der modale Dialog blieb offen und sperrte die Seite.
+  dlg.addEventListener('cancel', function (e) { if (e.target === dlg) finish(); });   // Escape
   dlg.addEventListener('close', function () { if (!dlg.open && dlg.childNodes.length) finish(); });
   // Klick neben den Dialog: nur kurz wackeln, nicht schliessen (der Klick muss dort auch begonnen haben)
   var downOut = false;
@@ -643,6 +645,7 @@
     var up = $('.upload input', body);
     if (up) up.addEventListener('change', async function () {
       var files = Array.prototype.slice.call(up.files || []).slice(0, 12 - skins.length), n = 0;
+      up.value = ''; if (!files.length) return;   // Dateidialog abgebrochen
       try {
         await ensureProfile();
         for (var i = 0; i < files.length; i++) {
