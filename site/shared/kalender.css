@@ -332,3 +332,9 @@ html:not([data-mode="dark"]) :is(.kal, .kal-dlg)[data-theme="pixel"] { --k-acc: 
 :is(.kal, .kal-dlg)[data-theme] a.kal-btn.ghost { color: var(--k-text); }
 /* Pixel: Schrift auf gefuellten Zusage-Knoepfen je nach Helligkeit der Statusfarbe */
 html[data-mode="dark"] :is(.kal, .kal-dlg)[data-theme="pixel"] { --k-on-state: #141414; }
+
+/* Haushalts-Aufgaben (virtuelle Termine aus dem Haushalt, Klick fuehrt zum Haushalt) und Vorschlag "Gruppe fuer den Haushalt" */
+.kal-item.chore { text-decoration: none; border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--t, #3ddc84) 6%, var(--k-panel)); }
+.kal-item.chore.mine { border-style: solid; }
+.kal-item.chore .kal-arr { margin-left: 6px; color: var(--k-acc-t, var(--k-acc)); }
+.kal-banner.hh { border-left: 3px solid #3ddc84; }

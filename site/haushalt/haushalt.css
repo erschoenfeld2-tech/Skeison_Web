@@ -391,3 +391,35 @@ textarea.inp { min-height: 74px; resize: vertical; }
 /* Ohne Reiter (noch kein Haushalt) bleibt das Konto rechts */
 .tabs[hidden] + .me-btn { margin-left: auto; }
 .plan-card .plan, .plan-card .floor-tabs { max-width: 820px; margin-left: auto; margin-right: auto; }
+
+/* ---------------------------------------------------------------- Rhythmus: Reihenfolge, Plan je Person, Maschinen, Kalender */
+.order { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.order li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; }
+.order li.drag { border-color: var(--accent); background: var(--gold-soft); box-shadow: 0 8px 22px var(--shadow); }
+.order .grip { cursor: grab; padding: 4px 6px; color: var(--faint); font-size: 1.1rem; line-height: 1; user-select: none; }
+.order li.drag .grip { cursor: grabbing; color: var(--accent); }
+.order .nr { width: 1.4em; font: 700 .8rem/1 var(--mono); color: var(--accent); text-align: center; }
+.order .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order .icon-btn { width: 34px; height: 34px; font-size: .95rem; }
+.order .icon-btn:disabled { opacity: .3; cursor: default; }
+.slots { display: grid; gap: 8px; margin-bottom: 8px; }
+.slot { display: grid; gap: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--gold-line); border-radius: 12px; }
+.slot .days button { width: 40px; height: 36px; }
+.slot-who { display: flex; gap: 8px; align-items: center; }
+.slot-who .inp { flex: 1; min-width: 0; }
+.task.waiting { opacity: .78; border-style: dashed; }
+.check.wait { cursor: default; color: var(--muted); font-size: .95rem; }
+.check.wait:hover { border-color: var(--line); color: var(--muted); }
+.row.link { text-decoration: none; color: var(--text); }
+.row.link:hover { border-color: var(--gold-line); }
+.cal-row { margin-top: 14px; }
+.cal-card { margin-top: 14px; align-items: flex-start; }
+.cal-card h2 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -.02em; }
+.cal-card p.muted { margin: 0; max-width: 56ch; font-size: .92rem; }
+.cal-card .acts { align-self: center; }
+.cal-off { margin: 10px 0 0; }
+.mach-link { margin-bottom: 16px; border-color: var(--gold-line); }
+@media (max-width: 700px) {
+  .cal-card { flex-wrap: wrap; } .cal-card .acts { width: 100%; margin-left: 0; } .cal-card .acts .btn { flex: 1; }
+  .slot .days button { width: 36px; }
+}

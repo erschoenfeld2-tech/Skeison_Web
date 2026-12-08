@@ -101,6 +101,7 @@
   }
   function typeOf(ev) { return TYPES[ev.type] || TYPES.sonstiges; }
   // Farben aus Zusatz-Eintraegen der Seite nur als Hex-Wert uebernehmen
+  var CHORE_C = '#3ddc84';   // Haushalts-Aufgaben im Kalender
   function color(c, dflt) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : dflt; }
 
   // ---------------------------------------------------------------- Design
@@ -258,10 +259,14 @@
       var my = ++st.seq, r = range();
       // Zusatz-Eintraege der einbindenden Seite (z. B. Besorgungstermine der Wunschliste); nur in "Mein Kalender"
       var extra = opts.extras && !st.group ? Promise.resolve().then(function () { return opts.extras(r[0], r[1]); }).catch(function () { return []; }) : [];
+      // Haushalt: kommende Aufgaben als virtuelle Termine und Vorschlag "Gruppe fuer den Haushalt" (nicht im Spiele-Kalender)
+      var hh = !opts.arten;
       return Promise.all([rpc('grp_my_groups'), rpc('grp_calendar', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }),
-        rpc('grp_feed').catch(function () { return null; }), extra]).then(function (x) {
+        rpc('grp_feed').catch(function () { return null; }), extra,
+        hh ? rpc('hh_calendar_chores', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }).catch(function () { return []; }) : [],
+        hh && !st.group ? rpc('hh_calendar_suggestions').catch(function () { return []; }) : []]).then(function (x) {
         if (my !== st.seq || !st.alive) return;
-        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || [];
+        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || []; st.chores = x[4] || []; st.hhSuggest = x[5] || [];
         if (st.group && !groupById(st.group)) { st.group = null; return reload(); }
         render();
       }, function (e) {
@@ -281,8 +286,9 @@
       });
       if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) dat('birthdays').forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
       dat('blocks').forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
+      (st.chores || []).forEach(function (c) { out.push({ kind: 'chore', at: fromYmd(c.date), c: c }); });
       (st.group ? [] : st.extra || []).forEach(function (x) { if (x && x.date) out.push({ kind: 'extra', at: dayStart(new Date(x.date)), x: x }); });
-      var RANK = { extra: 0, bday: 1 };
+      var RANK = { extra: 0, bday: 1, chore: 3 };
       out.sort(function (a, b) { return a.at - b.at || (a.kind in RANK ? RANK[a.kind] : 2) - (b.kind in RANK ? RANK[b.kind] : 2); });
       return out;
     }
@@ -302,6 +308,14 @@
         return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, 'var(--k-acc)') + '">' +
           '<span class="kal-time">' + esc(x.ico || '🛍️') + '</span><span class="kal-it"><b>' + esc(x.title) + '</b>' +
           (compact || !x.sub ? '' : '<small>' + esc(x.sub) + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
+      }
+      if (it.kind === 'chore') {
+        var c = it.c, w = c.who;
+        return '<a class="kal-item chore' + (c.mine ? ' mine' : '') + '" href="' + ROOT + 'haushalt/?h=' + esc(c.household) + '" style="--t:' + CHORE_C + '">' +
+          '<span class="kal-time">' + esc(c.emoji || '🧹') + '</span><span class="kal-it"><b>' + esc(c.title) + (c.overdue ? ' <em class="kal-at">liegt noch</em>' : '') + '</b>' +
+          (compact ? '' : '<small>' + [w ? (c.mine ? 'Du bist dran' : esc(w.name) + ' ist dran') : c.mode === 'frei' ? 'Wer Zeit hat' : 'Noch niemand',
+            st.group ? '' : esc(c.household_emoji + ' ' + c.household_name)].filter(Boolean).join(' · ') + '</small>') + '</span>' +
+          (w ? avatar(w, 'sm') : '') + '<span class="kal-arr">→</span></a>';
       }
       if (it.kind === 'bday') {
         var b = it.b;
@@ -333,6 +347,12 @@
           '<small>' + (g.invited_by ? esc(g.invited_by.name) + ' hat dich eingeladen · ' : '') + plural(g.members, 'Mitglied', 'Mitglieder') + '</small></span>' +
           '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-k="inv-no" data-id="' + esc(g.id) + '">Ablehnen</button>' +
           '<button type="button" class="kal-btn small" data-k="inv-yes" data-id="' + esc(g.id) + '">Annehmen</button></span></div>';
+      });
+      (st.group ? [] : st.hhSuggest || []).forEach(function (s) {
+        h += '<div class="kal-banner hh"><span class="kal-bico">' + esc(s.emoji || '🏠') + '</span><span><b>' + (s.group ? 'Kalender von „' + esc(s.name) + '“ beitreten?' : 'Gruppe für „' + esc(s.name) + '“?') + '</b>' +
+          '<small>Alle aus dem Haushalt: kommende Aufgaben mit der Person, die dran ist, und eure Geburtstage.' + (s.group ? '' : ' Die anderen werden eingeladen.') + '</small></span>' +
+          '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-k="hh-cal-no" data-id="' + esc(s.id) + '">Nein danke</button>' +
+          '<button type="button" class="kal-btn small" data-k="hh-cal" data-id="' + esc(s.id) + '">' + (s.group ? 'Beitreten' : 'Gruppe anlegen') + '</button></span></div>';
       });
       dat('polls').forEach(function (p) {
         var pg = st.group ? null : groupById(p.group_id);
@@ -369,6 +389,7 @@
     }
 
     function chipStyle(it) {
+      if (it.kind === 'chore') return { ico: esc(it.c.emoji || '🧹'), c: CHORE_C };
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
         : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, 'var(--k-acc)') } : typeOf(it.ev);
     }
@@ -385,7 +406,7 @@
           '<span class="kal-dn">' + d.getDate() + '</span>' +
           list.slice(0, 3).map(function (it) {
             var c = chipStyle(it);
-            var label = it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title) : it.ev.title;
+            var label = it.kind === 'chore' ? it.c.title : it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title) : it.ev.title;
             return '<span class="kal-chip' + (it.kind === 'block' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + '</span>';
           }).join('') + (list.length > 3 ? '<span class="kal-more">+' + (list.length - 3) + '</span>' : '') +
           (list.length ? '<span class="kal-dots" aria-hidden="true">' + list.slice(0, 4).map(function (it) {
@@ -438,6 +459,10 @@
       if (k === 'groups') return openGroups();
       if (k === 'group-manage') return openGroup(id);
       if (k === 'inv-yes' || k === 'inv-no') return answerInvite(b, id, k === 'inv-yes');
+      if (k === 'hh-cal') return busy(b, rpc('hh_calendar_group', { p_household: id })).then(function (g) {
+        toast('Gruppe für den Haushalt angelegt 🏠'); changed(); st.group = g || null; reload(); }, function (err) { toast(errText(err)); });
+      if (k === 'hh-cal-no') return busy(b, rpc('hh_calendar_hint', { p_household: id, p_off: true })).then(function () {
+        toast('Ausgeblendet. Im Haushalt lässt sich die Gruppe jederzeit anlegen.'); reload(); }, function (err) { toast(errText(err)); });
     }
     el.addEventListener('click', onClick);
 
