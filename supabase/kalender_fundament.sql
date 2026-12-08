@@ -48,6 +48,9 @@ create table if not exists public.calendar_group_visibility (
   primary key (user_id, gruppe_id)
 );
 create index if not exists calendar_group_visibility_gruppe on public.calendar_group_visibility (gruppe_id);
+-- Private Blocker aus gruppen_kalender (grp_private_blocks) wurden unter "andere erfahren nur frei/belegt beim Erwaehnen"
+-- angelegt. Als Zeitspanne in busy_fuer_gruppe erscheinen sie nur, wenn der Besitzer das pro Gruppe ausdruecklich einschaltet.
+alter table public.calendar_group_visibility add column if not exists private_blocker_zeigen boolean not null default false;
 
 -- Nur Zeiten, kein Titel, kein Ort. Rundung auf 15 Minuten nach aussen per Trigger.
 create table if not exists public.busy_blocks (
@@ -185,6 +188,15 @@ language sql stable security definer set search_path = '' as $$
   select coalesce((select v.sichtbar from public.calendar_group_visibility v where v.user_id = p_user and v.gruppe_id = p_gruppe), true);
 $$;
 
+-- Private Blocker in dieser Gruppe als Zeitspanne zeigen? Nur mit eigenem Schalter (Standard aus), Gruppe sichtbar
+-- und aktiver Einwilligung 'andere_sehen_belegt'.
+create or replace function private.kal_blocker_an(p_user uuid, p_gruppe uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.kal_einwilligung_aktiv(p_user, 'andere_sehen_belegt')
+    and exists (select 1 from public.calendar_group_visibility v
+      where v.user_id = p_user and v.gruppe_id = p_gruppe and v.sichtbar and v.private_blocker_zeigen);
+$$;
+
 -- ---------------------------------------------------------------- Trigger: Einwilligungen
 -- Widerruf (oder ab16 zurueckgenommen) wirkt sofort:
 --   andere_sehen_belegt -> alle Quellen sichtbar_fuer_andere = false
@@ -195,6 +207,7 @@ begin
   if (old.ab16_bestaetigt and old.widerrufen_am is null) and not (new.ab16_bestaetigt and new.widerrufen_am is null) then
     if new.art = 'andere_sehen_belegt' then
       update public.calendar_sources set sichtbar_fuer_andere = false where user_id = new.user_id and sichtbar_fuer_andere;
+      update public.calendar_group_visibility set private_blocker_zeigen = false where user_id = new.user_id and private_blocker_zeigen;
     elsif new.art = 'details_fuer_mich' then
       delete from public.calendar_events_private where user_id = new.user_id;
       update public.calendar_sources set mit_details = false where user_id = new.user_id and mit_details;
@@ -342,11 +355,13 @@ create trigger kal_termin_pruefen before insert or update on public.calendar_eve
 
 -- ---------------------------------------------------------------- Frei/Belegt fuer andere
 -- Ist p_user zwischen p_from und p_to laut importierten Bloecken belegt, so wie p_viewer es sehen darf?
+-- Nur mit Gruppe (p_group): ohne Gruppe zaehlen importierte Bloecke nie (altes Verhalten fuer alte Aufrufe).
 -- Fuer sich selbst zaehlen alle eigenen Quellen. Fuer andere nur Quellen mit sichtbar_fuer_andere (nicht pausiert), aktive
--- Einwilligung 'andere_sehen_belegt' und eine gemeinsame Gruppe (p_group, sonst irgendeine), deren Gruppen-Schalter an ist.
+-- Einwilligung 'andere_sehen_belegt', beide Mitglied genau dieser Gruppe und deren Gruppen-Schalter an.
 create or replace function private.kal_import_belegt(p_user uuid, p_viewer uuid, p_from timestamptz, p_to timestamptz, p_group uuid default null)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select case when p_user = p_viewer then
+  select case when p_group is null then false
+    when p_user = p_viewer then
       exists (select 1 from public.busy_blocks b where b.user_id = p_user and b.start_at < p_to and b.end_at > p_from)
     else
       private.kal_einwilligung_aktiv(p_user, 'andere_sehen_belegt')
@@ -354,7 +369,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
         where b.user_id = p_user and q.sichtbar_fuer_andere and q.status <> 'pausiert' and b.start_at < p_to and b.end_at > p_from)
       and exists (select 1 from public.grp_members x join public.grp_members y on y.group_id = x.group_id
         where x.user_id = p_user and y.user_id = p_viewer and x.status = 'member' and y.status = 'member'
-          and (p_group is null or x.group_id = p_group) and private.kal_gruppe_an(p_user, x.group_id))
+          and x.group_id = p_group and private.kal_gruppe_an(p_user, x.group_id))
     end;
 $$;
 
@@ -365,7 +380,8 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Zusammengefuehrte Belegt-Spannen aller angenommenen Mitglieder einer Gruppe (Aufrufer muss Mitglied sein, Fenster <= 62 Tage).
--- Quellen: importierte Bloecke (Regeln wie oben) und die privaten Blocker aus gruppen_kalender (nur als Zeitspanne).
+-- Quellen: importierte Bloecke (Regeln wie oben) und die privaten Blocker aus gruppen_kalender, diese nur, wenn der Besitzer
+-- sie in genau dieser Gruppe ausdruecklich zeigt (private.kal_blocker_an; ohne Schalter bleibt es bei frei/belegt beim Erwaehnen).
 -- Keine Quelle, keine Art, kein Titel. Ueberlappende und aneinanderstossende Spannen werden je Person zusammengefuehrt.
 create or replace function private.rpc_busy_fuer_gruppe(p_gruppe uuid, p_von timestamptz, p_bis timestamptz)
 returns table (user_id uuid, start_at timestamptz, end_at timestamptz)
@@ -391,6 +407,7 @@ begin
     from public.grp_private_blocks pb
     join mitglieder mm on mm.u = pb.owner
     where pb.starts_at < p_bis and private.grp_end(pb.starts_at, pb.ends_at, pb.all_day) > p_von
+      and private.kal_blocker_an(pb.owner, p_gruppe)
   ), sortiert as (
     select r.u, r.s, r.e, max(r.e) over (partition by r.u order by r.s, r.e rows between unbounded preceding and 1 preceding) as bis_dahin
     from roh r
@@ -402,8 +419,8 @@ begin
 end $$;
 
 -- @Erwaehnungen und "Termin finden" nehmen die importierten Bloecke mit (nur nach den Regeln oben, nie mit Titel).
--- grp_availability bekommt die Gruppe als optionalen 5. Parameter (alte Seite ohne Gruppe: irgendeine gemeinsame Gruppe
--- mit Schalter an). Signatur aendert sich, deshalb drop + create.
+-- grp_availability bekommt die Gruppe als optionalen 5. Parameter (alte Seite ohne Gruppe: keine importierten Bloecke,
+-- genau wie bisher). Signatur aendert sich, deshalb drop + create.
 drop function if exists public.grp_availability(uuid[], timestamptz, timestamptz, uuid);
 create or replace function public.grp_availability(p_users uuid[], p_from timestamptz, p_to timestamptz, p_skip_event uuid default null, p_group uuid default null)
 returns table (user_id uuid, busy boolean) language plpgsql stable security definer set search_path = '' as $$
@@ -479,6 +496,18 @@ begin
     on conflict (user_id, gruppe_id) do update set sichtbar = excluded.sichtbar;
 end $$;
 
+-- Schalter pro Gruppe: "private Eintraege als Zeitspanne zeigen" (Standard aus, braucht 'andere_sehen_belegt')
+create or replace function private.rpc_kalender_gruppe_blocker(p_gruppe uuid, p_an boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not private.grp_is_member(p_gruppe, me) then raise exception 'no_access'; end if;
+  if coalesce(p_an, false) and not private.kal_einwilligung_aktiv(me, 'andere_sehen_belegt') then
+    raise exception 'einwilligung_fehlt' using detail = 'andere_sehen_belegt'; end if;
+  insert into public.calendar_group_visibility (user_id, gruppe_id, private_blocker_zeigen) values (me, p_gruppe, coalesce(p_an, false))
+    on conflict (user_id, gruppe_id) do update set private_blocker_zeigen = excluded.private_blocker_zeigen;
+end $$;
+
 -- Verknuepfung loesen: Quelle loeschen; Bloecke, Regeln und Details per Kaskade, Vault-Secret per Trigger.
 create or replace function private.rpc_kalender_quelle_loesen(p_source uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); q public.calendar_sources;
@@ -520,7 +549,7 @@ begin
       'end_zeit', r.end_zeit, 'gueltig_von', r.gueltig_von, 'gueltig_bis', r.gueltig_bis, 'zeitzone', r.zeitzone)
       order by r.wochentag, r.start_zeit) from public.timetable_rules r where r.user_id = me), '[]'::jsonb),
     'termine_mit_details', (select count(*) from public.calendar_events_private t where t.user_id = me),
-    'gruppen_schalter', coalesce((select jsonb_agg(jsonb_build_object('gruppe_id', v.gruppe_id, 'sichtbar', v.sichtbar))
+    'gruppen_schalter', coalesce((select jsonb_agg(jsonb_build_object('gruppe_id', v.gruppe_id, 'sichtbar', v.sichtbar, 'private_blocker_zeigen', v.private_blocker_zeigen))
       from public.calendar_group_visibility v where v.user_id = me), '[]'::jsonb));
 end $$;
 
@@ -536,6 +565,8 @@ create or replace function public.kalender_einwilligung(p_art text, p_erteilen b
 language sql security invoker set search_path = '' as $$ select private.rpc_kalender_einwilligung(p_art, p_erteilen, p_ab16); $$;
 create or replace function public.kalender_gruppe_sichtbar(p_gruppe uuid, p_sichtbar boolean) returns void
 language sql security invoker set search_path = '' as $$ select private.rpc_kalender_gruppe_sichtbar(p_gruppe, p_sichtbar); $$;
+create or replace function public.kalender_gruppe_blocker(p_gruppe uuid, p_an boolean) returns void
+language sql security invoker set search_path = '' as $$ select private.rpc_kalender_gruppe_blocker(p_gruppe, p_an); $$;
 create or replace function public.kalender_quelle_loesen(p_source uuid) returns void
 language sql security invoker set search_path = '' as $$ select private.rpc_kalender_quelle_loesen(p_source); $$;
 create or replace function public.kalender_details_loeschen(p_source uuid default null) returns integer
@@ -632,7 +663,7 @@ declare f text;
 begin
   foreach f in array array['busy_fuer_gruppe(uuid, timestamptz, timestamptz)', 'grp_availability(uuid[], timestamptz, timestamptz, uuid, uuid)',
     'grp_event_detail(uuid)', 'kalender_einwilligung(text, boolean, boolean)', 'kalender_gruppe_sichtbar(uuid, boolean)',
-    'kalender_quelle_loesen(uuid)', 'kalender_details_loeschen(uuid)', 'kalender_meine_daten()'] loop
+    'kalender_gruppe_blocker(uuid, boolean)', 'kalender_quelle_loesen(uuid)', 'kalender_details_loeschen(uuid)', 'kalender_meine_daten()'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -641,14 +672,14 @@ begin
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
   foreach f in array array['kal_browser()', 'kal_einwilligung_aktiv(uuid, text)', 'kal_floor15(timestamptz)', 'kal_ceil15(timestamptz)', 'kal_heute()',
-    'kal_gruppe_an(uuid, uuid)', 'kal_consent_widerruf()', 'kal_source_pruefen()', 'kal_source_details_aus()', 'kal_source_secret_weg()',
+    'kal_gruppe_an(uuid, uuid)', 'kal_blocker_an(uuid, uuid)', 'kal_consent_widerruf()', 'kal_source_pruefen()', 'kal_source_details_aus()', 'kal_source_secret_weg()',
     'kal_block_pruefen()', 'kal_regel_pruefen()', 'kal_stundenplan_ausrollen(uuid, date)', 'kal_regel_ausrollen()', 'kal_termin_pruefen()',
     'kal_import_belegt(uuid, uuid, timestamptz, timestamptz, uuid)', 'grp_busy_in(uuid, timestamptz, timestamptz, uuid, uuid)', 'kalender_aufraeumen()'] loop
     execute format('revoke all on function private.%s from public, anon, authenticated', f);
   end loop;
   -- Arbeitsfunktionen der oeffentlichen Huellen: nur angemeldete Nutzer (ueber die Huelle)
   foreach f in array array['rpc_busy_fuer_gruppe(uuid, timestamptz, timestamptz)', 'rpc_kalender_einwilligung(text, boolean, boolean)',
-    'rpc_kalender_gruppe_sichtbar(uuid, boolean)', 'rpc_kalender_quelle_loesen(uuid)', 'rpc_kalender_details_loeschen(uuid)', 'rpc_kalender_meine_daten()'] loop
+    'rpc_kalender_gruppe_sichtbar(uuid, boolean)', 'rpc_kalender_gruppe_blocker(uuid, boolean)', 'rpc_kalender_quelle_loesen(uuid)', 'rpc_kalender_details_loeschen(uuid)', 'rpc_kalender_meine_daten()'] loop
     execute format('revoke all on function private.%s from public, anon', f);
     execute format('grant execute on function private.%s to authenticated', f);
   end loop;

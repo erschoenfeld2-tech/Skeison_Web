@@ -17,6 +17,8 @@ const HIER = path.dirname(fileURLToPath(import.meta.url));
 const KEY = process.argv[2], ENV = process.argv[3] || path.join(HIER, '../../../../testumgebung-games/edge.env');
 if (!KEY || !fs.existsSync(ENV)) { console.error('Aufruf: node kalender-fundament-test.mjs <publishable-key> [edge.env]'); process.exit(2); }
 const LOKAL = 'http://127.0.0.1:54321', FN_PORT = 54395, FN = `http://127.0.0.1:${FN_PORT}/`, BOX = 'kalender-privat-test';
+// CORS: dieser Container erlaubt nur den Test-Ursprung; ein zweiter Container (ohne Variable) prueft den Standard skeison.de
+const TEST_ORIGIN = 'http://127.0.0.1:5599', FN2_PORT = 54396, FN2 = `http://127.0.0.1:${FN2_PORT}/`, BOX2 = 'kalender-privat-test-cors';
 const SERVICE = (fs.readFileSync(ENV, 'utf8').match(/^SUPABASE_SERVICE_ROLE_KEY=(.+)$/m) || [])[1]?.trim();
 if (!SERVICE) { console.error('SUPABASE_SERVICE_ROLE_KEY fehlt in ' + ENV); process.exit(2); }
 
@@ -68,11 +70,16 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kal-key-'));
 const keyEnv = path.join(tmp, 'key.env');
 fs.writeFileSync(keyEnv, 'KALENDER_TITEL_KEY=' + crypto.randomBytes(32).toString('base64') + '\n', { mode: 0o600 });
 try { docker(['rm', '-f', BOX]); } catch { /* gab es nicht */ }
-docker(['run', '-d', '--name', BOX, '--network', 'supabase_network_skeison', '--env-file', ENV, '--env-file', keyEnv,
-  '-v', `${path.resolve(HIER, '../../../supabase/functions')}:/home/deno/functions:ro`, '-p', `127.0.0.1:${FN_PORT}:9000`,
-  'public.ecr.aws/supabase/edge-runtime:v1.80.0', 'start', '--main-service', '/home/deno/functions/kalender-privat', '-p', '9000']);
+const starte = (box, port, extra = []) => {
+  try { docker(['rm', '-f', box]); } catch { /* gab es nicht */ }
+  docker(['run', '-d', '--name', box, '--network', 'supabase_network_skeison', '--env-file', ENV, '--env-file', keyEnv, ...extra,
+    '-v', `${path.resolve(HIER, '../../../supabase/functions')}:/home/deno/functions:ro`, '-p', `127.0.0.1:${port}:9000`,
+    'public.ecr.aws/supabase/edge-runtime:v1.80.0', 'start', '--main-service', '/home/deno/functions/kalender-privat', '-p', '9000']);
+};
+starte(BOX, FN_PORT, ['-e', 'KALENDER_CORS_URSPRUENGE=' + TEST_ORIGIN]);
+starte(BOX2, FN2_PORT);
 fs.rmSync(tmp, { recursive: true, force: true });
-for (let i = 0; i < 60; i++) { const r = await Promise.race([fetch(FN, { method: 'OPTIONS' }).then(r => r.ok, () => false), warte(2000).then(() => false)]); if (r) break; await warte(500); }
+for (const url of [FN, FN2]) for (let i = 0; i < 60; i++) { const r = await Promise.race([fetch(url, { method: 'OPTIONS' }).then(r => r.ok, () => false), warte(2000).then(() => false)]); if (r) break; await warte(500); }
 
 const U = {};
 let G;
@@ -208,8 +215,20 @@ try {
   pruefe(r.status === 200 && r.body[0]?.busy === false, '@Erwaehnung: Gruppen-Schalter aus -> frei');
   await rpc(A.tok, 'kalender_gruppe_sichtbar', { p_gruppe: G, p_sichtbar: true });
   r = await rpc(B.tok, 'grp_availability', { p_users: [A.id], p_from: um(14, 30), p_to: um(15), p_group: G });
+  pruefe(r.body[0]?.busy === true, '@Erwaehnung mit p_group und Schalter an -> belegt');
   const r3 = await rpc(B.tok, 'grp_availability', { p_users: [A.id], p_from: um(14, 30), p_to: um(15) });
-  pruefe(r.body[0]?.busy === true && r3.body[0]?.busy === true, '@Erwaehnung: mit Schalter an -> belegt (mit und ohne p_group)');
+  pruefe(r3.status === 200 && r3.body[0]?.busy === false, 'grp_availability ohne p_group: importierte Zeiten zaehlen nicht (altes Verhalten)');
+  const rSelbst = await rpc(A.tok, 'grp_availability', { p_users: [A.id], p_from: um(14, 30), p_to: um(15) });
+  pruefe(rSelbst.status === 200 && rSelbst.body[0]?.busy === false, 'ohne p_group auch fuer sich selbst keine importierten Zeiten');
+  // zweite gemeinsame Gruppe H: dort hat A die Anzeige aus -> nur die Freigabe genau dieser Gruppe zaehlt
+  const H = sql(`with g as (insert into grp_groups (name, emoji, created_by) values ('Zweitgruppe ${LAUF}', '🧪', '${A.id}') returning id) select id from g`);
+  sql(`insert into grp_members (group_id, user_id, role, status, joined_at) values ('${H}', '${A.id}', 'admin', 'member', now()), ('${H}', '${B.id}', 'member', 'member', now())`);
+  await rpc(A.tok, 'kalender_gruppe_sichtbar', { p_gruppe: H, p_sichtbar: false });
+  const rh = await rpc(B.tok, 'grp_availability', { p_users: [A.id], p_from: um(14, 30), p_to: um(15), p_group: H });
+  const rg = await rpc(B.tok, 'grp_availability', { p_users: [A.id], p_from: um(14, 30), p_to: um(15), p_group: G });
+  pruefe(rh.body[0]?.busy === false && rg.body[0]?.busy === true, 'p_group zaehlt nur die Freigabe genau dieser Gruppe (H aus -> frei, G an -> belegt)');
+  r = await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: H, p_von: um(0), p_bis: um(0, 0, 7) });
+  pruefe(r.status === 200 && !r.body.some(b => b.user_id === A.id), 'busy_fuer_gruppe in H: A unsichtbar, obwohl in G freigegeben');
   await rest(A.tok, 'PATCH', `calendar_sources?id=eq.${Q}&select=id`, { sichtbar_fuer_andere: false });
   s = await spannen(B);
   pruefe(s && s.length === 0, 'Quelle nicht sichtbar: B sieht nichts');
@@ -223,10 +242,32 @@ try {
   pruefe(s && s.length === 0 && sql(`select sichtbar_fuer_andere from calendar_sources where id = '${Q}'`) === 'f', 'Widerruf "andere sehen belegt": Quellen unsichtbar, B sieht nichts');
   await rpc(A.tok, 'kalender_einwilligung', { p_art: 'andere_sehen_belegt', p_erteilen: true, p_ab16: true });
   await rest(A.tok, 'PATCH', `calendar_sources?id=eq.${Q}&select=id`, { sichtbar_fuer_andere: true });
-  // private Blocker aus dem Gruppen-Kalender zaehlen als reine Zeitspanne mit
+  // private Blocker aus dem Gruppen-Kalender: als Zeitspanne nur mit eigenem Schalter (Standard aus)
   sql(`insert into grp_private_blocks (owner, title, starts_at, ends_at) values ('${A.id}', '${TITEL}', '${um(18, 5)}', '${um(19)}')`);
+  const blocker = rows => rows.some(b => b.user_id === A.id && iso(b.start_at) === um(18) && iso(b.end_at) === um(19));
   r = await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: G, p_von: um(0), p_bis: um(0, 0, 7) });
-  pruefe(r.body.some(b => b.user_id === A.id && iso(b.start_at) === um(18) && iso(b.end_at) === um(19)) && !JSON.stringify(r.body).includes(TITEL), 'privater Blocker erscheint als Zeitspanne 18-19 Uhr, ohne Titel');
+  pruefe(r.status === 200 && !blocker(r.body) && !JSON.stringify(r.body).includes(TITEL), 'privater Blocker ohne Schalter: NICHT als Zeitspanne sichtbar');
+  pruefe(sql(`select private_blocker_zeigen from calendar_group_visibility where user_id = '${A.id}' and gruppe_id = '${G}'`) === 'f', 'Schalter "private Eintraege zeigen" steht standardmaessig aus');
+  r = await rpc(B.tok, 'grp_availability', { p_users: [A.id], p_from: um(18, 15), p_to: um(18, 45) });
+  pruefe(r.status === 200 && r.body[0]?.busy === true, 'altes Verhalten bleibt: @Erwaehnung zeigt den Blocker als "belegt" (ja/nein)');
+  r = await rpc(C.tok, 'kalender_gruppe_blocker', { p_gruppe: G, p_an: true });
+  pruefe(/no_access/.test(msg(r)), 'C (nicht Mitglied) kann den Blocker-Schalter fuer G nicht setzen');
+  r = await rpc(A.tok, 'kalender_gruppe_blocker', { p_gruppe: G, p_an: true });
+  pruefe(r.status < 300, 'A schaltet "private Eintraege als Zeitspanne zeigen" fuer G ein');
+  r = await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: G, p_von: um(0), p_bis: um(0, 0, 7) });
+  pruefe(blocker(r.body) && !JSON.stringify(r.body).includes(TITEL), 'mit Schalter: privater Blocker als Zeitspanne 18-19 Uhr, ohne Titel');
+  r = await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: H, p_von: um(0), p_bis: um(0, 0, 7) });
+  pruefe(r.status === 200 && !blocker(r.body), 'Schalter gilt nur fuer G, nicht fuer H');
+  await rpc(A.tok, 'kalender_einwilligung', { p_art: 'andere_sehen_belegt', p_erteilen: false });
+  r = await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: G, p_von: um(0), p_bis: um(0, 0, 7) });
+  pruefe(!blocker(r.body) && sql(`select private_blocker_zeigen from calendar_group_visibility where user_id = '${A.id}' and gruppe_id = '${G}'`) === 'f',
+    'Widerruf "andere sehen belegt": Blocker-Schalter aus, Blocker unsichtbar');
+  r = await rpc(A.tok, 'kalender_gruppe_blocker', { p_gruppe: G, p_an: true });
+  pruefe(/einwilligung_fehlt/.test(msg(r)), 'ohne Einwilligung "andere sehen belegt" laesst sich der Blocker-Schalter nicht einschalten');
+  await rpc(A.tok, 'kalender_einwilligung', { p_art: 'andere_sehen_belegt', p_erteilen: true, p_ab16: true });
+  await rest(A.tok, 'PATCH', `calendar_sources?id=eq.${Q}&select=id`, { sichtbar_fuer_andere: true });
+  pruefe(!blocker((await rpc(B.tok, 'busy_fuer_gruppe', { p_gruppe: G, p_von: um(0), p_bis: um(0, 0, 7) })).body), 'nach erneuter Einwilligung bleibt der Blocker aus, bis A ihn wieder einschaltet');
+  sql(`delete from grp_private_blocks where owner = '${A.id}'`);
 
   console.log('--- Stundenplan');
   const QS = (await rest(A.tok, 'POST', 'calendar_sources?select=id', { art: 'stundenplan', bezeichnung: 'Schule' })).body[0].id;
@@ -332,6 +373,29 @@ try {
   r = await rest(B.tok, 'GET', 'calendar_consents?select=art,widerrufen_am');
   pruefe(r.body.length === 1 && r.body[0].widerrufen_am, 'Einwilligung bleibt als widerrufen nachweisbar');
 
+  console.log('--- CORS');
+  const cors = async (url, origin, method = 'OPTIONS') => {
+    const h = origin ? { Origin: origin } : {};
+    const x = await fetch(url, method === 'OPTIONS' ? { method, headers: { ...h, 'Access-Control-Request-Method': 'POST' } }
+      : { method, headers: { ...h, Authorization: 'Bearer ' + B.tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'liste', von: um(0), bis: um(0, 0, 1) }) });
+    await x.text();
+    return { status: x.status, acao: x.headers.get('access-control-allow-origin') };
+  };
+  let c = await cors(FN, TEST_ORIGIN);
+  pruefe(c.status === 200 && c.acao === TEST_ORIGIN, 'Vorabfrage vom erlaubten Test-Ursprung: Allow-Origin genau dieser Ursprung');
+  c = await cors(FN, TEST_ORIGIN, 'POST');
+  pruefe(c.status === 200 && c.acao === TEST_ORIGIN, 'POST vom erlaubten Ursprung funktioniert');
+  c = await cors(FN, 'https://boese.example');
+  pruefe(c.status === 403 && c.acao === null, 'fremder Ursprung: 403, kein Allow-Origin');
+  c = await cors(FN, 'https://boese.example', 'POST');
+  pruefe(c.status === 403 && c.acao === null, 'POST von fremdem Ursprung abgelehnt (auch mit gueltigem JWT)');
+  c = await cors(FN, null, 'POST');
+  pruefe(c.status === 200 && c.acao === null, 'ohne Origin (Server-Aufruf): geht, keine CORS-Koepfe');
+  c = await cors(FN2, 'https://skeison.de');
+  const c2 = await cors(FN2, 'https://www.skeison.de'), c3 = await cors(FN2, TEST_ORIGIN), c4 = await cors(FN2, 'https://skeison.de.boese.example');
+  pruefe(c.acao === 'https://skeison.de' && c2.acao === 'https://www.skeison.de', 'Standard ohne Variable: skeison.de und www.skeison.de erlaubt');
+  pruefe(c3.status === 403 && c3.acao === null && c4.status === 403 && c4.acao === null, 'Standard ohne Variable: lokale und aehnlich klingende Ursprunge abgelehnt');
+
   console.log('--- Auskunft und Konto loeschen');
   r = await rpc(A.tok, 'kalender_meine_daten');
   pruefe(r.status === 200 && Array.isArray(r.body.quellen) && !JSON.stringify(r.body).includes('secret_id') && !JSON.stringify(r.body).includes(TITEL), 'kalender_meine_daten: Export ohne Titel und ohne secret_id');
@@ -344,7 +408,7 @@ try {
 } catch (e) {
   console.log('FEHLER Abbruch: ' + (e.stack || e)); fehler++;
 } finally {
-  try { docker(['rm', '-f', BOX]); } catch { /* schon weg */ }
+  for (const b of [BOX, BOX2]) try { docker(['rm', '-f', b]); } catch { /* schon weg */ }
   if (process.env.BEHALTEN) console.log('BEHALTEN: Konten t-' + LAUF + '-*@skeison.test bleiben stehen');
   else try { wegraeumen(); } catch (x) { console.log('FEHLER Aufraeumen: ' + x.message.split('\n')[0]); fehler++; }
   try { pruefe(sql(`select count(*) from vault.secrets where name like 'kalender_quelle_%' and not exists (select 1 from calendar_sources s where s.secret_id = vault.secrets.id)`) === '0', 'keine verwaisten Kalender-Secrets im Vault'); } catch { /* egal */ }

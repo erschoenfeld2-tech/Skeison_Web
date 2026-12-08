@@ -897,10 +897,10 @@
       function paint() {
         return Promise.all([Api.get('calendar_consents', 'select=art,ab16_bestaetigt,widerrufen_am'),
           Api.get('calendar_sources', 'select=id,art,bezeichnung,mit_details,status,last_sync_at,sichtbar_fuer_andere,created_at&order=created_at'),
-          Api.get('calendar_group_visibility', 'select=gruppe_id,sichtbar')]).then(function (x) {
+          Api.get('calendar_group_visibility', 'select=gruppe_id,sichtbar,private_blocker_zeigen')]).then(function (x) {
           if (!d.open) return;
           var ein = {}; (x[0] || []).forEach(function (c) { ein[c.art] = c.ab16_bestaetigt && !c.widerrufen_am; });
-          var qs = x[1] || [], vis = {}; (x[2] || []).forEach(function (v) { vis[v.gruppe_id] = v.sichtbar; });
+          var qs = x[1] || [], vis = {}, blk = {}; (x[2] || []).forEach(function (v) { vis[v.gruppe_id] = v.sichtbar; blk[v.gruppe_id] = v.private_blocker_zeigen === true; });
           var gs = myGroups(), h = head('Gruppen-Kalender', 'Meine Kalenderquellen');
           if (!ein.import) {
             h += '<div class="kal-consent"><p class="kal-help">Hier verbindest du bald eigene Kalender (Datei, Link, Stundenplan, Google, Microsoft) mit Skeison. ' +
@@ -919,7 +919,10 @@
                 '<button type="button" class="kal-btn small ghost" data-q="details">Details löschen</button><button type="button" class="kal-btn small ghost danger" data-q="loesen">Verknüpfung lösen</button></div></li>';
             }).join('') + '</ul>' : '<p class="kal-muted small">Noch keine Quelle verknüpft.</p>');
             h += '<h4>Pro Gruppe</h4>' + (gs.length ? '<p class="kal-muted small">Gilt für alle Quellen, die du für andere als „belegt“ zeigst.</p>' + gs.map(function (g) {
-              return '<label class="kal-switch"><input type="checkbox" data-grp="' + esc(g.id) + '"' + (vis[g.id] === false ? '' : ' checked') + '><span>' + esc(g.emoji) + ' ' + esc(g.name) + ': belegt zeigen</span></label>';
+              // private Eintraege (🔒) nur mit eigenem Schalter als Zeitspanne (Standard aus; sonst nur frei/belegt beim Erwaehnen)
+              return '<label class="kal-switch"><input type="checkbox" data-grp="' + esc(g.id) + '"' + (vis[g.id] === false ? '' : ' checked') + '><span>' + esc(g.emoji) + ' ' + esc(g.name) + ': belegt zeigen</span></label>' +
+                '<label class="kal-switch sub"><input type="checkbox" data-grpb="' + esc(g.id) + '"' + (blk[g.id] && vis[g.id] !== false ? ' checked' : '') + (vis[g.id] === false ? ' disabled' : '') +
+                '><span>auch private Einträge 🔒 als Zeitspanne <small class="kal-muted">(ohne Titel; sonst nur „frei/belegt“ beim Erwähnen)</small></span></label>';
             }).join('') : '<p class="kal-muted small">Du bist noch in keiner Gruppe.</p>');
             h += '<div class="kal-preview"><p><b>Was sehen andere?</b> <small class="kal-muted">die nächsten 7 Tage</small></p>' + (gs.length ? '<span class="kal-inline"><select data-q="vgruppe" aria-label="Gruppe für die Vorschau">' +
               gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (vorschau && vorschau.g === g.id ? ' selected' : '') + '>' + esc(g.emoji) + ' ' + esc(g.name) + '</option>'; }).join('') +
@@ -938,7 +941,7 @@
         return '<ul class="kal-vor">' + v.rows.map(function (b) {
           var a = new Date(b.start_at), e = new Date(b.end_at);
           return '<li><span class="kal-vor-t">' + esc(relDay(a)) + ', ' + hm(a) + '–' + (sameDay(a, e) ? hm(e) : relDay(e) + ' ' + hm(e)) + '</span><span class="kal-vor-b">belegt</span></li>';
-        }).join('') + '</ul><p class="kal-muted small">Nur so, ohne Titel, Ort oder Quelle. Private Einträge (🔒) zählen auch als belegt.</p>';
+        }).join('') + '</ul><p class="kal-muted small">Nur so, ohne Titel, Ort oder Quelle. Private Einträge (🔒) erscheinen hier nur, wenn du sie für die Gruppe einschaltest.</p>';
       }
       function fail(err) { toast(errText(err)); return paint(); }
       d.addEventListener('click', function (e) {
@@ -967,7 +970,14 @@
       });
       d.addEventListener('change', function (e) {
         var t = e.target, li = t.closest('.kal-src');
-        if (t.hasAttribute('data-grp')) return rpc('kalender_gruppe_sichtbar', { p_gruppe: t.getAttribute('data-grp'), p_sichtbar: t.checked }).then(function () { toast(t.checked ? 'In der Gruppe sichtbar' : 'In der Gruppe ausgeblendet'); changed(); }, fail);
+        if (t.hasAttribute('data-grp')) return rpc('kalender_gruppe_sichtbar', { p_gruppe: t.getAttribute('data-grp'), p_sichtbar: t.checked }).then(function () { toast(t.checked ? 'In der Gruppe sichtbar' : 'In der Gruppe ausgeblendet'); changed(); paint(); }, fail);
+        if (t.hasAttribute('data-grpb')) {
+          var gb = t.getAttribute('data-grpb'), an = t.checked;
+          return (an && !d._ein.andere_sehen_belegt ? einwilligen('andere_sehen_belegt') : Promise.resolve(true)).then(function (ok) {
+            if (!ok) { t.checked = false; return; }
+            return rpc('kalender_gruppe_blocker', { p_gruppe: gb, p_an: an }).then(function () { toast(an ? 'Private Einträge zeigen dort „belegt“' : 'Private Einträge dort ausgeblendet'); changed(); paint(); }, fail);
+          });
+        }
         if (!t.hasAttribute('data-sw') || !li) return;
         var col = t.getAttribute('data-sw'), id = li.getAttribute('data-id'), on = t.checked;
         var art = col === 'mit_details' ? 'details_fuer_mich' : 'andere_sehen_belegt';

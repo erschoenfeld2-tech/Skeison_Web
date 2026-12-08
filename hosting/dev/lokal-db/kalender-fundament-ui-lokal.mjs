@@ -93,6 +93,10 @@ try {
     await api(U[w], 'POST', 'rpc/kalender_einwilligung', { p_art: art, p_erteilen: true, p_ab16: true });
   const QA = (await api(U.alex, 'POST', 'calendar_sources?select=id', { art: 'ics_datei', bezeichnung: 'Arbeit (Demo)', mit_details: true, sichtbar_fuer_andere: true }))[0].id;
   const QS = (await api(U.alex, 'POST', 'calendar_sources?select=id', { art: 'stundenplan', bezeichnung: 'Abendkurs (Demo)', sichtbar_fuer_andere: true }))[0].id;
+  // privater Eintrag aus dem Gruppen-Kalender (morgen 20-21 Uhr): fuer andere nur mit eigenem Schalter als Zeitspanne
+  sql(`insert into grp_private_blocks (owner, title, starts_at, ends_at) values ('${U.alex.id}', 'Demo: Privat', '${um(20)}', '${um(21)}')`);
+  const blockerBeiBea = async () => (await api(U.bea, 'POST', 'rpc/busy_fuer_gruppe', { p_gruppe: G, p_von: um(0), p_bis: um(0, 0, 7) }))
+    .some(x => x.user_id === U.alex.id && new Date(x.start_at).toISOString() === um(20) && new Date(x.end_at).toISOString() === um(21));
   const wtag = +sql(`select extract(isodow from (now() at time zone 'Europe/Berlin')::date + 2)`);
   await api(U.alex, 'POST', 'timetable_rules?select=id', { source_id: QS, wochentag: wtag, start_zeit: '18:00', end_zeit: '20:00', gueltig_von: sql('select current_date'), gueltig_bis: sql('select current_date + 40') });
   const r = await fn(U.alex, { aktion: 'ersetzen', source_id: QA, termine: [
@@ -155,6 +159,14 @@ try {
   // "Details loeschen" braucht zwei Klicks
   const det = dlg(a).locator('.kal-src').first().locator('[data-q="details"]');
   await det.click(); pruefe(/wirklich/i.test(await det.textContent()), '"Details löschen" fragt nach');
+  // Schalter "auch private Eintraege" pro Gruppe: Standard aus, wirkt erst nach dem Einschalten
+  const sw = dlg(a).locator(`[data-grpb="${G}"]`);
+  pruefe(await sw.count() === 1 && !(await sw.isChecked()) && !(await blockerBeiBea()), 'Schalter "auch private Einträge" steht aus; Bea sieht den privaten Eintrag nicht als Zeitspanne');
+  await sw.scrollIntoViewIfNeeded(); await sw.click({ force: true }); await warte(1500);
+  pruefe(await blockerBeiBea() && await dlg(a).locator(`[data-grpb="${G}"]`).isChecked(), 'nach dem Einschalten: privater Eintrag als Zeitspanne fuer Bea (ohne Titel)');
+  await bild(a, '10-schalter-private-eintraege-pc', 'dialog.kal-dlg[open]');
+  await dlg(a).locator(`[data-grpb="${G}"]`).click({ force: true }); await warte(1500);
+  pruefe(!(await blockerBeiBea()), 'wieder aus: Bea sieht ihn nicht mehr');
   await ca.close();
 
   // ------------------------------------------------ Bea: Gruppenansicht, Alex nur grau "belegt"

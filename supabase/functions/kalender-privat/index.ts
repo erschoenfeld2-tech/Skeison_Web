@@ -1,6 +1,8 @@
 // Kalender: eigene Termin-Details (Titel, Ort) verschluesselt speichern und nur dem Besitzer entschluesselt zeigen.
 // Deploy mit Verify JWT AN. Secrets: KALENDER_TITEL_KEY (Base64, 32 Byte; Wert setzt Eric im Dashboard, nie im Repo),
 // optional KALENDER_TITEL_KEY_VERSION / KALENDER_TITEL_KEY_V<n> fuer die Rotation (siehe _shared/kalender_crypto.ts).
+// CORS nur fuer erlaubte Urspruenge: KALENDER_CORS_URSPRUENGE (kommagetrennt), Standard https://skeison.de und
+// https://www.skeison.de. Lokale Tests setzen z. B. http://127.0.0.1:<port>; live bleibt die Variable leer.
 //
 // POST { "aktion": "liste", "von": ISO, "bis": ISO }                       (Zeitraum hoechstens 62 Tage)
 //   -> { "termine": [{ id, source_id, start_at, end_at, ganztags, titel, ort }], "nicht_lesbar": n }
@@ -14,12 +16,21 @@
 // Fehler und Logs enthalten nie Titel oder Orte.
 import { entschluesseln, verschluesseln, vonHex, zuBase64, aktuelleVersion } from '../_shared/kalender_crypto.ts';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) =>
+const URSPRUENGE = new Set((Deno.env.get('KALENDER_CORS_URSPRUENGE') || 'https://skeison.de,https://www.skeison.de')
+  .split(',').map((u) => u.trim().replace(/\/+$/, '')).filter(Boolean));
+// Nur ein erlaubter Ursprung bekommt Allow-Origin zurueck (nie '*'); ohne Origin-Kopf (Server) keine CORS-Koepfe
+function corsFuer(req: Request): Record<string, string> {
+  const o = req.headers.get('origin');
+  const h: Record<string, string> = { Vary: 'Origin' };
+  if (o && URSPRUENGE.has(o)) Object.assign(h, {
+    'Access-Control-Allow-Origin': o,
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '600',
+  });
+  return h;
+}
+const jsonMit = (cors: Record<string, string>, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -76,6 +87,10 @@ export async function ersetzen(userId: string, quelle: { id: string; mit_details
 }
 
 Deno.serve(async (req: Request) => {
+  const cors = corsFuer(req);  // je Anfrage (keine geteilte Variable zwischen parallelen Anfragen)
+  const json = (body: unknown, status = 200) => jsonMit(cors, body, status);
+  const herkunft = req.headers.get('origin');
+  if (herkunft && !URSPRUENGE.has(herkunft)) return json({ error: 'origin' }, 403);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json({ error: 'zu_gross' }, 413);

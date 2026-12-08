@@ -360,3 +360,8 @@ div.kal-item:hover { background: var(--k-panel); }
 .kal-vor-t { font: 700 .85rem/1.3 ui-monospace, Consolas, monospace; }
 .kal-vor-b { color: var(--k-muted); font-weight: 700; }
 .kal-mlist li > span.kal-ein { flex: 1 1 140px; min-width: 0; display: grid; } .kal-mlist li > span.kal-ein small { color: var(--k-muted); }
+.kal-switch.sub { margin-left: 52px; min-height: 32px; font-weight: 500 !important; font-size: .92em; }
+.kal-switch.sub input { width: 36px; height: 20px; }
+.kal-switch.sub input::after { width: 14px; height: 14px; }
+.kal-switch.sub input:checked::after { transform: translateX(16px); }
+.kal-switch input:disabled, .kal-switch input:disabled + span { opacity: .45; cursor: not-allowed; }

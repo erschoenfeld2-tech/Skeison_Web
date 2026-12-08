@@ -21,7 +21,7 @@ Idempotent, kann mehrfach eingespielt werden. Voraussetzung: `gruppen_kalender.s
 | --- | --- | --- |
 | `calendar_consents` | je Person und Art: erteilt/widerrufen, `ab16`, Zeitpunkte | nur lesen (Änderung über RPC) |
 | `calendar_sources` | Quellen: `art` (`ics_datei`, `ics_abo`, `stundenplan`, `google`, `microsoft`), Name, Status, `mit_details`, `last_sync_at`, `secret_id` | lesen ohne `secret_id`; anlegen, Name/Status (`aktiv`/`pausiert`)/`mit_details` ändern; höchstens 10 je Person |
-| `calendar_group_visibility` | je Person und Gruppe: Belegt-Anzeige an/aus | über RPC |
+| `calendar_group_visibility` | je Person und Gruppe: Belegt-Anzeige an/aus (`sichtbar`, ohne Eintrag an) und `private_blocker_zeigen` (Standard **aus**) | über RPC |
 | `busy_blocks` | Zeitblöcke ohne Text (`start_at`, `end_at`, `ganztags`), Besitzer kommt aus der Quelle | eigene lesen; im Browser nur im Fenster und höchstens 3000 |
 | `timetable_rules` | Stundenplan-Regeln (Wochentag, Zeit, Zeitzone, gültig von/bis); höchstens 100 | eigene, nur Quellen der Art `stundenplan` |
 | `calendar_events_private` | `titel_enc`/`ort_enc` (bytea), `schluessel_version` | nur lesen (eigene); schreiben nur service_role |
@@ -46,17 +46,19 @@ RPCs für den Browser:
 | --- | --- |
 | `rpc_kalender_einwilligung(p_art, p_erteilen, p_ab16)` | erteilen/widerrufen; `import` zuerst. Widerruf von `import` geht nicht, solange eine Google-/Microsoft-Quelle mit Token existiert (Fehler `ueber_edge_function`) |
 | `rpc_kalender_gruppe_sichtbar(p_group, p_an)` | Belegt-Anzeige je Gruppe |
+| `rpc_kalender_gruppe_blocker(p_group, p_an)` | private Einträge aus dem Gruppen-Kalender (`grp_private_blocks`) in dieser Gruppe als Zeitspanne zeigen; Einschalten nur mit Einwilligung `andere_sehen_belegt` (sonst `einwilligung_fehlt`) |
 | `rpc_kalender_quelle_loesen(p_source)` | Quelle samt Daten löschen (Google/Microsoft mit Token: `ueber_edge_function`) |
 | `rpc_kalender_details_loeschen(p_source)` | nur die verschlüsselten Details löschen |
 | `rpc_kalender_meine_daten()` | Übersicht für „Was sehen andere?“ |
-| `rpc_busy_fuer_gruppe(p_group, p_from, p_to)` | Belegt-Spannen der Mitglieder (höchstens 62 Tage, nur Mitglieder, nur wer die Gruppe freigegeben hat) |
+| `rpc_busy_fuer_gruppe(p_group, p_from, p_to)` | Belegt-Spannen der Mitglieder (höchstens 62 Tage, nur Mitglieder, nur wer die Gruppe freigegeben hat). Private Einträge nur mit `private_blocker_zeigen` für genau diese Gruppe |
 
 Nur `service_role`: `kalender_quelle_secret_setzen`, `kalender_quelle_secret_lesen`,
 `kalender_quelle_ersetzen(p_source, p_blocks, p_events)` (atomar ersetzen, gleiche Grenzen, setzt `last_sync_at`).
 
 Geänderte Bestandsfunktion: **`grp_availability`** hat einen 5. Parameter `p_group default null` (alte Aufrufe laufen
-weiter). Importierte Blöcke zählen nur in Gruppen, für die die Person die Anzeige eingeschaltet hat; ohne `p_group` zählt
-jede gemeinsame Gruppe mit eingeschalteter Anzeige. `grp_event_detail` prüft die Belegung in der Gruppe des Events.
+weiter). **Ohne `p_group` zählen importierte Blöcke gar nicht** (altes Verhalten, auch für sich selbst). Mit `p_group`
+zählt nur die Freigabe genau dieser Gruppe. Private Einträge (`grp_private_blocks`) zählen dort wie bisher nur als
+„belegt ja/nein“. `grp_event_detail` prüft die Belegung in der Gruppe des Events.
 
 Aufräumen: `private.kalender_aufraeumen()` per pg_cron `kalender-aufraeumen` täglich 03:15 (Blöcke älter als 14 Tage,
 Details 7 Tage nach Ende, abgelaufene Stundenplan-Regeln, Stundenplan neu ausrollen).
@@ -66,6 +68,10 @@ Details 7 Tage nach Ende, abgelaufene Stundenplan-Regeln, Stundenplan neu ausrol
 Deploy mit **Verify JWT AN**. Prüft den Nutzer zusätzlich über `/auth/v1/user`. Secrets:
 `KALENDER_TITEL_KEY` (Base64, 32 Byte), optional `KALENDER_TITEL_KEY_VERSION` und `KALENDER_TITEL_KEY_V<n>` (Rotation:
 neue Version setzen, alte Werte stehen lassen, bis alle Details neu importiert oder abgelaufen sind).
+
+CORS: nur erlaubte Ursprünge bekommen `Access-Control-Allow-Origin` (nie `*`), fremde Ursprünge bekommen 403. Standard:
+`https://skeison.de` und `https://www.skeison.de`. Die Variable `KALENDER_CORS_URSPRUENGE` (kommagetrennt) ersetzt die
+Liste, nur für lokale Tests (z. B. `http://127.0.0.1:5599`); live nicht setzen. Aufrufe ohne `Origin` (Server) gehen ohne CORS-Köpfe.
 
 Format (`_shared/kalender_crypto.ts`): 1 Byte Version + 12 Byte Nonce + Chiffrat mit Tag. AAD = `user_id|source_id`,
 dadurch lassen sich Chiffrate nicht in fremde Zeilen kopieren.
@@ -128,9 +134,9 @@ Nur erfundene Daten und Wegwerf-Konten `t-<lauf>-*@skeison.test`. Die lokale Sup
 Standardschlüsseln und ist im Netz erreichbar: **nie echte Kalender, Links oder Tokens lokal verwenden.**
 
 - `node hosting/dev/lokal-db/kalender-fundament-test.mjs <publishable-key> [edge.env]`: Datenbank und Function (eigener
-  Edge-Runtime-Container mit Wegwerf-Schlüssel), 93 Prüfungen.
+  Edge-Runtime-Container mit Wegwerf-Schlüssel, ein zweiter prüft die CORS-Standardliste), 113 Prüfungen.
 - `PW_DIR=… node hosting/dev/lokal-db/kalender-fundament-ui-lokal.mjs <publishable-key> <bilderordner>`: Oberfläche
-  am PC und Handy, 16 Prüfungen, Screenshots nur mit Demo-Daten.
+  am PC und Handy, 19 Prüfungen, Screenshots nur mit Demo-Daten.
 
 ## Prüfung
 
@@ -147,14 +153,13 @@ Manuelle Sicherheitsprüfung des Fundaments (08.12.2026):
 
 Offene Risiken und Hinweise:
 
-1. **Genauere Belegt-Zeiten:** `rpc_busy_fuer_gruppe` zeigt auch die bisherigen privaten Einträge (`grp_private_blocks`)
-   jetzt als Zeitspannen (auf 15 Minuten gerundet) statt nur „belegt ja/nein“ beim Erwähnen. Bewusst so gewollt („graues
-   belegt“), aber eine Änderung gegenüber heute; in der Datenschutzerklärung erwähnt.
-2. **`grp_availability` ohne `p_group`:** alte Aufrufe zählen importierte Blöcke, wenn die Person sie in *irgendeiner*
-   gemeinsamen Gruppe freigegeben hat. Neuer Code schickt `p_group` immer mit.
+1. ~~Private Einträge als Zeitspanne~~ **behoben:** `grp_private_blocks` erscheinen in `busy_fuer_gruppe` nur, wenn der
+   Besitzer `private_blocker_zeigen` für genau diese Gruppe einschaltet (Standard aus, braucht `andere_sehen_belegt`;
+   Widerruf schaltet alle aus). Ohne Schalter bleibt es bei „belegt ja/nein“ beim Erwähnen.
+2. ~~`grp_availability` ohne `p_group`~~ **behoben:** ohne Gruppe zählen importierte Blöcke nie, mit Gruppe nur deren Freigabe.
 3. **`kal_browser()` hängt am Rollennamen** (`authenticated`/`anon`). Neue eigene Rollen müssten dort ergänzt werden.
 4. **Revoke bei Google/Microsoft** ist noch nicht gebaut; die RPCs verweigern deshalb Lösen/Widerruf solcher Quellen.
 5. **Schlüssel-Rotation** braucht, dass alte `KALENDER_TITEL_KEY_V<n>` stehen bleiben, sonst zählen Details als
    `nicht_lesbar`.
-6. **CORS `*`** an der Function: unkritisch, da nur mit Bearer-JWT nutzbar; kann auf `https://skeison.de` eingeschränkt werden.
+6. ~~CORS `*`~~ **behoben:** nur `https://skeison.de`/`https://www.skeison.de` (lokal per `KALENDER_CORS_URSPRUENGE`).
 7. **Lokale Supabase offen** (Standardschlüssel): nur Testdaten, siehe oben.
