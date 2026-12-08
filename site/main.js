@@ -35,6 +35,8 @@
   // Alte Links auf das Profil (fruehere Startseite) fuehren jetzt zum Gaming-Profil
   if (/^#(profil|discord|server)$/.test(location.hash)) { location.replace('gaming/' + location.hash); return; }
   $('year').textContent = new Date().getFullYear();
+  // Skeison Games: App-Knopf (nur am Handy per CSS) gibt es nur fuer Android, auf iPhone/iPad ausblenden
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')) [].forEach.call(document.querySelectorAll('.sg-apk'), function (e) { e.hidden = true; e.style.display = 'none'; });
 
   // Hausmesse: Termin, Countdown und "laeuft gerade"
   // Mitternacht in deutscher Zeit (Winter- oder Sommerzeit) fuer ein reines Datum

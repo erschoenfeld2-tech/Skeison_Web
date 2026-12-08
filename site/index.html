@@ -28,7 +28,7 @@
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#wunschliste">Wunschliste</a><a href="#gruppen">Kalender</a><a href="#gaming">Gaming</a><a href="#druck3d">3D-Druck</a><a href="#haushalt">Haushalt</a><a href="#projekte">Projekte</a>
+      <a href="#wunschliste">Wunschliste</a><a href="#gruppen">Kalender</a><a href="#gaming">Gaming</a><a class="hg-nav-games" href="#games">Games</a><a href="#druck3d">3D-Druck</a><a href="#haushalt">Haushalt</a><a href="#projekte">Projekte</a>
       <a class="nav-cta" href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub <span class="arr">↗</span></a>
     </div>
   </nav>
@@ -142,6 +142,38 @@
       </a>
     </div>
 
+    <!-- Skeison Games: eigene Kachel neben Profil/Hub. App-Knopf nur am Handy (home-grid.css, wie die App-Leiste aus shared/konto.js bis 760px);
+         breit mit Funktionsliste und Beispiel-Podium (.hg-mehr) -->
+    <article id="games" class="hg-tile sg-tile" data-reveal>
+      <div class="sg-text">
+        <div class="sg-top">
+          <img class="sg-ico" src="games/icon.svg" alt="" width="56" height="56">
+          <div><span class="gm-kicker">Spieleabend</span><h3>Skeison Games</h3></div>
+        </div>
+        <p class="muted">Kartenspiel-Tracker für Spieleabende: ein Tipp auf den Rundensieger, am Ende der Tagessieger mit Podium.</p>
+        <ul class="checks sg-list hg-mehr">
+          <li><b>Runde</b> Rundensieger mit einem Tipp eintragen</li>
+          <li><b>Statistik</b> Siege und Tagessiege je Person und Spiel</li>
+          <li><b>Sammlung</b> Karten scannen: Pokémon, Magic, Yu-Gi-Oh!</li>
+          <li><b>Kalender</b> aus einem Zock-Termin direkt das Treffen starten</li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn" href="games/">Games öffnen <span class="arr">→</span></a>
+          <a class="btn ghost sg-apk" href="https://github.com/erschoenfeld2-tech/Skeison_Web/releases/download/games-latest/SK-Games.apk" download="SK-Games.apk" rel="noopener">App laden <span class="arr">⬇</span></a>
+        </div>
+      </div>
+      <!-- Beispiel-Podium (nur Deko) -->
+      <div class="sg-demo hg-mehr" aria-hidden="true">
+        <div class="sg-demo-head"><b>Spieleabend · Freitag</b><span>12 Runden · Uno</span></div>
+        <div class="sg-podium">
+          <div class="p2"><span>Ben</span><i style="--h:62%">3</i></div>
+          <div class="p1"><span>👑 Anna</span><i style="--h:100%">5</i></div>
+          <div class="p3"><span>Cara</span><i style="--h:44%">2</i></div>
+        </div>
+        <p class="sg-demo-foot">Tagessieger: <b>Anna</b> mit 5 von 12 Runden</p>
+      </div>
+    </article>
+
     <div class="mc" data-reveal>
       <div class="mc-head">
         <h3>Minecraft-Server</h3>
@@ -244,7 +276,7 @@
       <p class="muted">Projekte, Tools und Seiten.</p>
     </div>
     <nav class="foot-links" aria-label="Fußzeile">
-      <a href="wunschliste/">Wunschliste</a><a href="gruppen/">Gruppen-Kalender</a><a href="3d/">3D-Druck</a><a href="haushalt/">Haushalt</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="cobblemon/">Cobblemon Server</a>
+      <a href="wunschliste/">Wunschliste</a><a href="gruppen/">Gruppen-Kalender</a><a href="3d/">3D-Druck</a><a href="haushalt/">Haushalt</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="games/">Skeison Games</a><a href="cobblemon/">Cobblemon Server</a>
       <a href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub ↗</a><a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Discord ↗</a><a href="impressum/">Impressum</a><a href="datenschutz/">Datenschutz</a>
     </nav>
   </div>
