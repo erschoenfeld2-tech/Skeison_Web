@@ -47,7 +47,7 @@ try { docker(['rm', '-f', BOX]); } catch (e) { /* gab es nicht */ }
 docker(['run', '-d', '--name', BOX, '--network', 'supabase_network_skeison', '--env-file', ENV,
   '-v', `${path.resolve(HIER, '../../../supabase/functions')}:/home/deno/functions:ro`, '-p', `127.0.0.1:${FN_PORT}:9000`,
   'public.ecr.aws/supabase/edge-runtime:v1.80.0', 'start', '--main-service', '/home/deno/functions/wl-account', '-p', '9000']);
-for (let i = 0; i < 60; i++) { const ok = await fetch(FN, { method: 'OPTIONS', signal: AbortSignal.timeout(2000) }).then(r => r.ok, () => false); if (ok) break; await warte(500); }
+for (let i = 0; i < 60; i++) { const ok = await Promise.race([fetch(FN, { method: 'OPTIONS' }).then(r => r.ok, () => false), warte(2000).then(() => false)]); if (ok) break; await warte(500); }
 
 const zeit = Date.now();
 let chef, opfer, fremd;
