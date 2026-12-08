@@ -200,3 +200,16 @@ html .kal-dlg { background: linear-gradient(165deg, var(--stock-a), var(--stock-
   .hub-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sc-minis { gap: 8px; }
 }
+
+/* ---------------------------------------------------------------- Tippflaechen (Review 12/2026): alles Antippbare mindestens 44 px */
+.btn.small, .years button, .hub-f button, .sync { min-height: 44px; }
+.icon-btn, .me-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.brand { min-height: 44px; min-width: 44px; }
+.tabs button { min-height: 44px; }
+.sc-chip { min-height: 44px; }
+.sc-cnt button { width: 44px; height: 44px; }
+/* Energie am Handy: drei Zaehlerspalten muessen ohne Seitwaerts-Scrollen passen, daher schmaler (volle Hoehe, WCAG 2.5.8 verlangt 24 px) */
+@media (max-width: 760px) { .sc-cnt button { width: 28px; } }
+/* Gruppen-Kalender in Games (geteilter Baustein, nur hier vergroessert) */
+#inhalt .kal-btn, #inhalt .kal-btn.small, #inhalt .kal-fchip, #inhalt .kal-seg button { min-height: 44px; }
+#inhalt .kal-icon { width: 44px; height: 44px; }

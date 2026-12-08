@@ -135,7 +135,7 @@ try {
   await warte(700);
   await bild(p, 'desktop-06-tagessieger');
   await p.click('[data-done]');
-  pruefe(await p.isVisible('[data-show]:has-text("Anna & Eric gewinnt")'), 'Start: letztes Treffen mit Siegern');
+  pruefe(await p.isVisible('[data-show]:has-text("Anna & Eric gewinnen")'), 'Start: letztes Treffen mit Siegern');
 
   // ------------------------------------------------------------ Anna sieht das Ergebnis
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 820 }, locale: 'de-DE' });

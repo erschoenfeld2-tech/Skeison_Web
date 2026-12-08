@@ -142,7 +142,7 @@ try {
   await warte(800);
   await bild(p, '02-scan-kamera');
   await p.click('#scShoot');
-  await p.waitForFunction(() => { const s = document.getElementById('scStat'); return s && !/Lese Nummer/.test(s.textContent); }, null, { timeout: 90000 });
+  await p.waitForFunction(() => { const s = document.getElementById('scStat'); return s && !/Lese Nummer|Prüfe ähnliche/.test(s.textContent); }, null, { timeout: 90000 });
   const erkannt = await p.textContent('#scStat');
   pruefe(/Erkannt: \d+\/\d+/.test(erkannt), 'Texterkennung liest eine Kartennummer: ' + erkannt.trim());
   const kand = await p.$$eval('#scRes .sc-cand b', b => b.map(x => x.textContent));

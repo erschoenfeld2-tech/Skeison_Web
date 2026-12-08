@@ -260,6 +260,9 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ Navigation
 
     private void openExternal(Uri u) {
+        // nur Web-, Mail- und Telefon-Links nach aussen geben (keine intent:, file:, content: usw.)
+        String s = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
+        if (!s.equals("https") && !s.equals("http") && !s.equals("mailto") && !s.equals("tel")) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("Dafür ist keine passende App installiert."); }
     }
 

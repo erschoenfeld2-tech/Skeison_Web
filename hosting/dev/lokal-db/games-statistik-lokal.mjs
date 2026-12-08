@@ -162,9 +162,9 @@ try {
   await p.click('#dlgFoot [data-close]'); await p.waitForSelector('#dlg[open] .games');
   await p.click('#dlg .games button:has-text("Skat")'); await p.waitForSelector('#dlg', { state: 'hidden' });
   await p.click('.acts [data-players]'); await p.waitForSelector('#dlg[open] details.qr');
-  await p.click('details.qr summary').catch(() => {});
-  if (!(await p.isVisible('.qr-img svg'))) await p.click('details.qr summary');
-  pruefe(await p.isVisible('.qr-img svg'), 'QR-Code im Spieler-Fenster');
+  // Bereich ist bei weniger als zwei Spielern schon offen; nicht per Klick umschalten (Fenster gleitet noch herein)
+  await p.evaluate(() => { document.querySelector('details.qr').open = true; });
+  pruefe(await p.waitForSelector('.qr-img svg', { state: 'visible', timeout: 5000 }).then(() => true, () => false), 'QR-Code im Spieler-Fenster');
   const [mid, code] = sql(`select id || '|' || join_code from public.sp_meetings where place = 'Spieltisch QR' and created_by = ${id('Eric')}`).split('|');
   await bild(p, 'desktop-07-qr');
   await p.click('#dlgFoot [data-close]'); await p.waitForSelector('#dlg', { state: 'hidden' });

@@ -51,7 +51,7 @@
   function okey(o) { return o || 'me'; }
   function cur() { return st.data[okey(st.owner)] || null; }
   function cardPrice(c) { return c.source === 'manual' ? (c.manual_price == null ? null : +c.manual_price) : (c.price == null ? null : +c.price); }
-  function uuid() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  function uuid() { return SG.uuid(); }
   // Bildadresse: Referenzbild der Quelle (TCGdex-Basis + Groesse, Scryfall direkt, Yu-Gi-Oh! aus sc-ref) oder eigenes Foto
   function refUrl(c, big) {
     var u = c.image_url; if (!u) return null;
@@ -87,9 +87,11 @@
     return st.loading[k];
   }
   async function signPhotos(d) {
-    var paths = (d.cards || []).map(function (c) { return c.photo_path; }).filter(function (p) { return p && !st.photos[p]; });
+    // signierte Links gelten 1 Stunde: nach 50 Minuten neu holen, sonst fehlen bei lange offener Seite die Fotos
+    var now = Date.now(), at = st.photoAt = st.photoAt || {};
+    var paths = (d.cards || []).map(function (c) { return c.photo_path; }).filter(function (p) { return p && (!st.photos[p] || now - at[p] > 50 * 6e4); });
     if (!paths.length) return;
-    try { var m = await Api.signedUrls('sc-photos', paths, 3600); for (var p in m) st.photos[p] = m[p]; } catch (e) { /* ohne Fotos weiter */ }
+    try { var m = await Api.signedUrls('sc-photos', paths, 3600); for (var p in m) { st.photos[p] = m[p]; at[p] = now; } } catch (e) { /* ohne Fotos weiter */ }
   }
   // Richtpreise der eigenen Karten einmal am Tag aus der Quelle holen und in sc_prices ablegen (fuer alle sichtbar)
   async function refreshPrices() {
@@ -377,13 +379,14 @@
   }
 
   // ---------------------------------------------------------------- Scan
-  function candList(list, scanned) {
+  function candList(list) {
     if (!list.length) return '<p class="muted">Keine passende Karte gefunden.</p>';
     return '<div class="sc-cands">' + list.map(function (c, i) {
       var u = c.thumb || (c.source === 'ygoprodeck' ? null : c.image_url);
-      return '<button type="button" class="sc-cand" data-cand="' + i + '">' + (u ? '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
+      // data-ref/data-set: welche Karte (fuer Tests und den Scan-Pruefstand)
+      return '<button type="button" class="sc-cand" data-cand="' + i + '" data-ref="' + esc(c.ref) + '" data-set="' + esc((c.set_id || '') + '/' + (c.number || '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
         '<span><b>' + esc(c.name) + '</b><small>' + esc([c.set_name, c.number].filter(Boolean).join(' · ')) + '</small>' + (c.energy ? '<small>Energie → Zähler</small>' : '') + '</span></button>';
-    }).join('') + '</div>' + (scanned ? '' : '');
+    }).join('') + '</div>';
   }
   function scanDialog() {
     var cat = st.cat, stream = null, shot = null, live = false;
@@ -412,6 +415,14 @@
       }
     });
   }
+  // Treffer nach Bildaehnlichkeit mit dem Foto sortieren (kleine Vorschaubilder, schnell)
+  async function rank(list, card, cat) {
+    for (var i = 0; i < list.length && i < 12; i++) {
+      if (!list[i].thumb) continue;
+      try { list[i].sim = await SCScan.compare(card, list[i].thumb, cat); } catch (e) { /* ohne Bild hinten */ }
+    }
+    list.sort(function (a, b) { return (b.sim || 0) - (a.sim || 0); });
+  }
   async function afterShot(cat, card, live) {
     var code = null, list = [], err = null;
     SG.openDlg({
@@ -427,13 +438,38 @@
     try { code = await SCScan.readCode(card, cat); } catch (e) { err = e; }
     var ocrHit = !!(code && (code.number || code.code));
     try { if (ocrHit) list = await SCScan.match(cat, code); } catch (e) { err = e; }
-    // Mehrere Lesungen / Treffer: nach Bildaehnlichkeit mit dem Foto sortieren (kleine Vorschaubilder, schnell)
-    if (list.length > 1) {
-      for (var i = 0; i < list.length && i < 10; i++) {
-        if (!list[i].thumb) continue;
-        try { list[i].sim = await SCScan.compare(card, list[i].thumb, cat); } catch (e) { /* ohne Bild hinten */ }
-      }
-      list.sort(function (a, b) { return (b.sim || 0) - (a.sim || 0); });
+    await rank(list, card, cat);
+    // Kein Treffer oder keiner gleicht dem Foto wie fuers Abzeichen noetig (Ziffer verlesen, z. B. 8 als 5): weitere Lesungen probieren
+    var bestSim = list.length ? list[0].sim || 0 : 0;
+    if (ocrHit && !err && (!list.length || (list[0].thumb && bestSim < SCScan.SCAN_MIN))) {
+      try {
+        var tried = [code.key].concat((code.alts || []).map(function (a) { return a.key; }));
+        var code2 = await SCScan.readCode(card, cat, tried);
+        if (code2.number || code2.code) {
+          var more = await SCScan.match(cat, code2), have = {};
+          list.forEach(function (c) { have[c.ref] = 1; });
+          more = more.filter(function (c) { return !have[c.ref]; });
+          await rank(more, card, cat);
+          if (more.length && (!list.length || (more[0].sim || 0) > bestSim)) { list = more.concat(list); code = code2; }
+        }
+      } catch (e) { /* bei den ersten Treffern bleiben */ }
+      // weiter keine aehnliche Karte: Lesungen mit verwechselten Ziffern; eine gilt nur, wenn ihre Karte dem Foto wie fuers Abzeichen gleicht
+      try {
+        var vs = (list.length ? list[0].sim || 0 : 0) < SCScan.SCAN_MIN ? await SCScan.variants(cat, code) : [];
+        if (vs.length) body.querySelector('#scStat').textContent = 'Prüfe ähnliche Nummern …';
+        for (var vi = 0; vi < vs.length && body.isConnected; vi++) {
+          var vm = await SCScan.match1(cat, vs[vi]), seen = {};
+          list.forEach(function (c) { seen[c.ref] = 1; });
+          vm = vm.filter(function (c) { return !seen[c.ref]; });
+          if (!vm.length) continue;
+          await rank(vm, card, cat);
+          if ((vm[0].sim || 0) >= SCScan.SCAN_MIN) { // nur bei klarer Aehnlichkeit, sonst bleibt die gelesene Nummer
+            list = vm.concat(list);
+            code = Object.assign({}, code, { number: vs[vi].number, total: vm[0].total || null });
+          }
+          if ((list[0].sim || 0) >= SCScan.SCAN_MIN) break;
+        }
+      } catch (e) { /* bei den bisherigen Treffern bleiben */ }
     }
     if (!body.isConnected) return;
     var label = !code ? '' : cat === 'yugioh' ? (code.code || '') : cat === 'magic' ? [code.set, code.number].filter(Boolean).join(' ') : [code.number, code.total].filter(Boolean).join('/') + (code.set ? ' ' + code.set : '');
