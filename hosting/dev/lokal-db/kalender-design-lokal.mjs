@@ -29,7 +29,7 @@ const KEY = process.argv[2], BILDER = process.argv[3];
 if (!KEY) { console.error('Aufruf: node kalender-design-lokal.mjs <publishable-key> [bilder-ordner]'); process.exit(2); }
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const LOKAL = 'http://127.0.0.1:54321', ECHT = 'https://pumdupjmmvimlxqvuymg.supabase.co', PW = 'lokal-test-1';
-const PORT = 5596, SEITE = 'http://localhost:' + PORT;
+const PORT = +(process.env.PORT || 5596), SEITE = 'http://localhost:' + PORT;
 // NUR: Designs einschraenken (z. B. NUR=pixel,gold), FORMEN: pc,handy, MODI: light,dark
 const THEMES = (process.env.NUR || 'polarlicht,geschenkpapier,pixel,kaufhaus,magazin,weihnacht,ostern,herbst,winter,gold,sommer,barbie').split(',');
 const FORMEN = (process.env.FORMEN || 'pc,handy').split(','), MODI = (process.env.MODI || 'light,dark').split(',');
