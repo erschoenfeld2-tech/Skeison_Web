@@ -116,7 +116,8 @@
   }
   var mlBtn = null, links = {};
   function mlOpts(tab) {
-    return { tab: tab, href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
+    // look 'ged': Personen im gleichen Aufbau wie das Bearbeiten-Fenster (editor.css)
+    return { tab: tab, look: 'ged', href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
       onChange: function () { loadPeople().then(function () { paintBar(); if (current) open(current); }); } };
   }
   // Offene Anfragen an mich (neue Verbindungen und Freundschaftsanfragen von Bekannten): Hinweis mit Weg zu "Personen"
