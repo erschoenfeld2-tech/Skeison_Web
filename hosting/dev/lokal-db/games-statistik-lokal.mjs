@@ -44,7 +44,7 @@ const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n, full) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png'), fullPage: !!full }); };
 const psql = (args, input) => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', ...args], { encoding: 'utf8', input }).trim();
 const sql = q => psql(['-tA', '-c', q]);
-const id = n => `(select id from public.wl_profiles where name = '${n}')`;
+const id = n => `(select id from auth.users where email = lower('${n}') || '@skeison.test')`; // ueber die feste Test-Adresse, Wegwerf-Konten anderer Tests heissen gleich
 // sp_stats aus Sicht einer Person (wie die Seite sie bekommt)
 const stats = (wer, jahr) => JSON.parse(sql(`select set_config('request.jwt.claim.sub', ${id(wer)}::text, false); select public.sp_stats(${jahr || 'null'})::text;`).split('\n').pop());
 const aufraeumen = () => sql(`delete from public.sp_meetings where created_by = ${id('Eric')} and id::text not like 'dede0000-%';`);
@@ -158,13 +158,14 @@ try {
   await p.click('#startForm button');
   await p.waitForSelector('#dlg[open] .people');
   await gesendet(p);
-  // Code erscheint, sobald das Treffen gespeichert ist: Fenster einmal neu oeffnen
+  // Code erscheint im offenen Fenster, sobald das Treffen gespeichert ist (ohne neu oeffnen)
+  pruefe(await p.waitForSelector('#dlg[open] .qr-img svg', { state: 'attached', timeout: 10000 }).then(() => true, () => false), 'QR-Code erscheint ohne Fenster neu zu oeffnen');
   await p.click('#dlgFoot [data-close]'); await p.waitForSelector('#dlg[open] .games');
   await p.click('#dlg .games button:has-text("Skat")'); await p.waitForSelector('#dlg', { state: 'hidden' });
   await p.click('.acts [data-players]'); await p.waitForSelector('#dlg[open] details.qr');
-  await p.click('details.qr summary').catch(() => {});
-  if (!(await p.isVisible('.qr-img svg'))) await p.click('details.qr summary');
-  pruefe(await p.isVisible('.qr-img svg'), 'QR-Code im Spieler-Fenster');
+  // Bereich ist bei weniger als zwei Spielern schon offen; nicht per Klick umschalten (Fenster gleitet noch herein)
+  await p.evaluate(() => { document.querySelector('details.qr').open = true; });
+  pruefe(await p.waitForSelector('.qr-img svg', { state: 'visible', timeout: 5000 }).then(() => true, () => false), 'QR-Code im Spieler-Fenster');
   const [mid, code] = sql(`select id || '|' || join_code from public.sp_meetings where place = 'Spieltisch QR' and created_by = ${id('Eric')}`).split('|');
   await bild(p, 'desktop-07-qr');
   await p.click('#dlgFoot [data-close]'); await p.waitForSelector('#dlg', { state: 'hidden' });

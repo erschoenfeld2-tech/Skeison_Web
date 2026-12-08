@@ -21,7 +21,7 @@ function Get-ServerPid { (Get-NetTCPConnection -LocalPort $Port -State Listen -E
 if ($Stop -or $Entfernen) {
   & $Ts serve --https=443 off 2>$null
   $p = Get-ServerPid; if ($p) { Stop-Process -Id $p -Force; "Server beendet (PID $p)" }
-  docker rm -f sc-games-edge 2>$null | Out-Null
+  docker rm -f sc-games-edge sc-games-prices 2>$null | Out-Null
   if ($Entfernen) { Unregister-ScheduledTask -TaskName $Aufgabe -Confirm:$false -ErrorAction SilentlyContinue; 'Geplante Aufgabe entfernt' }
   'Testumgebung gestoppt.'
   return
@@ -46,6 +46,12 @@ if (-not (docker ps -a --format '{{.Names}}' | Select-String -SimpleMatch 'sc-ga
     -v "${Funcs}:/home/deno/functions:ro" -p 127.0.0.1:54399:9000 public.ecr.aws/supabase/edge-runtime:v1.80.0 `
     start --main-service /home/deno/functions/sc-ref-image -p 9000 | Out-Null
 } else { docker start sc-games-edge | Out-Null }
+# Edge Function sc-prices (Richtwerte, echte Kartendienste; eigener Container)
+if (-not (docker ps -a --format '{{.Names}}' | Select-String -SimpleMatch 'sc-games-prices')) {
+  docker run -d --name sc-games-prices --restart unless-stopped --network supabase_network_skeison --env-file "$Daten\edge.env" `
+    -v "${Funcs}:/home/deno/functions:ro" -p 127.0.0.1:54398:9000 public.ecr.aws/supabase/edge-runtime:v1.80.0 `
+    start --main-service /home/deno/functions/sc-prices -p 9000 | Out-Null
+} else { docker start sc-games-prices | Out-Null }
 # Seite + Weiterleitung
 if (-not (Get-ServerPid)) {
   Start-Process -FilePath $Node -ArgumentList "`"$PSScriptRoot\games-testumgebung.mjs`" $Port `"$Daten`"" -WindowStyle Hidden `

@@ -44,7 +44,7 @@ const pruefe = (c, msg) => { console.log((c ? 'ok    ' : 'FEHLER ') + msg); if (
 const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = async (p, n) => { if (BILDER) await p.screenshot({ path: path.join(BILDER, n + '.png') }); };
 const sql = q => execFileSync('docker', ['exec', '-i', 'supabase_db_skeison', 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', q], { encoding: 'utf8' }).trim();
-const id = n => `(select id from public.wl_profiles where name = '${n}')`;
+const id = n => `(select id from auth.users where email = lower('${n}') || '@skeison.test')`; // ueber die feste Test-Adresse, Wegwerf-Konten anderer Tests heissen gleich
 // Beispieldaten aus spiele-demo.sql (IDs dede0000-...) bleiben stehen
 const aufraeumen = () => sql(`delete from public.sp_meetings where created_by = ${id('Eric')} and id::text not like 'dede0000-%'; delete from public.sp_games where created_by = ${id('Eric')};`);
 const runden = () => +sql(`select count(*) from public.sp_rounds r join public.sp_meetings m on m.id = r.meeting_id where m.created_by = ${id('Eric')} and m.place = 'Bar Hafen'`);
@@ -135,7 +135,7 @@ try {
   await warte(700);
   await bild(p, 'desktop-06-tagessieger');
   await p.click('[data-done]');
-  pruefe(await p.isVisible('[data-show]:has-text("Anna & Eric gewinnt")'), 'Start: letztes Treffen mit Siegern');
+  pruefe(await p.isVisible('[data-show]:has-text("Anna & Eric gewinnen")'), 'Start: letztes Treffen mit Siegern');
 
   // ------------------------------------------------------------ Anna sieht das Ergebnis
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 820 }, locale: 'de-DE' });

@@ -163,14 +163,7 @@ button.row { cursor: pointer; } button.row:hover { border-color: var(--gold-line
 .res .who { display: inline-flex; align-items: center; gap: 8px; }
 .res .who .av { width: 26px; height: 26px; font-size: .85rem; border-radius: 8px; }
 
-/* ---------------------------------------------------------------- Platzhalter-Reiter */
-.soon { padding: 34px 26px; display: grid; gap: 10px; justify-items: start; }
-.soon .em { font-size: 2.6rem; }
-.soon h1 { margin: 0; font-size: 1.7rem; letter-spacing: -.03em; }
-.soon p { margin: 0; color: var(--muted); max-width: 60ch; }
-.soon ul { margin: 6px 0 0; padding: 14px 0 0; list-style: none; display: grid; gap: 8px; border-top: 1px solid var(--line); width: 100%; }
-.soon li { position: relative; padding-left: 20px; color: var(--muted); font-size: .94rem; }
-.soon li::before { content: ""; position: absolute; left: 0; top: .6em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+/* ---------------------------------------------------------------- Markierung (Hub) */
 .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font: 500 .68rem/1.5 var(--mono); letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--gold-line); color: var(--accent); }
 
 /* ---------------------------------------------------------------- Formulare */
