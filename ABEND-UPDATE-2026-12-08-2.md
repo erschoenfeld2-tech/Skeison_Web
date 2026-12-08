@@ -37,11 +37,20 @@ Nicht enthalten:
 - Den Grundriss mit freien Formen und Zeichen-Modus trägt ein eigener Thread nach.
 - Private, nur vorübergehend gespeicherte Termine kommen aus dem Thread `lokal/kalender-fundament`.
 
+### Steam-Einrichtung einmalig (Merge von `lokal/steam-einrichtung-einmalig`, `63eeaab`)
+
+- **Fehler:** Unter „+ Neue Liste“ stand der Kasten „Steam-Wunschliste übernehmen“ immer, auch wenn die Steam-Liste schon da war. Ein Klick meldete trotzdem „übernommen“.
+- **Jetzt:** Der Kasten erscheint nur, solange es keine eigene Liste mit `source = 'steam'` gibt. Ist der Kasten noch offen und die Liste entsteht inzwischen anderswo (z. B. in der App), öffnet ein Klick die vorhandene Liste mit „Deine Steam-Wunschliste ist schon eingerichtet“.
+- **Datenbank:** `wunschliste_steam.sql` (live) erlaubt schon nur eine Steam-Liste je Konto (Index `wl_lists_one_steam`, `wl_steam_start` gibt die vorhandene zurück). Neu vorbereitet ist `supabase/wunschliste_steam_einmalig.sql`: eine Prüfabfrage auf Doppelte (je Konto, je Steam-ID, gestoppt und neu übernommen), der Index nur falls er fehlt und keine Doppelten da sind, und `wl_steam_start` mit Sperre gegen gleichzeitige Klicks. Die Datei löscht nichts. Sie ist optional, die Seite braucht sie nicht.
+- **App:** Die Android-App lädt dieselbe Seite von skeison.de. Ein APK-Update ist nicht nötig.
+- **Getestet:** Browser gegen die lokale DB mit Dora: vorher 1 Fehler, nachher 5/5. Nur Doras Steam-Liste wurde angelegt und wieder entfernt. Die SQL-Datei lief in einer Transaktion, die zurückgerollt wurde: Zweimal `wl_steam_start` ergibt dieselbe Liste. Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\steam-einmalig\`.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
 
 1. `supabase/haushalt_rhythmus.sql`
+2. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
 
 Die Datei ist idempotent und ergänzt nur: neue Spalten mit Standardwerten, die Tabelle `hh_task_slots` und Funktionen, die per `create or replace` ersetzt werden.
 Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktionen aus `haushalt.sql` wieder her und entfernt alles Neue.
