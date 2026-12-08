@@ -158,7 +158,8 @@ try {
   await p.click('#startForm button');
   await p.waitForSelector('#dlg[open] .people');
   await gesendet(p);
-  // Code erscheint, sobald das Treffen gespeichert ist: Fenster einmal neu oeffnen
+  // Code erscheint im offenen Fenster, sobald das Treffen gespeichert ist (ohne neu oeffnen)
+  pruefe(await p.waitForSelector('#dlg[open] .qr-img svg', { state: 'attached', timeout: 10000 }).then(() => true, () => false), 'QR-Code erscheint ohne Fenster neu zu oeffnen');
   await p.click('#dlgFoot [data-close]'); await p.waitForSelector('#dlg[open] .games');
   await p.click('#dlg .games button:has-text("Skat")'); await p.waitForSelector('#dlg', { state: 'hidden' });
   await p.click('.acts [data-players]'); await p.waitForSelector('#dlg[open] details.qr');

@@ -688,6 +688,16 @@
           }
           paint(b);
         });
+        // QR-Code nachreichen, sobald das Treffen gespeichert ist (statt "Fenster neu oeffnen"); nur den Block tauschen, Eingaben bleiben
+        var tries = 0, wait = setInterval(function () {
+          var q = b.querySelector('details.qr'), a = active();
+          if (!b.isConnected || !q || !a || ++tries > 60) { clearInterval(wait); return; }
+          if (q.querySelector('.qr-img')) { clearInterval(wait); return; }
+          var saved = meetingIn(S, a.id);
+          // gespeichert (Warteschlange leer), aber Code noch nicht geladen: Zustand einmal holen (load laeuft bei offenem Fenster sonst nicht)
+          if ((!saved || !saved.join_code) && !Q.length && !busy && !(tries % 3)) { load().catch(function () {}); return; }
+          if (saved && saved.join_code && window.qrcode) { var open = q.open; q.outerHTML = qrBlock(a); var n = b.querySelector('details.qr'); if (n) n.open = open; clearInterval(wait); }
+        }, 1000);
       },
       submit: function (b) {
         var n = b.querySelector('#guest').value.trim(), a = active();
