@@ -252,7 +252,7 @@
       slot.innerHTML = u
         ? '<button type="button" class="skk-me-btn" aria-haspopup="dialog" title="Dein Skeison-Konto">' + avatar(prof || { avatar: '🙂', color: '#ffcb05' }) +
           '<span class="skk-me-n">' + esc(prof && prof.name || 'Konto') + '</span></button>'
-        : '<button type="button" class="skk-in-btn" aria-haspopup="dialog" title="Ein Skeison-Konto für alles">' + avatar(null) + '<span>Anmelden</span></button>';
+        : '<button type="button" class="skk-in-btn" aria-haspopup="dialog" title="Ein Skeison-Konto für alles">' + avatar(null) + '<span class="skk-in-t">Anmelden</span></button>';
     }
     // Wunschliste: der Profil-Link oben bekommt das Konto-Fenster (die Profilseite bleibt dort verlinkt)
     try { document.dispatchEvent(new CustomEvent('sk:konto', { detail: u ? prof : null })); } catch (e) {}
