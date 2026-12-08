@@ -12,7 +12,7 @@
 //     geschenkHinweise: false,     Geschenk-Leiste oben ausblenden (Standard: an)
 //     onChange: function () {}     nach jeder Aenderung (z. B. Zaehler auffrischen)
 //   });
-//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.destroy();
+//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
 //   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
@@ -61,6 +61,10 @@
     if (/last_admin/.test(c)) return 'Die Gruppe braucht mindestens einen Admin.';
     if (/closed/.test(c)) return 'Die Abstimmung ist schon beendet.';
     if (/network/.test(c)) return 'Keine Verbindung. Bitte später noch einmal.';
+    if (/einwilligung_fehlt/.test(c)) return 'Dafür fehlt noch deine Einwilligung.';
+    if (/ab16_fehlt/.test(c)) return 'Bitte bestätige, dass du mindestens 16 Jahre alt bist.';
+    if (/ueber_edge_function/.test(c)) return 'Diese Verknüpfung wird beim Anbieter getrennt. Das kommt mit dem Google-/Microsoft-Import.';
+    if (/pausiert/.test(c)) return 'Die Quelle ist pausiert.';
     if (/check|invalid|violates/.test(c)) return 'Bitte die Eingaben prüfen.';
     return 'Das hat nicht geklappt. Bitte später noch einmal.';
   }
@@ -233,6 +237,41 @@
     function byId(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
     function groupById(id) { return byId(st.groups, id); }
     function dat(k) { return (st.data && st.data[k]) || []; }
+    // Kalenderquellen (supabase/kalender_fundament.sql): in einer Gruppe die Belegt-Zeiten der anderen (busy_fuer_gruppe,
+    // ohne Titel, Ort oder Quelle), in "Mein Kalender" die eigenen Termine (Titel ueber kalender-privat 'liste', nur fuer
+    // mich entschluesselt) und eigene Bloecke ohne Details. Fehlt die Datenbank-Erweiterung (alte Datenbank), bleibt alles wie bisher.
+    function kalPrivat(r, group) {
+      var von = r[0], bis = new Date(Math.min(r[1].getTime(), r[0].getTime() + 62 * 864e5)), me = uid();
+      function ganz(a, e) { return a.getHours() === 0 && a.getMinutes() === 0 && e.getHours() === 0 && e.getMinutes() === 0 && e - a >= 864e5 - 36e5; }
+      if (group) {
+        return Promise.all([rpc('busy_fuer_gruppe', { p_gruppe: group, p_von: von.toISOString(), p_bis: bis.toISOString() }), rpc('grp_members_of', { p_group: group })]).then(function (x) {
+          var who = {}; (x[1] || []).forEach(function (m) { who[m.id] = m; });
+          return (x[0] || []).filter(function (b) { return b.user_id !== me && who[b.user_id]; }).map(function (b) {
+            var a = new Date(b.start_at), e = new Date(b.end_at);
+            return { kind: 'busy', at: a, end: e, ganz: ganz(a, e), p: who[b.user_id] };
+          });
+        }).catch(function () { return []; });
+      }
+      return Api.get('calendar_sources', 'select=id,bezeichnung,mit_details,status&order=created_at').then(function (qs) {
+        if (!qs || !qs.length) return [];
+        var name = {}; qs.forEach(function (q) { name[q.id] = q.bezeichnung; });
+        var zeit = '&start_at=lt.' + encodeURIComponent(bis.toISOString()) + '&end_at=gt.' + encodeURIComponent(von.toISOString());
+        return Promise.all([
+          qs.some(function (q) { return q.mit_details; }) ? Api.fn('kalender-privat', { aktion: 'liste', von: von.toISOString(), bis: bis.toISOString() }).catch(function () { return null; }) : null,
+          Api.get('busy_blocks', 'select=source_id,start_at,end_at,ganztags' + zeit + '&order=start_at&limit=3000').catch(function () { return []; })
+        ]).then(function (x) {
+          var out = [], termine = (x[0] && x[0].termine) || [];
+          termine.forEach(function (t) { out.push({ kind: 'mine', at: new Date(t.start_at), end: new Date(t.end_at), ganz: t.ganztags, t: t, quelle: name[t.source_id] }); });
+          // Bloecke, zu denen es einen Termin mit Titel gibt, nicht doppelt zeigen
+          (x[1] || []).forEach(function (b) {
+            var a = new Date(b.start_at), e = new Date(b.end_at);
+            if (termine.some(function (t) { return t.source_id === b.source_id && new Date(t.start_at) < e && new Date(t.end_at) > a; })) return;
+            out.push({ kind: 'ownbusy', at: a, end: e, ganz: b.ganztags, quelle: name[b.source_id] });
+          });
+          return out;
+        });
+      }).catch(function () { return []; });
+    }
     // Einladung beantworten (Hinweis oben, Glocke, Gruppenliste); danach neu laden
     function answerInvite(btn, gid, yes, then) {
       return busy(btn, rpc('grp_answer_invite', { p_group: gid, p_accept: yes })).then(function () {
@@ -255,9 +294,9 @@
       // Zusatz-Eintraege der einbindenden Seite (z. B. Besorgungstermine der Wunschliste); nur in "Mein Kalender"
       var extra = opts.extras && !st.group ? Promise.resolve().then(function () { return opts.extras(r[0], r[1]); }).catch(function () { return []; }) : [];
       return Promise.all([rpc('grp_my_groups'), rpc('grp_calendar', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }),
-        rpc('grp_feed').catch(function () { return null; }), extra]).then(function (x) {
+        rpc('grp_feed').catch(function () { return null; }), extra, kalPrivat(r, st.group)]).then(function (x) {
         if (my !== st.seq || !st.alive) return;
-        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || [];
+        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || []; st.priv = x[4] || [];
         if (st.group && !groupById(st.group)) { st.group = null; return reload(); }
         render();
       }, function (e) {
@@ -278,13 +317,16 @@
       if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) dat('birthdays').forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
       dat('blocks').forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
       (st.group ? [] : st.extra || []).forEach(function (x) { if (x && x.date) out.push({ kind: 'extra', at: dayStart(new Date(x.date)), x: x }); });
+      // Kalenderquellen: in einer Gruppe die anderen nur als "belegt", in "Mein Kalender" die eigenen Termine
+      (st.priv || []).forEach(function (p) { out.push(p); });
       var RANK = { extra: 0, bday: 1 };
       out.sort(function (a, b) { return a.at - b.at || (a.kind in RANK ? RANK[a.kind] : 2) - (b.kind in RANK ? RANK[b.kind] : 2); });
       return out;
     }
     // alle Tage, die ein Eintrag beruehrt (mehrtaegige Events)
     function daysOf(it) {
-      var s = dayStart(it.at), e = it.end ? dayStart(it.kind === 'event' && !it.ev.all_day && it.end.getHours() === 0 && it.end.getMinutes() === 0 ? addDays(it.end, -1) : it.end) : s, out = [];
+      var mitternacht = it.end && it.end.getHours() === 0 && it.end.getMinutes() === 0 && it.end > it.at && (it.kind === 'event' ? !it.ev.all_day : it.kind !== 'block');
+      var s = dayStart(it.at), e = it.end ? dayStart(mitternacht ? addDays(it.end, -1) : it.end) : s, out = [];
       if (e < s) e = s;
       for (var x = s, n = 0; x <= e && n < 62; x = addDays(x, 1), n++) out.push(ymd(x));
       return out;
@@ -304,6 +346,17 @@
         return '<button type="button" class="kal-item bday" data-k="bday" data-id="' + esc(b.id) + '" style="--t:' + TYPES.geburtstag.c + '">' +
           '<span class="kal-time">🎂</span><span class="kal-it"><b>' + (b.me ? 'Dein Geburtstag' : esc(b.name) + ' hat Geburtstag') + (b.age ? ' <small>(' + b.age + ')</small>' : '') + '</b>' +
           (compact ? '' : '<small>' + (b.me ? 'So sehen es deine Gruppen' : 'Geburtstag') + '</small>') + '</span>' + avatar(b, 'sm') + '</button>';
+      }
+      if (it.kind === 'busy') {
+        // fremde Zeiten: nur Person und "belegt", nie Titel, Ort oder Quelle
+        return '<div class="kal-item busy"><span class="kal-time">' + (it.ganz ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' + avatar(it.p, 'xs') + ' ' + esc(it.p.name || 'Jemand') + ' · belegt</b>' +
+          (compact ? '' : '<small>bis ' + (sameDay(it.at, it.end) ? hm(it.end) : relDay(it.end) + ', ' + hm(it.end)) + ' Uhr · aus Kalender</small>') + '</span></div>';
+      }
+      if (it.kind === 'mine' || it.kind === 'ownbusy') {
+        var t0 = it.t || {};
+        return '<div class="kal-item mine' + (it.kind === 'ownbusy' ? ' ownbusy' : '') + '"><span class="kal-time">' + (it.ganz ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' +
+          (it.kind === 'mine' ? '📅 ' + esc(t0.titel || 'Termin') : '⏳ belegt') + '</b>' +
+          (compact ? '' : '<small>' + [it.kind === 'mine' ? esc(t0.ort) : '', esc(it.quelle || ''), 'nur für dich'].filter(Boolean).join(' · ') + '</small>') + '</span></div>';
       }
       if (it.kind === 'block') {
         var bl = it.bl;
@@ -366,6 +419,7 @@
 
     function chipStyle(it) {
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
+        : it.kind === 'busy' || it.kind === 'ownbusy' ? { ico: '⏳', c: '#6b6b6b' } : it.kind === 'mine' ? { ico: '📅', c: '#9aa3b5' }
         : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, 'var(--k-acc)') } : typeOf(it.ev);
     }
     function monthView() {
@@ -381,8 +435,9 @@
           '<span class="kal-dn">' + d.getDate() + '</span>' +
           list.slice(0, 3).map(function (it) {
             var c = chipStyle(it);
-            var label = it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title) : it.ev.title;
-            return '<span class="kal-chip' + (it.kind === 'block' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + '</span>';
+            var label = it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title)
+              : it.kind === 'busy' ? (it.p.name || 'Jemand') + ' belegt' : it.kind === 'ownbusy' ? 'belegt' : it.kind === 'mine' ? (it.t.titel || 'Termin') : it.ev.title;
+            return '<span class="kal-chip' + (it.kind === 'block' || it.kind === 'busy' || it.kind === 'ownbusy' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + '</span>';
           }).join('') + (list.length > 3 ? '<span class="kal-more">+' + (list.length - 3) + '</span>' : '') +
           (list.length ? '<span class="kal-dots" aria-hidden="true">' + list.slice(0, 4).map(function (it) {
             return '<i style="background:' + chipStyle(it).c + '"></i>'; }).join('') + '</span>' : '') +
@@ -578,7 +633,9 @@
         var tm = getTime(); if (!tm || !members.length) return paintM(null);
         var ids = members.filter(function (m) { return !m.me && m.status === 'member'; }).map(function (m) { return m.id; }), my = ++seq;
         wrap.setAttribute('aria-busy', 'true');
-        rpc('grp_availability', { p_users: ids, p_from: tm[0].toISOString(), p_to: tm[1].toISOString(), p_skip_event: skipEvent || null }).then(function (rows) {
+        var args = { p_users: ids, p_from: tm[0].toISOString(), p_to: tm[1].toISOString(), p_skip_event: skipEvent || null };
+        // mit Gruppe: importierte Kalender zaehlen nur, wenn die Person sie in dieser Gruppe zeigt (alte Datenbank: ohne p_group)
+        rpc('grp_availability', Object.assign({ p_group: groupId || null }, args)).catch(function () { return rpc('grp_availability', args); }).then(function (rows) {
           if (my !== seq) return;   // eine neuere Abfrage laeuft (Zeit wurde geaendert)
           wrap.removeAttribute('aria-busy');
           var map = {}; (rows || []).forEach(function (r) { map[r.user_id] = r.busy; }); paintM(map);
@@ -798,11 +855,133 @@
         '<div class="kal-newgrid">' +
         '<button type="button" class="kal-newbtn" data-n="groups"><span>👥</span><b>Gruppen</b><small>Anlegen, einladen, verlassen</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="notify"><span>🔔</span><b>Benachrichtigungen</b><small>Was in der Glocke erscheint</small></button>' +
-        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>Für Freunde und Gruppen, Alter freiwillig</small></button></div>', { small: true });
+        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>Für Freunde und Gruppen, Alter freiwillig</small></button>' +
+        '<button type="button" class="kal-newbtn" data-n="quellen"><span>🔗</span><b>Kalenderquellen</b><small>Eigene Kalender, frei/belegt, Datenschutz</small></button></div>', { small: true });
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-n]'); if (!b) return; var n = b.getAttribute('data-n'); d.close();
-        if (n === 'groups') openGroups(); else if (n === 'notify') notifyForm(); else birthdayForm();
+        if (n === 'groups') openGroups(); else if (n === 'notify') notifyForm(); else if (n === 'quellen') openQuellen(); else birthdayForm();
       });
+    }
+
+    // ------------------------------------------------ Meine Kalenderquellen (Einwilligungen, Schalter, Loeschen, Vorschau)
+    var ART = { google: ['🟢', 'Google Kalender'], microsoft: ['🟦', 'Microsoft / Outlook'], ics_link: ['🔗', 'Kalender-Link (ICS)'], ics_datei: ['📄', 'ICS-Datei'], stundenplan: ['🏫', 'Stundenplan'] };
+    var QSTATUS = { aktiv: 'aktiv', abgelaufen: 'Zugang abgelaufen', fehler: 'Abgleich fehlgeschlagen', pausiert: 'pausiert' };
+    var EINW = {
+      import: ['Zeiten aus meinen Kalendern holen', 'Skeison speichert nur Beginn und Ende deiner Termine (14 Tage zurück bis 60 Tage voraus), ohne Titel. Grundlage für alles andere.'],
+      details_fuer_mich: ['Details nur für mich', 'Titel und Ort deiner Termine werden verschlüsselt gespeichert, damit nur du sie in „Mein Kalender“ siehst. Niemand sonst, auch nicht deine Gruppen.'],
+      andere_sehen_belegt: ['Für andere als „belegt“ zeigen', 'Mitglieder deiner Gruppen sehen bei Quellen, die du freigibst, nur „belegt“ zu bestimmten Zeiten. Nie Titel, Ort oder woher der Termin kommt.']
+    };
+    // Einwilligung mit Haekchen "mindestens 16" in einem eigenen kleinen Fenster; then(true) nach Erfolg
+    function einwilligen(art) {
+      return new Promise(function (resolve) {
+        var ok = false;
+        var d = popup(head('Einwilligung', esc(EINW[art][0])) + '<form class="kal-form" novalidate><p class="kal-help">' + esc(EINW[art][1]) + '</p>' +
+          '<label class="kal-check"><input type="checkbox" name="ab16"><span>Ich bin mindestens 16 Jahre alt.</span></label>' +
+          '<label class="kal-check"><input type="checkbox" name="ja"><span>Ich willige ein. Widerrufen kann ich jederzeit unter ⚙️ → Kalenderquellen; dann wird sofort gelöscht bzw. ausgeblendet.</span></label>' +
+          '<p class="kal-muted small"><a href="' + ROOT + 'datenschutz/#kalender" target="_blank" rel="noopener">Mehr in der Datenschutzerklärung</a></p>' +
+          '<p class="kal-msg" role="status"></p><div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">Einwilligen</button></div></form>',
+          { form: true, small: true, onClose: function () { resolve(ok); } });
+        var f = $('form', d);
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var msg = $('.kal-msg', f);
+          if (!f.ab16.checked) { msg.textContent = 'Kalenderquellen sind erst ab 16 Jahren möglich.'; return; }
+          if (!f.ja.checked) { msg.textContent = 'Bitte setze das Häkchen bei der Einwilligung.'; return; }
+          busy($('[type=submit]', f), rpc('kalender_einwilligung', { p_art: art, p_erteilen: true, p_ab16: true })).then(function () { ok = true; d.close(); }, function (err) { msg.textContent = errText(err); });
+        });
+      });
+    }
+    function openQuellen() {
+      var d = popup(head('Gruppen-Kalender', 'Meine Kalenderquellen') + '<p class="kal-muted">Lädt …</p>', { form: true });
+      var vorschau = null;
+      function paint() {
+        return Promise.all([Api.get('calendar_consents', 'select=art,ab16_bestaetigt,widerrufen_am'),
+          Api.get('calendar_sources', 'select=id,art,bezeichnung,mit_details,status,last_sync_at,sichtbar_fuer_andere,created_at&order=created_at'),
+          Api.get('calendar_group_visibility', 'select=gruppe_id,sichtbar')]).then(function (x) {
+          if (!d.open) return;
+          var ein = {}; (x[0] || []).forEach(function (c) { ein[c.art] = c.ab16_bestaetigt && !c.widerrufen_am; });
+          var qs = x[1] || [], vis = {}; (x[2] || []).forEach(function (v) { vis[v.gruppe_id] = v.sichtbar; });
+          var gs = myGroups(), h = head('Gruppen-Kalender', 'Meine Kalenderquellen');
+          if (!ein.import) {
+            h += '<div class="kal-consent"><p class="kal-help">Hier verbindest du bald eigene Kalender (Datei, Link, Stundenplan, Google, Microsoft) mit Skeison. ' +
+              'Gespeichert werden <b>nur Zeiten</b>: Beginn und Ende, 14 Tage zurück bis 60 Tage voraus. Titel nur, wenn du „Details nur für mich“ einschaltest, und dann verschlüsselt.</p>' +
+              '<ul class="kal-pts"><li>Andere sehen höchstens „belegt“, nie Titel, Ort oder woher der Termin kommt.</li><li>Pro Quelle und pro Gruppe einzeln abschaltbar.</li><li>„Verknüpfung lösen“ löscht alles zu dieser Quelle sofort.</li></ul>' +
+              '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Später</button><button type="button" class="kal-btn" data-q="start">Einwilligen und einrichten</button></div></div>';
+          } else {
+            h += '<div class="kal-banner intro"><span class="kal-bico">🔜</span><span><b>Bald: ICS, Stundenplan, Google, Microsoft</b><small>Das Verknüpfen kommt in den nächsten Updates. Deine Einstellungen hier gelten dann sofort.</small></span></div>';
+            h += '<h4>Quellen <small>' + qs.length + ' von 10</small></h4>' + (qs.length ? '<ul class="kal-srcs">' + qs.map(function (q) {
+              var a = ART[q.art] || ['📅', q.art];
+              return '<li class="kal-src" data-id="' + esc(q.id) + '"><div class="kal-src-h"><span class="kal-gemoji">' + a[0] + '</span><span><b>' + esc(q.bezeichnung) + '</b><small>' + esc(a[1]) + ' · ' +
+                esc(QSTATUS[q.status] || q.status) + (q.last_sync_at ? ' · abgeglichen ' + relDay(new Date(q.last_sync_at)) + ', ' + hm(new Date(q.last_sync_at)) : '') + '</small></span></div>' +
+                '<label class="kal-switch"><input type="checkbox" data-sw="sichtbar_fuer_andere"' + (q.sichtbar_fuer_andere ? ' checked' : '') + '><span>Für andere als „belegt“ zeigen</span></label>' +
+                '<label class="kal-switch"><input type="checkbox" data-sw="mit_details"' + (q.mit_details ? ' checked' : '') + '><span>Details nur für mich <small class="kal-muted">(Titel/Ort verschlüsselt)</small></span></label>' +
+                '<div class="kal-actions wrap"><button type="button" class="kal-btn small ghost" data-q="pause">' + (q.status === 'pausiert' ? 'Fortsetzen' : 'Pausieren') + '</button>' +
+                '<button type="button" class="kal-btn small ghost" data-q="details">Details löschen</button><button type="button" class="kal-btn small ghost danger" data-q="loesen">Verknüpfung lösen</button></div></li>';
+            }).join('') + '</ul>' : '<p class="kal-muted small">Noch keine Quelle verknüpft.</p>');
+            h += '<h4>Pro Gruppe</h4>' + (gs.length ? '<p class="kal-muted small">Gilt für alle Quellen, die du für andere als „belegt“ zeigst.</p>' + gs.map(function (g) {
+              return '<label class="kal-switch"><input type="checkbox" data-grp="' + esc(g.id) + '"' + (vis[g.id] === false ? '' : ' checked') + '><span>' + esc(g.emoji) + ' ' + esc(g.name) + ': belegt zeigen</span></label>';
+            }).join('') : '<p class="kal-muted small">Du bist noch in keiner Gruppe.</p>');
+            h += '<div class="kal-preview"><p><b>Was sehen andere?</b> <small class="kal-muted">die nächsten 7 Tage</small></p>' + (gs.length ? '<span class="kal-inline"><select data-q="vgruppe" aria-label="Gruppe für die Vorschau">' +
+              gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (vorschau && vorschau.g === g.id ? ' selected' : '') + '>' + esc(g.emoji) + ' ' + esc(g.name) + '</option>'; }).join('') +
+              '</select><button type="button" class="kal-btn small" data-q="vorschau">Ansehen</button></span>' + (vorschau ? vorschauHtml(vorschau) : '') : '<p class="kal-muted small">Erst in einer Gruppe sichtbar.</p>') + '</div>';
+            h += '<h4>Einwilligungen</h4><ul class="kal-mlist">' + ['import', 'details_fuer_mich', 'andere_sehen_belegt'].map(function (art) {
+              return '<li><span class="kal-ein"><b>' + esc(EINW[art][0]) + '</b><small>' + (ein[art] ? 'erteilt' : 'nicht erteilt') + '</small></span><span class="kal-bact">' +
+                (ein[art] ? '<button type="button" class="kal-btn small ghost danger" data-widerruf="' + art + '">Widerrufen</button>' : (art === 'import' ? '' : '<button type="button" class="kal-btn small ghost" data-erteilen="' + art + '">Erteilen</button>')) + '</span></li>';
+            }).join('') + '</ul><p class="kal-muted small">Widerruf von „Zeiten holen“ löscht alle Quellen mit allem. Widerruf von „Details“ löscht alle Titel, von „belegt zeigen“ blendet sofort alles für andere aus.</p>';
+            h += '<div class="kal-actions wrap"><button type="button" class="kal-btn ghost" data-q="export">📥 Meine Kalender-Daten (JSON)</button><button type="button" class="kal-btn" data-k-close>Fertig</button></div>';
+          }
+          setBody(d, h); d._qs = qs; d._ein = ein;
+        }, function (e) { setBody(d, head('', 'Meine Kalenderquellen') + '<p class="kal-muted">' + esc(/404|PGRST|relation/.test(String(e.code || e.status)) ? 'Kommt bald.' : errText(e)) + '</p>'); });
+      }
+      function vorschauHtml(v) {
+        if (!v.rows.length) return '<p class="kal-muted small">Die anderen sehen bei dir in den nächsten 7 Tagen nichts als belegt.</p>';
+        return '<ul class="kal-vor">' + v.rows.map(function (b) {
+          var a = new Date(b.start_at), e = new Date(b.end_at);
+          return '<li><span class="kal-vor-t">' + esc(relDay(a)) + ', ' + hm(a) + '–' + (sameDay(a, e) ? hm(e) : relDay(e) + ' ' + hm(e)) + '</span><span class="kal-vor-b">belegt</span></li>';
+        }).join('') + '</ul><p class="kal-muted small">Nur so, ohne Titel, Ort oder Quelle. Private Einträge (🔒) zählen auch als belegt.</p>';
+      }
+      function fail(err) { toast(errText(err)); return paint(); }
+      d.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var q = b.getAttribute('data-q'), li = b.closest('.kal-src'), id = li ? li.getAttribute('data-id') : null;
+        var src = id ? (d._qs || []).filter(function (x) { return x.id === id; })[0] : null;
+        if (q === 'start') return einwilligen('import').then(function (ok) { if (ok) { toast('Eingerichtet ✓'); paint(); } });
+        if (b.hasAttribute('data-erteilen')) return einwilligen(b.getAttribute('data-erteilen')).then(function (ok) { if (ok) paint(); });
+        if (b.hasAttribute('data-widerruf')) { if (!armed(b, 'Wirklich widerrufen?')) return;
+          return busy(b, rpc('kalender_einwilligung', { p_art: b.getAttribute('data-widerruf'), p_erteilen: false })).then(function () { toast('Widerrufen'); changed(); reload(); paint(); }, fail); }
+        if (q === 'pause' && src) return busy(b, Api.update('calendar_sources', 'id=eq.' + id + '&select=id', { status: src.status === 'pausiert' ? 'aktiv' : 'pausiert' })).then(function () { reload(); paint(); }, fail);
+        if (q === 'details' && src) { if (!armed(b, 'Titel wirklich löschen?')) return;
+          return busy(b, rpc('kalender_details_loeschen', { p_source: id })).then(function (n) { toast(plural(n || 0, 'Titel', 'Titel') + ' gelöscht'); reload(); paint(); }, fail); }
+        if (q === 'loesen' && src) { if (!armed(b, 'Alles zu dieser Quelle löschen?')) return;
+          return busy(b, rpc('kalender_quelle_loesen', { p_source: id })).then(function () { toast('Verknüpfung gelöst, Daten gelöscht'); changed(); reload(); paint(); }, fail); }
+        if (q === 'vorschau') {
+          var sel = $('[data-q="vgruppe"]', d), von = new Date(), bis = addDays(von, 7);
+          return busy(b, rpc('busy_fuer_gruppe', { p_gruppe: sel.value, p_von: von.toISOString(), p_bis: bis.toISOString() })).then(function (rows) {
+            vorschau = { g: sel.value, rows: (rows || []).filter(function (r) { return r.user_id === uid(); }) }; paint();
+          }, function (err) { toast(errText(err)); });
+        }
+        if (q === 'export') return busy(b, rpc('kalender_meine_daten')).then(function (data) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+          a.download = 'skeison-kalender-daten.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }, function (err) { toast(errText(err)); });
+      });
+      d.addEventListener('change', function (e) {
+        var t = e.target, li = t.closest('.kal-src');
+        if (t.hasAttribute('data-grp')) return rpc('kalender_gruppe_sichtbar', { p_gruppe: t.getAttribute('data-grp'), p_sichtbar: t.checked }).then(function () { toast(t.checked ? 'In der Gruppe sichtbar' : 'In der Gruppe ausgeblendet'); changed(); }, fail);
+        if (!t.hasAttribute('data-sw') || !li) return;
+        var col = t.getAttribute('data-sw'), id = li.getAttribute('data-id'), on = t.checked;
+        var art = col === 'mit_details' ? 'details_fuer_mich' : 'andere_sehen_belegt';
+        var weiter = on && !d._ein[art] ? einwilligen(art) : Promise.resolve(true);
+        weiter.then(function (ok) {
+          if (!ok) { t.checked = !on; return; }
+          var patch = {}; patch[col] = on;
+          return Api.update('calendar_sources', 'id=eq.' + id + '&select=id', patch).then(function () {
+            toast(col === 'mit_details' ? (on ? 'Details werden beim nächsten Abgleich verschlüsselt gespeichert' : 'Details aus und gelöscht') : (on ? 'Andere sehen hier „belegt“' : 'Für andere ausgeblendet'));
+            changed(); reload(); paint();
+          }, fail);
+        });
+      });
+      paint();
     }
     var NOTIFY = [['invites', 'Einladungen in Gruppen'], ['new_events', 'Neue Events und Abstimmungen'], ['mentions', 'Erwähnungen (@ du)'],
       ['remind_1d', 'Erinnerung 1 Tag vorher'], ['remind_1h', 'Erinnerung 1 Stunde vorher'], ['birthdays', 'Geburtstage (heute/morgen)'], ['gift_hints', 'Geschenk-Hinweise vor Geburtstagen']];
@@ -973,7 +1152,7 @@
     reload();
 
     return {
-      reload: reload, openEvent: openEvent, openNew: openNew, openGroups: openGroups, openGroup: openGroup, openBell: openBell, openSettings: openSettings,
+      reload: reload, openEvent: openEvent, openNew: openNew, openGroups: openGroups, openGroup: openGroup, openBell: openBell, openSettings: openSettings, openQuellen: openQuellen,
       newEvent: function (pre) { eventForm(null, pre || {}); }, findTime: function (pre) { pollForm(pre || {}); }, newBlock: function () { blockForm(null); },
       setGroup: function (id) { st.group = id || null; return reload(); }, setView: function (v) { st.view = v; st.picked = true; return reload(); },
       get unread() { return st.feed ? st.feed.unread : 0; },
