@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wie die Webseite, hell (Karton, Skeison-Gelb); dunkel siehe values-night -->
+    <color name="bg">#ECE6DA</color>
+    <color name="text">#1E1C17</color>
+    <color name="muted">#625D51</color>
+    <color name="accent">#FFCB05</color>
+</resources>

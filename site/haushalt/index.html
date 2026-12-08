@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<title>Haushalt · Skeison</title>
+<meta name="description" content="Der Haushaltsmanager von Skeison: Aufgaben mit Rhythmus, abwechselnd im Haushalt verteilt, mit Tagesansicht und Erinnerungen.">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Haushalt">
+<link rel="stylesheet" href="haushalt.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand web-only" href="../" title="Zur Hauptseite"><img src="../assets/skeison-logo.png" alt="" width="32" height="32"><span>Haushalt<small>Skeison</small></span></a>
+    <button class="hh-switch" id="hhSwitch" type="button" hidden aria-haspopup="dialog"><span class="em" id="hhEmoji">🏠</span><b id="hhName">Haushalt</b><span class="car" aria-hidden="true">▾</span></button>
+    <nav class="tabs" id="tabs" aria-label="Bereiche" hidden>
+      <button type="button" data-v="heute" class="on" aria-current="page"><span class="ti" aria-hidden="true">☀️</span>Heute<span class="badge" id="badge" hidden></span></button>
+      <button type="button" data-v="aufgaben"><span class="ti" aria-hidden="true">📋</span>Aufgaben</button>
+      <button type="button" data-v="haushalt"><span class="ti" aria-hidden="true">🏠</span>Haushalt</button>
+    </nav>
+    <button class="me-btn" id="meBtn" type="button" hidden aria-label="Konto und Einstellungen"></button>
+  </div>
+</header>
+
+<main class="wrap" id="inhalt"><p class="loading">Lädt …</p></main>
+
+<!-- Ein Fenster fuer alles (Aufgabe bearbeiten, Details, Einladen, Gruppen ...); haushalt.js fuellt Kopf, Inhalt und Fuss -->
+<dialog class="dlg" id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-top"><div class="t"><p class="eyebrow" id="dlgEyebrow">Haushalt</p><h2 id="dlgTitle">…</h2></div>
+    <button class="icon-btn" type="button" data-close aria-label="Schließen">×</button></div>
+  <form class="dlg-body" id="dlgBody" novalidate></form>
+  <div class="dlg-foot" id="dlgFoot"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastBtn" hidden>Rückgängig</button></div>
+
+<script src="../wunschliste/api.js"></script>
+<script src="haushalt.js"></script>
+</body>
+</html>

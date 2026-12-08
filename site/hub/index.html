@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hub · Skeison</title>
 <meta name="description" content="Öffentliche Gaming-Profile der Skeison-Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt.">
-<meta name="theme-color" content="#0b0f1c">
+<meta name="theme-color" content="#0f0f0e">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script src="../assets/mode.js"></script>
 <link rel="stylesheet" href="../assets/fx.css">
 <link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="../home.css">
 <link rel="stylesheet" href="hub.css">
 </head>
 <body>
@@ -39,21 +40,49 @@
     <div class="hub-stats" id="stats" aria-live="polite"></div>
   </section>
 
-  <div class="hub-tabs" id="tabs" role="tablist" aria-label="Filter">
-    <button class="chip on" type="button" data-f="all" role="tab" aria-selected="true">Alle</button>
-    <button class="chip" type="button" data-f="g" role="tab" aria-selected="false">🎮 Gaming</button>
-    <button class="chip" type="button" data-f="3d" role="tab" aria-selected="false">🧊 3D-Druck</button>
-    <button class="chip" type="button" data-f="new" role="tab" aria-selected="false">Neu dabei</button>
+  <div class="hub-bar">
+    <div class="hub-tabs" id="tabs" role="tablist" aria-label="Filter">
+      <button class="chip on" type="button" data-f="all" role="tab" aria-selected="true">Alle</button>
+      <button class="chip" type="button" data-f="g" role="tab" aria-selected="false">Gaming</button>
+      <button class="chip" type="button" data-f="3d" role="tab" aria-selected="false">3D-Druck</button>
+      <button class="chip" type="button" data-f="new" role="tab" aria-selected="false">Neu dabei</button>
+    </div>
+    <span class="count" id="count" aria-live="polite"></span>
   </div>
 
-  <div class="hub-grid" id="profile"><p class="muted">Lädt …</p></div>
+  <div class="hub-grid" id="profile" aria-busy="true"><div class="hcard sk" aria-hidden="true"></div><div class="hcard sk" aria-hidden="true"></div><div class="hcard sk" aria-hidden="true"></div></div>
 
-  <div class="hub-cta" id="cta">
+  <section class="hub-cta" id="cta" aria-labelledby="ctaH">
     <div><p class="eyebrow">Selbst mitmachen</p>
+      <h2 id="ctaH">Dein Profil im Hub</h2>
       <p class="muted">Im Gaming-Editor unter „Öffentlich“ das öffentliche Profil einschalten, dann „Im Hub zeigen“. Was öffentlich ist, bestimmst du dort für jedes Konto und jeden Bereich selbst.</p></div>
-    <div class="hub-cta-btns"><a class="btn ghost" href="../datenschutz/#hub">Was wird gezeigt?</a><a class="btn" id="ctaGo" href="../gaming/">Mein Profil im Hub zeigen</a></div>
-  </div>
+    <div class="hub-cta-btns"><a class="btn ghost" id="infoGo" href="../datenschutz/#hub">Was wird gezeigt?</a><a class="btn" id="ctaGo" href="../gaming/">Mein Profil im Hub zeigen</a></div>
+  </section>
 </main>
+
+<!-- Fenster: ein Profil im Ueberblick (hub.js fuellt den Inhalt) -->
+<dialog class="hub-dlg" id="pfDlg" aria-labelledby="pfName">
+  <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Profil</p><h2 id="pfName">Profil</h2></div>
+    <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="dlg-body" id="pfBody"></div>
+  <div class="dlg-foot" id="pfFoot"></div>
+</dialog>
+
+<!-- Fenster: was der Hub zeigt (statt Sprung auf die Datenschutz-Seite) -->
+<dialog class="hub-dlg" id="infoDlg" aria-labelledby="infoH">
+  <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Datenschutz</p><h2 id="infoH">Was wird gezeigt?</h2></div>
+    <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="dlg-body">
+    <ul class="info-list">
+      <li><b>Nur wer es selbst einschaltet.</b> Im Hub erscheint ein Profil erst, wenn im Gaming-Editor „Öffentliches Profil“ und „Im Hub zeigen“ an sind.</li>
+      <li><b>Für alle Besucher, auch ohne Anmeldung:</b> Name, Profilbild oder Emoji, Farbe und dein öffentlicher Spruch.</li>
+      <li><b>Soweit du es öffentlich gemacht hast:</b> welche Arten von Konten du zeigst (z. B. Steam, Discord), bis zu drei Lieblingsspiele und deine Spielstunden.</li>
+      <li class="no"><b>Keine Spielernamen.</b> Konto-Namen stehen nie im Hub. Das ganze Profil sehen nur Angemeldete, so wie du es freigibst.</li>
+      <li class="no"><b>Jederzeit wieder weg.</b> „Im Hub zeigen“ ausschalten, und die Karte verschwindet sofort.</li>
+    </ul>
+  </div>
+  <div class="dlg-foot"><a class="btn ghost" href="../datenschutz/#hub">Ganze Datenschutzerklärung</a><button class="btn" type="button" data-close>Verstanden</button></div>
+</dialog>
 
 <footer class="foot">
   <div class="wrap foot-in">

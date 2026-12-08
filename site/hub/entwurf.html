@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entwurf: Skeison Hub</title>
+<!-- ENTWURF mit Beispieldaten, nur zum Ansehen. Echte Daten kaemen spaeter aus einer oeffentlichen Abfrage (nur Profile mit "Im Hub zeigen"). -->
+<style>
+  :root { --bg:#0f0f0e; --panel:#161615; --panel2:#1e1e1c; --line:#2c2c29; --text:#ecebe6; --muted:#a09e96; --accent:#ffcb05; --on:#141410;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.top { display:flex; align-items:center; justify-content:space-between; padding:18px 0; border-bottom:1px solid var(--line); }
+  .logo { font-weight:800; letter-spacing:.02em; } .logo b { color:var(--accent); }
+  nav a { margin-left:18px; text-decoration:none; color:var(--muted); font-size:14px; } nav a.on { color:var(--text); border-bottom:2px solid var(--accent); padding-bottom:4px; }
+  .eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin:0 0 6px; }
+  .hero { padding:40px 0 26px; display:grid; grid-template-columns: 1.3fr 1fr; gap:28px; align-items:end; }
+  .hero h1 { font-size:40px; line-height:1.1; margin:0 0 10px; }
+  .hero p { color:var(--muted); margin:0; max-width:52ch; }
+  .stats { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 16px; min-width:120px; }
+  .stat b { display:block; font-size:24px; } .stat span { font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
+  .tabs { display:flex; gap:8px; margin:8px 0 18px; border-top:1px solid var(--accent); padding-top:16px; }
+  .chip { border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; cursor:pointer; }
+  .chip.on { background:var(--accent); color:var(--on); border-color:var(--accent); font-weight:700; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(250px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
+  .card .cov { height:92px; display:flex; gap:2px; background:var(--panel2); }
+  .card .cov i { flex:1; background-size:cover; background-position:center; }
+  .card .body { padding:12px 14px 14px; position:relative; }
+  .av { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; font-size:24px; border:3px solid var(--panel); margin-top:-34px; background:var(--panel2); }
+  .card h3 { margin:6px 0 0; font-size:17px; } .card .tag { color:var(--muted); font-size:13px; margin:2px 0 8px; }
+  .kind { font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:6px; display:inline-block; margin-right:4px; }
+  .k-g { background:rgba(255,203,5,.14); color:var(--accent); } .k-3 { background:rgba(120,200,255,.12); color:#8fd3ff; }
+  .meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .pill { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 9px; }
+  .card .go { margin-top:12px; display:block; text-align:center; text-decoration:none; border:1px solid var(--line); border-radius:10px; padding:8px; font-size:14px; }
+  .card.feat { border-color: var(--accent); }
+  .cta { margin:26px 0 50px; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:18px; padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  .cta p { margin:0; color:var(--muted); } .btn { background:var(--accent); color:var(--on); border:0; border-radius:10px; padding:10px 16px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:500; }
+  .ph { opacity:.65; } .ph .cov { background: repeating-linear-gradient(45deg, #1a1a18 0 10px, #20201d 10px 20px); }
+  /* Tour */
+  .tour-dim { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10; }
+  .tour-hl { position:absolute; border:2px solid var(--accent); border-radius:16px; box-shadow:0 0 0 9999px rgba(0,0,0,.55); z-index:11; pointer-events:none; transition:all .25s; }
+  .tour { position:absolute; z-index:12; width:340px; background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:18px; padding:16px 18px; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .tour h4 { margin:0 0 6px; font-size:18px; } .tour p { margin:0 0 12px; color:var(--muted); font-size:14px; }
+  .tour .row { display:flex; justify-content:space-between; align-items:center; }
+  .dots i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--line); margin-right:4px; } .dots i.on { background:var(--accent); }
+  .tour.center { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:420px; }
+  @media (max-width: 760px) { .hero { grid-template-columns:1fr; } .hero h1 { font-size:30px; } .stats { justify-content:flex-start; } nav { display:none; }
+    .tour, .tour.center { position:fixed; left:12px; right:12px; bottom:12px; top:auto; width:auto; transform:none; } .cta { flex-direction:column; align-items:flex-start; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">SKEISON<b>.</b></div>
+    <nav><a href="#">Start</a><a href="#">Wunschliste</a><a href="#">Gaming</a><a href="#">3D-Druck</a><a href="#" class="on" id="navHub">Hub</a></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Neu · Hub</p>
+      <h1>Wer ist hier unterwegs?</h1>
+      <p>Öffentliche Gaming-Profile und 3D-Werkstätten der Community an einem Ort. Zu sehen ist nur, was jemand selbst für den Hub freigegeben hat.</p>
+    </div>
+    <div class="stats" id="stats">
+      <div class="stat"><b>12</b><span>Gaming-Profile</span></div>
+      <div class="stat"><b>4</b><span>3D-Werkstätten</span></div>
+      <div class="stat"><b>3.180</b><span>Std. gespielt</span></div>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <button class="chip on">Alle</button><button class="chip">🎮 Gaming</button><button class="chip">🧊 3D-Druck</button><button class="chip">Neu dabei</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="cta" id="cta">
+    <div><p class="eyebrow">Selbst mitmachen</p><p>Leg im Gaming-Editor oder in deiner 3D-Werkstatt fest, was öffentlich ist, und schalte „Im Hub zeigen“ ein.</p></div>
+    <div style="display:flex;gap:8px"><a class="btn ghost" href="#">Mehr erfahren</a><a class="btn" href="#">Mein Profil im Hub zeigen</a></div>
+  </div>
+</div>
+
+<script>
+  var CDN = 'https://cdn.cloudflare.steamstatic.com/steam/apps/';
+  var people = [
+    { n: 'Skeison', a: '🦊', c: '#ffcb05', t: 'Baut, zockt, druckt.', k: ['g', '3'], games: [526870, 289070, 1599340], p: ['Valorant', 'Steam', 'Minecraft'], feat: true },
+    { n: 'Mira', a: '🐙', c: '#8fd3ff', t: 'Satisfactory-Fabrikplanerin', k: ['g'], games: [526870, 1244460, 427520], p: ['Steam', 'Discord'] },
+    { n: 'Jonas', a: '🛠', c: '#ff8f6b', t: 'Drucke Ersatzteile für alles', k: ['3'], ph: true, p: ['12 Modelle', 'Bambu P1S'] },
+    { n: 'Lea', a: '🌙', c: '#c39bff', t: 'Cozy Games und Moon Sweepers', k: ['g'], games: [413150, 1599340, 646570], p: ['Steam', 'Nintendo'] },
+    { n: 'Tim', a: '🎯', c: '#3ddc84', t: 'Immortal oder Bust', k: ['g'], games: [1172470, 730, 570], p: ['Valorant', 'Steam'] },
+    { n: 'Ari', a: '🧊', c: '#ffcb05', t: 'Figuren und Halter', k: ['3', 'g'], ph: true, p: ['Lab-Seite', 'Steam'] }
+  ];
+  var g = document.getElementById('grid');
+  people.forEach(function (x) {
+    var c = document.createElement('article'); c.className = 'card' + (x.feat ? ' feat' : '') + (x.ph ? ' ph' : '');
+    var cov = '<div class="cov">' + (x.games || []).map(function (id) { return '<i style="background-image:url(' + CDN + id + '/header.jpg)"></i>'; }).join('') + '</div>';
+    c.innerHTML = cov + '<div class="body"><div class="av" style="border-color:var(--panel);box-shadow:0 0 0 2px ' + x.c + '">' + x.a + '</div>' +
+      '<h3>' + x.n + '</h3><p class="tag">' + x.t + '</p>' +
+      x.k.map(function (k) { return k === 'g' ? '<span class="kind k-g">Gaming</span>' : '<span class="kind k-3">3D-Werkstatt' + (x.ph ? ' · bald' : '') + '</span>'; }).join('') +
+      '<div class="meta">' + x.p.map(function (p) { return '<span class="pill">' + p + '</span>'; }).join('') + '</div>' +
+      '<a class="go" href="#">Profil ansehen →</a></div>';
+    g.appendChild(c);
+  });
+
+  // "Das ist neu"-Tour: einmal fuer Erstbesucher und einmal nach dem Update fuer alle (Merker im Browser, z. B. skeison-tour = "2026-12")
+  var steps = [
+    { center: true, h: 'Neu auf Skeison', p: 'Kurz zeigen wir dir, was dazugekommen ist. Dauert 20 Sekunden, und du kannst jederzeit überspringen.' },
+    { el: 'navHub', h: 'Der Hub', p: 'Hier findest du ab jetzt alle öffentlichen Profile der Community, aus Gaming und 3D-Druck.' },
+    { el: 'grid', h: 'Profile entdecken', p: 'Jede Karte ist ein öffentliches Profil. Ein Klick öffnet es; Spielernamen sind gekürzt, Werte bleiben verborgen.' },
+    { el: 'cta', h: 'Selbst sichtbar werden', p: 'Nur wer „Im Hub zeigen“ einschaltet, erscheint hier. Was öffentlich ist, bestimmst du im Editor.' }
+  ];
+  var i = +(new URLSearchParams(location.search).get('tour') || 0), dim, hl, box;
+  function show() {
+    [dim, hl, box].forEach(function (n) { if (n) n.remove(); });
+    if (!i) return; var s = steps[i - 1];
+    box = document.createElement('div'); box.className = 'tour' + (s.center ? ' center' : '');
+    box.innerHTML = '<p class="eyebrow">Das ist neu · ' + i + ' / ' + steps.length + '</p><h4>' + s.h + '</h4><p>' + s.p + '</p><div class="row"><span class="dots">' +
+      steps.map(function (_, j) { return '<i class="' + (j === i - 1 ? 'on' : '') + '"></i>'; }).join('') + '</span><span><button class="btn ghost" style="padding:7px 12px">Überspringen</button> <button class="btn" style="padding:7px 14px">' + (i === steps.length ? 'Los geht’s' : 'Weiter') + '</button></span></div>';
+    // Am Handy steht das Fenster immer unten; ausgeblendete Ziele (z. B. Menue) bekommen keinen Rahmen
+    var small = window.innerWidth <= 760, tgt = s.el && document.getElementById(s.el); if (tgt && small && s.el === 'grid') tgt = tgt.firstElementChild;   // am Handy nur die erste Karte
+    var r = tgt && tgt.getBoundingClientRect();
+    if (s.center || !r.width) { dim = document.createElement('div'); dim.className = 'tour-dim'; document.body.appendChild(dim); }
+    else {
+      var y = window.scrollY;
+      if (small) { r.top < 0 || r.top > window.innerHeight * .5 ? window.scrollTo(0, r.top + y - 70) : 0; r = tgt.getBoundingClientRect(); y = window.scrollY; }
+      hl = document.createElement('div'); hl.className = 'tour-hl';
+      Object.assign(hl.style, { left: r.left - 6 + 'px', top: r.top + y - 6 + 'px', width: r.width + 12 + 'px', height: Math.min(r.height, 330) + 12 + 'px' });
+      document.body.appendChild(hl);
+      var top = Math.min(r.top + y + Math.min(r.height, 330) + 18, y + window.innerHeight - 200), left = Math.max(12, Math.min(r.right - 340, window.innerWidth - 352));
+      if (!small) Object.assign(box.style, { left: left + 'px', top: top + 'px' });
+    }
+    document.body.appendChild(box);
+    box.querySelectorAll('button')[1].onclick = function () { i = i < steps.length ? i + 1 : 0; show(); };
+    box.querySelectorAll('button')[0].onclick = function () { i = 0; show(); };
+  }
+  show();
+</script>
+</body>
+</html>

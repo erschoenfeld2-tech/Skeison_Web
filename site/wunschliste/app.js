@@ -530,7 +530,8 @@
       var on = a.getAttribute('data-nav') === r.page || (r.page === 'freund' && a.getAttribute('data-nav') === 'freunde');
       a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var tab = { freund: 'freunde', freunde: 'freunde', geschenke: 'geschenke', profil: 'profil', feedback: 'profil' }[r.page] || 'home';
+    var tab = { freund: 'freunde', freunde: 'freunde', geschenke: 'geschenke', profil: 'profil', feedback: 'profil', kalender: 'geschenke' }[r.page] || 'home';
+    if (r.page !== 'geschenke' && r.page !== 'kalender' && kal) { kal.destroy(); kal = null; if (window.Kalender) Kalender.closeAll(); }
     $$('#tabbar [data-tab]').forEach(function (a) {
       var on = a.getAttribute('data-tab') === tab;
       a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -570,7 +571,32 @@
       app.innerHTML = '<div class="empty big"><span class="e-ico">😕</span><h2>Da ist etwas schiefgelaufen</h2><p>' + esc(errText(e)) + '</p><a class="btn" href="./">Zur Übersicht</a></div>';
     }
   }
+  // Offene Gruppen-Einladungen (Gruppen-Kalender, grp_*): nur wenn "Einladungen" in den Kalender-Benachrichtigungen an ist.
+  // Ohne die grp-Funktionen in der Datenbank (alter Stand) einfach leer. Kurz gemerkt, weil Badge und Uebersicht gleichzeitig fragen.
+  var grpInvCache = null;
+  function grpInvites(fresh) {
+    if (fresh || !grpInvCache || Date.now() - grpInvCache.t > 4000) {
+      grpInvCache = { t: Date.now(), p: Promise.all([Api.rpc('grp_my_groups'), Api.rpc('grp_my_settings')]).then(function (x) {
+        var on = !(x[1] && x[1].notify && x[1].notify.invites === false);
+        return on ? (x[0] || []).filter(function (g) { return g.status === 'invited'; }) : [];
+      }).catch(function () { return []; }) };
+    }
+    return grpInvCache.p;
+  }
+  function setInvBadge(n) {
+    [$('#invBadge'), $('#tabInv')].forEach(function (b) { if (b) { b.textContent = n; b.hidden = !n; } });
+  }
+  function grpInviteBanner(g) {
+    var who = g.invited_by && g.invited_by.name ? esc(g.invited_by.name) + ' lädt dich' : 'Du wirst';
+    return '<div class="banner notice grp-inv" data-gid="' + esc(g.id) + '"><span>' + glyph(g.emoji || '👥') + '</span>' +
+      '<div class="nt-text"><b>' + who + ' in die Gruppe „' + esc(g.name) + '“ ein</b><small>Gruppen-Kalender · ' + plural(g.members || 0, 'Mitglied', 'Mitglieder') +
+      '. Erst wenn du annimmst, bist du in der Gruppe.</small></div>' +
+      '<span class="inv-act"><button type="button" class="btn small ghost" data-act="grp-inv-no">Ablehnen</button>' +
+      '<button type="button" class="btn small" data-act="grp-inv-yes">Annehmen</button></span></div>';
+  }
+
   function refreshBadge() {
+    grpInvites().then(function (l) { setInvBadge(l.length); });
     // Offene Anfragen an mich: neue Verbindungen und Freundschaftsanfragen von Bekannten (upgrade_requested_by)
     Api.get('wl_friendships', 'select=requester&or=(and(status.eq.pending,addressee.eq.' + me.id + '),and(upgrade_requested_by.not.is.null,upgrade_requested_by.neq.' + me.id + '))').then(function (rows) {
       [$('#reqBadge'), $('#tabReq')].forEach(function (b) { b.textContent = rows.length; b.hidden = !rows.length; });
@@ -818,12 +844,13 @@
     return Promise.all([
       Api.get('wl_lists', 'owner=eq.' + uid + '&select=*,wl_items(count)&order=archived.asc,created_at.desc'),
       Api.get('wl_lists', 'owner=neq.' + uid + '&archived=is.false&select=*,owner:wl_profiles!wl_lists_owner_fkey(id,name,avatar,color),wl_items(count)&order=event_date.asc.nullslast,created_at.desc'),
-      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true)
+      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true), grpInvites()
     ]);
   }
   async function home(ctx, r, pre) {
     var res = await (pre || homeData(me.id));
-    var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4];
+    var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4], invs = res[5] || [];
+    setInvBadge(invs.length);
     setTheme(me.theme);
     var open = gifts.filter(function (g) { return !g.purchased; }).length;
     var ev = [];
@@ -856,6 +883,7 @@
     view(ctx,
       '<header class="page-head"><p class="eyebrow">' + hello + ', ' + esc(me.name) + '</p><h1>Deine Wunschwelt</h1></header>' +
       (fr.incoming.length + fr.upIn.length ? '<a class="banner" href="./?seite=freunde"><span>🤝</span><b>' + plural(fr.incoming.length + fr.upIn.length, 'offene Anfrage', 'offene Anfragen') + '</b><span class="arr">→</span></a>' : '') +
+      invs.map(grpInviteBanner).join('') +
       notes.map(noticeBanner).join('') +
       current +
       '<div class="home-top' + (TABS ? ' solo' : '') + '" data-stagger>' + (TABS ? '' : profileCard(me, { self: true, copy: true })) +
@@ -879,6 +907,22 @@
       if (b.dataset.act === 'notice-off') {
         e.preventDefault();
         var box = b.closest('[data-nid]'); readNotice(box.getAttribute('data-nid')); box.remove();
+        return;
+      }
+      if (b.dataset.act === 'grp-inv-yes' || b.dataset.act === 'grp-inv-no') {
+        var yes = b.dataset.act === 'grp-inv-yes', card = b.closest('[data-gid]'), gid = card.getAttribute('data-gid');
+        card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        Api.rpc('grp_answer_invite', { p_group: gid, p_accept: yes }).then(function () {
+          FX.toast(yes ? 'Du bist jetzt in der Gruppe 🎉' : 'Einladung abgelehnt');
+          if (yes) {
+            card.classList.add('done');
+            card.querySelector('.inv-act').innerHTML = '<a class="btn small" href="../gruppen/?gruppe=' + encodeURIComponent(gid) + '">Zur Gruppe</a>';
+          } else card.remove();
+          grpInvites(true).then(function (l) { setInvBadge(l.length); });
+        }, function (err) {
+          card.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
+          FX.toast('Das hat nicht geklappt: ' + (err && err.message || 'Fehler'));
+        });
         return;
       }
       if (b.dataset.act === 'new-list') listDialog(null);
@@ -2004,8 +2048,12 @@
           '<span class="gr-price">' + esc(money(o.price, o.currency)) + '</span><button type="button" class="icon-btn" data-act="orphan-ok" aria-label="Hinweis entfernen" title="Erledigt">✓</button></li>';
       }).join('') + '</ul></section>' : '';
     var pct = rows.length ? Math.round(done / rows.length * 100) : 0;
+    var keepKal = quiet && kal ? $('#kalBox') : null;
+    var kalSec = window.Kalender ? '<section class="kal-sec" id="kalender"><div class="sec-head"><h2>🗓️ Kalender</h2><a class="more-link" href="../gruppen/">Eigene Seite <span class="arr">→</span></a></div>' +
+      '<p class="muted small">Geburtstage deiner Freunde, Events deiner Gruppen und gestrichelt die Besorgungstermine: zwei Wochen vor dem Datum einer Liste oder einem Geburtstag.</p><div id="kalBox"></div></section>' : '';
     view(ctx,
-      '<header class="page-head"><p class="eyebrow">Deine Einkaufsliste</p><h1>Meine Geschenke</h1><p class="lead">Alles, was du für andere reserviert hast. Hak ab, was du schon besorgt hast.</p></header>' +
+      '<header class="page-head"><p class="eyebrow">Deine Einkaufsliste</p><h1>Meine Geschenke</h1><p class="lead">Alles, was du für andere reserviert hast. Hak ab, was du schon besorgt hast.' +
+        (kalSec ? ' <button type="button" class="link-btn" data-act="to-kal">🗓️ Zum Kalender</button>' : '') + '</p></header>' +
       (rows.length ? '<div class="gift-stats" data-stagger><div class="tile"><b>' + rows.length + '</b><span>reserviert</span></div><div class="tile"><b>' + done + '</b><span>schon gekauft</span></div>' +
         '<div class="tile"><b>' + esc(budget) + '</b><span>Budget (ohne Gruppengeschenke)</span></div>' +
         '<div class="tile prog"><span>Fortschritt ' + pct + ' %</span><div class="bar"><i style="width:' + pct + '%"></i></div><small class="muted">' + esc(open) + ' noch offen</small></div></div>' + orphanBox +
@@ -2023,13 +2071,15 @@
                 '<button type="button" class="icon-btn" data-act="unreserve" aria-label="Reservierung freigeben" title="Freigeben">✕</button></li>';
             }).join('') + '</ul></section>';
         }).join('')
-        : orphanBox + emptyBox('🛍️', 'Noch nichts reserviert', 'Öffne eine Liste deiner Freunde und reserviere einen Wunsch. Dann erscheint er hier.', '<a class="btn" href="./">Zur Übersicht</a>')), quiet);
+        : orphanBox + emptyBox('🛍️', 'Noch nichts reserviert', 'Öffne eine Liste deiner Freunde und reserviere einen Wunsch. Dann erscheint er hier.', '<a class="btn" href="./">Zur Übersicht</a>')) + kalSec, quiet);
+    if (!ctx.stale()) mountKal(r, keepKal);
     app.onchange = async function (e) {
       if (e.target.getAttribute('data-act') !== 'bought') return;
       var id = e.target.closest('[data-id]').getAttribute('data-id');
       try { await Api.rpc('wl_set_purchased', { p_item: id, p_purchased: e.target.checked }); buzz(); giftsPage(ctx, r, true); } catch (err) { FX.toast(errText(err)); }
     };
     app.onclick = async function (e) {
+      if (e.target.closest('[data-act="to-kal"]')) { $('#kalender').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       var ok = e.target.closest('[data-act="orphan-ok"]');
       if (ok) { try { await Api.remove('wl_orphan_gifts', 'id=eq.' + ok.closest('[data-oid]').getAttribute('data-oid')); giftsPage(ctx, r, true); } catch (err) { FX.toast(errText(err)); } return; }
       var b = e.target.closest('[data-act="unreserve"]'); if (!b) return;
@@ -2060,9 +2110,10 @@
       '<label>Über mich<input name="bio" maxlength="160" value="' + esc(me.bio) + '" placeholder="z. B. Kaffee, Bücher und Bergtouren"></label></div>' +
       '<div class="row2"><label>💚 Mag ich<input name="likes" maxlength="200" value="' + esc(me.likes) + '" placeholder="Lieblingsfarbe, Hobbys …"></label>' +
       '<label>🚫 Lieber nicht<input name="dislikes" maxlength="200" value="' + esc(me.dislikes) + '" placeholder="z. B. Deko, Süßes"></label></div></fieldset>' +
-      '<fieldset class="priv-sec"><legend>🤝 Über Freunde gefunden werden</legend>' +
-      '<label class="check"><input type="checkbox" name="discoverable"' + (me.discoverable !== false ? ' checked' : '') + '> Freunde meiner Freunde dürfen mich auf deren Profil sehen und mir eine Anfrage schicken</label>' +
-      '<p class="muted small">Ausgeschaltet findet dich nur, wer deinen Namen mit Code kennt.</p></fieldset>' +
+      '<fieldset class="priv-sec"><legend>🤝 Sichtbarkeit bei Freunden von Freunden</legend>' +
+      '<label class="check"><input type="checkbox" name="discoverable"' + (me.discoverable !== false ? ' checked' : '') + '> In Profilen meiner Freunde als Freund sichtbar</label>' +
+      '<p class="muted small">Eingeschaltet stehst du auf den Profilen deiner Freunde unter „Freunde von …“, und deren Freunde können dir von dort eine Anfrage schicken. ' +
+      'Ausgeschaltet tauchst du dort nicht auf; dich findet nur, wer deinen Namen mit Code oder deinen Einladungslink von dir bekommen hat. Deine bestehenden Freundschaften ändern sich dadurch nicht.</p></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions"><button type="submit" class="btn">Profil speichern</button></div></form>' +
       '<aside class="sticky"><p class="eyebrow">Vorschau</p><div id="pcPrev"></div>' +
       '<div class="panel account"><h3>Konto</h3><p class="muted small">Angemeldet als ' + esc(Api.user.email) + '</p>' +
@@ -2181,7 +2232,7 @@
   var FB_KINDS = [['idee', '💡', 'Idee', 'Was fehlt dir? Was wäre praktisch?'], ['fehler', '🐞', 'Fehler', 'Was ist passiert, und wo? Was hattest du erwartet?'],
     ['lob', '❤️', 'Lob', 'Was gefällt dir besonders?'], ['sonstiges', '💬', 'Sonstiges', 'Alles andere, was du loswerden möchtest.']];
   var FB_STATUS = { neu: ['📬', 'Angekommen'], geplant: ['🛠', 'Geplant'], erledigt: ['✅', 'Umgesetzt'], abgelehnt: ['🚫', 'Nicht geplant'] };
-  var PAGE_NAMES = { home: 'Übersicht', liste: 'Liste', freunde: 'Freunde', freund: 'Freundesprofil', geschenke: 'Meine Geschenke', profil: 'Profil', admin: 'Admin', anlass: 'Anlass', angebote: 'Angebote' };
+  var PAGE_NAMES = { kalender: 'Kalender', home: 'Übersicht', liste: 'Liste', freunde: 'Freunde', freund: 'Freundesprofil', geschenke: 'Meine Geschenke', profil: 'Profil', admin: 'Admin', anlass: 'Anlass', angebote: 'Angebote' };
   function fbKind(k) { return FB_KINDS.filter(function (x) { return x[0] === k; })[0] || FB_KINDS[3]; }
   function fbWhen(t) { return new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function fbItem(x, admin) {
@@ -2591,6 +2642,58 @@
   }
 
   // ---------- Angebote: reduzierte Wuensche auf den Listen von Freunden und Bekannten ----------
+  // ---------- Kalender unter "Besorgen" (Baustein site/shared/kalender.js, derselbe wie auf skeison.de/gruppen/) ----------
+  // Nur in der Wunschliste: Besorgungstermine 14 Tage vor dem Datum einer Liste von Freunden/Bekannten und vor
+  // Geburtstagen von Freunden. Die Geschenk-Leiste des Kalenders ist hier aus, die Termine ersetzen sie.
+  var kal = null, BESORGEN_TAGE = 14;
+  function bdayIn(s, y) {
+    var b = asDate(s), leap = new Date(y, 1, 29).getMonth() === 1;
+    return new Date(y, b.getMonth(), b.getMonth() === 1 && b.getDate() === 29 && !leap ? 28 : b.getDate());
+  }
+  function besorgTermine(from, to) {
+    return Promise.all([loadFriends(),
+      Api.get('wl_lists', 'owner=neq.' + me.id + '&archived=is.false&event_date=not.is.null&select=id,title,emoji,event_date,owner:wl_profiles!wl_lists_owner_fkey(id,name)'),
+      Api.rpc('wl_my_reservations').catch(function () { return []; })]).then(function (x) {
+      var fr = x[0], lists = x[1] || [], open = {}, seen = {}, out = [], t = today();
+      (x[2] || []).forEach(function (g) { if (!g.purchased) open[g.list_id] = (open[g.list_id] || 0) + 1; });
+      function add(target, o) {
+        var d = new Date(target.getFullYear(), target.getMonth(), target.getDate() - BESORGEN_TAGE);
+        if (target < t || d < from || d >= to) return;
+        o.date = d; out.push(o);
+      }
+      lists.forEach(function (l) {
+        if (isMuted(l.id)) return;
+        var target = asDate(l.event_date), who = (l.owner && l.owner.name) || '', n = open[l.id];
+        seen[(l.owner && l.owner.id) + '|' + target.toDateString()] = true;
+        add(target, { ico: '🛍️', title: 'Geschenk für ' + who + ' besorgen', short: 'Besorgen: ' + who, href: './?liste=' + l.id,
+          sub: glyphText(l.emoji) + l.title + ' am ' + fmtDate(target) + (n ? ' · ' + plural(n, 'Geschenk', 'Geschenke') + ' noch nicht gekauft' : '') });
+      });
+      fr.friends.forEach(function (f) {
+        if (!f.birthday) return;
+        for (var y = from.getFullYear(); y <= to.getFullYear() + 1; y++) {
+          var target = bdayIn(f.birthday, y);
+          if (seen[f.id + '|' + target.toDateString()]) continue;
+          add(target, { ico: '🛍️', title: 'Geschenk für ' + f.name + ' besorgen', short: 'Besorgen: ' + f.name, href: './?seite=freund&id=' + f.id,
+            sub: 'Geburtstag am ' + fmtDate(target) + ' · zur Wunschliste' });
+        }
+      });
+      return out;
+    });
+  }
+  function glyphText(v) { v = String(v || ''); var i = v.indexOf('|'); v = i > 0 ? v.slice(0, i) : v; return v ? v + ' ' : ''; }
+  // Kalender unter die Einkaufsliste haengen; bei stillen Neuzeichnungen (Gekauft-Haken) bleibt er samt Zustand erhalten
+  function mountKal(r, old) {
+    var box = $('#kalBox');
+    if (!box || !window.Kalender) return;
+    if (old && kal) { box.replaceWith(old); kal.reload(); return; }
+    if (kal) kal.destroy();
+    kal = Kalender.mount(box, { extras: besorgTermine, geschenkHinweise: false });
+    var q = new URLSearchParams(location.search);
+    if (q.get('beitreten')) Kalender.join(q.get('beitreten'), function (gid) { kal.setGroup(gid); });
+    // ?seite=kalender: hinspringen, noch einmal, wenn der Kalender geladen ist (die Seite ueber ihm wird dann hoeher)
+    if (r && r.page === 'kalender') [60, 700].forEach(function (ms) { setTimeout(function () { var s = $('#kalender'); if (s && curPage === 'kalender') s.scrollIntoView({ block: 'start' }); }, ms); });
+  }
+
   async function dealsPage(ctx) {
     var res = await Promise.all([Api.rpc('wl_friend_deals').catch(function () { return null; }), loadNotices(true)]);
     var rows = res[0], notes = res[1].filter(function (n) { return n.kind === 'deals'; });
@@ -2652,7 +2755,7 @@
       (lists.length ? '' : emptyBox('🗓️', 'Keine Listen an diesem Tag', 'Für dieses Datum ist gerade keine Liste für dich sichtbar.', '<a class="btn" href="./">Zur Übersicht</a>')));
   }
 
-  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePage, admin: adminPage, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage };
+  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePage, admin: adminPage, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage, kalender: giftsPage };
 
   // ---------- Startseite fuer Abgemeldete ----------
   var DEMO = [
