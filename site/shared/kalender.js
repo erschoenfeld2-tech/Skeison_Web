@@ -1,4 +1,4 @@
-// Gruppen-Kalender: gemeinsamer Baustein fuer site/gruppen/, die Wunschliste (Reiter "Kalender") und die Spiele-App.
+// Gruppen-Kalender: gemeinsamer Baustein fuer site/gruppen/, die Wunschliste (unter "Besorgen") und die Spiele-App.
 // Braucht window.Api (wunschliste/api.js) und die Datenbank-Funktionen aus supabase/gruppen_kalender.sql.
 // Optional: window.qrcode (wunschliste/qrcode.js) fuer den QR-Code des Einladungslinks, window.FX fuer Meldungen.
 //
@@ -14,8 +14,8 @@
 //   });
 //   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
-//   Kalender.feedCount()          Anzahl ungelesener Eintraege der Glocke (Promise)
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
+//   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
 //
 // Alle Fenster sind Popups (am Handy als Blatt von unten), kein Vollbild. Die Seite bleibt schwarz mit gelben Linien.
 (function () {
@@ -98,6 +98,8 @@
     return '<span class="kal-av ' + (cls || '') + '" style="--c:' + c + '" aria-hidden="true">' + esc(String(p.avatar || '🙂').split('|')[0]) + '</span>';
   }
   function typeOf(ev) { return TYPES[ev.type] || TYPES.sonstiges; }
+  // Farben aus Zusatz-Eintraegen der Seite nur als Hex-Wert uebernehmen
+  function color(c, dflt) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : dflt; }
 
   // ---------------------------------------------------------------- Popups
   // form: Fenster mit Eingaben schliesst nicht per Klick daneben (wie die Wunschliste)
@@ -171,7 +173,7 @@
       setBody(d, head('Einladung in eine Gruppe', '<span class="kal-gemoji">' + esc(g.emoji) + '</span> ' + esc(g.name)) +
         (g.description ? '<p>' + esc(g.description) + '</p>' : '') +
         '<p class="kal-muted">' + plural(g.members, 'Mitglied', 'Mitglieder') + (g.by ? ' · eingeladen von ' + esc(g.by.name) : '') + '</p>' +
-        '<p class="kal-help">In der Gruppe sehen alle Mitglieder deinen Namen, dein Profilbild, deine Zusagen und, wenn du es einschaltest, deinen Geburtstag. Wunschlisten und Größen bleiben wie bisher nur für Freunde.</p>' +
+        '<p class="kal-help">In der Gruppe sehen alle Mitglieder deinen Namen, dein Profilbild, deine Zusagen und deinen Geburtstag, wenn du ihn im Profil eingetragen hast (das Alter nur, wenn du es einschaltest). Wunschlisten und Größen bleiben wie bisher nur für Freunde.</p>' +
         '<div class="kal-actions">' + (inside ? '<button type="button" class="kal-btn" data-k-close>Du bist schon dabei</button>'
           : '<button type="button" class="kal-btn ghost" data-k-close>Nicht jetzt</button><button type="button" class="kal-btn" data-k="join">Beitreten</button>') + '</div>');
       var b = $('[data-k="join"]', d);
@@ -181,15 +183,11 @@
     }, function (e) { setBody(d, head('', 'Einladung') + '<p class="kal-muted">' + esc(errText(e)) + '</p>'); });
   }
 
-  function feedCount() {
-    if (!window.Api || !Api.user) return Promise.resolve(0);
-    return rpc('grp_feed').then(function (f) { return (f && f.unread) || 0; }, function () { return 0; });
-  }
-
   // ---------------------------------------------------------------- Baustein
   function mount(el, opts) {
     opts = opts || {};
-    var st = { group: opts.gruppe || null, view: opts.ansicht || (isWide() ? 'monat' : 'liste'), month: dayStart(new Date()),
+    // picked: Ansicht selbst gewaehlt (dann wechselt sie beim Drehen/Groessenaendern nicht mehr von allein)
+    var st = { group: opts.gruppe || null, view: opts.ansicht || (isWide() ? 'monat' : 'liste'), picked: !!opts.ansicht, month: dayStart(new Date()),
       groups: [], data: null, feed: null, seq: 0, alive: true };
     st.month.setDate(1);
     el.classList.add('kal');
@@ -197,7 +195,15 @@
 
     function changed() { if (opts.onChange) try { opts.onChange(); } catch (e) {} }
     function myGroups() { return st.groups.filter(function (g) { return g.status === 'member'; }); }
-    function groupById(id) { return st.groups.filter(function (g) { return g.id === id; })[0]; }
+    function byId(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
+    function groupById(id) { return byId(st.groups, id); }
+    function dat(k) { return (st.data && st.data[k]) || []; }
+    // Einladung beantworten (Hinweis oben, Glocke, Gruppenliste); danach neu laden
+    function answerInvite(btn, gid, yes, then) {
+      return busy(btn, rpc('grp_answer_invite', { p_group: gid, p_accept: yes })).then(function () {
+        toast(yes ? 'Du bist jetzt in der Gruppe 🎉' : 'Einladung abgelehnt'); changed(); reload(); if (then) then();
+      }, function (err) { toast(errText(err)); });
+    }
 
     function range() {
       if (st.view === 'monat') {
@@ -229,13 +235,13 @@
 
     // ------------------------------------------------ Eintraege eines Zeitraums als einheitliche Liste
     function items() {
-      var d = st.data || {}, out = [];
-      (d.events || []).forEach(function (ev) {
+      var out = [];
+      dat('events').forEach(function (ev) {
         if (opts.arten && opts.arten.indexOf(ev.type) < 0) return;
         out.push({ kind: 'event', at: new Date(ev.starts_at), end: ev.ends_at ? new Date(ev.ends_at) : null, ev: ev });
       });
-      if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) (d.birthdays || []).forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
-      (d.blocks || []).forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
+      if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) dat('birthdays').forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
+      dat('blocks').forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
       (st.group ? [] : st.extra || []).forEach(function (x) { if (x && x.date) out.push({ kind: 'extra', at: dayStart(new Date(x.date)), x: x }); });
       var RANK = { extra: 0, bday: 1 };
       out.sort(function (a, b) { return a.at - b.at || (a.kind in RANK ? RANK[a.kind] : 2) - (b.kind in RANK ? RANK[b.kind] : 2); });
@@ -254,7 +260,7 @@
     function itemRow(it, compact) {
       if (it.kind === 'extra') {
         var x = it.x, tag = x.href ? 'a' : 'span';
-        return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + (x.color || '#ffcb05') + '">' +
+        return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, '#ffcb05') + '">' +
           '<span class="kal-time">' + esc(x.ico || '🛍️') + '</span><span class="kal-it"><b>' + esc(x.title) + '</b>' +
           (compact || !x.sub ? '' : '<small>' + esc(x.sub) + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
       }
@@ -276,7 +282,7 @@
       return '<button type="button" class="kal-item" data-k="event" data-id="' + esc(ev.id) + '" style="--t:' + t.c + '">' +
         '<span class="kal-time">' + (ev.all_day ? 'ganzt.' : hm(it.at)) + '</span>' +
         '<span class="kal-it"><b>' + t.ico + ' ' + esc(ev.title) + (ev.mentioned && !ev.my ? ' <em class="kal-at">@ dich</em>' : '') + '</b>' +
-        (compact ? '' : '<small>' + (st.group ? '' : groupLabel(ev.group_id)) + (ev.place ? ' · ' + esc(ev.place) : '') + '</small>') + '</span>' +
+        (compact ? '' : '<small>' + [st.group ? '' : groupLabel(ev.group_id), esc(ev.place)].filter(Boolean).join(' · ') + '</small>') + '</span>' +
         count + mine + '</button>';
     }
 
@@ -289,13 +295,13 @@
           '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-k="inv-no" data-id="' + esc(g.id) + '">Ablehnen</button>' +
           '<button type="button" class="kal-btn small" data-k="inv-yes" data-id="' + esc(g.id) + '">Annehmen</button></span></div>';
       });
-      var polls = (st.data && st.data.polls) || [];
-      polls.forEach(function (p) {
+      dat('polls').forEach(function (p) {
+        var pg = st.group ? null : groupById(p.group_id);
         h += '<button type="button" class="kal-banner poll' + (p.voted ? '' : ' hot') + '" data-k="event" data-id="' + esc(p.id) + '"><span class="kal-bico">🗳️</span>' +
-          '<span><b>Termin finden: ' + typeOf(p).ico + ' ' + esc(p.title) + '</b><small>' + (st.group ? '' : (groupById(p.group_id) ? esc(groupById(p.group_id).name) + ' · ' : '')) +
+          '<span><b>Termin finden: ' + typeOf(p).ico + ' ' + esc(p.title) + '</b><small>' + (pg ? esc(pg.name) + ' · ' : '') +
           plural(p.slots || 0, 'Vorschlag', 'Vorschläge') + ' · ' + (p.voted ? 'du hast abgestimmt' : 'stimm ab, wann du kannst') + '</small></span><span class="kal-arr">→</span></button>';
       });
-      (opts.geschenkHinweise === false ? [] : (st.data && st.data.gifts) || []).forEach(function (g) {
+      (opts.geschenkHinweise === false ? [] : dat('gifts')).forEach(function (g) {
         var link = g.wishlist ? '<a class="kal-btn small" href="' + ROOT + 'wunschliste/?seite=freund&id=' + esc(g.id) + '">Zur Wunschliste</a>' : '';
         h += '<div class="kal-banner gift"><span class="kal-bico">🎁</span><span><b>Geschenk für ' + esc(g.name) + ' besorgen</b>' +
           '<small>Geburtstag ' + inDays(g.days) + ' (' + fmtDay(fromYmd(g.birthday)) + ')' + (g.days <= 5 ? ' · wird knapp!' : '') + '</small></span>' +
@@ -325,7 +331,7 @@
 
     function chipStyle(it) {
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
-        : it.kind === 'extra' ? { ico: it.x.ico || '🛍️', c: it.x.color || '#ffcb05' } : typeOf(it.ev);
+        : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, '#ffcb05') } : typeOf(it.ev);
     }
     function monthView() {
       var r = range(), all = items(), byDay = {};
@@ -367,6 +373,9 @@
       var none = !gs.length && !st.groups.length ? '<div class="kal-banner intro"><span class="kal-bico">👋</span><span><b>Noch in keiner Gruppe</b><small>Leg eine Gruppe an (z. B. „Zock-Runde“ oder „Familie“) und lade Freunde ein. Jede Gruppe hat ihren eigenen Kalender.</small></span>' +
         '<span class="kal-bact"><button type="button" class="kal-btn small" data-k="groups">Gruppe anlegen</button></span></div>' : '';
       el.innerHTML = top + chips + ghead + none + banners() + '<div class="kal-body">' + (st.view === 'monat' ? monthView() : listView()) + '</div>';
+      // gewaehlte Gruppe in der waagerechten Leiste sichtbar machen (ohne die Seite zu scrollen)
+      var on = $('.kal-fchip.on', el), bar = $('.kal-chips', el);
+      if (on && bar) { var ob = on.getBoundingClientRect(), bb = bar.getBoundingClientRect(); if (ob.right > bb.right) bar.scrollLeft += ob.right - bb.right + 12; }
     }
 
     // ------------------------------------------------ Klicks im Baustein
@@ -374,13 +383,13 @@
       var b = e.target.closest('[data-k]'); if (!b || !el.contains(b)) return;
       var k = b.getAttribute('data-k'), id = b.getAttribute('data-id');
       if (k === 'retry') return reload();
-      if (k === 'view') { st.view = b.getAttribute('data-v'); return reload(); }
+      if (k === 'view') { st.view = b.getAttribute('data-v'); st.picked = true; return reload(); }
       if (k === 'group') { st.group = id || null; return reload(); }
       if (k === 'prev' || k === 'next') { st.month = new Date(st.month.getFullYear(), st.month.getMonth() + (k === 'prev' ? -1 : 1), 1); return reload(); }
       if (k === 'today') { st.month = dayStart(new Date()); st.month.setDate(1); return reload(); }
       if (k === 'event') return openEvent(id);
       if (k === 'bday') return openBday(id);
-      if (k === 'block') return blockForm(((st.data && st.data.blocks) || []).filter(function (x) { return x.id === id; })[0]);
+      if (k === 'block') return blockForm(byId(dat('blocks'), id));
       if (k === 'day') return openDay(b.getAttribute('data-day'));
       if (k === 'bell') return openBell();
       if (k === 'settings') return openSettings();
@@ -389,11 +398,7 @@
       if (k === 'poll-new') return pollForm({});
       if (k === 'groups') return openGroups();
       if (k === 'group-manage') return openGroup(id);
-      if (k === 'inv-yes' || k === 'inv-no') {
-        return busy(b, rpc('grp_answer_invite', { p_group: id, p_accept: k === 'inv-yes' })).then(function () {
-          toast(k === 'inv-yes' ? 'Du bist jetzt in der Gruppe 🎉' : 'Einladung abgelehnt'); changed(); return reload();
-        }, function (err) { toast(errText(err)); });
-      }
+      if (k === 'inv-yes' || k === 'inv-no') return answerInvite(b, id, k === 'inv-yes');
     }
     el.addEventListener('click', onClick);
 
@@ -424,14 +429,14 @@
         var kk = b.getAttribute('data-k'), id = b.getAttribute('data-id'), n = b.getAttribute('data-n');
         d.close();
         if (kk === 'event') openEvent(id); else if (kk === 'bday') openBday(id);
-        else if (kk === 'block') blockForm(((st.data && st.data.blocks) || []).filter(function (x) { return x.id === id; })[0]);
+        else if (kk === 'block') blockForm(byId(dat('blocks'), id));
         else if (n === 'event') eventForm(null, { day: k }); else if (n === 'block') blockForm(null, k);
       });
     }
 
     function openBday(id) {
-      var b = ((st.data && st.data.birthdays) || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
-      var gift = ((st.data && st.data.gifts) || []).filter(function (x) { return x.id === id; })[0];
+      var b = byId(dat('birthdays'), id); if (!b) return;
+      var gift = byId(dat('gifts'), id);
       var d = popup(head('🎂 Geburtstag', b.me ? 'Dein Geburtstag' : esc(b.name)) +
         '<div class="kal-person">' + avatar(b, 'lg') + '<div><b>' + fmtDay(fromYmd(b.date)) + (b.age ? ' · wird ' + b.age : '') + '</b>' +
         '<p class="kal-muted">' + (b.me ? 'So sehen deine Freunde und Gruppen deinen Geburtstag. Ändern unter ⚙️ → Geburtstag oder im Wunschliste-Profil.' : 'Steht automatisch im Kalender, weil ' + esc(b.name) + ' ihn im Profil eingetragen hat.') + '</p></div></div>' +
@@ -582,17 +587,21 @@
       if (!ev && needGroup()) return;
       pre = pre || {};
       var s = ev ? new Date(ev.starts_at) : pre.day ? local(pre.day, '19:00') : (function () { var x = new Date(); x.setMinutes(0, 0, 0); x.setHours(x.getHours() + 2); return x; })();
-      var e2 = ev && ev.ends_at ? new Date(ev.ends_at) : new Date(s.getTime() + 3 * 3600e3);
+      // ohne Ende bleibt "Bis" leer (sonst bekaeme ein Event beim Bearbeiten unbemerkt eine Endzeit)
+      var e2 = ev ? (ev.ends_at ? new Date(ev.ends_at) : null) : new Date(s.getTime() + 3 * 3600e3);
       var gid = ev ? ev.group_id : pre.group || st.group || (myGroups()[0] || {}).id;
       var mentions = ev ? (ev.mentions || []).map(function (m) { return m.id; }) : [];
       var allDay = ev ? ev.all_day : pre.type === 'geburtstag';
-      var d = popup(head(ev ? 'Event bearbeiten' : 'Neues Event', ev ? esc(ev.title) : 'Was steht an?') +
+      // laufende Abstimmung: nur Texte aendern, die Zeiten kommen aus den Vorschlaegen
+      var poll = ev && ev.status === 'abstimmung';
+      var d = popup(head(ev ? (poll ? 'Abstimmung bearbeiten' : 'Event bearbeiten') : 'Neues Event', ev ? esc(ev.title) : 'Was steht an?') +
         '<form class="kal-form" novalidate>' + (ev ? '' : groupSelect(gid)) + typePicker(ev ? ev.type : pre.type) +
         '<label>Titel<input name="title" maxlength="80" required placeholder="z. B. Valorant-Abend, Grillen im Park" value="' + esc(ev ? ev.title : pre.title || '') + '"></label>' +
-        '<label class="kal-switch"><input type="checkbox" name="all_day"' + (allDay ? ' checked' : '') + '><span>Ganztägig</span></label>' +
+        '<div class="kal-whenf"' + (poll ? ' hidden' : '') + '><label class="kal-switch"><input type="checkbox" name="all_day"' + (allDay ? ' checked' : '') + '><span>Ganztägig</span></label>' +
         '<div class="kal-row"><label>Datum<input type="date" name="date" required value="' + ymd(s) + '"></label>' +
-        '<label class="t">Von<input type="time" name="from" value="' + hm(s) + '"></label><label class="t">Bis<input type="time" name="to" value="' + hm(e2) + '"></label></div>' +
-        '<label>Bis Datum <small>(optional, mehrtägig)</small><input type="date" name="date2" value="' + (ev && ev.ends_at && !sameDay(s, e2) ? ymd(e2) : '') + '"></label>' +
+        '<label class="t">Von<input type="time" name="from" value="' + hm(s) + '"></label><label class="t">Bis<input type="time" name="to" value="' + (e2 ? hm(e2) : '') + '"></label></div>' +
+        '<label>Bis Datum <small>(optional, mehrtägig)</small><input type="date" name="date2" value="' + (e2 && !sameDay(s, e2) ? ymd(e2) : '') + '"></label></div>' +
+        (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ im Event wird daraus ein fester Termin.</p>' : '') +
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200" placeholder="z. B. bei Anna, Discord, Stadtpark" value="' + esc(ev ? ev.place : '') + '"></label>' +
         '<label>Link <small>(optional, z. B. Discord)</small><input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(ev ? ev.link : '') + '"></label>' +
         '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : '') + '</textarea></label>' +
@@ -610,7 +619,7 @@
       }
       function sync() { $$('.t', f).forEach(function (l) { l.hidden = f.all_day.checked; }); }
       sync();
-      var mp = mentionPicker($('.kal-mwrap', f), gid, times, mentions, ev && ev.id);
+      var mp = mentionPicker($('.kal-mwrap', f), gid, poll ? function () { return null; } : times, mentions, ev && ev.id);
       f.addEventListener('change', function (e) { if (e.target.name === 'group') mp.load(e.target.value); if (e.target.name === 'all_day') sync(); mp.refresh(); });
       f.addEventListener('input', function (e) { if (/date|from|to/.test(e.target.name)) mp.refresh(); });
       f.addEventListener('submit', function (e) {
@@ -618,6 +627,7 @@
         var msg = $('.kal-msg', f), tm = times(), title = f.title.value.trim(), link = f.link.value.trim();
         if (!title) { msg.textContent = 'Bitte einen Titel eingeben.'; return f.title.focus(); }
         if (!tm) { msg.textContent = 'Bitte ein Datum wählen.'; return; }
+        if (f.date2.value && f.date2.value < f.date.value) { msg.textContent = 'Das Bis-Datum liegt vor dem Datum.'; return f.date2.focus(); }
         if (link && !/^https?:\/\//i.test(link)) { msg.textContent = 'Der Link muss mit https:// beginnen.'; return f.link.focus(); }
         var ad = f.all_day.checked, endIso = ad ? (f.date2.value ? local(f.date2.value).toISOString() : null) : (f.to.value || f.date2.value ? tm[1].toISOString() : null);
         var btn = $('[type=submit]', f);
@@ -737,8 +747,7 @@
       }, function (e) { setBody(d, head('', 'Neu in deinen Gruppen') + '<p class="kal-muted">' + esc(errText(e)) + '</p>'); });
       d.addEventListener('click', function (e) {
         var inv = e.target.closest('[data-inv]');
-        if (inv) return busy(inv, rpc('grp_answer_invite', { p_group: inv.getAttribute('data-id'), p_accept: inv.getAttribute('data-inv') === 'yes' })).then(function () {
-          toast(inv.getAttribute('data-inv') === 'yes' ? 'Du bist jetzt in der Gruppe 🎉' : 'Einladung abgelehnt'); d.close(); changed(); reload(); }, function (err) { toast(errText(err)); });
+        if (inv) return answerInvite(inv, inv.getAttribute('data-id'), inv.getAttribute('data-inv') === 'yes', function () { d.close(); });
         if (e.target.closest('[data-n="notify"]')) { d.close(); return notifyForm(); }
         var b = e.target.closest('[data-i]'); if (!b) return;
         var it = d._items[+b.getAttribute('data-i')]; d.close();
@@ -754,7 +763,7 @@
         '<div class="kal-newgrid">' +
         '<button type="button" class="kal-newbtn" data-n="groups"><span>👥</span><b>Gruppen</b><small>Anlegen, einladen, verlassen</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="notify"><span>🔔</span><b>Benachrichtigungen</b><small>Was in der Glocke erscheint</small></button>' +
-        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>In Gruppen zeigen, Alter freiwillig</small></button></div>', { small: true });
+        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>Für Freunde und Gruppen, Alter freiwillig</small></button></div>', { small: true });
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-n]'); if (!b) return; var n = b.getAttribute('data-n'); d.close();
         if (n === 'groups') openGroups(); else if (n === 'notify') notifyForm(); else birthdayForm();
@@ -828,7 +837,7 @@
       d.addEventListener('click', function (e) {
         var g = e.target.closest('[data-g]'); if (g) { d.close(); return openGroup(g.getAttribute('data-g')); }
         var inv = e.target.closest('[data-inv]');
-        if (inv) return busy(inv, rpc('grp_answer_invite', { p_group: inv.getAttribute('data-id'), p_accept: inv.getAttribute('data-inv') === 'yes' })).then(function () { changed(); reload(); paint(); }, function (err) { toast(errText(err)); });
+        if (inv) return answerInvite(inv, inv.getAttribute('data-id'), inv.getAttribute('data-inv') === 'yes', paint);
       });
       d.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -923,7 +932,7 @@
     var onResize = null;
     if (!opts.ansicht) {
       var wide = isWide();
-      onResize = function () { var w = isWide(); if (w !== wide) { wide = w; st.view = w ? 'monat' : 'liste'; reload(); } };
+      onResize = function () { var w = isWide(); if (w !== wide) { wide = w; if (!st.picked) { st.view = w ? 'monat' : 'liste'; reload(); } } };
       window.addEventListener('resize', onResize);
     }
     reload();
@@ -931,11 +940,11 @@
     return {
       reload: reload, openEvent: openEvent, openNew: openNew, openGroups: openGroups, openGroup: openGroup, openBell: openBell, openSettings: openSettings,
       newEvent: function (pre) { eventForm(null, pre || {}); }, findTime: function (pre) { pollForm(pre || {}); }, newBlock: function () { blockForm(null); },
-      setGroup: function (id) { st.group = id || null; return reload(); }, setView: function (v) { st.view = v; return reload(); },
+      setGroup: function (id) { st.group = id || null; return reload(); }, setView: function (v) { st.view = v; st.picked = true; return reload(); },
       get unread() { return st.feed ? st.feed.unread : 0; },
       destroy: function () { st.alive = false; el.removeEventListener('click', onClick); if (onResize) window.removeEventListener('resize', onResize); el.innerHTML = ''; el.classList.remove('kal'); }
     };
   }
 
-  window.Kalender = { mount: mount, join: join, feedCount: feedCount, TYPES: TYPES, ics: ics, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
+  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
 })();
