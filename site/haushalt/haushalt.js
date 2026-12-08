@@ -121,9 +121,22 @@
     dlgOpen = false;
     if (history.state && history.state.hhDlg) history.back();
   });
+  // Schliessen per Klick auf den Hintergrund nur, wenn Druecken UND Loslassen dort waren.
+  // Sonst schliesst Text markieren (oder im Grundriss malen) und ausserhalb loslassen das Fenster,
+  // weil der click dann auf dem dialog selbst landet. Gleiches Muster wie Wunschliste/Valorant.
+  function onBackdrop(d, e) {
+    if (e.target !== d) return false;
+    var r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  }
+  function closeOnBackdrop(d, close) {
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = onBackdrop(d, e); });
+    d.addEventListener('click', function (e) { var hit = downOn && onBackdrop(d, e); downOn = false; if (hit) close(); });
+  }
+  closeOnBackdrop(dlg, closeDlg);
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
-    if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDlg(); }
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
   window.addEventListener('popstate', function () { if (dlgOpen) { dlgOpen = false; closeDlg(); } });
@@ -788,8 +801,8 @@
     ['bad', 'Bad', '🛁', 3, 3], ['wc', 'WC', '🚽', 2, 2], ['schlafen', 'Schlafzimmer', '🛏️', 4, 3], ['kind', 'Kinderzimmer', '🧸', 3, 3],
     ['buero', 'Büro', '💻', 3, 3], ['gast', 'Gästezimmer', '🛌', 3, 3], ['treppe', 'Treppe', '🪜', 2, 2], ['abstell', 'Abstellraum', '📦', 2, 2],
     ['wasch', 'Waschküche', '🧺', 3, 3], ['hobby', 'Hobbyraum', '🎯', 4, 3], ['keller', 'Kellerraum', '🗄️', 3, 3], ['balkon', 'Balkon', '🌤️', 3, 2],
-    ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
-  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🚗', '🌳', '🎮', '🏋️'];
+    ['wintergarten', 'Wintergarten', '🪴', 4, 3], ['garage', 'Garage', '🚗', 4, 4], ['garten', 'Garten', '🌳', 6, 4]];
+  var ROOM_EMOJI = ['🚪', '🍳', '🛋️', '🍽️', '🛁', '🚽', '🛏️', '🧸', '💻', '🛌', '🪜', '📦', '🧺', '🎯', '🗄️', '🌤️', '🪴', '🚗', '🌳', '🎮', '🏋️'];
   var FLOOR_EMOJI = ['⬇️', '🏠', '⬆️', '🔺', '🌳', '🏢'];
   var BUILDINGS = [['🏢', 'Wohnung', ['Wohnung']], ['🏡', 'Haus', ['Keller', 'Erdgeschoss', 'Obergeschoss']], ['🏘️', 'Haus mit Dach', ['Keller', 'Erdgeschoss', 'Obergeschoss', 'Dachgeschoss']]];
   // Rhythmus-Auswahl fuer Etagen-Aufgaben: Aus, w1 = jede Woche, w2 = alle 2 Wochen, m1 = monatlich
