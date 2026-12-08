@@ -1,6 +1,6 @@
 // Skeison Games, Sammlung: Richtwerte (Cardmarket, EUR) holen und in sc_prices ablegen. Nur diese Function schreibt Preise
 // (service_role); Nutzer lesen nur. Zwei Wege:
-//   1. Auf Anfrage (angemeldeter Nutzer, Verify JWT an): { "cards": [{ source, ref, variant }] } fuer hoechstens 20 eigene
+//   1. Auf Anfrage (angemeldeter Nutzer, prueft die Function selbst; deployt mit Verify JWT aus): { "cards": [{ source, ref, variant }] } fuer hoechstens 20 eigene
 //      Karten. Geholt wird nur, was in der eigenen Sammlung liegt und keinen Richtwert hat oder dessen Richtwert aelter als ein
 //      Monat ist (sc_price_queue mit owner). So kostet jede Karte hoechstens einen Abruf im Monat, egal wie oft gefragt wird.
 //      Antwort: { "prices": [{ source, ref, variant, eur, fetched_on }] }

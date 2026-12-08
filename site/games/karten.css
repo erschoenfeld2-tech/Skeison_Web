@@ -144,7 +144,8 @@ html[data-mode="light"] .sc-qty { color: #fff; }
 .modes button.on { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--gold-soft); }
 
 /* ---------------------------------------------------------------- Reiter Kalender (shared/kalender.js im Karten-Design) */
-/* kalender.css wird spaeter geladen: mit html davor gewinnt diese Zuordnung */
+/* kalender.css wird spaeter geladen: mit html davor gewinnt diese Zuordnung. Gilt nur, solange das Konto kein
+   Wunschlisten-Design hat; mit Design (data-theme am Kalender) faerbt shared/kalender.css ihn wie die Wunschliste. */
 html .kal, html .kal-dlg {
   --k-bg: var(--stock-b); --k-panel: var(--panel); --k-panel2: var(--panel2); --k-line: var(--line); --k-acc: var(--accent); --k-on-acc: var(--on-accent);
   --k-text: var(--text); --k-muted: var(--muted); --k-ok: var(--ok); --k-r: 14px;
