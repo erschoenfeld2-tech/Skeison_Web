@@ -262,7 +262,7 @@
   }
   document.querySelectorAll('dialog').forEach(function (d) {
     d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.hasAttribute('data-close')) closeDlg(d); });
-    d.addEventListener('cancel', function (ev) { ev.preventDefault(); closeDlg(d); });
+    d.addEventListener('cancel', function (ev) { if (ev.target !== d) return; ev.preventDefault(); closeDlg(d); });
   });
 
   // Whitelist-Bewerbung

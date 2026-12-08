@@ -439,6 +439,9 @@
   }
 
   // ---------------------------------------------------------------- Skeison Account
+  // wl_profiles: angemeldete Nutzer duerfen nicht alle Spalten lesen (code ist verborgen, wunschliste_hide_codes.sql). Ein PATCH
+  // mit return=representation liest sonst alle Spalten und scheitert mit "permission denied for table wl_profiles".
+  var ME_SEL = '&select=id';
   var COLORS = ['#ffcb05', '#ff6b6b', '#ff9f43', '#2ecc71', '#1abc9c', '#5b85ff', '#a55eea', '#ff5fa2', '#8395a7', '#e1b12c'];
   function account(body) {
     var S = st(), o = S.p.owner || {}, email = (Api.user && Api.user.email) || '';
@@ -479,26 +482,46 @@
         im.src = url;
       });
     }
-    $('input[type="file"]', pc).addEventListener('change', async function (e) {
-      var file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
-      if (!/^image\//.test(file.type)) return say(pm, 'err', 'Bitte ein Bild wählen (PNG, JPG, WebP).');
+    // Wartet hoechstens ms Millisekunden (ein haengender Upload darf den Knopf nicht ewig sperren)
+    function limit(p, ms) { return Promise.race([p, new Promise(function (ok, no) { setTimeout(function () { no(new Error('slow')); }, ms); })]); }
+    // Verstaendliche Meldungen fuer Fehler beim Hochladen (Storage antwortet mit Status und englischem Text)
+    function upErr(err) {
+      var c = String(err && (err.code || err.message) || ''), s = err && err.status;
+      if (c === 'bad_image') return 'Das Bild ließ sich nicht lesen. Bitte ein anderes wählen (PNG, JPG oder WebP).';
+      if (c === 'slow') return 'Das Hochladen dauert zu lange. Bitte Verbindung prüfen und nochmal versuchen.';
+      if (c === 'network') return 'Keine Verbindung. Bitte später nochmal.';
+      if (/bucket not found/i.test(c)) return 'Profilbilder sind auf dem Server noch nicht eingerichtet. Bitte Eric Bescheid geben.';
+      if (s === 413 || /too large|exceeded the maximum/i.test(c)) return 'Das Bild ist zu groß für den Server.';
+      if (s === 415 || /mime type|invalid_mime/i.test(c)) return 'Dieses Bildformat nimmt der Server nicht an. Bitte PNG, JPG oder WebP.';
+      if (s === 401 || /jwt|unauthori[sz]ed/i.test(c)) return 'Deine Anmeldung ist abgelaufen. Bitte neu anmelden.';
+      if (s === 403 || /row-level security/i.test(c)) return 'Keine Berechtigung zum Hochladen. Bitte ab- und wieder anmelden.';
+      return errText(err);
+    }
+    var inp = $('input[type="file"]', pc), lbl = $('.file-btn', pc), upBusy = false;
+    // Dateidialog abgebrochen: nichts tun, vor allem den Editor nicht schliessen (siehe editor.js, 'cancel')
+    inp.addEventListener('cancel', function (e) { e.stopPropagation(); inp.value = ''; });
+    inp.addEventListener('click', function (e) { if (upBusy) e.preventDefault(); });
+    inp.addEventListener('change', async function () {
+      var file = inp.files && inp.files[0]; inp.value = ''; if (!file || upBusy) return;
+      if (/heic|heif/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return say(pm, 'err', 'HEIC-Fotos kann der Browser nicht lesen. Bitte ein JPG oder PNG wählen.');
+      if (file.type ? !/^image\//.test(file.type) : !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) return say(pm, 'err', 'Bitte ein Bild wählen (PNG, JPG, WebP).');
       if (file.size > 15 * 1024 * 1024) return say(pm, 'err', 'Das Bild ist zu groß (höchstens 15 MB).');
-      var lbl = $('.file-btn', pc); lbl.classList.add('busy');
+      upBusy = true; lbl.classList.add('busy'); lbl.setAttribute('aria-busy', 'true');
       try {
         say(pm, '', 'Wird hochgeladen …');
-        var blob = await shrink(file), old = S.p.owner.avatar_url;
-        var url = await Api.upload('avatars', S.me + '/avatar-' + Date.now() + (blob.type === 'image/webp' ? '.webp' : '.jpg'), blob);
-        await Api.update('wl_profiles', 'id=eq.' + S.me, { avatar_url: url });
+        var blob = await limit(shrink(file), 20000), old = S.p.owner.avatar_url;
+        var url = await limit(Api.upload('avatars', S.me + '/avatar-' + Date.now() + (blob.type === 'image/webp' ? '.webp' : '.jpg'), blob), 30000);
+        await limit(Api.update('wl_profiles', 'id=eq.' + S.me + ME_SEL, { avatar_url: url }), 20000);
         S.p.owner = Object.assign({}, S.p.owner, { avatar_url: url }); S.changed = true; paintPic();
         if (oldPath(old)) Api.removeFiles('avatars', [oldPath(old)]).catch(function () {});
         say(pm, 'ok', 'Profilbild gespeichert ✓');
-      } catch (err) { say(pm, 'err', err && err.message === 'bad_image' ? 'Das Bild ließ sich nicht lesen. Bitte ein anderes wählen.' : errText(err)); }
-      finally { lbl.classList.remove('busy'); }
+      } catch (err) { say(pm, 'err', upErr(err)); }
+      finally { upBusy = false; lbl.classList.remove('busy'); lbl.removeAttribute('aria-busy'); }
     });
     $('[data-rmpic]', pc).addEventListener('click', async function (e) {
       var old = S.p.owner.avatar_url;
       try {
-        await busy(e.currentTarget, function () { return Api.update('wl_profiles', 'id=eq.' + S.me, { avatar_url: null }); });
+        await busy(e.currentTarget, function () { return Api.update('wl_profiles', 'id=eq.' + S.me + ME_SEL, { avatar_url: null }); });
         S.p.owner = Object.assign({}, S.p.owner, { avatar_url: null }); S.changed = true; paintPic();
         if (oldPath(old)) Api.removeFiles('avatars', [oldPath(old)]).catch(function () {});
         say(pm, 'ok', 'Profilbild entfernt. Jetzt erscheint wieder dein Emoji.');
@@ -511,7 +534,7 @@
       if (name.length < 2 || name.length > 24 || /#/.test(name)) return say(m, 'err', 'Der Name braucht 2 bis 24 Zeichen, ohne #.');
       if (!avatar) return say(m, 'err', 'Bitte ein Emoji als Avatar eintragen.');
       try {
-        await busy($('button[type="submit"]', f), function () { return Api.update('wl_profiles', 'id=eq.' + S.me, { name: name, avatar: avatar, color: color }); });
+        await busy($('button[type="submit"]', f), function () { return Api.update('wl_profiles', 'id=eq.' + S.me + ME_SEL, { name: name, avatar: avatar, color: color }); });
         S.p.owner = Object.assign({}, S.p.owner, { name: name, avatar: avatar, color: color }); S.changed = true; d.saved(); paintPic(); say(m, 'ok', 'Gespeichert.');
       } catch (err) { say(m, 'err', errText(err)); }
     });
