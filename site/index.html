@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="assets/fx.css">
 <link rel="stylesheet" href="main.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home-grid.css">
 <script>document.documentElement.classList.add('fx');</script>
 </head>
 <body>
@@ -27,7 +28,7 @@
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#wunschliste">Wunschliste</a><a href="#gruppen">Gruppen</a><a href="#druck3d">3D-Druck</a><a href="#haushalt">Haushalt</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="#gaming">Gaming</a>
+      <a href="#wunschliste">Wunschliste</a><a href="#gruppen">Kalender</a><a href="#gaming">Gaming</a><a href="#druck3d">3D-Druck</a><a href="#haushalt">Haushalt</a><a href="#projekte">Projekte</a>
       <a class="nav-cta" href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub <span class="arr">↗</span></a>
     </div>
   </nav>
@@ -40,9 +41,12 @@
   <p class="lead">Web-Apps, Tools und Server an einem Ort: von der Raumbuchung mit NFC-Check-in über Kursanalysen bis zur Wunschliste für Freunde und Familie.</p>
 </header>
 
-<main class="wrap" id="inhalt">
+<!-- Aufbau (home-grid.css): Reihe A Wunschliste | Kalender, Reihe B Gaming + Minecraft, Reihe C 3D-Druck | Haushalt, unten Projekte.
+     Jede Kachel ist ein Container (container-type: inline-size): je breiter die Kachel, desto mehr zeigt sie (Elemente mit .hg-mehr). -->
+<main class="wrap home-grid" id="inhalt">
+ <div class="hg-row hg-a">
   <!-- Neu: Wunschliste -->
-  <section id="wunschliste" class="feature look" data-look="wl" data-reveal>
+  <section id="wunschliste" class="feature look hg-tile" data-look="wl" data-reveal>
     <div class="feature-text">
       <span class="tag pink">Neu</span>
       <h2>Wunschliste</h2>
@@ -63,132 +67,59 @@
       <div class="wl-item" aria-hidden="true"><span class="wl-img">🎧</span><span class="wl-t"><b>Kopfhörer</b><small>129,00 €</small></span><span class="wl-st free">Frei</span></div>
       <div class="wl-item" aria-hidden="true"><span class="wl-img">📚</span><span class="wl-t"><b>Buch-Reihe</b><small>34,90 €</small></span><span class="wl-flip"><span class="wl-st free">Frei</span><span class="wl-st res">Reserviert</span></span></div>
       <div class="wl-item" aria-hidden="true"><span class="wl-img">🪴</span><span class="wl-t"><b>Zimmerpflanze</b><small>24,50 €</small></span><span class="wl-st res">Reserviert</span></div>
+      <!-- Breite Kachel: zwei weitere Wuensche -->
+      <div class="wl-item hg-mehr" aria-hidden="true"><span class="wl-img">🎲</span><span class="wl-t"><b>Brettspiel</b><small>39,99 €</small></span><span class="wl-st free">Frei</span></div>
+      <div class="wl-item hg-mehr" aria-hidden="true"><span class="wl-img">☕</span><span class="wl-t"><b>Siebträger-Tasse</b><small>18,00 €</small></span><span class="wl-st free">Frei</span></div>
     </div>
+    <!-- Breite Kachel (ab ca. 1000px Kachelbreite): drei Schritte als Leiste unter Text und Demo -->
+    <ol class="hg-steps hg-mehr hg-mehr-xl">
+      <li><b>Liste anlegen</b><span>Anlass wählen, Wünsche per Link einfügen</span></li>
+      <li><b>Freigeben</b><span>an Personen oder ganze Gruppen</span></li>
+      <li><b>Reservieren</b><span>die beschenkte Person sieht nichts davon</span></li>
+    </ol>
   </section>
 
-  <!-- Neu: Gruppen-Kalender (eigene Seite, in der Wunschliste unter "Besorgen") -->
-  <section id="gruppen">
-    <div class="sec-head" data-reveal><h2>Gruppen-Kalender</h2></div>
-    <a class="teaser" href="gruppen/" data-reveal>
+  <!-- Kalender: Teaser fuer alle; angemeldet ersetzt home-kalender.js (Branch kalender-vorschau) den Teaser durch #kalVorschau -->
+  <section id="gruppen" class="hg-tile hg-kal" data-reveal>
+    <div class="hg-kal-head">
+      <span class="tag pink">Gruppen</span>
+      <h2>Kalender</h2>
+    </div>
+    <a class="teaser" href="gruppen/">
       <span class="teaser-ico" aria-hidden="true">🗓️</span>
       <div>
         <h3>Wissen, was mit deinen Leuten ansteht</h3>
         <p class="muted">Gruppen mit Freunden, jede mit eigenem Kalender: 🎂 Geburtstage, 🎮 Zocken, 🌳 Treffen, 🎉 Partys. Zusagen mit einem Klick, „Termin finden“ für die Zeit, die allen passt.</p>
       </div>
       <span class="go arr" aria-hidden="true">→</span>
+      <!-- Beispielwoche (nur Deko): ab mittlerer Kachelbreite sichtbar, breit zusaetzlich "Als Naechstes" -->
+      <span class="kw-demo hg-mehr" aria-hidden="true">
+        <span class="kw-days">
+          <span class="kw-d"><i>Mo</i></span>
+          <span class="kw-d"><i>Di</i><em class="c-z">🎮 Zocken</em></span>
+          <span class="kw-d"><i>Mi</i></span>
+          <span class="kw-d today"><i>Do</i><em class="c-g">🎂 Lea</em></span>
+          <span class="kw-d"><i>Fr</i><em class="c-p">🎉 Party</em></span>
+          <span class="kw-d"><i>Sa</i><em class="c-t">🌳 Treffen</em><em class="c-z">🎮 Raid</em></span>
+          <span class="kw-d"><i>So</i></span>
+        </span>
+        <span class="kw-next hg-mehr hg-mehr-l">
+          <b>Als Nächstes</b>
+          <span>Do · Lea hat Geburtstag</span>
+          <span>Fr 20:00 · Party bei Tom · 5 Zusagen</span>
+          <span>Sa 15:00 · Treffen im Park · 3 Zusagen</span>
+        </span>
+      </span>
     </a>
+    <!-- Angemeldet: Vorschau auf den eigenen Kalender statt des Teasers (home-kalender.js) -->
+    <div id="kalVorschau" class="kal-vorschau" hidden></div>
   </section>
+ </div>
 
-  <!-- Neu: 3D-Druck (im Hauptdesign: Schwarz, Grau, Gold, eckig) -->
-  <section id="druck3d" class="feature p3d" data-reveal>
-    <div class="feature-text">
-      <span class="tag pink">Neu</span>
-      <h2>3D-Druck</h2>
-      <p class="lead">Beschreib, was du drucken willst, oder lade ein Foto hoch. Daraus entsteht in Blender ein druckfertiges Modell für deinen 3D-Drucker.</p>
-      <ul class="checks">
-        <li>Beschreibung auf Deutsch, dazu bis zu vier Fotos</li>
-        <li>Größe in Millimetern, flache Standfläche, wasserdicht</li>
-        <li>3D-Vorschau im Browser, Download als STL oder 3MF</li>
-      </ul>
-      <div class="cta-row">
-        <a class="btn" href="3d/">3D-Druck öffnen <span class="arr">→</span></a>
-      </div>
-    </div>
-    <!-- Druckt Schicht fuer Schicht eine Vase (Pause-Knopf ueber data-loops) -->
-    <div class="p3d-demo" data-loops>
-      <svg viewBox="0 0 240 200" aria-hidden="true">
-        <g class="p3d-layers">
-          <rect x="90" y="164" width="60" height="7"/><rect x="84" y="156" width="72" height="7"/><rect x="80" y="148" width="80" height="7"/>
-          <rect x="78" y="140" width="84" height="7"/><rect x="79" y="132" width="82" height="7"/><rect x="82" y="124" width="76" height="7"/>
-          <rect x="87" y="116" width="66" height="7"/><rect x="92" y="108" width="56" height="7"/><rect x="96" y="100" width="48" height="7"/>
-          <rect x="97" y="92" width="46" height="7"/><rect x="94" y="84" width="52" height="7"/><rect x="90" y="76" width="60" height="7"/>
-        </g>
-        <rect class="p3d-cover" x="70" y="72" width="100" height="100"/>
-        <line class="p3d-bed" x1="30" y1="172" x2="210" y2="172"/>
-        <g class="p3d-head"><g class="p3d-sweep"><rect x="112" y="151" width="16" height="14"/><path d="M114 165h12l-6 7z"/></g></g>
-      </svg>
-      <p class="p3d-cap" aria-hidden="true"><span>vase.3mf</span><span>80 mm · 0,2 mm Schicht</span></p>
-    </div>
-  </section>
-
-  <!-- Neu: Haushaltsmanager (im Hauptdesign: Schwarz, Gelb, abgerundet). Bilder: verkleinerte Screenshots aus Web und App -->
-  <section id="haushalt" class="feature hh" data-reveal>
-    <div class="feature-text">
-      <span class="tag pink">Neu</span>
-      <h2>Haushaltsmanager</h2>
-      <p class="lead">Schluss mit „Wer war dran?“. Aufgaben im Haushalt werden fair verteilt, jeder sieht morgens, was heute ansteht, und das Handy erinnert rechtzeitig.</p>
-      <ul class="checks">
-        <li>Aufgaben rotieren fair, Liegengebliebenes bringt mehr Punkte</li>
-        <li>Heute-Ansicht: alles für heute, mit einem Tipp erledigt</li>
-        <li>Erinnerungen und Widget auf dem Handy</li>
-        <li>Mehrere Haushalte und Gruppen, Einladung per Link</li>
-        <li>Gerätetimer für Spül- und Waschmaschine: alle sehen, was gerade läuft</li>
-        <li>Etagenplan, Statistik und Haushaltssieger der Woche</li>
-      </ul>
-      <div class="cta-row">
-        <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
-        <button class="btn ghost" type="button" data-open="hhInfo">Mehr erfahren</button>
-      </div>
-    </div>
-    <div class="hh-shots">
-      <button type="button" class="hh-shot wide" data-shot="assets/home/haushalt-heute.webp" data-cap="Heute-Ansicht im Browser"><img src="assets/home/haushalt-heute.webp" alt="Heute-Ansicht: drei Aufgaben für heute mit Wochenpunkten" width="880" height="414" loading="lazy"><span>Heute</span></button>
-      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-widget.webp" data-cap="Widget auf dem Startbildschirm"><img src="assets/home/haushalt-widget.webp" alt="Widget auf dem Handy mit zwei offenen Aufgaben" width="640" height="330" loading="lazy"><span>Widget</span></button>
-      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-erinnerung.webp" data-cap="Erinnerung auf dem Handy"><img src="assets/home/haushalt-erinnerung.webp" alt="Benachrichtigung: Heute 2 Aufgaben im Haushalt" width="640" height="318" loading="lazy"><span>Erinnerung</span></button>
-    </div>
-  </section>
-
-  <!-- Hausmesse: Raumbuchungssystem an Stand 23 -->
-  <section id="hausmesse" class="fair look" data-look="rb" data-reveal>
-    <div class="fair-text">
-      <span class="tag">Hausmesse · Stand 23</span>
-      <h2>Raumbuchungssystem live erleben</h2>
-      <p class="lead">Am 24. November zeigen wir auf der Hausmesse an <b>Stand&nbsp;23</b> unser Raumbuchungssystem: Räume über einen interaktiven Grundriss buchen und per NFC-Karte einchecken.</p>
-      <dl class="facts">
-        <div><dt>Wann</dt><dd id="fairWhen">Dienstag, 24. November 2026, 09:00–15:00 Uhr</dd></div>
-        <div><dt>Wo</dt><dd><span id="fairWhere">Walther-Rathenau-Gewerbeschule, Freiburg</span> · <a id="fairMap" href="https://www.openstreetmap.org/search?query=Walther-Rathenau-Gewerbeschule%20Freiburg" target="_blank" rel="noopener">Karte <span class="arr">↗</span></a></dd></div>
-        <div><dt>Stand</dt><dd>23 · <a href="https://hausmesse.wara.de/" target="_blank" rel="noopener">Alle Stände <span class="arr">↗</span></a></dd></div>
-      </dl>
-      <div class="cd" id="fairCd" role="timer" aria-label="Zeit bis zur Hausmesse" hidden>
-        <div><b id="fd-d">–</b><span>Tage</span></div><div><b id="fd-h">–</b><span>Std</span></div><div><b id="fd-m">–</b><span>Min</span></div><div><b id="fd-s">–</b><span>Sek</span></div>
-      </div>
-      <p class="live" id="fairLive" hidden><span class="ping pulse"></span><span id="fairLiveText"></span></p>
-      <div class="cta-row">
-        <a class="btn" href="https://hausmesse.wara.de/Stand23/index.html" target="_blank" rel="noopener">Zu unserem Stand <span class="arr">↗</span></a>
-        <a class="btn ghost" id="rbLink" href="https://github.com/erschoenfeld2-tech/Raumbuchungssytem" target="_blank" rel="noopener">Projekt ansehen <span class="arr">↗</span></a>
-      </div>
-    </div>
-    <div class="plan" data-loops>
-      <svg viewBox="0 0 320 220" aria-hidden="true">
-        <rect x="6" y="6" width="308" height="208" rx="10" class="plan-wall"/>
-        <rect x="18" y="18" width="92" height="78" rx="6" class="room" style="--d:0s"/>
-        <rect x="118" y="18" width="84" height="78" rx="6" class="room" style="--d:-3s"/>
-        <rect x="210" y="18" width="92" height="78" rx="6" class="room" style="--d:-6.5s"/>
-        <rect x="18" y="124" width="132" height="78" rx="6" class="room" style="--d:-1.5s"/>
-        <rect x="158" y="124" width="144" height="78" rx="6" class="room" style="--d:-8s"/>
-        <rect x="18" y="102" width="284" height="16" rx="4" class="hall"/>
-        <circle cx="160" cy="110" r="5" class="nfc-dot"/>
-        <text x="64" y="61">A1</text><text x="160" y="61">A2</text><text x="256" y="61">A3</text><text x="84" y="167">Labor</text><text x="230" y="167">Besprechung</text>
-      </svg>
-      <div class="plan-legend" aria-hidden="true"><span><i class="lg free"></i>frei</span><span><i class="lg busy"></i>belegt</span><span><i class="lg nfc"></i>NFC-Check-in</span></div>
-    </div>
-  </section>
-
-  <!-- Projekte -->
-  <section id="projekte">
-    <div class="sec-head" data-reveal>
-      <h2>Projekte</h2>
-      <a class="more-link" href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">Alle auf GitHub <span class="arr">↗</span></a>
-    </div>
-    <div id="projects" class="projects" data-stagger aria-busy="true">
-      <div class="project sk-card wide"><div class="sk sk-line" style="width:35%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-chart"></div></div>
-      <div class="project sk-card"><div class="sk sk-line" style="width:50%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sk sk-btns"></div></div>
-      <div class="project sk-card"><div class="sk sk-line" style="width:45%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:65%"></div><div class="sk sk-btns"></div></div>
-    </div>
-  </section>
 
   <!-- Gaming: zwei grosse Kacheln (Profil, Hub), darunter die Minecraft-Server (Main-Server gross, Archiv klein).
        Die Server stehen als Liste in main.js (MC_SERVERS) und werden dort in #mcMain und #mcArchiv gezeichnet. -->
-  <section id="gaming">
+  <section id="gaming" class="hg-row hg-b">
     <div class="sec-head" data-reveal><h2>Gaming</h2></div>
     <div class="gm-tiles" data-stagger>
       <a class="gm-tile" href="gaming/">
@@ -222,6 +153,88 @@
       <div id="mcArchiv" class="mc-archive"></div>
     </div>
   </section>
+
+ <div class="hg-row hg-c">
+  <!-- Neu: 3D-Druck (im Hauptdesign: Schwarz, Grau, Gold, eckig) -->
+  <section id="druck3d" class="feature p3d hg-tile" data-reveal>
+    <div class="feature-text">
+      <span class="tag pink">Neu</span>
+      <h2>3D-Druck</h2>
+      <p class="lead">Beschreib, was du drucken willst, oder lade ein Foto hoch. Daraus entsteht in Blender ein druckfertiges Modell für deinen 3D-Drucker.</p>
+      <ul class="checks">
+        <li>Beschreibung auf Deutsch, dazu bis zu vier Fotos</li>
+        <li>Größe in Millimetern, flache Standfläche, wasserdicht</li>
+        <li>3D-Vorschau im Browser, Download als STL oder 3MF</li>
+      </ul>
+      <!-- Breite Kachel: Eckdaten als kleine Felder -->
+      <dl class="hg-facts hg-mehr">
+        <div><dt>Eingabe</dt><dd>Text + bis 4 Fotos</dd></div>
+        <div><dt>Maße</dt><dd>in Millimetern</dd></div>
+        <div><dt>Formate</dt><dd>STL · 3MF</dd></div>
+        <div><dt>Vorschau</dt><dd>3D im Browser</dd></div>
+      </dl>
+      <div class="cta-row">
+        <a class="btn" href="3d/">3D-Druck öffnen <span class="arr">→</span></a>
+      </div>
+    </div>
+    <!-- Druckt Schicht fuer Schicht eine Vase (Pause-Knopf ueber data-loops) -->
+    <div class="p3d-demo" data-loops>
+      <svg viewBox="0 0 240 200" aria-hidden="true">
+        <g class="p3d-layers">
+          <rect x="90" y="164" width="60" height="7"/><rect x="84" y="156" width="72" height="7"/><rect x="80" y="148" width="80" height="7"/>
+          <rect x="78" y="140" width="84" height="7"/><rect x="79" y="132" width="82" height="7"/><rect x="82" y="124" width="76" height="7"/>
+          <rect x="87" y="116" width="66" height="7"/><rect x="92" y="108" width="56" height="7"/><rect x="96" y="100" width="48" height="7"/>
+          <rect x="97" y="92" width="46" height="7"/><rect x="94" y="84" width="52" height="7"/><rect x="90" y="76" width="60" height="7"/>
+        </g>
+        <rect class="p3d-cover" x="70" y="72" width="100" height="100"/>
+        <line class="p3d-bed" x1="30" y1="172" x2="210" y2="172"/>
+        <g class="p3d-head"><g class="p3d-sweep"><rect x="112" y="151" width="16" height="14"/><path d="M114 165h12l-6 7z"/></g></g>
+      </svg>
+      <p class="p3d-cap" aria-hidden="true"><span>vase.3mf</span><span>80 mm · 0,2 mm Schicht</span></p>
+    </div>
+  </section>
+
+  <!-- Neu: Haushaltsmanager (im Hauptdesign: Schwarz, Gelb, abgerundet). Bilder: verkleinerte Screenshots aus Web und App -->
+  <section id="haushalt" class="feature hh hg-tile" data-reveal>
+    <div class="feature-text">
+      <span class="tag pink">Neu</span>
+      <h2>Haushaltsmanager</h2>
+      <p class="lead">Schluss mit „Wer war dran?“. Aufgaben im Haushalt werden fair verteilt, jeder sieht morgens, was heute ansteht, und das Handy erinnert rechtzeitig.</p>
+      <ul class="checks">
+        <li>Aufgaben rotieren fair, Liegengebliebenes bringt mehr Punkte</li>
+        <li>Heute-Ansicht: alles für heute, mit einem Tipp erledigt</li>
+        <li>Erinnerungen und Widget auf dem Handy</li>
+        <li>Mehrere Haushalte und Gruppen, Einladung per Link</li>
+        <li>Gerätetimer für Spül- und Waschmaschine: alle sehen, was gerade läuft</li>
+        <li>Etagenplan, Statistik und Haushaltssieger der Woche</li>
+      </ul>
+      <div class="cta-row">
+        <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
+        <button class="btn ghost" type="button" data-open="hhInfo">Mehr erfahren</button>
+      </div>
+    </div>
+    <div class="hh-shots">
+      <button type="button" class="hh-shot wide" data-shot="assets/home/haushalt-heute.webp" data-cap="Heute-Ansicht im Browser"><img src="assets/home/haushalt-heute.webp" alt="Heute-Ansicht: drei Aufgaben für heute mit Wochenpunkten" width="880" height="414" loading="lazy"><span>Heute</span></button>
+      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-widget.webp" data-cap="Widget auf dem Startbildschirm"><img src="assets/home/haushalt-widget.webp" alt="Widget auf dem Handy mit zwei offenen Aufgaben" width="640" height="330" loading="lazy"><span>Widget</span></button>
+      <button type="button" class="hh-shot" data-shot="assets/home/haushalt-erinnerung.webp" data-cap="Erinnerung auf dem Handy"><img src="assets/home/haushalt-erinnerung.webp" alt="Benachrichtigung: Heute 2 Aufgaben im Haushalt" width="640" height="318" loading="lazy"><span>Erinnerung</span></button>
+    </div>
+  </section>
+
+ </div>
+
+  <!-- Projekte -->
+  <section id="projekte" class="hg-row hg-p">
+    <div class="sec-head" data-reveal>
+      <h2>Projekte</h2>
+      <a class="more-link" href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">Alle auf GitHub <span class="arr">↗</span></a>
+    </div>
+    <div id="projects" class="projects" data-stagger aria-busy="true">
+      <div class="project sk-card wide"><div class="sk sk-line" style="width:35%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-chart"></div></div>
+      <div class="project sk-card"><div class="sk sk-line" style="width:50%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sk sk-btns"></div></div>
+      <div class="project sk-card"><div class="sk sk-line" style="width:45%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:65%"></div><div class="sk sk-btns"></div></div>
+    </div>
+  </section>
+
 </main>
 
 <footer class="foot">
@@ -231,7 +244,7 @@
       <p class="muted">Projekte, Tools und Seiten.</p>
     </div>
     <nav class="foot-links" aria-label="Fußzeile">
-      <a href="wunschliste/">Wunschliste</a><a href="gruppen/">Gruppen-Kalender</a><a href="3d/">3D-Druck</a><a href="haushalt/">Haushalt</a><a href="#hausmesse">Hausmesse</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="cobblemon/">Cobblemon Server</a>
+      <a href="wunschliste/">Wunschliste</a><a href="gruppen/">Gruppen-Kalender</a><a href="3d/">3D-Druck</a><a href="haushalt/">Haushalt</a><a href="#projekte">Projekte</a><a href="gaming/">Gaming-Profil</a><a href="hub/">Hub</a><a href="cobblemon/">Cobblemon Server</a>
       <a href="https://github.com/erschoenfeld2-tech" target="_blank" rel="noopener">GitHub ↗</a><a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Discord ↗</a><a href="impressum/">Impressum</a><a href="datenschutz/">Datenschutz</a>
     </nav>
   </div>
