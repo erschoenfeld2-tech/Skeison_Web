@@ -1722,14 +1722,23 @@
       ' · alle 6 Stunden automatisch · nur für Freunde oder dich sichtbar' + (l.sync_error ? '<br><span class="err-text">' + esc(STEAM_ERR[l.sync_error] || STEAM_ERR.failed) + '</span>' : '') + '</small></b>' +
       '<button type="button" class="btn small" data-act="steam-sync">Jetzt abgleichen</button><button type="button" class="btn small ghost" data-act="steam-stop">Abgleich beenden</button></div>';
   }
+  // Die eigene Steam-Liste, falls es sie schon gibt (hoechstens eine je Konto, Index wl_lists_one_steam)
+  function ownSteamList() {
+    return Api.get('wl_lists', 'owner=eq.' + me.id + '&source=eq.steam&select=id&limit=1')
+      .then(function (r) { return r && r[0] ? r[0].id : null; });
+  }
   async function steamStart(btn) {
     try {
+      var had = null;
       var id = await busy(btn, async function () {
+        // Einmalig: gibt es schon eine Steam-Liste, diese oeffnen statt neu anzulegen
+        had = await ownSteamList().catch(function () { return null; });
+        if (had) return had;
         var lid = await Api.rpc('wl_steam_start');
         await Api.fn('wl-steam-sync', { list: lid }).catch(function () { return null; });
         return lid;
       });
-      dlg.close(); FX.toast('Steam-Wunschliste übernommen 🎮'); go('./?liste=' + id);
+      dlg.close(); FX.toast(had ? 'Deine Steam-Wunschliste ist schon eingerichtet 🎮' : 'Steam-Wunschliste übernommen 🎮'); go('./?liste=' + id);
     } catch (e) {
       if ((e.code || e.message) === 'no_steam') {
         btn.closest('.steam-start').querySelector('small').innerHTML = 'Verknüpfe zuerst dein Steam-Konto im <a href="../gaming/">Gaming-Profil</a> (Editor → Konten). Danach geht es hier mit einem Klick.';
@@ -1750,13 +1759,16 @@
   }
 
   async function listDialog(l) {
-    var res = await Promise.all([loadFriends(), loadGroups(), l ? Api.get('wl_list_groups', 'list_id=eq.' + l.id) : [], l ? Api.get('wl_list_people', 'list_id=eq.' + l.id) : []]).catch(function (e) { FX.toast(errText(e)); return null; });
+    var res = await Promise.all([loadFriends(), loadGroups(), l ? Api.get('wl_list_groups', 'list_id=eq.' + l.id) : [], l ? Api.get('wl_list_people', 'list_id=eq.' + l.id) : [],
+      l ? null : ownSteamList().catch(function () { return null; })]).catch(function (e) { FX.toast(errText(e)); return null; });
     if (!res) return;
+    // Steam-Einrichtung nur anbieten, solange es noch keine eigene Steam-Liste gibt
+    var steamOffer = !l && !res[4];
     var friends = res[0].friends, groups = res[1];
     var gSel = res[2].map(function (x) { return x.group_id; }), pSel = res[3].map(function (x) { return x.person; });
     var x = l || { title: '', description: '', emoji: '🎁', theme: me.theme, occasion: '', event_date: null, visibility: 'friends', archived: false, prio_sections: false };
     openDlg(dlgHead(l ? 'Liste bearbeiten' : 'Neue Wunschliste') +
-      (!l ? '<div class="steam-start"><span>🎮</span><p><b>Steam-Wunschliste übernehmen</b><small>Deine öffentliche Steam-Wunschliste als eigene Liste, nur für Freunde sichtbar und alle 6 Stunden abgeglichen.</small></p><button type="button" class="btn small" data-act="steam-start">Übernehmen</button></div>' : '') +
+      (steamOffer ? '<div class="steam-start"><span>🎮</span><p><b>Steam-Wunschliste übernehmen</b><small>Deine öffentliche Steam-Wunschliste als eigene Liste, nur für Freunde sichtbar und alle 6 Stunden abgeglichen.</small></p><button type="button" class="btn small" data-act="steam-start">Übernehmen</button></div>' : '') +
       '<form class="form" novalidate>' +
       '<div class="row2 wide-first"><label>Titel<input name="title" required maxlength="60" value="' + esc(x.title) + '" placeholder="z. B. Mein 30. Geburtstag" autofocus></label>' +
       '<label>Anlass<input name="occasion" maxlength="40" list="occasions" value="' + esc(x.occasion) + '" placeholder="Geburtstag"></label></div>' +
@@ -1782,7 +1794,7 @@
       '<p class="msg"></p><div class="dlg-actions">' + (l ? '<button type="button" class="btn ghost danger-text" data-act="del-list">Liste löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">' + (l ? 'Speichern' : 'Liste anlegen') + '</button></div></form>', 'wide');
     var f = $('form', dlg);
-    if (!l) $('[data-act="steam-start"]', dlg).addEventListener('click', function () { steamStart(this); });
+    if (steamOffer) $('[data-act="steam-start"]', dlg).addEventListener('click', function () { steamStart(this); });
     bindPickers(f);
     f.addEventListener('change', function () { $('.pick-who', f).hidden = vals(f).visibility !== 'custom'; });
     if (l) $('[data-act="del-list"]', f).addEventListener('click', async function () {
