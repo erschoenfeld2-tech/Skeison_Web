@@ -111,6 +111,7 @@ Umgesetzt nach dem Konzept https://claude.ai/artifact/EXJXsqq6N2CKGUKrMvtUw5. Wo
   - Playwright gegen die lokale DB (Port 5597, Konto ben@skeison.test), 133/133 auf 12 Seiten, Computer 1280 und Handy 390 mit Android-UA, ohne Skriptfehler.
   - Die einzige Konsolenmeldung ist ein 401 auf der Hauptseite. Er kommt von `serve.mjs`, das auch den Kurs-Schlüssel ersetzt, nicht von der Konto-Leiste.
   - Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\konto-leiste\abend-merge\`.
+- **Nachtrag Handy-Kopf (`93c0f4c`, Merge `9c9534e`):** Am Handy schoben Pill und Konto-Knopf den Menü-Knopf aus dem Bild (20 px Querscrollen bei 390 px; der erste Test hatte mit `isMobile` gemessen, dort wächst der Viewport mit). Jetzt: Pill bis 460 px nur „EA“, „Anmelden“ bis 560 px nur als Symbol, Logo schrumpft, Menü-Knopf nie verdrängt. Datenschutz-Überschrift trennt statt 444 px breit. Prüfung 12 Seiten × 320/360/390/414/760 px, ab- und angemeldet.
 
 ### Gaming-Profil: Personen im Bearbeiten-Design (Merge von `lokal/gaming-personen-design`, `597a40d`)
 
