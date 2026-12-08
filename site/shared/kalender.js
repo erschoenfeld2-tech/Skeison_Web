@@ -422,6 +422,8 @@
       return s.getDate() + '. ' + MON[s.getMonth()] + (s.getFullYear() !== e.getFullYear() ? ' ' + s.getFullYear() : '') + ' – ' + e.getDate() + '. ' + MON[e.getMonth()] + ' ' + e.getFullYear();
     }
     function weekChip(it, k) {
+      // Arten, die die Woche nicht kennt (z. B. aus spaeteren Erweiterungen), wie in der Liste zeigen
+      if (['event', 'bday', 'block', 'extra', 'src'].indexOf(it.kind) < 0) return itemRow(it, true);
       var c = chipStyle(it), first = ymd(dayStart(it.at)) === k, t = '', label, attr, tag = 'button', cls = '';
       if (it.kind === 'event') { t = it.ev.all_day || !first ? '' : hm(it.at); label = it.ev.title; attr = ' data-k="event" data-id="' + esc(it.ev.id) + '"'; cls = it.ev.my ? ' my-' + it.ev.my : ''; }
       else if (it.kind === 'bday') { label = it.b.me ? 'Dein Geburtstag' : it.b.name; attr = ' data-k="bday" data-id="' + esc(it.b.id) + '"'; }

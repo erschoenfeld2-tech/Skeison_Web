@@ -57,3 +57,5 @@ span.kal-wchip { cursor: default; }
 .kal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--k-line); }
 .kal-foot a { text-decoration: none; }
 @media (max-width: 640px) { .kal-foot .kal-btn { flex: 1; } }
+/* unbekannte Arten (spaetere Erweiterungen) stehen als kurze Listenzeile im Tag */
+.kal-wlist > .kal-item { min-height: 34px; padding: 5px 8px; gap: 6px; font-size: .82rem; }
