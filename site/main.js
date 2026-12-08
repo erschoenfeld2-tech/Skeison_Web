@@ -13,7 +13,7 @@
     { repo: 'investment-helper', look: 'kl', title: 'Kurslot', sub: 'Investment-Helper', chart: 'AAPL',
       text: 'Aktie, ETF oder Kryptowährung eingeben und eine faktenbasierte Einordnung bekommen: echter Kursverlauf, Erwartung gegen Ist-Zahlen, Schwankungstreiber und wie lange frühere Erholungen gedauert haben. Keine Anlageberatung.',
       tags: ['Kursverlauf', 'Schock & Erholung', 'Bewertung', 'Supabase Edge Function'] },
-    { repo: 'raumbuchungssytem', look: 'rb', title: 'Raumbuchungssystem', sub: 'Schulprojekt · Hausmesse Stand 23', more: '#hausmesse',
+    { repo: 'raumbuchungssytem', look: 'rb', title: 'Raumbuchungssystem', sub: 'Schulprojekt · Hausmesse Stand 23', more: 'https://hausmesse.wara.de/Stand23/index.html',
       text: 'Räume über einen interaktiven Grundriss buchen und per NFC-Karte am Kartenleser einchecken. Statische Web-App mit Supabase und Row-Level-Security.',
       tags: ['NFC-Check-in', 'Grundriss', 'Supabase', 'Python'] },
     { repo: 'skeison_web', look: 'gm', title: 'Skeison Web', sub: 'Diese Seite', live: false,
@@ -35,6 +35,8 @@
   // Alte Links auf das Profil (fruehere Startseite) fuehren jetzt zum Gaming-Profil
   if (/^#(profil|discord|server)$/.test(location.hash)) { location.replace('gaming/' + location.hash); return; }
   $('year').textContent = new Date().getFullYear();
+  // Skeison Games: App-Knopf (nur am Handy per CSS) gibt es nur fuer Android, auf iPhone/iPad ausblenden
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')) [].forEach.call(document.querySelectorAll('.sg-apk'), function (e) { e.hidden = true; e.style.display = 'none'; });
 
   // Hausmesse: Termin, Countdown und "laeuft gerade"
   // Mitternacht in deutscher Zeit (Winter- oder Sommerzeit) fuer ein reines Datum
@@ -45,7 +47,8 @@
   var allDay = /^\d{4}-\d{2}-\d{2}$/.test(HAUSMESSE.start);
   var fairStart = !HAUSMESSE.start ? NaN : allDay ? berlinMidnight(HAUSMESSE.start) : new Date(HAUSMESSE.start).getTime();
   var fairEnd = HAUSMESSE.end ? new Date(HAUSMESSE.end).getTime() : fairStart + (allDay ? 24 : 8) * 3600000;
-  if (!isNaN(fairStart)) {
+  // Die grosse Hausmesse-Kachel kann fehlen (Hauptseite breit): dann nur die kleine Projektkachel
+  if (!isNaN(fairStart) && $('fairWhen')) {
     var day = new Date(fairStart).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
     var hm = function (ms) { return new Date(ms).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }); };
     $('fairWhen').textContent = allDay ? day : day + ', ' + hm(fairStart) + (HAUSMESSE.end ? '–' + hm(fairEnd) : '') + ' Uhr';
@@ -98,7 +101,7 @@
     }
     var links = el('div', 'rlinks'), live = r ? liveUrl(r) : '';
     if (live && p.live !== false) { var l = ext(el('a', 'btn small', 'Live ansehen '), live); l.appendChild(el('span', 'arr', '↗')); links.appendChild(l); }
-    if (p.more) { var mo = el('a', 'btn ghost small', 'Zur Hausmesse '); mo.href = p.more; mo.appendChild(el('span', 'arr', '→')); links.appendChild(mo); }
+    if (p.more) { var ex = /^https?:/.test(p.more), mo = el('a', 'btn ghost small', 'Zur Hausmesse '); if (ex) ext(mo, p.more); else mo.href = p.more; mo.appendChild(el('span', 'arr', ex ? '↗' : '→')); links.appendChild(mo); }
     links.appendChild(ext(el('a', 'btn ghost small', 'Code'), code));
     body.appendChild(links); card.appendChild(body);
     if (p.chart) card.appendChild(chartBox(p.chart));
@@ -112,7 +115,7 @@
     (repos || []).forEach(function (r) { if (rest[r.name.toLowerCase()]) box.appendChild(projectCard({ repo: r.name }, r)); });
     // Live-Demo des Raumbuchungssystems auch in der Hausmesse-Karte verlinken
     var rb = (repos || []).filter(function (r) { return r.name.toLowerCase() === 'raumbuchungssytem'; })[0];
-    if (rb && liveUrl(rb)) { var a = $('rbLink'); a.href = liveUrl(rb); a.firstChild.textContent = 'Live-Demo '; }
+    if (rb && liveUrl(rb) && $('rbLink')) { var a = $('rbLink'); a.href = liveUrl(rb); a.firstChild.textContent = 'Live-Demo '; }
   }
   var cachedRepos = stored('repos3', 3600000);
   if (cachedRepos) renderProjects(cachedRepos);
