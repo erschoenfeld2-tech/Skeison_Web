@@ -149,6 +149,25 @@ Umgesetzt nach dem Konzept https://claude.ai/artifact/EXJXsqq6N2CKGUKrMvtUw5. Wo
   - **Bei 390px scrollt sie 20px waagerecht.** Das liegt am Kopf der Konto-Leiste (Early-Access-Pill und Profil-Symbol schieben den Menü-Knopf auf 410px). Es tritt genauso vor diesem Merge auf (`afb5561`). Auf `lokal/hauptseite-breit` allein scrollt nichts waagerecht.
   - Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\abend-update-2026-12-08-2\hauptseite-breit-*.png`, Vorher/Nachher aus dem Branch: `C:\Users\tiny-lab\skeison-dev\.screens\hauptseite-breit\`.
 
+### Hotfix Profilbild (Merge von `lokal/hotfix-profilbild`, `fa4ab47`, Merge `ca4f795`)
+
+Eric meldete: Wer im Gaming-Profil unter „Skeison Account“ ein Profilbild wählen will und den Dateidialog ohne Auswahl abbricht, dem hängt der Bildschirm. Außerdem ließen sich keine Bilder hochladen. Das waren zwei Fehler:
+
+1. **Abbrechen sperrte die Seite** (`site/gaming/editor.js`):
+   - Chrome, Edge und Android-Chrome feuern beim Abbrechen des Dateidialogs ein `cancel`-Ereignis am `<input type=file>`. Es blubbert bis zum Editor-Dialog hoch.
+   - Der Editor hielt es für Escape, leerte sich (`finish()`) und blieb dabei offen. Ein leerer modaler Dialog sperrte die ganze Seite.
+   - Jetzt reagiert der Editor nur auf `cancel` am Dialog selbst. Das Profilbild-Feld fängt `cancel` zusätzlich selbst ab.
+   - Dieselbe Falle beim Skin-Upload (Minecraft) ist auch behoben. Cobblemon hat denselben Schutz bekommen, auch wenn es dort heute kein Datei-Feld gibt.
+2. **Speichern scheiterte nach dem Hochladen** (`site/gaming/editor-extra.js`):
+   - Die Datei kam im Bucket `avatars` an. Das anschließende `PATCH wl_profiles` las aber per `return=representation` alle Spalten, auch die verborgene Spalte `code` (`wunschliste_hide_codes.sql`).
+   - Ergebnis: „permission denied for table wl_profiles“ (403), angezeigt als „Das hat nicht geklappt (…)“. Lokal nachgestellt, live sehr wahrscheinlich gleich (Live-Login habe ich nicht getestet).
+   - Das betraf auch Name, Emoji und Farbe im selben Bereich.
+   - Jetzt geht der PATCH mit `&select=id`. Dazu kommen Zeitlimits (kein ewiges „Wird hochgeladen …“), verständliche Meldungen (Bucket fehlt, 413, 415, 401, RLS), ein HEIC-Hinweis und Schutz vor doppeltem Hochladen.
+- **Umfang:** keine SQL nötig. Bucket `avatars` und die Policies aus `gaming_profilbild.sql` sind live vorhanden (öffentliche Abfrage antwortet „Object not found“, nicht „Bucket not found“). **Kein APK-Update:** Wunschliste- und Games-App öffnen `/gaming/` im Browser, `onShowFileChooser` ist in beiden Apps korrekt (Abbrechen gibt `null` zurück). Die Haushalt-App hat keinen Dateiwähler, ihre Seiten haben aber auch kein Datei-Feld.
+- **Beim Merge:** ein Konflikt in `site/cobblemon/app.js` (Popup-Fix aus dem Rhythmus-Branch). Ich habe beides behalten.
+- **Getestet:** `hosting/dev/lokal-db/profilbild-lokal.mjs` gegen die lokale DB (Konto ben@skeison.test) am Computer 1280 und am Handy 390, 30/30 im Branch und 30/30 nach dem Merge (Port 5632). Geprüft werden Abbrechen (`cancel` + leeres `change`, echter Dateidialog ohne Datei), Skin-Abbrechen, falscher Typ, kaputtes Bild, echter Upload mit Vorschau, Entfernen, Account-Formular, Escape und Skriptfehler. Vorher (`3b3b5d5`): Der Editor ist nach dem Abbrechen leer und offen. `rauchtest.mjs` 6/6. Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\hotfix-profilbild\` (vorher: `vorher\`, nach dem Merge: `abend-update\`).
+- **Kann einzeln live:** Der Hotfix hängt an nichts aus diesem Update. Falls er vorab live soll, `lokal/hotfix-profilbild` (Basis `main` 3b3b5d5) allein pushen.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
