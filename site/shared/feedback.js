@@ -74,7 +74,7 @@
     if (!brand || document.querySelector('.skk-ea-pill')) return;
     var p = document.createElement('button');
     p.type = 'button'; p.className = 'skk-pill skk-ea-pill'; p.title = 'Skeison ist im Early Access: Feedback hilft';
-    p.innerHTML = '<span class="skk-ea-long">Early Access</span><span class="skk-ea-short" aria-hidden="true">Early</span>';
+    p.innerHTML = '<span class="skk-ea-long">Early Access</span><span class="skk-ea-short" aria-hidden="true">EA</span>';
     p.setAttribute('aria-label', 'Early Access: Hinweis und Feedback');
     brand.parentNode.insertBefore(p, brand.nextSibling);
     p.addEventListener('click', earlyDialog);

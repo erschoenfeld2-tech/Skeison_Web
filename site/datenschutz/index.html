@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="../home.css">
 <style>
 /* Datenschutz (wie Impressum): Hauptdesign (home.css), Abschnitte mit gelber Haarlinie oben */
+/* "Datenschutzerklaerung" ist am Handy breiter als der Bildschirm: trennen statt seitlich scrollen */
+.intro h1 { hyphens: auto; overflow-wrap: anywhere; }
 /* main#inhalt.legal: schlaegt die graue Haarlinie aus home.css */
 main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; border-top: 1px solid var(--accent); }
 .legal h2 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); margin-bottom: 12px; }

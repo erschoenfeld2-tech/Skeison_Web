@@ -68,10 +68,26 @@ button.skk-pill:hover { background: var(--skk-gold); color: var(--skk-on-gold); 
 button.skk-pill:active { transform: scale(.96); }
 .skk-ea-pill { margin-left: -2px; }
 .skk-ea-short { display: none; }
-@media (max-width: 420px) {
-  .skk-ea-pill { padding: 3px 7px; font-size: .6rem; letter-spacing: .04em; }
+/* Handy: Kopf kompakt, der Menue-Knopf wird nie aus dem Bild geschoben.
+   Logo darf schrumpfen (Name mit ...), Pill wird zu "EA", "Anmelden" nur noch als Symbol. */
+.nav.skk-has > .brand, header.top .brand { min-width: 0; flex-shrink: 1; }
+.nav.skk-has > .menu-btn, .skk-slot, .skk-ea-pill { flex-shrink: 0; }
+@media (max-width: 560px) {
+  .skk-in-t { display: none; }
+  .skk-in-btn { padding: 3px !important; }
 }
-@media (max-width: 350px) { .skk-ea-long { display: none; } .skk-ea-short { display: inline; } }
+@media (max-width: 460px) {
+  .nav.skk-has { gap: 8px; }
+  .nav.skk-has > .brand { gap: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .skk-ea-pill { margin-left: 0; padding: 3px 7px; font-size: .62rem; letter-spacing: .05em; }
+  .skk-ea-long { display: none; } .skk-ea-short { display: inline; }
+  .skk-slot { margin-right: 0 !important; }
+}
+@media (max-width: 360px) {
+  .nav.skk-has > .brand { font-size: 1.05rem; }
+  .nav.skk-has > .brand .brand-mark { width: 30px; height: 30px; }
+  .skk-av { width: 32px; height: 32px; font-size: 1rem; }
+}
 
 /* ------------------------------------------------ App-Leiste am Handy */
 .skk-appbar { position: relative; display: flex; align-items: center; gap: 4px; margin: 10px 12px 2px; padding: 4px; border-radius: 16px;
