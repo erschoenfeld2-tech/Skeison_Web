@@ -180,8 +180,9 @@ main#inhalt > .hg-row:first-child { border-top: 0; padding-top: 0; }
 /* App-Knopf nur am Handy: gleiche Grenze wie die App-Leiste in shared/konto.js (760px), dazu Touch.
    iPhones blendet main.js aus (APK nur fuer Android). */
 @media (max-width: 760px) and (pointer: coarse) { .sg-apk { display: inline-flex; } }
-/* Navigation: "Games" nicht zwischen 761 und 1180px, damit die Leiste dort nicht enger wird (Handy-Menue und breit: sichtbar) */
-@media (min-width: 761px) and (max-width: 1180px) { .links .hg-nav-games { display: none; } }
+/* Navigation: "Games" nicht zwischen 761 und 1180px, damit die Leiste dort nicht enger wird (Handy-Menue und breit: sichtbar).
+   Mit Konto-Knopf (shared/konto.js, .nav.skk-has) ist die Leiste dort ein Menue: dann bleibt der Link sichtbar. */
+@media (min-width: 761px) and (max-width: 1180px) { .nav:not(.skk-has) .links .hg-nav-games { display: none; } }
 
 /* Handy */
 @media (max-width: 560px) {
