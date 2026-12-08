@@ -2656,9 +2656,12 @@
       Api.rpc('wl_my_reservations').catch(function () { return []; })]).then(function (x) {
       var fr = x[0], lists = x[1] || [], open = {}, seen = {}, out = [], t = today();
       (x[2] || []).forEach(function (g) { if (!g.purchased) open[g.list_id] = (open[g.list_id] || 0) + 1; });
+      // Liegt der Besorgungstermin schon zurueck, das Datum aber noch vor uns: heute zeigen (sonst fiele er in "Was kommt" weg)
       function add(target, o) {
         var d = new Date(target.getFullYear(), target.getMonth(), target.getDate() - BESORGEN_TAGE);
-        if (target < t || d < from || d >= to) return;
+        if (target < t) return;
+        if (d < t) { d = t; o.sub += ' · läuft schon'; }
+        if (d < from || d >= to) return;
         o.date = d; out.push(o);
       }
       lists.forEach(function (l) {
