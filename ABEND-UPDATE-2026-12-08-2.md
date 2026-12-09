@@ -2,7 +2,7 @@
 
 Branch `lokal/abend-update-2026-12-08-2`, Worktree `C:\Users\tiny-lab\skeison-dev\wt-abend-update-2026-12-08`, aufgesetzt auf `main` 3b3b5d5 (= Abend-Update 08.12. #47, live).
 Der Name `lokal/abend-update-2026-12-08` ist schon vergeben: Dieser Branch steckt in #47 und ist live.
-**Noch nicht gepusht, nichts live, nichts in Supabase eingespielt.**
+**Stand 09.12.: gepusht als PR, nichts in Supabase eingespielt. Erst die SQL-Dateien (siehe „Datenbank“), dann mergen.**
 
 ## Inhalt
 
@@ -168,6 +168,27 @@ Eric meldete: Wer im Gaming-Profil unter „Skeison Account“ ein Profilbild w�
 - **Getestet:** `hosting/dev/lokal-db/profilbild-lokal.mjs` gegen die lokale DB (Konto ben@skeison.test) am Computer 1280 und am Handy 390, 30/30 im Branch und 30/30 nach dem Merge (Port 5632). Geprüft werden Abbrechen (`cancel` + leeres `change`, echter Dateidialog ohne Datei), Skin-Abbrechen, falscher Typ, kaputtes Bild, echter Upload mit Vorschau, Entfernen, Account-Formular, Escape und Skriptfehler. Vorher (`3b3b5d5`): Der Editor ist nach dem Abbrechen leer und offen. `rauchtest.mjs` 6/6. Screenshots: `C:\Users\tiny-lab\skeison-dev\.screens\hotfix-profilbild\` (vorher: `vorher\`, nach dem Merge: `abend-update\`).
 - **Kann einzeln live:** Der Hotfix hängt an nichts aus diesem Update. Falls er vorab live soll, `lokal/hotfix-profilbild` (Basis `main` 3b3b5d5) allein pushen.
 
+### Wohnzimmer-Ansicht / Haushalt-Dashboard (Merge von `lokal/haushalt-dashboard`, `fe5aaeb`, `4156dc5`, Merge `79b5e8c`)
+
+- Neue Seite `site/haushalt/ansicht/`: Ein Tablet zeigt im Querformat ohne Bedienelemente, was heute offen und zuletzt erledigt ist, die Woche, laufende Maschinen und die Punkte. Sie lädt die Daten alle 5 Minuten neu, hält das Display wach und dimmt nachts. Mit `?demo=1` gibt es Beispieldaten.
+- Koppeln im Haushalt unter dem Popup „Ansichten“ (Link + QR-Code, nur lesen, ohne Anmeldung). Gespeichert wird nur der Hash des Geräte-Schlüssels. Ein nie geöffneter Link verfällt nach 24 Stunden, jedes Mitglied kann Geräte entkoppeln.
+- Datenbank `supabase/haushalt_dashboard.sql` (Rückweg `haushalt_dashboard_rueckweg.sql`), additiv, braucht `haushalt_rhythmus.sql`.
+- Beim Merge: Konflikte in README und `site/haushalt/index.html` (Script `grundriss.js` und `qrcode.js`): beides behalten.
+
+### Kalender-Vorschau auf der Hauptseite und Wochenansicht (Merge von `lokal/kalender-vorschau`, `e416df5`, `c8ee2b2`, `50e6be3`, Merge `603fa66`)
+
+- Gruppen-Kalender: neue Ansicht „Woche“ (Mo–So; ab 680 px Breite 7 Spalten, schmaler untereinander), dazu die Schnittstelle `opts.quellen` für weitere Terminquellen.
+- Hauptseite: Wer angemeldet ist, sieht statt des Teasers „Deine Woche“ (`site/home-kalender.js`). Liste, Woche oder Monat merkt sich das Konto (`supabase/kalender_vorschau.sql`: `grp_profile.home_view`, `grp_home_view`, `grp_set_home_view`). Ohne die SQL-Datei bleibt die Wahl nur im Browser.
+- Beim Merge: Konflikte in `site/shared/kalender.js` (Haushalts-Aufgaben, belegt/eigene Termine aus dem Fundament und die neuen Quellen stehen nebeneinander), README, `site/games/sw.js` (Cache um `kalender-woche.css` ergänzt) und `site/index.html` (`home-kalender.js` plus Konto-Leiste).
+- In der breiten Hauptseite ist die Kalender-Kachel am PC (1280 px) schmaler als 680 px, deshalb stehen die Tage dort untereinander. Der Vorschau-Test erwartete noch 7 Spalten. Das ist gewollt und kein Fehler.
+
+### Kalender-Kategorien: wiederholte Termine, Zusage-Popup (Merge von `lokal/kalender-kategorien`, `f2e58b2`, `a1ce077`, Merge `4f44b93`)
+
+- Termine wiederholen sich nie, wöchentlich, monatlich oder jährlich (`grp_events.repeat`). Geburtstag ist ganztägig und jährlich vorausgewählt. Wiederholte Termine tragen ein 🔁, eine Zusage gilt für die ganze Serie.
+- Wunschliste: Ein Popup fragt beim Öffnen nach offenen Zusagen zu Feiern, Draußen oder Sonstiges (`grp_open_rsvps`).
+- Datenbank `supabase/gruppen_kalender_kategorien.sql` (Rückweg `_rueckweg.sql`). Sie muss **nach** `kalender_fundament.sql` laufen, weil sie dessen `grp_event_detail` ersetzt.
+- Beim Merge: nur die README-Reihenfolge in Konflikt.
+
 ## Datenbank
 
 Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
@@ -178,8 +199,11 @@ Reihenfolge: nach `haushalt.sql` und `gruppen_kalender.sql` (beide live) folgt
    - Neue Spalten mit Prüfungen: `hh_rooms.cells`, `hh_rooms.area`, `hh_floors.mode` (Standard `raster`), `hh_floors.drawing`.
    - Neue Prüf-Funktionen in `private`, ein neues `hh_plan_save` (mit `merged`) und `hh_state` mit den neuen Feldern.
    - Die Datei löscht nichts.
-3. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
-4. `supabase/kalender_fundament.sql`, als letzte Datei. Eric spielt sie selbst ein. Sie braucht `gruppen_kalender.sql`, `supabase_vault` und `pg_cron` und ist idempotent. SHA-256 (LF, ohne BOM): `526a67a5ca302208aeee299175752124a66476a3f85404ef7824561b8c0e7bac`, 689 Zeilen.
+3. `supabase/haushalt_dashboard.sql`: braucht `haushalt_rhythmus.sql`, additiv, mehrfach ausführbar.
+4. optional `supabase/wunschliste_steam_einmalig.sql` (zuerst die Prüfabfrage oben in der Datei)
+5. `supabase/kalender_fundament.sql`. Eric spielt sie selbst ein. Sie braucht `gruppen_kalender.sql`, `supabase_vault` und `pg_cron` und ist idempotent. SHA-256 (LF, ohne BOM): `526a67a5ca302208aeee299175752124a66476a3f85404ef7824561b8c0e7bac`, 689 Zeilen.
+6. `supabase/gruppen_kalender_kategorien.sql`: **nach** `kalender_fundament.sql`, mehrfach ausführbar.
+7. `supabase/kalender_vorschau.sql`: braucht nur `gruppen_kalender.sql`, mehrfach ausführbar.
 
 Die Datei ist idempotent und ergänzt nur: neue Spalten mit Standardwerten, die Tabelle `hh_task_slots` und Funktionen, die per `create or replace` ersetzt werden.
 Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktionen aus `haushalt.sql` wieder her und entfernt alles Neue.
@@ -189,7 +213,7 @@ Rückweg: `supabase/haushalt_rhythmus_rueckweg.sql`. Er stellt die alten Funktio
 ## Livegehen
 
 1. `supabase/haushalt_rhythmus.sql` im SQL-Editor ausführen, danach `supabase/haushalt_grundriss.sql` (Eric sieht die Datei vorher an). Die neue Seite braucht beide, sonst scheitert „Plan speichern“.
-2. `supabase/kalender_fundament.sql` im SQL-Editor ausführen. Danach den Advisor prüfen: Neu sein darf nichts außer den bekannten `grp_*`- und `hh_calendar_*`-Hinweisen.
+2. `supabase/haushalt_dashboard.sql`, dann `supabase/kalender_fundament.sql`, dann `supabase/gruppen_kalender_kategorien.sql` und `supabase/kalender_vorschau.sql` im SQL-Editor ausführen. Danach den Advisor prüfen: Neu sein darf nichts außer den bekannten `grp_*`- und `hh_calendar_*`-Hinweisen.
 3. **Eric** setzt unter Edge Functions → Secrets `KALENDER_TITEL_KEY` (32 zufällige Bytes als Base64, auf dem eigenen Rechner erzeugt, z. B. `openssl rand -base64 32`). Der Wert kommt nie in den Chat oder ins Repo. `KALENDER_CORS_URSPRUENGE` live **nicht** setzen.
 4. Edge Function `kalender-privat` deployen (`index.ts` plus `../_shared/kalender_crypto.ts`), **Verify JWT AN**.
 5. Pushen, PR anlegen, mergen und die Seite deployen.
@@ -230,3 +254,21 @@ Screenshots:
 - `C:\Users\tiny-lab\skeison-dev\testlab\screens-grundriss\`: Grundriss `01` bis `21` (`20` und `21` aus dem Android-Emulator), der Lauf nach dem Merge liegt in `abend-merge\`
 - `C:\Users\tiny-lab\skeison-dev\.screens\abend-update-2026-12-08-2\`: Lauf nach dem Merge, Computer `desktop-01` bis `desktop-09`, Handy `handy-01` bis `handy-05`
 - `C:\Users\tiny-lab\skeison-dev\.screens\haushalt-rhythmus\`: Lauf im Branch
+- `C:\Users\tiny-lab\skeison-dev\.screens\abend-update-2026-12-08-2\pr-09-12\`: Gesamtlauf vom 09.12. (Unterordner je Test)
+
+### Gesamtlauf 09.12. nach den Merges von Dashboard, Kalender-Vorschau und Kalender-Kategorien
+
+Lokale DB: `haushalt_dashboard.sql` neu eingespielt (Sicherung davor `lokal-db-sicherung-2026-12-08\vor-haushalt-dashboard-2026-12-09.dump`), `kalender_vorschau.sql` und `gruppen_kalender_kategorien.sql` waren schon eingespielt.
+
+- **SQL:** `haushalt-dashboard-tests`, `haushalt-rhythmus-tests`, `haushalt-grundriss-tests`, `gruppen-kalender-tests`, `gruppen-kalender-kategorien-tests`, `spiele-kalender-tests`: alle bestanden.
+- **Browser (Edge):**
+  - `kalender-kategorien-lokal.mjs`: alles ok
+  - `gruppen-kalender-lokal.mjs`: alles ok
+  - `kalender-fundament-ui-lokal.mjs`: 19/19
+  - `kalender-design-lokal.mjs`: 913 Prüfungen ok
+  - `haushalt-grundriss-lokal.mjs`: alles ok
+  - `profilbild-lokal.mjs`: 30/30
+  - `rauchtest.mjs`: 6/6
+  - Wohnzimmer-Ansicht (Prüfskript aus dem Dashboard-Branch, gegen diesen Stand): 35/35
+- `kalender-vorschau-lokal.mjs`: alles ok bis auf „PC: 7 Spalten nebeneinander“. Das kommt von der breiten Hauptseite: Die Kalender-Kachel ist bei 1280 px schmaler als 680 px, deshalb stehen die Tage untereinander, wie vorgesehen. Die Kalenderseite selbst zeigt 7 Spalten.
+- **Konsole:** Hauptseite, Wunschliste, Kalender, Haushalt, Wohnzimmer-Ansicht, Hub, Games und Gaming angemeldet bei 1440 und 390 px: keine Skriptfehler. Die Wohnzimmer-Ansicht scrollt bei 390 px quer. Sie ist für Tablets im Querformat gebaut.
