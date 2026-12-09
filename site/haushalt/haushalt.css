@@ -324,6 +324,81 @@ textarea.inp { min-height: 74px; resize: vertical; }
 .room .rz { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; border-radius: 0 0 8px 0;
   background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); opacity: .75; }
 .room-edit { margin-top: 12px; padding: 14px; }
+/* Freie Formen: der Knopf liegt ueber dem umschliessenden Rechteck, sichtbar und antippbar ist nur die Form (SVG) */
+.room.shaped { padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; pointer-events: none; container-type: normal;
+  --rf: var(--panel2); --rk: var(--line); --rw: 2px; }
+.room.shaped:hover { box-shadow: none; --rk: var(--gold-line); }
+.room.shaped .rs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.room.shaped .rs path { vector-effect: non-scaling-stroke; stroke-linejoin: round; fill-rule: evenodd; }
+.room.shaped .rf { fill: var(--rf); stroke: none; pointer-events: visiblePainted; transition: fill .35s; }
+.room.shaped .rk { fill: none; stroke: var(--rk); stroke-width: calc(var(--rw) * 2 + 2px); pointer-events: none; }
+.room.shaped .rg { fill: none; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
+.room.shaped .rl { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px;
+  overflow: hidden; container-type: size; pointer-events: none; }
+.room.shaped.todo { background: none; box-shadow: none; --rf: var(--panel3); --rk: var(--gold-line); }
+.room.shaped.on { background: none; box-shadow: none; --rf: color-mix(in srgb, var(--ok) 28%, var(--panel2)); --rk: color-mix(in srgb, var(--ok) 70%, transparent); }
+.plan.edit .room.shaped.sel { background: none; box-shadow: none; --rf: color-mix(in srgb, var(--accent) 12%, var(--panel2)); --rk: var(--accent); --rw: 3px; }
+.plan.edit .room.shaped.bad { background: none; box-shadow: none; --rf: color-mix(in srgb, var(--bad) 18%, var(--panel2)); --rk: var(--bad); --rw: 3px; }
+.plan.edit .room.shaped.drag { box-shadow: none; --rk: var(--accent); --rw: 3px; filter: drop-shadow(0 6px 14px var(--shadow)); }
+.room.shaped:focus-visible { outline: none; }
+.room.shaped:focus-visible .rf { stroke: var(--accent); stroke-width: 2px; }
+/* Werkzeuge ueber dem Raster */
+.tools { display: flex; gap: 4px; margin-top: 4px; padding: 4px; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; scrollbar-width: none; }
+.tools button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 10px; cursor: pointer;
+  font-family: inherit; font-weight: 600; font-size: .84rem; line-height: 1.2; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--r-s); }
+.tools button span { font-size: 1.05rem; line-height: 1; }
+.tools button:hover { color: var(--text); }
+.tools button.on { color: var(--text); background: var(--gold-soft); border-color: var(--accent); }
+@media (max-width: 520px) { .tools button { flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; padding: 5px 2px; font-size: .7rem; } .tools button span { font-size: 1.1rem; } }
+.plan.paint { cursor: crosshair; }
+.plan.paint .room, .plan.paint .room .rf { pointer-events: none; }
+.plan.paint .room .rz { display: none; }
+/* Zeichen-Etagen: Waende, Tueren, Fenster, Grenzen; Flaechen mit einer oder mehreren Nutzungen */
+.plan.draw { overflow: hidden; }
+.plan.draw .zoomer { position: absolute; inset: 0; transform-origin: 0 0; }
+.plan.draw .dw, .plan.draw .dedit { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dw line, .dw path, .dedit line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.dw .wl { stroke: #d8d5cb; stroke-width: 5px; }
+.dw .bd { stroke: var(--accent); stroke-width: 2px; stroke-dasharray: 7 6; opacity: .85; }
+.dw .gap { stroke: var(--bg); stroke-width: 7px; stroke-linecap: butt; }
+.dw .leaf { stroke: var(--text); stroke-width: 2px; }
+.dw .arc { fill: none; stroke: var(--muted); stroke-width: 1px; stroke-dasharray: 3 3; }
+.dw .wf { stroke: #8ec5ff; stroke-width: 1.5px; stroke-linecap: butt; }
+.dw .wm { stroke: #8ec5ff; stroke-width: 1px; stroke-linecap: butt; }
+.dw .hl .leaf, .dw .hl .wf, .dw .hl .wm, .dw .wl.hl, .dw .bd.hl { stroke: var(--accent); }
+.dedit .hd { fill: var(--bg); stroke: var(--accent); }
+.dedit .pv { stroke: var(--accent); stroke-width: 4px; stroke-dasharray: 6 5; opacity: .9; }
+.room.shaped .rl.at { width: auto; height: auto; max-width: 90%; padding: 2px 6px; transform: translate(-50%, -50%); container-type: normal; }
+.room.shaped .rl.at .re { font-size: 1.3rem; }
+.room.shaped .rl.at .rn { font-size: .78rem; }
+.room.shaped .rl.at .rb { position: static; justify-content: center; }
+.plan .area { position: absolute; pointer-events: none; }
+.plan .area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plan .area path { vector-effect: non-scaling-stroke; fill: color-mix(in srgb, var(--accent) 7%, var(--panel2)); stroke: none; }
+.plan .area.empty path { fill: color-mix(in srgb, var(--panel2) 40%, transparent); }
+.plan .area .uses { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translate(-50%, -50%); pointer-events: auto; }
+.room.use { position: relative; display: inline-flex; flex-direction: row; gap: 5px; align-items: center; padding: 3px 10px 3px 7px; min-height: 30px; white-space: nowrap;
+  border: 1px solid var(--line); border-radius: 999px; container-type: normal; }
+.room.use .re { font-size: 1rem; }
+.room.use .rn { font-size: .76rem; }
+.room.use .rb { position: static; }
+.plan .hint-use { padding: 2px 8px; font: 500 .7rem/1.3 var(--mono); color: var(--faint); border: 1px dashed var(--line); border-radius: 999px; }
+.free-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.plan.draw.edit .room, .plan.draw.edit .room .rf { pointer-events: none; }
+.dwrap { position: relative; }
+.zoom-btns { display: flex; gap: 4px; }
+.zoom-btns .icon-btn { width: 36px; height: 36px; background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.chip.fmt { min-height: 30px; padding: 3px 10px; font-size: .76rem; }
+.dtools button { flex: 1 0 auto; }
+@media (max-width: 520px) { .dtools { flex-wrap: wrap; } .dtools button { flex: 1 0 22%; } .zoom-btns .icon-btn { width: 42px; height: 42px; } }
+/* Vorschau in Rueckfragen (Zusammenfuehren, Teilen) */
+.dlg-ask { width: min(420px, calc(100vw - 32px)); }
+.ask-prev { max-width: 260px; max-height: 200px; margin: 14px auto 0; }
+.ask-prev svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ask-prev path { stroke: var(--bg); stroke-width: .06; stroke-linejoin: round; fill-rule: evenodd; }
+.ask-prev .p0 { fill: var(--gold-soft); stroke: var(--accent); }
+.ask-prev .p1 { fill: color-mix(in srgb, var(--ok) 30%, var(--panel2)); stroke: var(--ok); }
+.ask-prev .p2 { fill: var(--panel3); stroke: var(--muted); }
 .steps { display: flex; gap: 6px; margin-bottom: 16px; }
 .steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--panel3); }
 .steps span.ok { background: var(--gold-line); }
@@ -391,3 +466,42 @@ textarea.inp { min-height: 74px; resize: vertical; }
 /* Ohne Reiter (noch kein Haushalt) bleibt das Konto rechts */
 .tabs[hidden] + .me-btn { margin-left: auto; }
 .plan-card .plan, .plan-card .floor-tabs { max-width: 820px; margin-left: auto; margin-right: auto; }
+
+/* ---------------------------------------------------------------- Rhythmus: Reihenfolge, Plan je Person, Maschinen, Kalender */
+.order { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.order li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; }
+.order li.drag { border-color: var(--accent); background: var(--gold-soft); box-shadow: 0 8px 22px var(--shadow); }
+.order .grip { cursor: grab; padding: 4px 6px; color: var(--faint); font-size: 1.1rem; line-height: 1; user-select: none; }
+.order li.drag .grip { cursor: grabbing; color: var(--accent); }
+.order .nr { width: 1.4em; font: 700 .8rem/1 var(--mono); color: var(--accent); text-align: center; }
+.order .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order .icon-btn { width: 34px; height: 34px; font-size: .95rem; }
+.order .icon-btn:disabled { opacity: .3; cursor: default; }
+.slots { display: grid; gap: 8px; margin-bottom: 8px; }
+.slot { display: grid; gap: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--gold-line); border-radius: 12px; }
+.slot .days button { width: 40px; height: 36px; }
+.slot-who { display: flex; gap: 8px; align-items: center; }
+.slot-who .inp { flex: 1; min-width: 0; }
+.task.waiting { opacity: .78; border-style: dashed; }
+.check.wait { cursor: default; color: var(--muted); font-size: .95rem; }
+.check.wait:hover { border-color: var(--line); color: var(--muted); }
+.row.link { text-decoration: none; color: var(--text); }
+.row.link:hover { border-color: var(--gold-line); }
+.cal-row { margin-top: 14px; }
+.cal-card { margin-top: 14px; align-items: flex-start; }
+.cal-card h2 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -.02em; }
+.cal-card p.muted { margin: 0; max-width: 56ch; font-size: .92rem; }
+.cal-card .acts { align-self: center; }
+.cal-off { margin: 10px 0 0; }
+.mach-link { margin-bottom: 16px; border-color: var(--gold-line); }
+@media (max-width: 700px) {
+  .cal-card { flex-wrap: wrap; } .cal-card .acts { width: 100%; margin-left: 0; } .cal-card .acts .btn { flex: 1; }
+  .slot .days button { width: 36px; }
+}
+
+/* ---------------------------------------------------------------- Ansichten: Link zum Koppeln der Wohnzimmer-Ansicht */
+.vlink { display: flex; gap: 14px; align-items: flex-start; margin-top: 14px; padding: 12px; border: 1px solid var(--gold-line); border-radius: var(--r-s); background: var(--gold-soft); }
+.vlink .qr { flex: none; width: 132px; padding: 6px; border-radius: 10px; background: #fff; }
+.vlink .qr svg { display: block; width: 100%; height: auto; }
+.vlink .inp { font: .78rem var(--mono); }
+@media (max-width: 520px) { .vlink { flex-direction: column; align-items: center; } }

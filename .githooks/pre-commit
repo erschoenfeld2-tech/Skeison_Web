@@ -1,0 +1,6 @@
+#!/bin/sh
+# Secret-Pruefung vor jedem Commit (nur in Worktrees mit core.hooksPath=.githooks, siehe docs/kalender-schnittstellen.md)
+NODE=$(command -v node 2>/dev/null)
+[ -z "$NODE" ] && [ -x /c/Users/tiny-lab/tools/node/node.exe ] && NODE=/c/Users/tiny-lab/tools/node/node.exe
+if [ -z "$NODE" ]; then echo "secret-check: node fehlt, Commit abgebrochen" >&2; exit 1; fi
+exec "$NODE" scripts/secret-check.mjs

@@ -116,7 +116,8 @@
   }
   var mlBtn = null, links = {};
   function mlOpts(tab) {
-    return { tab: tab, href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
+    // look 'ged': Personen im gleichen Aufbau wie das Bearbeiten-Fenster (editor.css)
+    return { tab: tab, look: 'ged', href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
       onChange: function () { loadPeople().then(function () { paintBar(); if (current) open(current); }); } };
   }
   // Offene Anfragen an mich (neue Verbindungen und Freundschaftsanfragen von Bekannten): Hinweis mit Weg zu "Personen"
@@ -156,8 +157,13 @@
   function people() {
     if (!peopleDlg) {
       peopleDlg = el('dialog', 'gdlg people-dlg'); peopleDlg.setAttribute('aria-labelledby', 'pplTitle'); document.body.appendChild(peopleDlg);
+      // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+      var downOn = false;
+      peopleDlg.addEventListener('pointerdown', function (e) { downOn = e.target === peopleDlg; });
       peopleDlg.addEventListener('click', function (e) {
-        if (e.target === peopleDlg || e.target.closest('[data-close]')) return peopleDlg.close();
+        var bg = downOn && e.target === peopleDlg; downOn = false;
+        if (e.target === peopleDlg && !bg) return;
+        if (bg || e.target.closest('[data-close]')) return peopleDlg.close();
         var c = e.target.closest('[data-open]'); if (c) { peopleDlg.close(); open(c.getAttribute('data-open')); return; }
         if (e.target.closest('[data-show]')) { peopleDlg.close(); showcase(true); $('ausstellung').scrollIntoView({ behavior: 'smooth' }); }
       });

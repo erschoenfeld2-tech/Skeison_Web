@@ -157,3 +157,17 @@
   .ged-acts .btn { flex: 1; min-width: 0; padding: 10px 12px; }
   .ged-acts [data-act="save"] { flex: 1.6; min-width: 0; }
 }
+
+/* ---------------------------------------------------------------- "Personen" (shared/meine-leute.js mit look 'ged') im gleichen Fenster
+   Aufbau und Klassen wie oben; hier nur Groesse, Farben der Personen-Liste und die Zeile "Freund per Code". */
+.ml-ged { --ml-bg: var(--bg); --ml-panel: var(--bg); --ml-line: var(--gold); --ml-soft: var(--line); --ml-text: var(--text); --ml-muted: var(--muted); --ml-ok: var(--ok); --ml-bad: var(--bad); }
+@media (min-width: 761px) { .gdlg.ged.ml-ged { width: min(980px, calc(100vw - 48px)); height: min(760px, calc(100dvh - 48px)); } }
+.ml-ged > .ml-empty { padding: 20px 24px; }
+.ml-ged .ml-row:first-child { padding-top: 4px; }
+.ml-ged .ml-acts { align-items: center; }
+.ml-ged .ged-nav .tc.ml-new { color: #1a1500; background: var(--gold); }
+.ml-ged .ml-addrow { display: flex; gap: 10px; margin-top: 2px; }
+.ml-ged .ml-addrow input { flex: 1; min-width: 0; }
+.ml-ged .ml-msg { margin: 0; }
+.ml-ged .armed { color: var(--bad); text-decoration-color: var(--bad); }
+.gdlg.ml-ged:focus-visible { outline: none; }   /* beim Oeffnen hat das Fenster selbst den Fokus (Liste laedt noch) */

@@ -28,7 +28,7 @@ const KEY = process.argv[2], BILDER = process.argv[3];
 if (!KEY) { console.error('Aufruf: node gruppen-kalender-lokal.mjs <publishable-key> [bilder-ordner]'); process.exit(2); }
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const LOKAL = 'http://127.0.0.1:54321', ECHT = 'https://pumdupjmmvimlxqvuymg.supabase.co', PW = 'lokal-test-1';
-const PORT = 5591, SEITE = 'http://localhost:' + PORT;
+const PORT = +(process.env.PORT || 5591), SEITE = 'http://localhost:' + PORT;
 // Fuer Tests von anderen Geraeten (z. B. ueber Tailscale): LOKAL_API ist die Supabase-Adresse, die die ausgelieferte Seite
 // benutzt (z. B. http://100.96.103.53:54321), HOST die Adresse, auf der der Server lauscht (Standard nur 127.0.0.1).
 const API_SEITE = process.env.LOKAL_API || LOKAL, HOST = process.env.HOST || '127.0.0.1';

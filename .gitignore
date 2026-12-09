@@ -10,3 +10,17 @@ hosting/test/node_modules/
 3d-server/data/
 3d-server/.env
 __pycache__/
+
+# Kalender-Import: keine Schluessel, Tokens oder echten Kalenderdaten ins Repo (siehe scripts/secret-check.mjs)
+.env
+.env.*
+!.env.example
+supabase/functions/.env*
+supabase/.temp/
+*.ics
+*.ical
+testdaten-kalender/
+*.pem
+*.key
+screenshots-kalender*/
+screenshots-echt/

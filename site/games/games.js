@@ -226,9 +226,14 @@
     } else if (a) a();
   });
   function runAfter() { var a = pendingAfter; pendingAfter = null; if (a) a(); }
+  // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+  function onBackdrop(e) { if (e.target !== dlg) return false; var r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
+  var downOnBackdrop = false;
+  dlg.addEventListener('pointerdown', function (e) { downOnBackdrop = onBackdrop(e); });
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
-    if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDlg(); }
+    var bg = downOnBackdrop && onBackdrop(e); downOnBackdrop = false;
+    if (bg) { closeDlg(); return; }
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
   window.addEventListener('popstate', function () {
@@ -817,6 +822,7 @@
     openDlg({
       title: me.name, eyebrow: 'Dein Konto',
       body: '<div class="row" style="margin-bottom:14px">' + av(me) + '<span class="grow"><b>' + esc(me.name) + '</b><small>Skeison-Konto (wie bei der Wunschliste)</small></span></div>' +
+        (window.SkKonto ? '<button type="button" class="btn ghost wide" data-konto style="margin-bottom:14px">🔑 Skeison-Konto: Profil, Apps, Feedback</button>' : '') +
         (window.WLMode ? '<h3>Darstellung</h3><div class="modes" role="radiogroup" aria-label="Darstellung">' +
           [['auto', 'Wie Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (o) {
             var on = WLMode.get() === o[0];
@@ -827,6 +833,15 @@
       foot: '<button class="btn danger left" type="button" data-logout>Abmelden</button>' + (Q.length ? '<button class="btn ghost" type="button" data-flush>Jetzt senden</button>' : '') + '<button class="btn" type="button" data-close>Schließen</button>',
       init: function () {
         $('dlgBody').onclick = function (e) {
+          // Gemeinsames Konto-Fenster (shared/konto.js); Abmelden dort wie hier (Warteschlange, App-Bruecke)
+          if (e.target.closest('[data-konto]')) {
+            closeDlg();
+            SkKonto.setLogout(function () {
+              if (Q.length && !confirm('Es warten noch ' + Q.length + ' Änderungen aufs Senden. Beim Abmelden gehen sie verloren. Trotzdem abmelden?')) return;
+              native({ t: 'logout' }); Api.signOut();
+            });
+            SkKonto.open(); return;
+          }
           var b = e.target.closest('.modes [data-mode]'); if (!b) return;
           WLMode.set(b.dataset.mode);
           Array.prototype.forEach.call(b.parentNode.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });

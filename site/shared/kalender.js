@@ -11,11 +11,22 @@
 //                                  eigene Zusatz-Eintraege nur in "Mein Kalender" (Wunschliste: Besorgungstermine)
 //     geschenkHinweise: false,     Geschenk-Leiste oben ausblenden (Standard: an)
 //     onChange: function () {}     nach jeder Aenderung (z. B. Zaehler auffrischen)
+//     -- Woche, Vorschau, weitere Quellen (Abschnitt "Woche" weiter unten, Aussehen in kalender-woche.css):
+//     ansicht: auch 'woche'        7 Tage Mo-So mit Vor/Zurueck; PC 7 Spalten, schmal (Handy) untereinander
+//     kompakt: true,               Vorschau (Hauptseite): nur Titel, Umschalter Liste/Woche/Monat und die Ansicht
+//     eyebrow: 'Vorschau', fuss: '<a ...>',  Vorschau: Zeile ueber dem Titel und HTML unter der Ansicht
+//     onAnsicht: function (v) {},  wenn jemand die Ansicht umschaltet ('liste' | 'woche' | 'monat'), z. B. im Konto speichern
+//     quellen: [function (von, bis) { return Promise.resolve([{ start, end, all_day, title, sub, ico, color, href, busy }]); }],
+//                                  weitere Terminquellen (spaeter z. B. importierte Kalender); in allen Ansichten.
+//                                  start/end: Date oder ISO-Text, end exklusiv (ganztags: Folgetag 00:00).
+//                                  busy: true = nur "belegt" (gestreift wie private Blocker), sonst normaler Termin.
 //   });
-//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.destroy();
+//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
 //   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
+//   Kalender.offeneZusagen(o)     Popup "Zusage gefragt" fuer offene Termine anderer (Wunschliste beim Oeffnen)
+//   Kalender.termine(ev, von, bis) Termine eines (wiederholten) Events im Zeitraum: [{ at, end }]
 //   Kalender.setTheme(id)         Design setzen (sonst laedt mount() das Design der Wunschliste aus wl_profiles)
 //
 // Alle Fenster sind Popups (am Handy als Blatt von unten), kein Vollbild. Farben: das Wunschlisten-Design des Kontos
@@ -31,6 +42,10 @@
     if (!document.querySelector('link[href*="kalender.css"]')) {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = me.src.replace(/kalender\.js/, 'kalender.css');
       document.head.appendChild(l);
+    }
+    if (!document.querySelector('link[href*="kalender-woche.css"]')) {
+      var w = document.createElement('link'); w.rel = 'stylesheet'; w.href = me.src.replace(/kalender\.js.*$/, 'kalender-woche.css');
+      document.head.appendChild(w);
     }
   })();
 
@@ -61,6 +76,10 @@
     if (/last_admin/.test(c)) return 'Die Gruppe braucht mindestens einen Admin.';
     if (/closed/.test(c)) return 'Die Abstimmung ist schon beendet.';
     if (/network/.test(c)) return 'Keine Verbindung. Bitte später noch einmal.';
+    if (/einwilligung_fehlt/.test(c)) return 'Dafür fehlt noch deine Einwilligung.';
+    if (/ab16_fehlt/.test(c)) return 'Bitte bestätige, dass du mindestens 16 Jahre alt bist.';
+    if (/ueber_edge_function/.test(c)) return 'Diese Verknüpfung wird beim Anbieter getrennt. Das kommt mit dem Google-/Microsoft-Import.';
+    if (/pausiert/.test(c)) return 'Die Quelle ist pausiert.';
     if (/check|invalid|violates/.test(c)) return 'Bitte die Eingaben prüfen.';
     return 'Das hat nicht geklappt. Bitte später noch einmal.';
   }
@@ -90,6 +109,48 @@
     if (ev.all_day) return relDay(s) + (e && !sameDay(s, e) ? ' bis ' + relDay(e) : '') + ' · ganztägig';
     return relDay(s) + ', ' + hm(s) + (e ? (sameDay(s, e) ? '–' + hm(e) : ' bis ' + relDay(e) + ', ' + hm(e)) : '') + ' Uhr';
   }
+  // ---------------------------------------------------------------- Wiederholung (supabase/gruppen_kalender_kategorien.sql)
+  // Gespeichert ist nur der erste Termin; die weiteren rechnet die Seite in Ortszeit aus, so wie private.grp_occ:
+  // monatlich am 31. -> Monatsende, jaehrlich am 29.02. -> 28.02. ausser im Schaltjahr, 19:00 bleibt 19:00.
+  var REPEAT = { none: 'Nie', weekly: 'Wöchentlich', monthly: 'Monatlich', yearly: 'Jährlich' };
+  var REPEAT_TXT = { weekly: 'jede Woche', monthly: 'jeden Monat', yearly: 'jedes Jahr' };
+  function isRep(ev) { return !!(ev && ev.status !== 'abstimmung' && REPEAT_TXT[ev.repeat]); }
+  function shiftRep(s, rep, k) {
+    if (rep === 'weekly') return addDays(s, 7 * k);
+    var m = s.getMonth() + (rep === 'monthly' ? k : 12 * k), y = s.getFullYear() + Math.floor(m / 12);
+    m = ((m % 12) + 12) % 12;
+    return new Date(y, m, Math.min(s.getDate(), new Date(y, m + 1, 0).getDate()), s.getHours(), s.getMinutes(), 0, 0);
+  }
+  // Ende fuer "beruehrt den Zeitraum" wie private.grp_end (ohne Ende 2 Stunden, ganztaegig bis Tagesende)
+  function effEnd(at, end, allDay) { return allDay ? addDays(dayStart(end || at), 1) : end || new Date(at.getTime() + 2 * 3600e3); }
+  // Termine eines Events im Zeitraum [von, bis): [{ at, end }]. Einmalige Events kommen wie bisher unveraendert zurueck.
+  function occurrences(ev, von, bis) {
+    var s = new Date(ev.starts_at), e0 = ev.ends_at ? new Date(ev.ends_at) : null;
+    if (!isRep(ev)) return [{ at: s, end: e0 }];
+    // Ende als Wandzeit: gleiche Zahl Tage nach dem Beginn, gleiche Uhrzeit
+    var dd = e0 ? Math.round((dayStart(e0) - dayStart(s)) / 864e5) : 0, span = effEnd(s, e0, ev.all_day) - s;
+    var vonA = new Date(von.getTime() - span), k0;
+    if (ev.repeat === 'weekly') k0 = Math.floor((vonA - s) / (7 * 864e5)) - 1;
+    else k0 = (vonA.getFullYear() - s.getFullYear()) * (ev.repeat === 'monthly' ? 12 : 1) + (ev.repeat === 'monthly' ? vonA.getMonth() - s.getMonth() : 0) - 1;
+    var out = [];
+    for (var k = Math.max(0, k0), n = 0; n < 800; k++, n++) {
+      var a = shiftRep(s, ev.repeat, k);
+      if (a >= bis) break;
+      var e = null;
+      if (e0) { e = addDays(dayStart(a), dd); e.setHours(e0.getHours(), e0.getMinutes(), 0, 0); }
+      if (effEnd(a, e, ev.all_day) > von) out.push({ at: a, end: e });
+    }
+    return out;
+  }
+  // Event so umbauen, dass starts_at/ends_at der naechste Termin ist (fuer Anzeigen wie "Morgen, 19:00")
+  function nextEv(ev) {
+    if (!isRep(ev)) return ev;
+    var now = new Date(), o = occurrences(ev, now, addDays(now, 400))[0];
+    return o ? Object.assign({}, ev, { starts_at: o.at.toISOString(), ends_at: o.end ? o.end.toISOString() : null }) : ev;
+  }
+  function whenRep(ev) { return when(nextEv(ev)) + (isRep(ev) ? ' · 🔁 ' + REPEAT_TXT[ev.repeat] : ''); }
+  function repBadge(ev) { return isRep(ev) ? ' <span class="kal-rep" title="Wiederholt sich ' + REPEAT_TXT[ev.repeat] + '" aria-label="wiederholt sich ' + REPEAT_TXT[ev.repeat] + '">🔁</span>' : ''; }
+
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
   function isWide() { return window.matchMedia('(min-width: 900px)').matches; }
 
@@ -101,6 +162,7 @@
   }
   function typeOf(ev) { return TYPES[ev.type] || TYPES.sonstiges; }
   // Farben aus Zusatz-Eintraegen der Seite nur als Hex-Wert uebernehmen
+  var CHORE_C = '#3ddc84';   // Haushalts-Aufgaben im Kalender
   function color(c, dflt) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : dflt; }
 
   // ---------------------------------------------------------------- Design
@@ -143,9 +205,13 @@
     d.innerHTML = '<div class="kal-dlg-in">' + html + '</div>';
     paintTheme(d);
     document.body.appendChild(d);
+    // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
+    var downOn = false;
+    d.addEventListener('pointerdown', function (e) { downOn = e.target === d; });
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-k-close]')) { e.preventDefault(); d.close(); return; }
-      if (e.target === d && !opts.form) d.close();
+      var bg = downOn && e.target === d; downOn = false;
+      if (bg && !opts.form) d.close();
     });
     d.addEventListener('close', function () { openDlgs = openDlgs.filter(function (x) { return x !== d; }); d.remove(); if (opts.onClose) opts.onClose(); });
     d.showModal();
@@ -181,6 +247,7 @@
     L.push('UID:' + ev.id + '@skeison.de', 'DTSTAMP:' + icsDate(new Date(), false));
     if (ev.all_day) { L.push('DTSTART;VALUE=DATE:' + icsDate(s, true), 'DTEND;VALUE=DATE:' + icsDate(addDays(e || s, 1), true)); }
     else { L.push('DTSTART:' + icsDate(s, false), 'DTEND:' + icsDate(e || new Date(s.getTime() + 2 * 3600e3), false)); }
+    if (isRep(ev)) L.push('RRULE:FREQ=' + { weekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY' }[ev.repeat]);
     L.push('SUMMARY:' + icsText(typeOf(ev).ico + ' ' + ev.title));
     if (ev.place) L.push('LOCATION:' + icsText(ev.place));
     var desc = [ev.note, ev.group ? 'Gruppe: ' + ev.group.name : '', ev.link].filter(Boolean).join('\n');
@@ -223,6 +290,7 @@
     var st = { group: opts.gruppe || null, view: opts.ansicht || (isWide() ? 'monat' : 'liste'), picked: !!opts.ansicht, month: dayStart(new Date()),
       groups: [], data: null, feed: null, seq: 0, alive: true };
     st.month.setDate(1);
+    st.week = weekStart(new Date());
     el.classList.add('kal');
     paintTheme(el);
     loadTheme();
@@ -233,6 +301,41 @@
     function byId(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
     function groupById(id) { return byId(st.groups, id); }
     function dat(k) { return (st.data && st.data[k]) || []; }
+    // Kalenderquellen (supabase/kalender_fundament.sql): in einer Gruppe die Belegt-Zeiten der anderen (busy_fuer_gruppe,
+    // ohne Titel, Ort oder Quelle), in "Mein Kalender" die eigenen Termine (Titel ueber kalender-privat 'liste', nur fuer
+    // mich entschluesselt) und eigene Bloecke ohne Details. Fehlt die Datenbank-Erweiterung (alte Datenbank), bleibt alles wie bisher.
+    function kalPrivat(r, group) {
+      var von = r[0], bis = new Date(Math.min(r[1].getTime(), r[0].getTime() + 62 * 864e5)), me = uid();
+      function ganz(a, e) { return a.getHours() === 0 && a.getMinutes() === 0 && e.getHours() === 0 && e.getMinutes() === 0 && e - a >= 864e5 - 36e5; }
+      if (group) {
+        return Promise.all([rpc('busy_fuer_gruppe', { p_gruppe: group, p_von: von.toISOString(), p_bis: bis.toISOString() }), rpc('grp_members_of', { p_group: group })]).then(function (x) {
+          var who = {}; (x[1] || []).forEach(function (m) { who[m.id] = m; });
+          return (x[0] || []).filter(function (b) { return b.user_id !== me && who[b.user_id]; }).map(function (b) {
+            var a = new Date(b.start_at), e = new Date(b.end_at);
+            return { kind: 'busy', at: a, end: e, ganz: ganz(a, e), p: who[b.user_id] };
+          });
+        }).catch(function () { return []; });
+      }
+      return Api.get('calendar_sources', 'select=id,bezeichnung,mit_details,status&order=created_at').then(function (qs) {
+        if (!qs || !qs.length) return [];
+        var name = {}; qs.forEach(function (q) { name[q.id] = q.bezeichnung; });
+        var zeit = '&start_at=lt.' + encodeURIComponent(bis.toISOString()) + '&end_at=gt.' + encodeURIComponent(von.toISOString());
+        return Promise.all([
+          qs.some(function (q) { return q.mit_details; }) ? Api.fn('kalender-privat', { aktion: 'liste', von: von.toISOString(), bis: bis.toISOString() }).catch(function () { return null; }) : null,
+          Api.get('busy_blocks', 'select=source_id,start_at,end_at,ganztags' + zeit + '&order=start_at&limit=3000').catch(function () { return []; })
+        ]).then(function (x) {
+          var out = [], termine = (x[0] && x[0].termine) || [];
+          termine.forEach(function (t) { out.push({ kind: 'mine', at: new Date(t.start_at), end: new Date(t.end_at), ganz: t.ganztags, t: t, quelle: name[t.source_id] }); });
+          // Bloecke, zu denen es einen Termin mit Titel gibt, nicht doppelt zeigen
+          (x[1] || []).forEach(function (b) {
+            var a = new Date(b.start_at), e = new Date(b.end_at);
+            if (termine.some(function (t) { return t.source_id === b.source_id && new Date(t.start_at) < e && new Date(t.end_at) > a; })) return;
+            out.push({ kind: 'ownbusy', at: a, end: e, ganz: b.ganztags, quelle: name[b.source_id] });
+          });
+          return out;
+        });
+      }).catch(function () { return []; });
+    }
     // Einladung beantworten (Hinweis oben, Glocke, Gruppenliste); danach neu laden
     function answerInvite(btn, gid, yes, then) {
       return busy(btn, rpc('grp_answer_invite', { p_group: gid, p_accept: yes })).then(function () {
@@ -241,6 +344,7 @@
     }
 
     function range() {
+      if (st.view === 'woche') return [st.week, addDays(st.week, 7)];
       if (st.view === 'monat') {
         var first = new Date(st.month), off = (first.getDay() + 6) % 7, s = addDays(first, -off);
         return [s, addDays(s, 42)];
@@ -254,10 +358,15 @@
       var my = ++st.seq, r = range();
       // Zusatz-Eintraege der einbindenden Seite (z. B. Besorgungstermine der Wunschliste); nur in "Mein Kalender"
       var extra = opts.extras && !st.group ? Promise.resolve().then(function () { return opts.extras(r[0], r[1]); }).catch(function () { return []; }) : [];
+      // Haushalt: kommende Aufgaben als virtuelle Termine und Vorschlag "Gruppe fuer den Haushalt" (nicht im Spiele-Kalender)
+      var hh = !opts.arten;
+      if (opts.quellen && opts.quellen.length) extra = Promise.all([extra, loadQuellen(r)]).then(function (a) { if (my === st.seq) st.src = a[1]; return a[0]; });
       return Promise.all([rpc('grp_my_groups'), rpc('grp_calendar', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }),
-        rpc('grp_feed').catch(function () { return null; }), extra]).then(function (x) {
+        rpc('grp_feed').catch(function () { return null; }), extra,
+        hh ? rpc('hh_calendar_chores', { p_from: r[0].toISOString(), p_to: r[1].toISOString(), p_group: st.group }).catch(function () { return []; }) : [],
+        hh && !st.group ? rpc('hh_calendar_suggestions').catch(function () { return []; }) : [], kalPrivat(r, st.group)]).then(function (x) {
         if (my !== st.seq || !st.alive) return;
-        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || [];
+        st.groups = x[0] || []; st.data = x[1]; st.feed = x[2]; st.extra = x[3] || []; st.chores = x[4] || []; st.hhSuggest = x[5] || []; st.priv = x[6] || [];
         if (st.group && !groupById(st.group)) { st.group = null; return reload(); }
         render();
       }, function (e) {
@@ -270,21 +379,27 @@
 
     // ------------------------------------------------ Eintraege eines Zeitraums als einheitliche Liste
     function items() {
-      var out = [];
+      var out = [], r = range();
       dat('events').forEach(function (ev) {
         if (opts.arten && opts.arten.indexOf(ev.type) < 0) return;
-        out.push({ kind: 'event', at: new Date(ev.starts_at), end: ev.ends_at ? new Date(ev.ends_at) : null, ev: ev });
+        // wiederholte Events: jeder Termin im Zeitraum ein eigener Eintrag (eine Zusage fuer die ganze Serie)
+        occurrences(ev, r[0], r[1]).forEach(function (o) { out.push({ kind: 'event', at: o.at, end: o.end, ev: ev }); });
       });
       if (!opts.arten || opts.arten.indexOf('geburtstag') >= 0) dat('birthdays').forEach(function (b) { out.push({ kind: 'bday', at: fromYmd(b.date), b: b }); });
       dat('blocks').forEach(function (b) { out.push({ kind: 'block', at: new Date(b.starts_at), end: new Date(b.ends_at), bl: b }); });
+      (st.chores || []).forEach(function (c) { out.push({ kind: 'chore', at: fromYmd(c.date), c: c }); });
+      (st.src || []).forEach(function (x) { out.push(srcItem(x)); });
       (st.group ? [] : st.extra || []).forEach(function (x) { if (x && x.date) out.push({ kind: 'extra', at: dayStart(new Date(x.date)), x: x }); });
-      var RANK = { extra: 0, bday: 1 };
+      // Kalenderquellen: in einer Gruppe die anderen nur als "belegt", in "Mein Kalender" die eigenen Termine
+      (st.priv || []).forEach(function (p) { out.push(p); });
+      var RANK = { extra: 0, bday: 1, chore: 3 };
       out.sort(function (a, b) { return a.at - b.at || (a.kind in RANK ? RANK[a.kind] : 2) - (b.kind in RANK ? RANK[b.kind] : 2); });
       return out;
     }
     // alle Tage, die ein Eintrag beruehrt (mehrtaegige Events)
     function daysOf(it) {
-      var s = dayStart(it.at), e = it.end ? dayStart(it.kind === 'event' && !it.ev.all_day && it.end.getHours() === 0 && it.end.getMinutes() === 0 ? addDays(it.end, -1) : it.end) : s, out = [];
+      var mitternacht = it.end && it.end.getHours() === 0 && it.end.getMinutes() === 0 && it.end > it.at && (it.kind === 'event' ? !it.ev.all_day : it.kind !== 'block');
+      var s = dayStart(it.at), e = it.end ? dayStart(mitternacht ? addDays(it.end, -1) : it.end) : s, out = [];
       if (e < s) e = s;
       for (var x = s, n = 0; x <= e && n < 62; x = addDays(x, 1), n++) out.push(ymd(x));
       return out;
@@ -293,17 +408,37 @@
     function groupLabel(id) { var g = groupById(id); return g ? '<span class="kal-gtag">' + esc(g.emoji) + ' ' + esc(g.name) + '</span>' : ''; }
 
     function itemRow(it, compact) {
+      if (it.kind === 'src') return srcRow(it, compact);
       if (it.kind === 'extra') {
         var x = it.x, tag = x.href ? 'a' : 'span';
         return '<' + tag + ' class="kal-item extra"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + color(x.color, 'var(--k-acc)') + '">' +
           '<span class="kal-time">' + esc(x.ico || '🛍️') + '</span><span class="kal-it"><b>' + esc(x.title) + '</b>' +
           (compact || !x.sub ? '' : '<small>' + esc(x.sub) + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
       }
+      if (it.kind === 'chore') {
+        var c = it.c, w = c.who;
+        return '<a class="kal-item chore' + (c.mine ? ' mine' : '') + '" href="' + ROOT + 'haushalt/?h=' + esc(c.household) + '" style="--t:' + CHORE_C + '">' +
+          '<span class="kal-time">' + esc(c.emoji || '🧹') + '</span><span class="kal-it"><b>' + esc(c.title) + (c.overdue ? ' <em class="kal-at">liegt noch</em>' : '') + '</b>' +
+          (compact ? '' : '<small>' + [w ? (c.mine ? 'Du bist dran' : esc(w.name) + ' ist dran') : c.mode === 'frei' ? 'Wer Zeit hat' : 'Noch niemand',
+            st.group ? '' : esc(c.household_emoji + ' ' + c.household_name)].filter(Boolean).join(' · ') + '</small>') + '</span>' +
+          (w ? avatar(w, 'sm') : '') + '<span class="kal-arr">→</span></a>';
+      }
       if (it.kind === 'bday') {
         var b = it.b;
         return '<button type="button" class="kal-item bday" data-k="bday" data-id="' + esc(b.id) + '" style="--t:' + TYPES.geburtstag.c + '">' +
           '<span class="kal-time">🎂</span><span class="kal-it"><b>' + (b.me ? 'Dein Geburtstag' : esc(b.name) + ' hat Geburtstag') + (b.age ? ' <small>(' + b.age + ')</small>' : '') + '</b>' +
           (compact ? '' : '<small>' + (b.me ? 'So sehen es deine Gruppen' : 'Geburtstag') + '</small>') + '</span>' + avatar(b, 'sm') + '</button>';
+      }
+      if (it.kind === 'busy') {
+        // fremde Zeiten: nur Person und "belegt", nie Titel, Ort oder Quelle
+        return '<div class="kal-item busy"><span class="kal-time">' + (it.ganz ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' + avatar(it.p, 'xs') + ' ' + esc(it.p.name || 'Jemand') + ' · belegt</b>' +
+          (compact ? '' : '<small>bis ' + (sameDay(it.at, it.end) ? hm(it.end) : relDay(it.end) + ', ' + hm(it.end)) + ' Uhr · aus Kalender</small>') + '</span></div>';
+      }
+      if (it.kind === 'mine' || it.kind === 'ownbusy') {
+        var t0 = it.t || {};
+        return '<div class="kal-item privat' + (it.kind === 'ownbusy' ? ' ownbusy' : '') + '"><span class="kal-time">' + (it.ganz ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' +
+          (it.kind === 'mine' ? '📅 ' + esc(t0.titel || 'Termin') : '⏳ belegt') + '</b>' +
+          (compact ? '' : '<small>' + [it.kind === 'mine' ? esc(t0.ort) : '', esc(it.quelle || ''), 'nur für dich'].filter(Boolean).join(' · ') + '</small>') + '</span></div>';
       }
       if (it.kind === 'block') {
         var bl = it.bl;
@@ -316,7 +451,7 @@
       var mine = ev.my ? '<span class="kal-my ' + ev.my + '">' + ANSWER_ICO[ev.my] + '</span>' : '<span class="kal-my open" title="Noch nicht geantwortet">•</span>';
       return '<button type="button" class="kal-item" data-k="event" data-id="' + esc(ev.id) + '" style="--t:' + t.c + '">' +
         '<span class="kal-time">' + (ev.all_day ? 'ganzt.' : hm(it.at)) + '</span>' +
-        '<span class="kal-it"><b>' + t.ico + ' ' + esc(ev.title) + (ev.mentioned && !ev.my ? ' <em class="kal-at">@ dich</em>' : '') + '</b>' +
+        '<span class="kal-it"><b>' + t.ico + ' ' + esc(ev.title) + repBadge(ev) + (ev.mentioned && !ev.my ? ' <em class="kal-at">@ dich</em>' : '') + '</b>' +
         (compact ? '' : '<small>' + [st.group ? '' : groupLabel(ev.group_id), esc(ev.place)].filter(Boolean).join(' · ') + '</small>') + '</span>' +
         count + mine + '</button>';
     }
@@ -329,6 +464,12 @@
           '<small>' + (g.invited_by ? esc(g.invited_by.name) + ' hat dich eingeladen · ' : '') + plural(g.members, 'Mitglied', 'Mitglieder') + '</small></span>' +
           '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-k="inv-no" data-id="' + esc(g.id) + '">Ablehnen</button>' +
           '<button type="button" class="kal-btn small" data-k="inv-yes" data-id="' + esc(g.id) + '">Annehmen</button></span></div>';
+      });
+      (st.group ? [] : st.hhSuggest || []).forEach(function (s) {
+        h += '<div class="kal-banner hh"><span class="kal-bico">' + esc(s.emoji || '🏠') + '</span><span><b>' + (s.group ? 'Kalender von „' + esc(s.name) + '“ beitreten?' : 'Gruppe für „' + esc(s.name) + '“?') + '</b>' +
+          '<small>Alle aus dem Haushalt: kommende Aufgaben mit der Person, die dran ist, und eure Geburtstage.' + (s.group ? '' : ' Die anderen werden eingeladen.') + '</small></span>' +
+          '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-k="hh-cal-no" data-id="' + esc(s.id) + '">Nein danke</button>' +
+          '<button type="button" class="kal-btn small" data-k="hh-cal" data-id="' + esc(s.id) + '">' + (s.group ? 'Beitreten' : 'Gruppe anlegen') + '</button></span></div>';
       });
       dat('polls').forEach(function (p) {
         var pg = st.group ? null : groupById(p.group_id);
@@ -347,6 +488,7 @@
     }
 
     function listView() {
+      if (st.view === 'woche') return weekView();
       var all = items(), byDay = {}, keys = [];
       all.forEach(function (it) {
         // in der Liste zaehlt der erste Tag ab heute
@@ -365,7 +507,10 @@
     }
 
     function chipStyle(it) {
+      if (it.kind === 'src') return srcStyle(it);
+      if (it.kind === 'chore') return { ico: esc(it.c.emoji || '🧹'), c: CHORE_C };
       return it.kind === 'bday' ? TYPES.geburtstag : it.kind === 'block' ? { ico: '🔒', c: '#6b6b6b' }
+        : it.kind === 'busy' || it.kind === 'ownbusy' ? { ico: '⏳', c: '#6b6b6b' } : it.kind === 'mine' ? { ico: '📅', c: '#9aa3b5' }
         : it.kind === 'extra' ? { ico: esc(it.x.ico || '🛍️'), c: color(it.x.color, 'var(--k-acc)') } : typeOf(it.ev);
     }
     function monthView() {
@@ -381,8 +526,10 @@
           '<span class="kal-dn">' + d.getDate() + '</span>' +
           list.slice(0, 3).map(function (it) {
             var c = chipStyle(it);
-            var label = it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title) : it.ev.title;
-            return '<span class="kal-chip' + (it.kind === 'block' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + '</span>';
+            if (it.kind === 'src') return srcChip(it, c);
+            var label = it.kind === 'chore' ? it.c.title : it.kind === 'bday' ? it.b.name : it.kind === 'block' ? (it.bl.title || 'Privat') : it.kind === 'extra' ? (it.x.short || it.x.title)
+              : it.kind === 'busy' ? (it.p.name || 'Jemand') + ' belegt' : it.kind === 'ownbusy' ? 'belegt' : it.kind === 'mine' ? (it.t.titel || 'Termin') : it.ev.title;
+            return '<span class="kal-chip' + (it.kind === 'block' || it.kind === 'busy' || it.kind === 'ownbusy' ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(label) + (it.kind === 'event' && isRep(it.ev) ? '<i class="kal-rep" title="wiederholt sich">🔁</i>' : '') + '</span>';
           }).join('') + (list.length > 3 ? '<span class="kal-more">+' + (list.length - 3) + '</span>' : '') +
           (list.length ? '<span class="kal-dots" aria-hidden="true">' + list.slice(0, 4).map(function (it) {
             return '<i style="background:' + chipStyle(it).c + '"></i>'; }).join('') + '</span>' : '') +
@@ -391,7 +538,77 @@
       return h + '</div></div>';
     }
 
+    // ------------------------------------------------ Woche, Vorschau, weitere Quellen
+    // Eigener Block, damit Aenderungen an Liste/Monat und an diesem Teil getrennt bleiben (Aussehen: kalender-woche.css).
+    var WD2 = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    function weekStart(d) { var x = dayStart(d); return addDays(x, -((x.getDay() + 6) % 7)); }
+    function weekLabel(s) {
+      var e = addDays(s, 6);
+      if (s.getMonth() === e.getMonth()) return s.getDate() + '.–' + e.getDate() + '. ' + MON[e.getMonth()] + ' ' + e.getFullYear();
+      return s.getDate() + '. ' + MON[s.getMonth()] + (s.getFullYear() !== e.getFullYear() ? ' ' + s.getFullYear() : '') + ' – ' + e.getDate() + '. ' + MON[e.getMonth()] + ' ' + e.getFullYear();
+    }
+    function weekChip(it, k) {
+      // Arten, die die Woche nicht kennt (z. B. aus spaeteren Erweiterungen), wie in der Liste zeigen
+      if (['event', 'bday', 'block', 'extra', 'src'].indexOf(it.kind) < 0) return itemRow(it, true);
+      var c = chipStyle(it), first = ymd(dayStart(it.at)) === k, t = '', label, attr, tag = 'button', cls = '';
+      if (it.kind === 'event') { t = it.ev.all_day || !first ? '' : hm(it.at); label = it.ev.title; attr = ' data-k="event" data-id="' + esc(it.ev.id) + '"'; cls = it.ev.my ? ' my-' + it.ev.my : ''; }
+      else if (it.kind === 'bday') { label = it.b.me ? 'Dein Geburtstag' : it.b.name; attr = ' data-k="bday" data-id="' + esc(it.b.id) + '"'; }
+      else if (it.kind === 'block') { t = it.bl.all_day || !first ? '' : hm(it.at); label = it.bl.title || 'Privat'; attr = ' data-k="block" data-id="' + esc(it.bl.id) + '"'; cls = ' block'; }
+      else {
+        var x = it.x; label = it.kind === 'src' ? (x.title || (x.busy ? 'Belegt' : 'Termin')) : (x.short || x.title);
+        if (it.kind === 'src' && !x.all_day && first) t = hm(it.at);
+        if (it.kind === 'src' && x.busy) cls = ' block';
+        tag = x.href ? 'a' : 'span'; attr = x.href ? ' href="' + esc(x.href) + '"' : '';
+      }
+      return '<' + tag + (tag === 'button' ? ' type="button"' : '') + ' class="kal-wchip' + cls + '"' + attr + ' style="--t:' + c.c + '" title="' + esc(label) + '">' +
+        (t ? '<span class="kal-wt">' + t + '</span>' : '') + '<span class="kal-wn"><i>' + c.ico + '</i> ' + esc(label) + '</span>' +
+        (it.kind === 'event' && it.ev.my ? '<span class="kal-my ' + it.ev.my + '" aria-label="' + ANSWER[it.ev.my] + '">' + ANSWER_ICO[it.ev.my] + '</span>' : '') + '</' + tag + '>';
+    }
+    function weekView() {
+      var all = items(), byDay = {}, today = ymd(new Date()), s = st.week, now = sameDay(s, weekStart(new Date()));
+      all.forEach(function (it) { daysOf(it).forEach(function (k) { (byDay[k] = byDay[k] || []).push(it); }); });
+      var h = '<div class="kal-week"><div class="kal-mhead"><button type="button" class="kal-icon" data-k="wprev" aria-label="Vorige Woche">‹</button>' +
+        '<h3>' + weekLabel(s) + '</h3><button type="button" class="kal-icon" data-k="wnext" aria-label="Nächste Woche">›</button>' +
+        '<button type="button" class="kal-btn small ghost" data-k="wtoday"' + (now ? ' disabled' : '') + '>Heute</button></div><div class="kal-wgrid">';
+      for (var i = 0; i < 7; i++) {
+        var d = addDays(s, i), k = ymd(d), list = byDay[k] || [];
+        h += '<section class="kal-wday' + (k === today ? ' today' : '') + (k < today ? ' past' : '') + '">' +
+          '<button type="button" class="kal-whead" data-k="day" data-day="' + k + '" aria-label="' + fmtDay(d) + (k === today ? ' (heute)' : '') + ', ' + plural(list.length, 'Eintrag', 'Einträge') + '">' +
+          '<span>' + WD2[i] + '</span><b>' + d.getDate() + '.</b>' + (k === today ? '<small>Heute</small>' : '') + '</button>' +
+          '<div class="kal-wlist">' + (list.length ? list.map(function (it) { return weekChip(it, k); }).join('') : '<span class="kal-wfree">frei</span>') + '</div></section>';
+      }
+      return h + '</div></div>';
+    }
+    // Vorschau (opts.kompakt): Titel, Umschalter und Ansicht; Gruppen, Glocke und Hinweise gibt es im ganzen Kalender
+    function renderKompakt() {
+      var v = st.view, title = v === 'woche' ? 'Deine Woche' : v === 'monat' ? 'Dein Monat' : 'Was kommt';
+      var seg = '<div class="kal-seg" role="group" aria-label="Ansicht">' + [['liste', 'Liste'], ['woche', 'Woche'], ['monat', 'Monat']].map(function (x) {
+        return '<button type="button" data-k="view" data-v="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      var none = !st.groups.length ? '<p class="kal-muted kal-wnone">Du bist noch in keiner Gruppe. Im ganzen Kalender legst du eine an und lädst Freunde ein.</p>' : '';
+      el.classList.add('kompakt');
+      el.innerHTML = '<div class="kal-top"><div class="kal-title"><p class="kal-eyebrow">' + esc(opts.eyebrow || 'Gruppen-Kalender') + '</p><h2>' + title + '</h2></div>' +
+        '<div class="kal-tools">' + seg + '</div></div>' + none + '<div class="kal-body">' + (v === 'monat' ? monthView() : listView()) + '</div>' + (opts.fuss || '');
+    }
+    // weitere Terminquellen (opts.quellen): Fehler einer Quelle blenden nur diese aus
+    function loadQuellen(r) {
+      return Promise.all(opts.quellen.map(function (f) { return Promise.resolve().then(function () { return f(r[0], r[1]); }).catch(function () { return []; }); }))
+        .then(function (l) { return [].concat.apply([], l.map(function (x) { return Array.isArray(x) ? x : []; })).filter(function (x) { return x && x.start && !isNaN(new Date(x.start)); }); });
+    }
+    function srcItem(x) {
+      var s = new Date(x.start), e = x.end ? new Date(x.end) : null;
+      return { kind: 'src', at: s, end: e && e > s ? new Date(e - 1) : null, x: x };
+    }
+    function srcStyle(it) { return { ico: esc(it.x.ico || (it.x.busy ? '⛔' : '📌')), c: it.x.busy ? '#6b6b6b' : color(it.x.color, 'var(--k-acc)') }; }
+    function srcChip(it, c) { return '<span class="kal-chip' + (it.x.busy ? ' block' : '') + '" style="--t:' + c.c + '"><i>' + c.ico + '</i>' + esc(it.x.title || (it.x.busy ? 'Belegt' : 'Termin')) + '</span>'; }
+    function srcRow(it, compact) {
+      var x = it.x, tag = x.href ? 'a' : 'span';
+      return '<' + tag + ' class="kal-item src' + (x.busy ? ' block' : '') + '"' + (x.href ? ' href="' + esc(x.href) + '"' : '') + ' style="--t:' + srcStyle(it).c + '">' +
+        '<span class="kal-time">' + (x.all_day ? 'ganzt.' : hm(it.at)) + '</span><span class="kal-it"><b>' + srcStyle(it).ico + ' ' + esc(x.title || (x.busy ? 'Belegt' : 'Termin')) + '</b>' +
+        (compact || !(x.sub || x.busy) ? '' : '<small>' + esc(x.sub || 'Belegt') + '</small>') + '</span>' + (x.href ? '<span class="kal-arr">→</span>' : '') + '</' + tag + '>';
+    }
+
     function render() {
+      if (opts.kompakt) return renderKompakt();
       var gs = myGroups(), unread = st.feed ? st.feed.unread : 0, g = st.group ? groupById(st.group) : null;
       var chips = opts.gruppe ? '' : '<div class="kal-chips" role="tablist" aria-label="Gruppe wählen">' +
         '<button type="button" role="tab" class="kal-fchip' + (!st.group ? ' on' : '') + '" aria-selected="' + !st.group + '" data-k="group" data-id="">🗓️ Mein Kalender</button>' +
@@ -399,6 +616,7 @@
         '<button type="button" class="kal-fchip add" data-k="groups">+ Gruppe</button></div>';
       var top = '<div class="kal-top"><div class="kal-title"><p class="kal-eyebrow">Gruppen-Kalender</p><h2>' + (g ? esc(g.emoji) + ' ' + esc(g.name) : 'Mein Kalender') + '</h2></div>' +
         '<div class="kal-tools"><div class="kal-seg" role="group" aria-label="Ansicht"><button type="button" data-k="view" data-v="liste" aria-pressed="' + (st.view === 'liste') + '">Was kommt</button>' +
+        '<button type="button" data-k="view" data-v="woche" aria-pressed="' + (st.view === 'woche') + '">Woche</button>' +
         '<button type="button" data-k="view" data-v="monat" aria-pressed="' + (st.view === 'monat') + '">Monat</button></div>' +
         '<button type="button" class="kal-icon bell" data-k="bell" aria-label="Neu in deinen Gruppen' + (unread ? ': ' + unread + ' neu' : '') + '">🔔' + (unread ? '<b class="kal-dot">' + (unread > 9 ? '9+' : unread) + '</b>' : '') + '</button>' +
         '<button type="button" class="kal-icon" data-k="settings" aria-label="Einstellungen">⚙️</button>' +
@@ -418,6 +636,8 @@
       var b = e.target.closest('[data-k]'); if (!b || !el.contains(b)) return;
       var k = b.getAttribute('data-k'), id = b.getAttribute('data-id');
       if (k === 'retry') return reload();
+      if (k === 'view' && opts.onAnsicht) try { opts.onAnsicht(b.getAttribute('data-v')); } catch (x) {}
+      if (k === 'wprev' || k === 'wnext' || k === 'wtoday') { st.week = k === 'wtoday' ? weekStart(new Date()) : addDays(st.week, k === 'wprev' ? -7 : 7); return reload(); }
       if (k === 'view') { st.view = b.getAttribute('data-v'); st.picked = true; return reload(); }
       if (k === 'group') { st.group = id || null; return reload(); }
       if (k === 'prev' || k === 'next') { st.month = new Date(st.month.getFullYear(), st.month.getMonth() + (k === 'prev' ? -1 : 1), 1); return reload(); }
@@ -434,6 +654,10 @@
       if (k === 'groups') return openGroups();
       if (k === 'group-manage') return openGroup(id);
       if (k === 'inv-yes' || k === 'inv-no') return answerInvite(b, id, k === 'inv-yes');
+      if (k === 'hh-cal') return busy(b, rpc('hh_calendar_group', { p_household: id })).then(function (g) {
+        toast('Gruppe für den Haushalt angelegt 🏠'); changed(); st.group = g || null; reload(); }, function (err) { toast(errText(err)); });
+      if (k === 'hh-cal-no') return busy(b, rpc('hh_calendar_hint', { p_household: id, p_off: true })).then(function () {
+        toast('Ausgeblendet. Im Haushalt lässt sich die Gruppe jederzeit anlegen.'); reload(); }, function (err) { toast(errText(err)); });
     }
     el.addEventListener('click', onClick);
 
@@ -492,7 +716,8 @@
           var rs = ev.rsvps || [], by = { yes: [], maybe: [], no: [] };
           rs.forEach(function (r) { (by[r.answer] || []).push(r); });
           var h = head(t.ico + ' ' + t.name + ' · ' + esc(ev.group.emoji) + ' ' + esc(ev.group.name), esc(ev.title));
-          h += '<div class="kal-evmeta" style="--t:' + t.c + '"><p class="kal-when">🕒 ' + esc(when(ev)) + '</p>' +
+          h += '<div class="kal-evmeta" style="--t:' + t.c + '"><p class="kal-when">🕒 ' + esc(when(nextEv(ev))) + '</p>' +
+            (isRep(ev) ? '<p class="kal-repline">🔁 ' + REPEAT[ev.repeat] + ' <small class="kal-muted">· seit ' + fmtDay(new Date(ev.starts_at)) + ' ' + new Date(ev.starts_at).getFullYear() + ' · Zusage gilt für alle Termine</small></p>' : '') +
             (ev.place ? '<p>📍 ' + esc(ev.place) + '</p>' : '') +
             (ev.link ? '<p>🔗 <a href="' + esc(ev.link) + '" target="_blank" rel="noopener noreferrer">' + esc(ev.link.replace(/^https?:\/\//, '').slice(0, 48)) + '</a></p>' : '') +
             (ev.note ? '<p class="kal-note">' + esc(ev.note) + '</p>' : '') +
@@ -578,7 +803,9 @@
         var tm = getTime(); if (!tm || !members.length) return paintM(null);
         var ids = members.filter(function (m) { return !m.me && m.status === 'member'; }).map(function (m) { return m.id; }), my = ++seq;
         wrap.setAttribute('aria-busy', 'true');
-        rpc('grp_availability', { p_users: ids, p_from: tm[0].toISOString(), p_to: tm[1].toISOString(), p_skip_event: skipEvent || null }).then(function (rows) {
+        var args = { p_users: ids, p_from: tm[0].toISOString(), p_to: tm[1].toISOString(), p_skip_event: skipEvent || null };
+        // mit Gruppe: importierte Kalender zaehlen nur, wenn die Person sie in dieser Gruppe zeigt (alte Datenbank: ohne p_group)
+        rpc('grp_availability', Object.assign({ p_group: groupId || null }, args)).catch(function () { return rpc('grp_availability', args); }).then(function (rows) {
           if (my !== seq) return;   // eine neuere Abfrage laeuft (Zeit wurde geaendert)
           wrap.removeAttribute('aria-busy');
           var map = {}; (rows || []).forEach(function (r) { map[r.user_id] = r.busy; }); paintM(map);
@@ -627,6 +854,8 @@
       var gid = ev ? ev.group_id : pre.group || st.group || (myGroups()[0] || {}).id;
       var mentions = ev ? (ev.mentions || []).map(function (m) { return m.id; }) : [];
       var allDay = ev ? ev.all_day : pre.type === 'geburtstag';
+      // Wiederholung: Geburtstag ist von selbst jaehrlich (bleibt aenderbar)
+      var repeat = ev ? (REPEAT[ev.repeat] ? ev.repeat : 'none') : REPEAT[pre.repeat] ? pre.repeat : pre.type === 'geburtstag' ? 'yearly' : 'none';
       // laufende Abstimmung: nur Texte aendern, die Zeiten kommen aus den Vorschlaegen
       var poll = ev && ev.status === 'abstimmung';
       var d = popup(head(ev ? (poll ? 'Abstimmung bearbeiten' : 'Event bearbeiten') : 'Neues Event', ev ? esc(ev.title) : 'Was steht an?') +
@@ -635,7 +864,10 @@
         '<div class="kal-whenf"' + (poll ? ' hidden' : '') + '><label class="kal-switch"><input type="checkbox" name="all_day"' + (allDay ? ' checked' : '') + '><span>Ganztägig</span></label>' +
         '<div class="kal-row"><label>Datum<input type="date" name="date" required value="' + ymd(s) + '"></label>' +
         '<label class="t">Von<input type="time" name="from" value="' + hm(s) + '"></label><label class="t">Bis<input type="time" name="to" value="' + (e2 ? hm(e2) : '') + '"></label></div>' +
-        '<label>Bis Datum <small>(optional, mehrtägig)</small><input type="date" name="date2" value="' + (e2 && !sameDay(s, e2) ? ymd(e2) : '') + '"></label></div>' +
+        '<label>Bis Datum <small>(optional, mehrtägig)</small><input type="date" name="date2" value="' + (e2 && !sameDay(s, e2) ? ymd(e2) : '') + '"></label>' +
+        '<label class="kal-repeat">🔁 Wiederholen<select name="repeat">' + Object.keys(REPEAT).map(function (k) {
+          return '<option value="' + k + '"' + (k === repeat ? ' selected' : '') + '>' + REPEAT[k] + '</option>'; }).join('') + '</select></label>' +
+        (ev && isRep(ev) ? '<p class="kal-help">Änderungen gelten für alle Termine der Serie. Das Datum ist der erste Termin.</p>' : '') + '</div>' +
         (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ im Event wird daraus ein fester Termin.</p>' : '') +
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200" placeholder="z. B. bei Anna, Discord, Stadtpark" value="' + esc(ev ? ev.place : '') + '"></label>' +
         '<label>Link <small>(optional, z. B. Discord)</small><input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(ev ? ev.link : '') + '"></label>' +
@@ -655,7 +887,13 @@
       function sync() { $$('.t', f).forEach(function (l) { l.hidden = f.all_day.checked; }); }
       sync();
       var mp = mentionPicker($('.kal-mwrap', f), gid, poll ? function () { return null; } : times, mentions, ev && ev.id);
-      f.addEventListener('change', function (e) { if (e.target.name === 'group') mp.load(e.target.value); if (e.target.name === 'all_day') sync(); mp.refresh(); });
+      f.addEventListener('change', function (e) {
+        if (e.target.name === 'group') mp.load(e.target.value);
+        // Kategorie Geburtstag: ganztaegig und jaehrlich vorauswaehlen (beides bleibt aenderbar)
+        if (e.target.name === 'type' && e.target.value === 'geburtstag' && !poll) { f.all_day.checked = true; f.repeat.value = 'yearly'; sync(); }
+        if (e.target.name === 'all_day' || e.target.name === 'type') sync();
+        mp.refresh();
+      });
       f.addEventListener('input', function (e) { if (/date|from|to/.test(e.target.name)) mp.refresh(); });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -665,10 +903,15 @@
         if (f.date2.value && f.date2.value < f.date.value) { msg.textContent = 'Das Bis-Datum liegt vor dem Datum.'; return f.date2.focus(); }
         if (link && !/^https?:\/\//i.test(link)) { msg.textContent = 'Der Link muss mit https:// beginnen.'; return f.link.focus(); }
         var ad = f.all_day.checked, endIso = ad ? (f.date2.value ? local(f.date2.value).toISOString() : null) : (f.to.value || f.date2.value ? tm[1].toISOString() : null);
+        var rp = poll ? 'none' : f.repeat.value, maxDays = { weekly: 7, monthly: 28, yearly: 365 }[rp];
+        if (maxDays && effEnd(tm[0], endIso ? new Date(endIso) : null, ad) - tm[0] > maxDays * 864e5) { msg.textContent = 'Ein Termin, der sich wiederholt, darf nicht länger dauern als bis zur nächsten Wiederholung.'; return; }
         var btn = $('[type=submit]', f);
-        busy(btn, rpc('grp_save_event', { p_id: ev ? ev.id : null, p_group: ev ? ev.group_id : f.group.value, p_type: f.type.value, p_title: title,
+        var args = { p_id: ev ? ev.id : null, p_group: ev ? ev.group_id : f.group.value, p_type: f.type.value, p_title: title,
           p_starts_at: tm[0].toISOString(), p_ends_at: endIso, p_all_day: ad, p_place: f.place.value.trim(), p_link: link, p_note: f.note.value.trim(),
-          p_mentions: mentions, p_ref_app: ev ? ev.ref_app : pre.ref_app || null, p_ref_id: ev ? ev.ref_id : pre.ref_id || null })).then(function (id) {
+          p_mentions: mentions, p_ref_app: ev ? ev.ref_app : pre.ref_app || null, p_ref_id: ev ? ev.ref_id : pre.ref_id || null };
+        // p_repeat nur, wenn es um eine Wiederholung geht (so speichert die Seite auch mit einer Datenbank ohne die Erweiterung)
+        if (!poll && (rp !== 'none' || (ev && isRep(ev)))) args.p_repeat = rp;
+        busy(btn, rpc('grp_save_event', args)).then(function (id) {
           toast(ev ? 'Gespeichert ✓' : 'Event angelegt 🎉'); d.close(); changed(); reload(); if (pre.onSaved) pre.onSaved(id);
         }, function (err) { msg.textContent = errText(err); });
       });
@@ -758,10 +1001,10 @@
       var g = it.group ? esc(it.group.emoji) + ' ' + esc(it.group.name) : '', ev = it.event, by = it.by ? esc(it.by.name) : 'Jemand';
       switch (it.kind) {
         case 'invite': return ['📨', by + ' lädt dich in „' + esc(it.group.name) + '“ ein', g];
-        case 'event': return [typeOf(ev).ico, by + ' hat „' + esc(ev.title) + '“ angelegt', g + ' · ' + esc(when(ev))];
+        case 'event': return [typeOf(ev).ico, by + ' hat „' + esc(ev.title) + '“ angelegt', g + ' · ' + esc(whenRep(ev))];
         case 'poll': return ['🗳️', by + ' sucht einen Termin: „' + esc(ev.title) + '“', g + (ev.voted ? ' · abgestimmt' : ' · stimm ab')];
-        case 'mention': return ['@', by + ' fragt, ob du Zeit hast: „' + esc(ev.title) + '“', g + ' · ' + (it.answer ? 'du: ' + ANSWER[it.answer] : esc(when(ev)))];
-        case 'reminder': return ['⏰', (it.soon ? 'Gleich: ' : 'Morgen: ') + '„' + esc(ev.title) + '“', g + ' · ' + esc(when(ev))];
+        case 'mention': return ['@', by + ' fragt, ob du Zeit hast: „' + esc(ev.title) + '“', g + ' · ' + (it.answer ? 'du: ' + ANSWER[it.answer] : esc(whenRep(ev)))];
+        case 'reminder': return ['⏰', (it.soon ? 'Gleich: ' : 'Morgen: ') + '„' + esc(ev.title) + '“', g + ' · ' + esc(whenRep(ev))];
         case 'birthday': return ['🎂', esc(it.person.name) + ' hat ' + (it.days === 0 ? 'heute' : 'morgen') + ' Geburtstag', ''];
         case 'gift': return ['🎁', 'Geschenk für ' + esc(it.person.name) + ' besorgen', 'Geburtstag ' + inDays(it.days) + (it.wishlist ? ' · Wunschliste ansehen' : '')];
       }
@@ -798,11 +1041,143 @@
         '<div class="kal-newgrid">' +
         '<button type="button" class="kal-newbtn" data-n="groups"><span>👥</span><b>Gruppen</b><small>Anlegen, einladen, verlassen</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="notify"><span>🔔</span><b>Benachrichtigungen</b><small>Was in der Glocke erscheint</small></button>' +
-        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>Für Freunde und Gruppen, Alter freiwillig</small></button></div>', { small: true });
+        '<button type="button" class="kal-newbtn" data-n="bday"><span>🎂</span><b>Geburtstag</b><small>Für Freunde und Gruppen, Alter freiwillig</small></button>' +
+        '<button type="button" class="kal-newbtn" data-n="quellen"><span>🔗</span><b>Kalenderquellen</b><small>Eigene Kalender, frei/belegt, Datenschutz</small></button></div>', { small: true });
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-n]'); if (!b) return; var n = b.getAttribute('data-n'); d.close();
-        if (n === 'groups') openGroups(); else if (n === 'notify') notifyForm(); else birthdayForm();
+        if (n === 'groups') openGroups(); else if (n === 'notify') notifyForm(); else if (n === 'quellen') openQuellen(); else birthdayForm();
       });
+    }
+
+    // ------------------------------------------------ Meine Kalenderquellen (Einwilligungen, Schalter, Loeschen, Vorschau)
+    var ART = { google: ['🟢', 'Google Kalender'], microsoft: ['🟦', 'Microsoft / Outlook'], ics_link: ['🔗', 'Kalender-Link (ICS)'], ics_datei: ['📄', 'ICS-Datei'], stundenplan: ['🏫', 'Stundenplan'] };
+    var QSTATUS = { aktiv: 'aktiv', abgelaufen: 'Zugang abgelaufen', fehler: 'Abgleich fehlgeschlagen', pausiert: 'pausiert' };
+    var EINW = {
+      import: ['Zeiten aus meinen Kalendern holen', 'Skeison speichert nur Beginn und Ende deiner Termine (14 Tage zurück bis 60 Tage voraus), ohne Titel. Grundlage für alles andere.'],
+      details_fuer_mich: ['Details nur für mich', 'Titel und Ort deiner Termine werden verschlüsselt gespeichert, damit nur du sie in „Mein Kalender“ siehst. Niemand sonst, auch nicht deine Gruppen.'],
+      andere_sehen_belegt: ['Für andere als „belegt“ zeigen', 'Mitglieder deiner Gruppen sehen bei Quellen, die du freigibst, nur „belegt“ zu bestimmten Zeiten. Nie Titel, Ort oder woher der Termin kommt.']
+    };
+    // Einwilligung mit Haekchen "mindestens 16" in einem eigenen kleinen Fenster; then(true) nach Erfolg
+    function einwilligen(art) {
+      return new Promise(function (resolve) {
+        var ok = false;
+        var d = popup(head('Einwilligung', esc(EINW[art][0])) + '<form class="kal-form" novalidate><p class="kal-help">' + esc(EINW[art][1]) + '</p>' +
+          '<label class="kal-check"><input type="checkbox" name="ab16"><span>Ich bin mindestens 16 Jahre alt.</span></label>' +
+          '<label class="kal-check"><input type="checkbox" name="ja"><span>Ich willige ein. Widerrufen kann ich jederzeit unter ⚙️ → Kalenderquellen; dann wird sofort gelöscht bzw. ausgeblendet.</span></label>' +
+          '<p class="kal-muted small"><a href="' + ROOT + 'datenschutz/#kalender" target="_blank" rel="noopener">Mehr in der Datenschutzerklärung</a></p>' +
+          '<p class="kal-msg" role="status"></p><div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">Einwilligen</button></div></form>',
+          { form: true, small: true, onClose: function () { resolve(ok); } });
+        var f = $('form', d);
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var msg = $('.kal-msg', f);
+          if (!f.ab16.checked) { msg.textContent = 'Kalenderquellen sind erst ab 16 Jahren möglich.'; return; }
+          if (!f.ja.checked) { msg.textContent = 'Bitte setze das Häkchen bei der Einwilligung.'; return; }
+          busy($('[type=submit]', f), rpc('kalender_einwilligung', { p_art: art, p_erteilen: true, p_ab16: true })).then(function () { ok = true; d.close(); }, function (err) { msg.textContent = errText(err); });
+        });
+      });
+    }
+    function openQuellen() {
+      var d = popup(head('Gruppen-Kalender', 'Meine Kalenderquellen') + '<p class="kal-muted">Lädt …</p>', { form: true });
+      var vorschau = null;
+      function paint() {
+        return Promise.all([Api.get('calendar_consents', 'select=art,ab16_bestaetigt,widerrufen_am'),
+          Api.get('calendar_sources', 'select=id,art,bezeichnung,mit_details,status,last_sync_at,sichtbar_fuer_andere,created_at&order=created_at'),
+          Api.get('calendar_group_visibility', 'select=gruppe_id,sichtbar,private_blocker_zeigen')]).then(function (x) {
+          if (!d.open) return;
+          var ein = {}; (x[0] || []).forEach(function (c) { ein[c.art] = c.ab16_bestaetigt && !c.widerrufen_am; });
+          var qs = x[1] || [], vis = {}, blk = {}; (x[2] || []).forEach(function (v) { vis[v.gruppe_id] = v.sichtbar; blk[v.gruppe_id] = v.private_blocker_zeigen === true; });
+          var gs = myGroups(), h = head('Gruppen-Kalender', 'Meine Kalenderquellen');
+          if (!ein.import) {
+            h += '<div class="kal-consent"><p class="kal-help">Hier verbindest du bald eigene Kalender (Datei, Link, Stundenplan, Google, Microsoft) mit Skeison. ' +
+              'Gespeichert werden <b>nur Zeiten</b>: Beginn und Ende, 14 Tage zurück bis 60 Tage voraus. Titel nur, wenn du „Details nur für mich“ einschaltest, und dann verschlüsselt.</p>' +
+              '<ul class="kal-pts"><li>Andere sehen höchstens „belegt“, nie Titel, Ort oder woher der Termin kommt.</li><li>Pro Quelle und pro Gruppe einzeln abschaltbar.</li><li>„Verknüpfung lösen“ löscht alles zu dieser Quelle sofort.</li></ul>' +
+              '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Später</button><button type="button" class="kal-btn" data-q="start">Einwilligen und einrichten</button></div></div>';
+          } else {
+            h += '<div class="kal-banner intro"><span class="kal-bico">🔜</span><span><b>Bald: ICS, Stundenplan, Google, Microsoft</b><small>Das Verknüpfen kommt in den nächsten Updates. Deine Einstellungen hier gelten dann sofort.</small></span></div>';
+            h += '<h4>Quellen <small>' + qs.length + ' von 10</small></h4>' + (qs.length ? '<ul class="kal-srcs">' + qs.map(function (q) {
+              var a = ART[q.art] || ['📅', q.art];
+              return '<li class="kal-src" data-id="' + esc(q.id) + '"><div class="kal-src-h"><span class="kal-gemoji">' + a[0] + '</span><span><b>' + esc(q.bezeichnung) + '</b><small>' + esc(a[1]) + ' · ' +
+                esc(QSTATUS[q.status] || q.status) + (q.last_sync_at ? ' · abgeglichen ' + relDay(new Date(q.last_sync_at)) + ', ' + hm(new Date(q.last_sync_at)) : '') + '</small></span></div>' +
+                '<label class="kal-switch"><input type="checkbox" data-sw="sichtbar_fuer_andere"' + (q.sichtbar_fuer_andere ? ' checked' : '') + '><span>Für andere als „belegt“ zeigen</span></label>' +
+                '<label class="kal-switch"><input type="checkbox" data-sw="mit_details"' + (q.mit_details ? ' checked' : '') + '><span>Details nur für mich <small class="kal-muted">(Titel/Ort verschlüsselt)</small></span></label>' +
+                '<div class="kal-actions wrap"><button type="button" class="kal-btn small ghost" data-q="pause">' + (q.status === 'pausiert' ? 'Fortsetzen' : 'Pausieren') + '</button>' +
+                '<button type="button" class="kal-btn small ghost" data-q="details">Details löschen</button><button type="button" class="kal-btn small ghost danger" data-q="loesen">Verknüpfung lösen</button></div></li>';
+            }).join('') + '</ul>' : '<p class="kal-muted small">Noch keine Quelle verknüpft.</p>');
+            h += '<h4>Pro Gruppe</h4>' + (gs.length ? '<p class="kal-muted small">Gilt für alle Quellen, die du für andere als „belegt“ zeigst.</p>' + gs.map(function (g) {
+              // private Eintraege (🔒) nur mit eigenem Schalter als Zeitspanne (Standard aus; sonst nur frei/belegt beim Erwaehnen)
+              return '<label class="kal-switch"><input type="checkbox" data-grp="' + esc(g.id) + '"' + (vis[g.id] === false ? '' : ' checked') + '><span>' + esc(g.emoji) + ' ' + esc(g.name) + ': belegt zeigen</span></label>' +
+                '<label class="kal-switch sub"><input type="checkbox" data-grpb="' + esc(g.id) + '"' + (blk[g.id] && vis[g.id] !== false ? ' checked' : '') + (vis[g.id] === false ? ' disabled' : '') +
+                '><span>auch private Einträge 🔒 als Zeitspanne <small class="kal-muted">(ohne Titel; sonst nur „frei/belegt“ beim Erwähnen)</small></span></label>';
+            }).join('') : '<p class="kal-muted small">Du bist noch in keiner Gruppe.</p>');
+            h += '<div class="kal-preview"><p><b>Was sehen andere?</b> <small class="kal-muted">die nächsten 7 Tage</small></p>' + (gs.length ? '<span class="kal-inline"><select data-q="vgruppe" aria-label="Gruppe für die Vorschau">' +
+              gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (vorschau && vorschau.g === g.id ? ' selected' : '') + '>' + esc(g.emoji) + ' ' + esc(g.name) + '</option>'; }).join('') +
+              '</select><button type="button" class="kal-btn small" data-q="vorschau">Ansehen</button></span>' + (vorschau ? vorschauHtml(vorschau) : '') : '<p class="kal-muted small">Erst in einer Gruppe sichtbar.</p>') + '</div>';
+            h += '<h4>Einwilligungen</h4><ul class="kal-mlist">' + ['import', 'details_fuer_mich', 'andere_sehen_belegt'].map(function (art) {
+              return '<li><span class="kal-ein"><b>' + esc(EINW[art][0]) + '</b><small>' + (ein[art] ? 'erteilt' : 'nicht erteilt') + '</small></span><span class="kal-bact">' +
+                (ein[art] ? '<button type="button" class="kal-btn small ghost danger" data-widerruf="' + art + '">Widerrufen</button>' : (art === 'import' ? '' : '<button type="button" class="kal-btn small ghost" data-erteilen="' + art + '">Erteilen</button>')) + '</span></li>';
+            }).join('') + '</ul><p class="kal-muted small">Widerruf von „Zeiten holen“ löscht alle Quellen mit allem. Widerruf von „Details“ löscht alle Titel, von „belegt zeigen“ blendet sofort alles für andere aus.</p>';
+            h += '<div class="kal-actions wrap"><button type="button" class="kal-btn ghost" data-q="export">📥 Meine Kalender-Daten (JSON)</button><button type="button" class="kal-btn" data-k-close>Fertig</button></div>';
+          }
+          setBody(d, h); d._qs = qs; d._ein = ein;
+        }, function (e) { setBody(d, head('', 'Meine Kalenderquellen') + '<p class="kal-muted">' + esc(/404|PGRST|relation/.test(String(e.code || e.status)) ? 'Kommt bald.' : errText(e)) + '</p>'); });
+      }
+      function vorschauHtml(v) {
+        if (!v.rows.length) return '<p class="kal-muted small">Die anderen sehen bei dir in den nächsten 7 Tagen nichts als belegt.</p>';
+        return '<ul class="kal-vor">' + v.rows.map(function (b) {
+          var a = new Date(b.start_at), e = new Date(b.end_at);
+          return '<li><span class="kal-vor-t">' + esc(relDay(a)) + ', ' + hm(a) + '–' + (sameDay(a, e) ? hm(e) : relDay(e) + ' ' + hm(e)) + '</span><span class="kal-vor-b">belegt</span></li>';
+        }).join('') + '</ul><p class="kal-muted small">Nur so, ohne Titel, Ort oder Quelle. Private Einträge (🔒) erscheinen hier nur, wenn du sie für die Gruppe einschaltest.</p>';
+      }
+      function fail(err) { toast(errText(err)); return paint(); }
+      d.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var q = b.getAttribute('data-q'), li = b.closest('.kal-src'), id = li ? li.getAttribute('data-id') : null;
+        var src = id ? (d._qs || []).filter(function (x) { return x.id === id; })[0] : null;
+        if (q === 'start') return einwilligen('import').then(function (ok) { if (ok) { toast('Eingerichtet ✓'); paint(); } });
+        if (b.hasAttribute('data-erteilen')) return einwilligen(b.getAttribute('data-erteilen')).then(function (ok) { if (ok) paint(); });
+        if (b.hasAttribute('data-widerruf')) { if (!armed(b, 'Wirklich widerrufen?')) return;
+          return busy(b, rpc('kalender_einwilligung', { p_art: b.getAttribute('data-widerruf'), p_erteilen: false })).then(function () { toast('Widerrufen'); changed(); reload(); paint(); }, fail); }
+        if (q === 'pause' && src) return busy(b, Api.update('calendar_sources', 'id=eq.' + id + '&select=id', { status: src.status === 'pausiert' ? 'aktiv' : 'pausiert' })).then(function () { reload(); paint(); }, fail);
+        if (q === 'details' && src) { if (!armed(b, 'Titel wirklich löschen?')) return;
+          return busy(b, rpc('kalender_details_loeschen', { p_source: id })).then(function (n) { toast(plural(n || 0, 'Titel', 'Titel') + ' gelöscht'); reload(); paint(); }, fail); }
+        if (q === 'loesen' && src) { if (!armed(b, 'Alles zu dieser Quelle löschen?')) return;
+          return busy(b, rpc('kalender_quelle_loesen', { p_source: id })).then(function () { toast('Verknüpfung gelöst, Daten gelöscht'); changed(); reload(); paint(); }, fail); }
+        if (q === 'vorschau') {
+          var sel = $('[data-q="vgruppe"]', d), von = new Date(), bis = addDays(von, 7);
+          return busy(b, rpc('busy_fuer_gruppe', { p_gruppe: sel.value, p_von: von.toISOString(), p_bis: bis.toISOString() })).then(function (rows) {
+            vorschau = { g: sel.value, rows: (rows || []).filter(function (r) { return r.user_id === uid(); }) }; paint();
+          }, function (err) { toast(errText(err)); });
+        }
+        if (q === 'export') return busy(b, rpc('kalender_meine_daten')).then(function (data) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+          a.download = 'skeison-kalender-daten.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }, function (err) { toast(errText(err)); });
+      });
+      d.addEventListener('change', function (e) {
+        var t = e.target, li = t.closest('.kal-src');
+        if (t.hasAttribute('data-grp')) return rpc('kalender_gruppe_sichtbar', { p_gruppe: t.getAttribute('data-grp'), p_sichtbar: t.checked }).then(function () { toast(t.checked ? 'In der Gruppe sichtbar' : 'In der Gruppe ausgeblendet'); changed(); paint(); }, fail);
+        if (t.hasAttribute('data-grpb')) {
+          var gb = t.getAttribute('data-grpb'), an = t.checked;
+          return (an && !d._ein.andere_sehen_belegt ? einwilligen('andere_sehen_belegt') : Promise.resolve(true)).then(function (ok) {
+            if (!ok) { t.checked = false; return; }
+            return rpc('kalender_gruppe_blocker', { p_gruppe: gb, p_an: an }).then(function () { toast(an ? 'Private Einträge zeigen dort „belegt“' : 'Private Einträge dort ausgeblendet'); changed(); paint(); }, fail);
+          });
+        }
+        if (!t.hasAttribute('data-sw') || !li) return;
+        var col = t.getAttribute('data-sw'), id = li.getAttribute('data-id'), on = t.checked;
+        var art = col === 'mit_details' ? 'details_fuer_mich' : 'andere_sehen_belegt';
+        var weiter = on && !d._ein[art] ? einwilligen(art) : Promise.resolve(true);
+        weiter.then(function (ok) {
+          if (!ok) { t.checked = !on; return; }
+          var patch = {}; patch[col] = on;
+          return Api.update('calendar_sources', 'id=eq.' + id + '&select=id', patch).then(function () {
+            toast(col === 'mit_details' ? (on ? 'Details werden beim nächsten Abgleich verschlüsselt gespeichert' : 'Details aus und gelöscht') : (on ? 'Andere sehen hier „belegt“' : 'Für andere ausgeblendet'));
+            changed(); reload(); paint();
+          }, fail);
+        });
+      });
+      paint();
     }
     var NOTIFY = [['invites', 'Einladungen in Gruppen'], ['new_events', 'Neue Events und Abstimmungen'], ['mentions', 'Erwähnungen (@ du)'],
       ['remind_1d', 'Erinnerung 1 Tag vorher'], ['remind_1h', 'Erinnerung 1 Stunde vorher'], ['birthdays', 'Geburtstage (heute/morgen)'], ['gift_hints', 'Geschenk-Hinweise vor Geburtstagen']];
@@ -973,7 +1348,7 @@
     reload();
 
     return {
-      reload: reload, openEvent: openEvent, openNew: openNew, openGroups: openGroups, openGroup: openGroup, openBell: openBell, openSettings: openSettings,
+      reload: reload, openEvent: openEvent, openNew: openNew, openGroups: openGroups, openGroup: openGroup, openBell: openBell, openSettings: openSettings, openQuellen: openQuellen,
       newEvent: function (pre) { eventForm(null, pre || {}); }, findTime: function (pre) { pollForm(pre || {}); }, newBlock: function () { blockForm(null); },
       setGroup: function (id) { st.group = id || null; return reload(); }, setView: function (v) { st.view = v; st.picked = true; return reload(); },
       get unread() { return st.feed ? st.feed.unread : 0; },
@@ -981,5 +1356,58 @@
     };
   }
 
-  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, setTheme: setTheme, get theme() { return theme; }, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
+  // ---------------------------------------------------------------- Offene Zusagen (Popup, z. B. beim Oeffnen der Wunschliste)
+  // Termine der Arten Feiern, Draussen, Sonstiges, die andere in meinen Gruppen eingestellt haben und auf die ich noch nicht
+  // geantwortet habe (grp_open_rsvps; leer, wenn Einladungen oder neue Events in den Benachrichtigungen aus sind).
+  // Nacheinander mit "1 von 3". Antwort ueber grp_rsvp wie im Kalender. "Spaeter" blendet den Termin fuer diese Sitzung aus
+  // (sessionStorage), ✕ schliesst nur (beim naechsten Laden kommt die Frage wieder). Gibt ein Promise mit der Zahl der Fragen.
+  var LATER_KEY = 'kal-zusage-spaeter';
+  function laterIds() { try { return JSON.parse(sessionStorage.getItem(LATER_KEY) || '[]'); } catch (e) { return []; } }
+  function addLater(id) { try { var l = laterIds(); if (l.indexOf(id) < 0) l.push(id); sessionStorage.setItem(LATER_KEY, JSON.stringify(l.slice(-200))); } catch (e) {} }
+  var askOpen = false;
+  function offeneZusagen(o) {
+    o = o || {};
+    if (!window.Api || !Api.user || askOpen) return Promise.resolve(0);
+    askOpen = true;
+    return Promise.all([rpc('grp_open_rsvps'), Promise.resolve(loadTheme()).catch(function () {})]).then(function (x) {
+      var later = laterIds(), list = (x[0] || []).filter(function (ev) { return ev && later.indexOf(ev.id) < 0 && ev.my == null; });
+      if (!list.length) { askOpen = false; return 0; }
+      var i = 0, d = popup('', { small: true, onClose: function () { askOpen = false; if (o.onClose) o.onClose(); } });
+      d.classList.add('kal-ask');
+      function paint() {
+        var ev = list[i], t = typeOf(ev), nx = nextEv(ev);
+        var note = ev.note && ev.note.length > 140 ? ev.note.slice(0, 137).replace(/\s+\S*$/, '') + ' …' : ev.note;
+        setBody(d, head('Zusage gefragt' + (list.length > 1 ? ' · ' + (i + 1) + ' von ' + list.length : ''), t.ico + ' ' + esc(ev.title) + repBadge(ev)) +
+          '<div class="kal-ask-body" style="--t:' + t.c + '">' +
+          '<p class="kal-ask-tags"><span class="kal-ask-tag">' + t.ico + ' ' + t.name + '</span>' + (ev.group ? '<span class="kal-ask-tag">' + esc(ev.group.emoji) + ' ' + esc(ev.group.name) + '</span>' : '') + '</p>' +
+          '<ul class="kal-ask-list">' +
+          '<li>' + avatar(ev.creator, 'xs') + '<span><b>' + esc(ev.creator ? ev.creator.name : 'Jemand') + '</b> fragt, ob du dabei bist</span></li>' +
+          '<li><span class="kal-ask-ico">🕒</span><span>' + esc(when(nx)) + (isRep(ev) ? ' <small class="kal-muted">· 🔁 ' + REPEAT_TXT[ev.repeat] + ', Zusage für alle Termine</small>' : '') + '</span></li>' +
+          (ev.place ? '<li><span class="kal-ask-ico">📍</span><span>' + esc(ev.place) + '</span></li>' : '') +
+          (note ? '<li><span class="kal-ask-ico">📝</span><span class="kal-ask-note">' + esc(note) + '</span></li>' : '') +
+          '</ul></div>' +
+          '<div class="kal-ask-ans" role="group" aria-label="Deine Antwort">' +
+          '<button type="button" class="kal-ans yes" data-a="yes">✅ Dabei</button><button type="button" class="kal-ans maybe" data-a="maybe">🤔 Vielleicht</button>' +
+          '<button type="button" class="kal-ans no" data-a="no">❌ Nein</button></div>' +
+          '<div class="kal-actions kal-ask-foot"><button type="button" class="kal-btn ghost" data-later>Später</button></div>');
+      }
+      function next() { i++; if (i >= list.length) d.close(); else paint(); }
+      d.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-a]'), l = e.target.closest('[data-later]'), ev = list[i];
+        if (l) { addLater(ev.id); return next(); }
+        if (!a) return;
+        $$('[data-a],[data-later]', d).forEach(function (b) { b.disabled = true; });
+        var ans = a.getAttribute('data-a');
+        busy(a, rpc('grp_rsvp', { p_event: ev.id, p_answer: ans })).then(function () {
+          toast(ans === 'yes' ? 'Zugesagt ✓' : ans === 'maybe' ? 'Vielleicht – gemerkt' : 'Abgesagt');
+          if (o.onAnswer) try { o.onAnswer(ev, ans); } catch (x) {}
+          next();
+        }, function (err) { $$('[data-a],[data-later]', d).forEach(function (b) { b.disabled = false; }); toast(errText(err)); });
+      });
+      paint();
+      return list.length;
+    }, function () { askOpen = false; return 0; });
+  }
+
+  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, setTheme: setTheme, offeneZusagen: offeneZusagen, termine: occurrences, get theme() { return theme; }, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
 })();

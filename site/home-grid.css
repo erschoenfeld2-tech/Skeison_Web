@@ -1,0 +1,190 @@
+/* Hauptseite breit (Prototyp): Reihen und Kacheln als CSS Grid mit Container-Queries, Media-Queries nur als Rueckfall.
+   Nur index.html laedt diese Datei (nach home.css). Aufbau in index.html:
+     .hg-row.hg-a  Wunschliste | Kalender      (nebeneinander ab 960px Inhaltsbreite)
+     .hg-row.hg-b  Gaming: Profil/Hub + Minecraft-Server (ab 1700px nebeneinander, ab 2200px drei Spalten)
+     .hg-row.hg-c  3D-Druck | Haushaltsmanager (nebeneinander ab 960px Inhaltsbreite)
+     .hg-row.hg-p  Projekte (2, 3 oder 4 Spalten)
+   Jede Kachel (.hg-tile) ist selbst ein Container: Text und Demo stehen nebeneinander, sobald die Kachel breit genug ist (flex-wrap),
+   und Elemente mit .hg-mehr erscheinen erst ab einer bestimmten Kachelbreite (mehr Inhalt auf breiten Bildschirmen).
+   Design wie bisher: dunkler Grund, gelbe Unterteilungen (--accent #ffcb05), abgerundete Kacheln, Schrift der Hauptseite. */
+
+/* Breite: kein fester 1120px-Rahmen mehr, sondern fast volle Breite bis 2480px, Rand waechst mit */
+.wrap { max-width: 2480px; padding-inline: clamp(16px, 3vw, 56px); }
+
+.home-grid { container: hg / inline-size; }
+
+/* Reihen: gelbe Haarlinie als Unterteilung */
+main#inhalt > .hg-row { margin: 0; padding: clamp(32px, 4.5vw, 64px) 0; border-top: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); }
+main#inhalt > .hg-row:first-child { border-top: 0; padding-top: 0; }
+.hg-a, .hg-c { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2vw, 28px); align-items: stretch; }
+
+/* Kacheln: abgerundet, Flaeche, gelber Strich oben links */
+.home-grid .hg-tile { container: tile / inline-size; position: relative; min-width: 0; margin: 0; padding: clamp(20px, 3vw, 40px);
+  border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.home-grid .hg-tile.look { border-color: var(--b-line); background: var(--b-surface); }
+.home-grid .hg-tile::before { content: ""; position: absolute; left: 28px; top: -1px; width: 56px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.home-grid .hg-tile .tag { border-radius: 6px; }
+.home-grid .hg-tile h2 { margin: 12px 0 10px; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+
+/* Text und Demo: untereinander, sobald die Kachel schmal ist, sonst nebeneinander (ohne Breakpoint, per flex-wrap) */
+.home-grid .feature.hg-tile { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(20px, 3vw, 40px); }
+.home-grid .feature.hg-tile > .feature-text { flex: 1 1 360px; min-width: 0; }
+.home-grid .feature.hg-tile > :is(.wl-demo, .p3d-demo, .hh-shots) { flex: 1 1 300px; min-width: 0; }
+.home-grid .p3d-demo { border-radius: 14px; }
+.home-grid .p3d-demo::before { left: 20px; }
+.home-grid .feature .checks { margin-bottom: 20px; }
+
+/* Zusatzinhalt: standardmaessig aus, die Container-Queries unten schalten ihn ein */
+.home-grid .hg-mehr { display: none; }
+
+/* --- Kalender-Kachel ------------------------------------------------------------------------------- */
+.hg-kal { display: flex; flex-direction: column; gap: 18px; }
+.hg-kal-head h2 { margin-bottom: 0; }
+/* Teaser als Raster: Symbol | Text | Pfeil, darunter die Beispielwoche, die den Rest der Kachelhoehe fuellt */
+.hg-kal .teaser { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: center; column-gap: 18px;
+  border-radius: 14px; background: var(--bg); padding: clamp(16px, 2vw, 24px); }
+.hg-kal .teaser > div { min-width: 0; }
+.hg-kal .teaser-ico { border-radius: 12px; }
+.hg-kal .kal-vorschau { min-width: 0; }
+.kw-demo { grid-column: 1 / -1; align-self: stretch; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 12px; margin-top: 18px; }
+.kw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.kw-d { min-height: 92px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 0; }
+.kw-d i { font-style: normal; font-family: var(--mono); font-size: .7rem; letter-spacing: .04em; color: var(--muted); }
+.kw-d.today { border-color: var(--accent); }
+.kw-d.today i { color: var(--accent); font-weight: 700; }
+.kw-d em { font-style: normal; font-size: .72rem; line-height: 1.3; padding: 2px 5px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.kw-d em.c-g { background: color-mix(in srgb, #ff5f8f 18%, transparent); }
+.kw-d em.c-t { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.kw-next { grid-auto-rows: min-content; gap: 6px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: .88rem; color: var(--muted); }
+.kw-next b { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.kw-next span { padding-top: 6px; border-top: 1px solid var(--line); }
+
+/* --- Wunschliste: Schritte-Leiste ------------------------------------------------------------------ */
+.hg-steps { flex: 1 1 100%; list-style: none; margin: 4px 0 0; padding: 18px 0 0; counter-reset: s; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 45%, var(--b-line, var(--line))); }
+.hg-steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 0 10px; }
+.hg-steps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #141410; font-weight: 800; }
+.hg-steps span { color: var(--b-muted, var(--muted)); font-size: .9rem; }
+
+/* --- 3D-Druck: Eckdaten ---------------------------------------------------------------------------- */
+.hg-facts { margin: 0 0 22px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.hg-facts > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.hg-facts dt { font-family: var(--mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hg-facts dd { margin: 2px 0 0; font-weight: 700; font-size: .92rem; }
+
+/* --- Gaming-Reihe: Grundraster (einspaltig), Spalten unten per Container-Query ----------------------- */
+#gaming.hg-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.6vw, 22px) clamp(16px, 2vw, 28px); align-items: stretch; }
+#gaming.hg-b > .sec-head { grid-column: 1 / -1; margin-bottom: 0; }
+#gaming .mc { margin-top: clamp(18px, 3vw, 36px); }
+
+/* --- Skeison Games ---------------------------------------------------------------------------------- */
+.sg-tile { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 20px clamp(20px, 3vw, 36px); }
+.sg-text { flex: 1 1 320px; min-width: 0; }
+.sg-top { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.sg-ico { flex: none; width: 56px; height: 56px; border-radius: 14px; background: #000; border: 1px solid var(--line); }
+.sg-top h3 { margin: 2px 0 0; font-size: clamp(1.4rem, 2.6vw, 1.8rem); line-height: 1.15; }
+.sg-text > .muted { margin: 0 0 16px; max-width: 54ch; }
+.sg-list { gap: 6px; margin-bottom: 18px; }
+.sg-list li { font-size: .95rem; }
+.sg-list b { margin-right: 6px; }
+.sg-text .cta-row { margin: 0; }
+.home-grid .sg-tile .btn { border-radius: 10px; }
+.sg-apk { display: none; }                               /* App-Knopf nur am Handy, siehe Media-Query unten */
+.sg-demo { flex: 1 1 260px; min-width: 0; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.sg-demo-head { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+.sg-demo-head span, .sg-demo-foot { color: var(--muted); }
+.sg-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; }
+.sg-podium > div { display: grid; grid-template-rows: auto 1fr; height: 100%; gap: 6px; text-align: center; font-size: .85rem; font-weight: 600; min-width: 0; }
+.sg-podium span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-podium i { align-self: end; height: var(--h); display: grid; place-items: start center; padding-top: 6px; border-radius: 10px 10px 4px 4px; font-style: normal; font-weight: 800;
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.sg-podium .p1 i { background: var(--accent); color: #141410; }
+.sg-demo-foot { margin: 0; font-size: .85rem; }
+.sg-demo-foot b { color: var(--text); }
+
+/* =====================================================================================================
+   Container-Queries je Kachel: mehr Inhalt, je breiter die Kachel
+   ===================================================================================================== */
+@container tile (max-width: 519px) {
+  .hh .checks li:nth-child(n+4) { display: none; }      /* Handy: nur die drei wichtigsten Punkte */
+  .hg-kal .teaser .go { display: none; }
+}
+@container tile (min-width: 460px) {
+  .kw-demo.hg-mehr { display: grid; grid-auto-rows: auto; }  /* Kalender: Beispielwoche, darunter "Als Naechstes" */
+  .kw-next.hg-mehr { display: grid; }
+}
+@container tile (min-width: 440px) {
+  .sg-list.hg-mehr { display: grid; }                    /* Games: Funktionen-Liste */
+}
+@container tile (min-width: 520px) {
+  .sg-demo.hg-mehr { display: grid; }                    /* Games: Beispiel-Podium */
+}
+@container tile (min-width: 560px) {
+  .hg-facts.hg-mehr { display: grid; }                   /* 3D-Druck: Eckdaten */
+}
+@container tile (min-width: 760px) {
+  .kw-demo.hg-mehr { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-auto-rows: 1fr; }  /* "Als Naechstes" neben der Woche */
+}
+@container tile (min-width: 880px) {
+  .wl-demo .wl-item.hg-mehr { display: grid; }           /* Wunschliste: zwei Wuensche mehr */
+  .kw-d { min-height: 120px; }
+  .hh-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hh-shot.wide { grid-column: 1 / -1; }
+}
+@container tile (min-width: 1000px) {
+  .hg-steps.hg-mehr { display: grid; }                   /* Wunschliste: drei Schritte als Leiste */
+}
+
+/* =====================================================================================================
+   Container-Queries auf die Inhaltsbreite (main): Spalten der Reihen
+   ===================================================================================================== */
+@container hg (min-width: 960px) {
+  .hg-a, .hg-c { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container hg (min-width: 1240px) {
+  .projects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .projects .project.wide { grid-column: span 2; grid-row: span 2; grid-template-columns: minmax(0, 1fr); align-content: space-between; }
+}
+/* Laptop: Profil/Hub links untereinander | Skeison Games rechts, Minecraft darunter */
+@container hg (min-width: 960px) {
+  #gaming.hg-b { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  #gaming .gm-tiles { grid-column: 1; grid-template-columns: minmax(0, 1fr); align-content: stretch; }
+  #gaming .sg-tile { grid-column: 2; }
+  #gaming .mc { grid-column: 1 / -1; }
+}
+/* Ultrawide: drei Spalten nebeneinander: Profil/Hub | Skeison Games | Minecraft */
+@container hg (min-width: 1700px) {
+  #gaming.hg-b { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 2fr); }
+  #gaming .mc { grid-column: 3; grid-row: 2; margin-top: 0; }
+  #gaming .gm-tile { min-height: 180px; }
+  .projects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .projects .project.wide { grid-column: span 2; grid-row: auto; grid-template-columns: 1fr 1.1fr; }
+}
+/* Rueckfall ohne Container-Queries (aeltere Browser): gleiche Spalten ueber die Fensterbreite, Zusatzinhalt nur grob */
+@supports not (container-type: inline-size) {
+  @media (min-width: 1040px) { .hg-a, .hg-c { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kw-demo.hg-mehr { display: grid; } }
+  @media (min-width: 1340px) { .projects { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1800px) {
+    #gaming.hg-b { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 2fr); }
+    #gaming .gm-tiles { grid-template-columns: minmax(0, 1fr); }
+    #gaming .mc { grid-column: 3; grid-row: 2; margin-top: 0; }
+    .sg-list.hg-mehr, .sg-demo.hg-mehr { display: grid; }
+    .projects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .projects .project.wide { grid-column: span 2; }
+    :is(.wl-demo .wl-item.hg-mehr) { display: grid; }
+    .hg-facts.hg-mehr, .kw-next.hg-mehr, .hg-steps.hg-mehr { display: grid; }
+  }
+}
+
+/* App-Knopf nur am Handy: gleiche Grenze wie die App-Leiste in shared/konto.js (760px), dazu Touch.
+   iPhones blendet main.js aus (APK nur fuer Android). */
+@media (max-width: 760px) and (pointer: coarse) { .sg-apk { display: inline-flex; } }
+/* Navigation: "Games" nicht zwischen 761 und 1180px, damit die Leiste dort nicht enger wird (Handy-Menue und breit: sichtbar).
+   Mit Konto-Knopf (shared/konto.js, .nav.skk-has) ist die Leiste dort ein Menue: dann bleibt der Link sichtbar. */
+@media (min-width: 761px) and (max-width: 1180px) { .nav:not(.skk-has) .links .hg-nav-games { display: none; } }
+
+/* Handy */
+@media (max-width: 560px) {
+  .home-grid .hg-tile::before { left: 20px; }
+}

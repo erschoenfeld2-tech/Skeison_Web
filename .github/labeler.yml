@@ -7,6 +7,7 @@
           - site/main.css
           - site/main.js
           - site/home.css
+          - site/home-kalender.js
           - site/impressum/**
           - site/datenschutz/**
           - site/favicon.svg
@@ -25,10 +26,11 @@
           - supabase/wunschliste*.sql
           - supabase/functions/wl-*/**
           - site/haushalt/**
-          - supabase/haushalt.sql
+          - supabase/haushalt*.sql
           # Gruppen-Kalender (vorerst unter Wunschliste, eigener Bereich spaeter)
           - site/gruppen/**
           - supabase/gruppen_kalender.sql
+          - supabase/kalender_vorschau.sql
 
 "bereich: gaming":
   - changed-files:
