@@ -565,11 +565,25 @@
       if (!ctx.stale()) syncTabbar(r);
       syncNotifications(false);
       noticeToast(r.page).catch(function () {});
+      zusageFrage();
     } catch (e) {
       if (ctx.stale() || !Api.user) return;
       setTheme(me && me.theme);
       app.innerHTML = '<div class="empty big"><span class="e-ico">😕</span><h2>Da ist etwas schiefgelaufen</h2><p>' + esc(errText(e)) + '</p><a class="btn" href="./">Zur Übersicht</a></div>';
     }
+  }
+  // Zusage-Popup (Gruppen-Kalender, Kalender.offeneZusagen): neue Termine anderer zum Feiern, Draussen oder Sonstiges, auf
+  // die ich noch nicht geantwortet habe. Einmal je Laden der Seite, kurz nach dem ersten Bild und nicht ueber einem
+  // anderen offenen Fenster (z. B. dem Tutorial). Aus, wenn die Kalender-Benachrichtigungen dafuer aus sind (Datenbank).
+  var zusageGefragt = false;
+  function zusageFrage() {
+    if (zusageGefragt || !window.Kalender || !Kalender.offeneZusagen) return;
+    zusageGefragt = true;
+    setTimeout(function () {
+      if (!Api.user || !me || me.must_change_password || (window.WLTutorial && WLTutorial.open) || document.querySelector('dialog[open]')) return;
+      Kalender.setTheme(me.theme);
+      Kalender.offeneZusagen({ onAnswer: function () { if (kal) kal.reload(); } });
+    }, 700);
   }
   // Offene Gruppen-Einladungen (Gruppen-Kalender, grp_*): nur wenn "Einladungen" in den Kalender-Benachrichtigungen an ist.
   // Ohne die grp-Funktionen in der Datenbank (alter Stand) einfach leer. Kurz gemerkt, weil Badge und Uebersicht gleichzeitig fragen.
