@@ -93,7 +93,8 @@
     var c = (e && (e.code || e.message)) || '';
     var map = { network: 'Keine Verbindung. Bitte gleich noch einmal versuchen.', invalid_code: 'Der Code stimmt nicht oder ist abgelaufen.', too_many: 'Das Limit ist erreicht.',
       full: 'Der Haushalt ist voll (20 Personen).', forbidden: 'Dafür fehlen die Rechte.', no_profile: 'Bitte zuerst einmal die Wunschliste öffnen, damit dein Profil angelegt wird.',
-      invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.' };
+      invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.',
+      too_many_devices: 'Es sind schon 10 Geräte gekoppelt. Bitte zuerst eines entkoppeln.' };
     for (var k in map) if (c.indexOf(k) >= 0) return map[k];
     return 'Das hat nicht geklappt (' + esc(c || 'Fehler') + ').';
   }
@@ -492,6 +493,9 @@
           '<div class="row click" data-settings><span class="av lg">⏰</span><div class="grow"><b>Morgens um ' + esc(S.settings.remind_at) + '</b><small>' +
             (S.settings.evening ? 'Abends um 19 Uhr an Offenes erinnern' : 'Keine Erinnerung am Abend') + ' · in der Android-App</small></div><span class="muted">›</span></div>' +
           '<div class="row click" data-houses><span class="av lg">🏘️</span><div class="grow"><b>Meine Haushalte</b><small>' + S.households.length + ' · wechseln, neu anlegen, beitreten</small></div><span class="muted">›</span></div>' +
+        '</div>' +
+        '<div class="sec-h" style="margin-top:22px"><h2>Ansichten</h2></div><div class="rows">' +
+          '<div class="row click" data-views><span class="av lg">📺</span><div class="grow"><b>Wohnzimmer-Ansicht</b><small>Tablet an der Wand: Offenes, Maschinen und Punkte groß, nur lesen</small></div><span class="muted">›</span></div>' +
         '</div>' +
         '<div class="sec-h" style="margin-top:22px"><h2>Maschinen</h2><button class="fold" type="button" data-mnew>+ Maschine</button></div><div class="rows">' +
         (S.machines.length ? S.machines.map(function (m) {
@@ -964,6 +968,81 @@
         closeDlg(); await load(); toast('Gespeichert');
       } });
   }
+
+  // ---------------------------------------------------------------- Ansichten: Wohnzimmer-Ansicht koppeln (haushalt_dashboard.sql)
+  // Ein Tablet bekommt einen eigenen Schluessel (nur lesen, ohne Anmeldung). Der Link mit Schluessel wird nur hier und nur
+  // einmal angezeigt; gilt 24 Stunden bis zum ersten Oeffnen. Jedes Mitglied sieht die Geraete und kann sie entkoppeln.
+  var VIEW_TOKEN = 'hh-view-token';
+  function seit(ts) {
+    var min = Math.round((Date.now() - new Date(ts).getTime()) / 60000);
+    if (min < 2) return 'gerade eben';
+    if (min < 60) return 'vor ' + min + ' Min.';
+    if (min < 24 * 60) return 'vor ' + Math.round(min / 60) + ' Std.';
+    return 'am ' + new Date(ts).toLocaleDateString('de-DE');
+  }
+  function viewUrl(tok) {
+    var base = /^https?:$/.test(location.protocol) && !NATIVE ? new URL('ansicht/', location.href).href : 'https://skeison.de/haushalt/ansicht/';
+    return tok ? base + '?k=' + tok : base;
+  }
+  async function viewsDialog(link) {
+    var list = [], err = '';
+    try { list = await Api.rpc('hh_view_devices', { p_household: S.household }) || []; } catch (e) { err = errText(e); }
+    var here = null; try { here = localStorage.getItem(VIEW_TOKEN); } catch (e) {}
+    openDlg({ eyebrow: '📺 Ansichten', title: 'Wohnzimmer-Ansicht',
+      body: '<p style="margin-top:0">Ein Tablet zeigt groß, was heute offen ist, welche Maschine läuft und die Punkte der Woche. ' +
+          'Ohne Anmeldung und nur zum Lesen: abhaken geht dort nicht, E-Mails, Geburtstage und Termine erscheinen nie.</p>' +
+        (err ? '<p class="err">' + err + '</p>' : '') +
+        '<div class="field"><label for="vN">Name des Geräts</label><input class="inp" id="vN" maxlength="40" value="Wohnzimmer" autocomplete="off"></div>' +
+        '<div class="menu-list">' +
+          (NATIVE ? '' : '<button type="button" data-vhere><span class="em">📺</span><span>Dieses Gerät koppeln<small>Öffnet die Ansicht direkt hier, z. B. auf dem Tablet selbst' + (here ? ' · hier schon gekoppelt' : '') + '</small></span></button>') +
+          '<button type="button" data-vlink><span class="em">🔗</span><span>Link für anderes Gerät<small>Link und QR-Code, gilt 24 Stunden bis zum ersten Öffnen</small></span></button>' +
+        '</div>' +
+        (link ? '<div class="vlink">' + (window.qrcode ? '<div class="qr">' + viewQr(link) + '</div>' : '') +
+          '<div class="grow"><p class="hint" style="margin-top:0"><b>Nur jetzt sichtbar.</b> Auf dem Tablet öffnen oder mit der Kamera scannen. Wer den Link hat, sieht die Ansicht, bis das Gerät entkoppelt ist.</p>' +
+          '<input class="inp" id="vL" readonly value="' + esc(link) + '"><p style="margin:8px 0 0"><button class="btn ghost small" type="button" data-vcopy>Link kopieren</button></p></div></div>' : '') +
+        '<div class="sec-h" style="margin-top:20px"><h2>Gekoppelte Geräte</h2><span>' + list.length + '</span></div><div class="rows">' +
+        (list.length ? list.map(function (d) {
+          return '<div class="row"><span class="av lg">' + (d.waiting ? '⏳' : '📺') + '</span><div class="grow"><b>' + esc(d.name) + '</b><small>' +
+            (d.waiting ? 'Link noch nicht geöffnet · gilt bis ' + new Date(d.expires_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'zuletzt gesehen ' + seit(d.last_seen)) +
+            (d.by ? ' · von ' + esc(d.by) : '') + '</small></div><button class="btn ghost small" type="button" data-vrevoke="' + esc(d.id) + '">' + (d.waiting ? 'Link löschen' : 'Entkoppeln') + '</button></div>';
+        }).join('') : '<p class="hint" style="margin:0">Noch kein Gerät gekoppelt.</p>') + '</div>',
+      foot: '<a class="btn ghost left" href="' + esc(viewUrl('')) + '?demo=1" target="_blank" rel="noopener">Beispiel ansehen</a><button class="btn" type="button" data-close>Fertig</button>',
+      init: function (b) {
+        var name = function () { return ($('vN').value || '').trim() || 'Wohnzimmer'; };
+        b.addEventListener('click', async function (e) {
+          var x = e.target.closest('button'); if (!x) return;
+          if ('vcopy' in x.dataset) {
+            if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast('Link kopiert'); }, function () { $('vL').select(); });
+            else $('vL').select();
+            return;
+          }
+          if ('vhere' in x.dataset || 'vlink' in x.dataset) {
+            x.disabled = true;
+            try {
+              var tok = await Api.rpc('hh_view_device_create', { p_household: S.household, p_name: name() });
+              if ('vhere' in x.dataset) {
+                // Schluessel direkt ablegen, damit er nie in der Adresse oder im Verlauf steht
+                try { localStorage.setItem(VIEW_TOKEN, tok); localStorage.removeItem('hh-view-last'); } catch (er) {}
+                location.href = viewUrl('');
+                return;
+              }
+              viewsDialog(viewUrl(tok));
+            } catch (er) { x.disabled = false; toast(errText(er)); }
+            return;
+          }
+          var r = x.dataset.vrevoke;
+          if (r) {
+            // Zweimal tippen: erst fragen, dann entkoppeln
+            if (!x.classList.contains('danger')) { x.classList.add('danger'); x.textContent = 'Wirklich?'; return; }
+            x.disabled = true;
+            try { await Api.rpc('hh_view_device_revoke', { p_id: r }); toast('Gerät entkoppelt'); viewsDialog(); }
+            catch (er) { x.disabled = false; toast(errText(er)); }
+          }
+        });
+      } });
+    if (link) { var l = $('vL'); if (l) l.addEventListener('focus', function () { l.select(); }); }
+  }
+  function viewQr(url) { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
 
   function memberDialog(m) {
     openDlg({ eyebrow: 'Mitglied', title: m.name,
@@ -1948,6 +2027,7 @@
     if ('join' in d) return joinDialog();
     if ('group' in d) return groupDialog(d.group ? group(d.group) : null);
     if ('settings' in d) return settingsDialog();
+    if ('views' in d) return viewsDialog();
     if (d.member) return memberDialog(member(d.member));
     var mach = function (id) { return S.machines.filter(function (x) { return x.id === id; })[0]; };
     if ("mnew" in d) return machineDialog(null);
