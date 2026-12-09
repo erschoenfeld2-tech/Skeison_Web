@@ -6,6 +6,7 @@
    "titel": "Marvel Cinematic Universe",
    "kurz": "MCU",
    "kuerzel": "MCU",
+   "motiv": "comic",
    "beschreibung": "Alle Filme und Disney+-Serien von Marvel Studios, von Iron Man (2008) bis heute.",
    "theme": {
     "akzent": "#e62429",
@@ -20,6 +21,7 @@
    "titel": "Star Wars",
    "kurz": "Star Wars",
    "kuerzel": "SW",
+   "motiv": "schwert",
    "beschreibung": "Die Skywalker-Saga, die Anthology-Filme und die Serien von Lucasfilm.",
    "theme": {
     "akzent": "#ffe81f",
@@ -34,6 +36,7 @@
    "titel": "X-Men",
    "kurz": "X-Men",
    "kuerzel": "XM",
+   "motiv": "x",
    "beschreibung": "Die X-Men-Filme von 20th Century Fox (2000–2020) und Deadpool & Wolverine.",
    "theme": {
     "akzent": "#ffcc00",
@@ -48,6 +51,7 @@
    "titel": "Harry Potter & Wizarding World",
    "kurz": "Wizarding World",
    "kuerzel": "HP",
+   "motiv": "zauberstab",
    "beschreibung": "Die acht Harry-Potter-Filme und die drei Phantastische-Tierwesen-Filme.",
    "theme": {
     "akzent": "#d4a640",
@@ -62,6 +66,7 @@
    "titel": "Herr der Ringe & Hobbit",
    "kurz": "Mittelerde",
    "kuerzel": "HdR",
+   "motiv": "ring",
    "beschreibung": "Die Herr-der-Ringe- und Hobbit-Trilogien, Die Ringe der Macht und Die Schlacht der Rohirrim.",
    "theme": {
     "akzent": "#d9b44a",

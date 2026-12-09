@@ -3,6 +3,7 @@
  "titel": "Herr der Ringe & Hobbit",
  "kurz": "Mittelerde",
  "kuerzel": "HdR",
+ "motiv": "ring",
  "beschreibung": "Die Herr-der-Ringe- und Hobbit-Trilogien, Die Ringe der Macht und Die Schlacht der Rohirrim.",
  "hinweis": "Chronologisch beginnt Mittelerde mit Die Ringe der Macht im Zweiten Zeitalter. Die Schlacht der Rohirrim spielt etwa 200 Jahre vor dem Hobbit, der Hobbit 60 Jahre vor dem Herrn der Ringe. Genaue Jahreszahlen nennen die gelesenen Quellen nicht. The Hunt for Gollum erscheint erst 2027.",
  "standard": "chrono",
@@ -18,25 +19,29 @@
    "id": "ringe-der-macht",
    "name": "Die Ringe der Macht",
    "kuerzel": "RM",
-   "farbe": "#7fc8ff"
+   "farbe": "#7fc8ff",
+   "motiv": "amboss"
   },
   {
    "id": "rohirrim",
    "name": "Die Schlacht der Rohirrim",
    "kuerzel": "RO",
-   "farbe": "#e08a3c"
+   "farbe": "#e08a3c",
+   "motiv": "banner"
   },
   {
    "id": "hobbit",
    "name": "Der Hobbit",
    "kuerzel": "HO",
-   "farbe": "#9fd36b"
+   "farbe": "#9fd36b",
+   "motiv": "tuer"
   },
   {
    "id": "hdr",
    "name": "Der Herr der Ringe",
    "kuerzel": "HR",
-   "farbe": "#d9b44a"
+   "farbe": "#d9b44a",
+   "motiv": "ring"
   }
  ],
  "eintraege": [
@@ -78,7 +83,13 @@
    "release_pos": 8,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings:_The_Rings_of_Power"
+   "quelle": "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings:_The_Rings_of_Power",
+   "voraussetzungen": [
+    {
+     "id": "ringe-der-macht-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "ringe-der-macht-s3",
@@ -98,7 +109,13 @@
    "release_pos": 10,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings:_The_Rings_of_Power"
+   "quelle": "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings:_The_Rings_of_Power",
+   "voraussetzungen": [
+    {
+     "id": "ringe-der-macht-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "rohirrim",
@@ -158,7 +175,13 @@
    "release_pos": 5,
    "laufzeit_min": 161,
    "grund": "Setzt Eine unerwartete Reise fort.",
-   "quelle": "https://de.wikipedia.org/wiki/Der_Hobbit_(Filmtrilogie)"
+   "quelle": "https://de.wikipedia.org/wiki/Der_Hobbit_(Filmtrilogie)",
+   "voraussetzungen": [
+    {
+     "id": "hobbit-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "hobbit-3",
@@ -178,7 +201,13 @@
    "release_pos": 6,
    "laufzeit_min": 144,
    "grund": "Abschluss der Hobbit-Trilogie.",
-   "quelle": "https://de.wikipedia.org/wiki/Der_Hobbit_(Filmtrilogie)"
+   "quelle": "https://de.wikipedia.org/wiki/Der_Hobbit_(Filmtrilogie)",
+   "voraussetzungen": [
+    {
+     "id": "hobbit-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "hdr-1",
@@ -218,7 +247,13 @@
    "release_pos": 2,
    "laufzeit_min": 179,
    "grund": "Setzt Die Gefährten fort.",
-   "quelle": "https://de.wikipedia.org/wiki/Der_Herr_der_Ringe_(Filmtrilogie)"
+   "quelle": "https://de.wikipedia.org/wiki/Der_Herr_der_Ringe_(Filmtrilogie)",
+   "voraussetzungen": [
+    {
+     "id": "hdr-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "hdr-3",
@@ -238,7 +273,13 @@
    "release_pos": 3,
    "laufzeit_min": 201,
    "grund": "Abschluss der Trilogie.",
-   "quelle": "https://de.wikipedia.org/wiki/Der_Herr_der_Ringe_(Filmtrilogie)"
+   "quelle": "https://de.wikipedia.org/wiki/Der_Herr_der_Ringe_(Filmtrilogie)",
+   "voraussetzungen": [
+    {
+     "id": "hdr-2",
+     "art": "fortsetzung"
+    }
+   ]
   }
  ]
 }

@@ -28,6 +28,9 @@ body[data-theme] .grp-bar button { color: var(--text); }
 .grp-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body[data-theme] .grp-tabs { background: var(--panel, #111113); }
 .grp-wl-on .grp-out { display: none; }
+/* Reiter Watchlist: Grundtoene der Hauptseite (site/home.css) statt Schwarz, damit Hintergrund und Karten nicht so hart abheben */
+body.grp-wl-on { --bg: #0f0f0e; --panel: #161615; --line: #2c2c29; --text: #ecebe6; --muted: #a09e96; background: #0f0f0e; }
+body.grp-wl-on .grp-tabs { background: #161615; }
 .grp-bar { display: none; }
 @media (max-width: 800px) {
   .grp-out { grid-template-columns: 1fr; gap: 24px; padding: 20px 0; }

@@ -3,6 +3,7 @@
  "titel": "X-Men",
  "kurz": "X-Men",
  "kuerzel": "XM",
+ "motiv": "x",
  "beschreibung": "Die X-Men-Filme von 20th Century Fox (2000–2020) und Deadpool & Wolverine.",
  "hinweis": "Die Reihenfolge der X-Men ist umstritten: Mit Zukunft ist Vergangenheit entsteht eine neue Zeitlinie, die alte läuft laut Wikipedia parallel weiter, und mehrere Filme widersprechen sich. Darum ist hier die Erscheinungsreihenfolge Standard. Die chronologische Ansicht ist nur ein Vorschlag nach den belegten Handlungsjahren; Filme ohne belegtes Jahr stehen dort in Erscheinungsreihenfolge.",
  "standard": "release",
@@ -18,31 +19,36 @@
    "id": "haupt",
    "name": "X-Men (erste Trilogie)",
    "kuerzel": "XM",
-   "farbe": "#ffcc00"
+   "farbe": "#ffcc00",
+   "motiv": "x"
   },
   {
    "id": "prequel",
    "name": "Prequel-Reihe",
    "kuerzel": "PR",
-   "farbe": "#4f9bff"
+   "farbe": "#4f9bff",
+   "motiv": "sanduhr"
   },
   {
    "id": "wolverine",
    "name": "Wolverine",
    "kuerzel": "WO",
-   "farbe": "#ff8c2e"
+   "farbe": "#ff8c2e",
+   "motiv": "krallen"
   },
   {
    "id": "deadpool",
    "name": "Deadpool",
    "kuerzel": "DP",
-   "farbe": "#ff3b52"
+   "farbe": "#ff3b52",
+   "motiv": "schwerter"
   },
   {
    "id": "mutants",
    "name": "New Mutants",
    "kuerzel": "NM",
-   "farbe": "#9b7bff"
+   "farbe": "#9b7bff",
+   "motiv": "dna"
   }
  ],
  "eintraege": [
@@ -122,7 +128,13 @@
    "release_pos": 2,
    "laufzeit_min": 133,
    "grund": "Setzt X-Men fort.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "x-men-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "x-men-3",
@@ -142,7 +154,13 @@
    "release_pos": 3,
    "laufzeit_min": 104,
    "grund": "Abschluss der ersten Trilogie.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "x-men-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "wolverine-2",
@@ -162,7 +180,13 @@
    "release_pos": 6,
    "laufzeit_min": 126,
    "grund": "Laut Wikipedia eine Fortsetzung innerhalb der alten Zeitlinie, nach Der letzte Widerstand.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "x-men-3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "dofp",
@@ -182,7 +206,17 @@
    "release_pos": 7,
    "laufzeit_min": 151,
    "grund": "Verbindet beide Besetzungen: Rahmenhandlung 2023, Zeitreise ins Jahr 1973. Danach gibt es eine neue Zeitlinie.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "first-class",
+     "art": "baut_auf"
+    },
+    {
+     "id": "x-men-3",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "apocalypse",
@@ -201,7 +235,13 @@
    "release_pos": 8,
    "laufzeit_min": 144,
    "grund": "Zweiter Film der neuen Zeitlinie.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "dofp",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "dark-phoenix",
@@ -221,7 +261,13 @@
    "release_pos": 12,
    "laufzeit_min": 114,
    "grund": "Letzter Film der Prequel-Reihe.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "apocalypse",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "new-mutants",
@@ -298,7 +344,13 @@
    "release_pos": 11,
    "laufzeit_min": 120,
    "grund": "Setzt Deadpool fort.",
-   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/X-Men_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "deadpool-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "deadpool-wolverine",
@@ -317,7 +369,13 @@
    "release_pos": 14,
    "laufzeit_min": 128,
    "grund": "Erster Film nach der Übernahme durch Disney; verbindet die Reihe mit dem MCU.",
-   "quelle": "https://en.wikipedia.org/wiki/Deadpool_%26_Wolverine"
+   "quelle": "https://en.wikipedia.org/wiki/Deadpool_%26_Wolverine",
+   "voraussetzungen": [
+    {
+     "id": "deadpool-2",
+     "art": "fortsetzung"
+    }
+   ]
   }
  ]
 }

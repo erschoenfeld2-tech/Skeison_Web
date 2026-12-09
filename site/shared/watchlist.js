@@ -8,8 +8,8 @@
 //   });
 //   w.reload(); w.open(reiheId); w.home(); w.destroy();
 //
-// Uebersicht (Dashboard) im grauen Stil der Hauptseite; die Detailansicht einer Reihe traegt das Theme der Reihe
-// (Akzentfarben, Hintergrund), das Grundgeruest bleibt Skeison-schwarz. Alle Fenster sind Popups (Handy: Blatt von unten);
+// Alles im Grau der Hauptseite; die Detailansicht einer Reihe traegt das Theme der Reihe nur als Akzentfarben und
+// waagerechte Farbverlaeufe. Ansichten einer Reihe: Chronologisch, Erscheinung, Zeitstraenge (Gleisplan). Alle Fenster sind Popups (Handy: Blatt von unten);
 // Klick daneben schliesst nur, wenn Druecken UND Loslassen auf dem Hintergrund waren.
 (function () {
   'use strict';
@@ -119,17 +119,62 @@
       '<button type="button" class="wl-x" data-w-close aria-label="Schließen">✕</button></div>';
   }
 
-  // ---------------------------------------------------------------- Symbole (eigene Kreise mit Kuerzel, keine Logos)
+  // ---------------------------------------------------------------- Symbole: eigene, freistehende Zeichnungen (keine Logos)
+  // Raster 32x32. "G" steht fuer den Farbverlauf (Theme-Farbe der Reihe -> Farbe der Unterreihe); Striche nutzen ihn immer.
+  // Motiv je Unterreihe/Reihe: Feld "motiv" in der JSON-Datei (tools/watchlist-daten.mjs).
+  var MOTIVE = {
+    comic: '<path fill="G" stroke="none" d="M16 2.5l2.6 6.4 6.6-2.3-2.7 6.3 6.6 3.3-6.9 1.6 1.3 7-6-3.6-3.7 6.3-1.6-7-7 .9 4.3-5.6-5.2-4.6 7 .1z"/>',
+    verbund: '<circle cx="11" cy="12.5" r="7"/><circle cx="21" cy="12.5" r="7"/><circle cx="16" cy="21" r="7"/>',
+    reaktor: '<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="4.6" fill="G"/><path d="M16 4.8v4.4M16 22.8v4.4M6.3 10.4l3.8 2.2M21.9 19.4l3.8 2.2M6.3 21.6l3.8-2.2M21.9 12.6l3.8-2.2"/>',
+    schild: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="8.5"/><path fill="G" stroke="none" d="M16 10.6l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"/>',
+    hammer: '<rect x="6" y="4.5" width="20" height="9.5" rx="2.2" fill="G" stroke="none"/><path d="M16 14v14" stroke-width="3.6"/><path d="M8.5 9.2h15" stroke="#000" stroke-opacity=".35" stroke-width="1.4"/>',
+    faust: '<path fill="G" stroke="none" d="M8 12.5a3 3 0 0 1 6 0 3 3 0 0 1 5.5-.3 3 3 0 0 1 5.5 1.3V20a8 8 0 0 1-8 8h-2a7 7 0 0 1-7-7z"/><path d="M14 11v5M19.5 11.5v5" stroke="#000" stroke-opacity=".35" stroke-width="1.4"/>',
+    kassette: '<rect x="3.5" y="7" width="25" height="18" rx="3"/><circle cx="11" cy="14.5" r="3"/><circle cx="21" cy="14.5" r="3"/><path d="M14 14.5h4M9 25l2-4.2h10l2 4.2"/>',
+    netz: '<path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2" stroke-width="1.5"/><path d="M16 9l5 2 2 5-2 5-5 2-5-2-2-5 2-5zM16 4.5l8.1 3.4 3.4 8.1-3.4 8.1-8.1 3.4-8.1-3.4-3.4-8.1 3.4-8.1z" stroke-width="1.6"/>',
+    ameise: '<ellipse cx="16" cy="9" rx="3.2" ry="3" fill="G" stroke="none"/><ellipse cx="16" cy="15.5" rx="2.6" ry="3" fill="G" stroke="none"/><ellipse cx="16" cy="23.5" rx="4" ry="5" fill="G" stroke="none"/><path d="M14 7l-3-4M18 7l3-4M13.5 15l-6-3M18.5 15l6-3M13.5 17l-6 4M18.5 17l6 4M12.8 21l-4 6M19.2 21l4 6" stroke-width="1.6"/>',
+    mandala: '<circle cx="16" cy="16" r="12.5"/><rect x="8.5" y="8.5" width="15" height="15" stroke-width="1.6"/><rect x="8.5" y="8.5" width="15" height="15" transform="rotate(45 16 16)" stroke-width="1.6"/><circle cx="16" cy="16" r="3" fill="G" stroke="none"/>',
+    kralle: '<path d="M7 26C11 18 15 10 22 4M12 28c4-8 8-15 15-21M5 20c3-6 6-11 11-15" stroke-width="2.8"/>',
+    stern: '<path fill="G" stroke="none" d="M16 2.8l3.9 8.3 9 1.1-6.6 6.3 1.7 9-8-4.4-8 4.4 1.7-9-6.6-6.3 9-1.1z"/>',
+    spirale: '<path d="M16 16.5c0-1.4 1.8-1.8 2.6-.7 1.3 1.8-.4 4.4-2.6 4.4-3.2 0-4.9-3.7-3.4-6.4 2-3.6 7.3-3.6 9.4-.3 2.6 4.1.2 9.8-4.4 10.9-5.4 1.3-10.4-3.1-10.4-8.4 0-7.5 8.6-12 15-8.6"/>',
+    zweige: '<path d="M16 29V3M16 20c0-5-8-6-8-13M16 13c0-3 7-4 8-9"/><circle cx="8" cy="5.5" r="2.4" fill="G" stroke="none"/><circle cx="24" cy="3.8" r="2.4" fill="G" stroke="none"/><circle cx="16" cy="3" r="2.4" fill="G" stroke="none"/>',
+    stadt: '<path fill="G" stroke="none" d="M3 28V15h5v-4h4v17zm10 0V6h6v22zm7 0V12h4V9h3v19z"/><path d="M15 10h2M15 14h2M15 18h2" stroke="#000" stroke-opacity=".4" stroke-width="1.4"/>',
+    spot: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="9" r="2.6" fill="G" stroke="none"/><circle cx="16" cy="23" r="2.6" fill="G" stroke="none"/><circle cx="9" cy="16" r="2.6" fill="G" stroke="none"/><circle cx="23" cy="16" r="2.6" fill="G" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="G" stroke="none"/>',
+    schwert: '<path d="M10.5 21.5L27 5" stroke-width="3.4"/><path d="M7 18l7 7" stroke-width="2.4"/><path d="M4 28l5-5" stroke-width="4"/>',
+    planet: '<circle cx="16" cy="16" r="7.5" fill="G" stroke="none"/><ellipse cx="16" cy="16" rx="14" ry="4.6" transform="rotate(-22 16 16)" stroke-width="1.8"/>',
+    gefecht: '<path fill="G" stroke="none" d="M16 7l2 5.5 5.5-2-2.6 5 5.1 2.4-5.6 1 1.5 5.6-4.9-3.1-3 5-1-5.7-5.7.4 3.8-4.3-4.6-3.4 5.7-.3-.6-5.8z"/><path d="M3 4l6 6M29 4l-6 6" stroke-width="2.4"/>',
+    station: '<circle cx="16" cy="16" r="12"/><path d="M4.4 17.5h23.2" stroke-width="1.6"/><circle cx="12" cy="11" r="3.4" fill="G" stroke="none"/>',
+    raumschiff: '<path fill="G" stroke="none" d="M16 2.5l9.5 24-9.5-5-9.5 5z"/><path d="M16 9v9" stroke="#000" stroke-opacity=".35" stroke-width="1.6"/>',
+    tempel: '<path d="M4 11L16 4l12 7z" fill="G" stroke-width="1.6"/><path d="M8 13.5v10M13 13.5v10M19 13.5v10M24 13.5v10" stroke-width="2.4"/><path d="M4 27h24" stroke-width="2.8"/>',
+    dreieck: '<path d="M16 3.5l13 23.5H3z"/><path d="M16 12l6 11H10z" fill="G" stroke="none"/>',
+    buch: '<path d="M16 8c-3-2.5-7.5-3-12-2v19c4.5-1 9-.5 12 2 3-2.5 7.5-3 12-2V6c-4.5-1-9-.5-12 2zM16 8v19"/>',
+    x: '<path d="M6 5l20 22M26 5L6 27" stroke-width="4.4"/>',
+    sanduhr: '<path d="M8 3.5h16M8 28.5h16" stroke-width="2.6"/><path d="M9.5 3.5c0 7 13 8 13 12.5S9.5 21.5 9.5 28.5M22.5 3.5c0 7-13 8-13 12.5s13 5.5 13 12.5"/><path fill="G" stroke="none" d="M12 27c1-3 7-3 8 0z"/>',
+    krallen: '<path d="M9 28C8 20 7.5 12 9 3.5M16 28c-.6-8-.6-16 0-25M23 28c1-8 1.5-16 0-24.5" stroke-width="2.8"/>',
+    schwerter: '<path d="M6 4l17 20M26 4L9 24" stroke-width="2.6"/><path d="M20 21l4 4.5M12 21l-4 4.5" stroke-width="2.2"/><path d="M23.5 25l3.5 3.5M8.5 25L5 28.5" stroke-width="3.6"/>',
+    dna: '<path d="M10 3c0 7 12 6 12 13S10 22 10 29M22 3c0 7-12 6-12 13s12 6 12 13"/><path d="M11 7.5h10M13 12h6M13 20h6M11 24.5h10" stroke-width="1.6"/>',
+    zauberstab: '<path d="M5 27L22 10" stroke-width="2.8"/><path d="M5 27l4-4" stroke-width="4"/><path fill="G" stroke="none" d="M25 2.5l1.1 2.9 2.9 1.1-2.9 1.1L25 10.5l-1.1-2.9L21 6.5l2.9-1.1zM15.5 4l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6zM27 15l.6 1.4 1.4.6-1.4.6L27 19l-.6-1.4-1.4-.6 1.4-.6z"/>',
+    blitz: '<path fill="G" stroke="none" d="M19 2.5L7.5 18H15l-3 11.5L24.5 13H17z"/>',
+    koffer: '<rect x="4" y="10" width="24" height="17" rx="3"/><path d="M12 10V6.5h8V10M4 17h24"/><rect x="14" y="15" width="4" height="4" rx="1" fill="G" stroke="none"/>',
+    ring: '<ellipse cx="16" cy="17" rx="11" ry="8.5" stroke-width="4"/><path d="M9.5 11.5c2-1.3 4-1.8 6.5-1.8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>',
+    amboss: '<path fill="G" stroke="none" d="M3 9h20c0 3 3 4.5 6 4.5-1.5 3-6 3.5-9 3.5l-1 3.5h-8L10 17C6 16 4 13 3 9zM9 24h14v4H9z"/>',
+    banner: '<path d="M7 3v26" stroke-width="2.6"/><path fill="G" stroke="none" d="M8.5 5c5-2 9 2 15 0v12c-6 2-10-2-15 0z"/>',
+    tuer: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="8.5" stroke-width="1.4"/><path d="M16 3.5v25" stroke-width="1.4"/><circle cx="16" cy="16" r="2.4" fill="G" stroke="none"/>'
+  };
+  var symN = 0;
+  function symGrad(s1, s2, motiv) {
+    var id = 'wlg' + (++symN), g = 'url(#' + id + ')';
+    return { defs: '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="29" y2="29"><stop offset="0" stop-color="' + hex(s1) + '"/><stop offset="1" stop-color="' + hex(s2) + '"/></linearGradient></defs>',
+      body: '<g fill="none" stroke="' + g + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + (MOTIVE[motiv] || MOTIVE.spot).replace(/"G"/g, '"' + g + '"') + '</g>' };
+  }
+  function sym(s1, s2, motiv, cls, attrs) {
+    var x = symGrad(s1, s2, motiv);
+    return '<svg class="wl-sym ' + (cls || '') + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false"' + (attrs || '') + '>' + x.defs + x.body + '</svg>';
+  }
   function themeStyle(t) {
-    return '--a1:' + hex(t.akzent) + ';--a2:' + hex(t.akzent2) + ';--on-a1:' + onColor(t.akzent) + ';--hinter:' + (t.hinter || '#0a0a0b');
+    return '--a1:' + hex(t.akzent) + ';--a2:' + hex(t.akzent2) + ';--on-a1:' + onColor(t.akzent);
   }
-  function reiheSym(r, cls) {
-    var t = r.theme || {};
-    return '<span class="wl-sym ' + (cls || '') + '" aria-hidden="true" style="--s1:' + hex(t.akzent) + ';--s2:' + hex(t.akzent2) + ';color:' + onColor(t.akzent) + '">' + esc(r.kuerzel || r.kurz.slice(0, 2)) + '</span>';
-  }
-  function subSym(r, u, cls) {
-    return '<span class="wl-sym ' + (cls || '') + '" aria-hidden="true" style="--s1:' + hex(r.theme.akzent) + ';--s2:' + hex(u.farbe) + ';color:' + onColor(u.farbe) + '">' + esc(u.kuerzel) + '</span>';
-  }
+  function reiheSym(r, cls) { var t = r.theme || {}; return sym(t.akzent, t.akzent2, r.motiv, cls); }
+  function subSym(r, u, cls) { return sym(r.theme.akzent, u.farbe, u.motiv, cls); }
   function ring(p, c, size) {
     size = size || 56; var r = size / 2 - 5, u = 2 * Math.PI * r, off = u * (1 - p);
     return '<svg class="wl-ring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true">' +
@@ -243,6 +288,7 @@
         if (f === 'serien' && e.typ === 'film') return false;
         return !(hide && e.optional);
       });
+      if (m === 'straenge') list = ordered(r, r.standard === 'release' ? 'release' : 'chrono').filter(function (e) { return list.indexOf(e) >= 0; });
       var shown = list.length, shownDone = list.filter(function (e) { return s[e.id]; }).length;
       var h = '<div class="wl-detail wl-muster-' + esc(r.theme.muster || 'keins') + '" style="' + themeStyle(r.theme) + '">' +
         '<div class="wl-dtop"><button type="button" class="wl-back" data-w="home">← Übersicht</button>' +
@@ -250,16 +296,17 @@
         '<div class="wl-prog"><div class="wl-bar" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="' + shown + '" aria-valuenow="' + shownDone + '"><i style="width:' + (shown ? (100 * shownDone / shown).toFixed(1) : 0) + '%"></i></div>' +
         '<b>' + shownDone + ' / ' + shown + '</b><span class="wl-muted small">' + (shown !== sx.total ? 'in dieser Auswahl · ' + sx.done + ' / ' + sx.total + ' insgesamt' : 'gesehen') + '</span></div>' +
         '<div class="wl-tools">' +
-        '<div class="wl-seg" role="group" aria-label="Reihenfolge">' + [['chrono', 'Chronologisch'], ['release', 'Erscheinung']].map(function (x) {
+        '<div class="wl-seg" role="group" aria-label="Reihenfolge">' + [['chrono', 'Chronologisch'], ['release', 'Erscheinung'], ['straenge', 'Zeitstränge']].map(function (x) {
           return '<button type="button" data-w="modus" data-v="' + x[0] + '" aria-pressed="' + (m === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="wl-seg" role="group" aria-label="Filter">' + [['alle', 'Alle'], ['filme', 'Filme'], ['serien', 'Serien']].map(function (x) {
           return '<button type="button" data-w="filter" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<label class="wl-switch"><input type="checkbox" data-w="hideopt"' + (hide ? ' checked' : '') + '><span>Optionale ausblenden</span></label>' +
         '<span class="wl-tools-end"><button type="button" class="wl-btn ghost small" data-w="legende" aria-expanded="' + !!p.legende + '">🎨 Legende</button>' +
         '<button type="button" class="wl-btn ghost small danger" data-w="reset">Zurücksetzen</button></span></div>' +
-        (p.legende ? '<ul class="wl-legend" aria-label="Unterreihen">' + r.unterreihen.map(function (u) { return '<li>' + subSym(r, u, 'sm') + esc(u.name) + '</li>'; }).join('') + '</ul>' : '') +
+        (p.legende && m !== 'straenge' ? '<ul class="wl-legend" aria-label="Unterreihen">' + r.unterreihen.map(function (u) { return '<li>' + subSym(r, u, 'sm') + esc(u.name) + '</li>'; }).join('') + '</ul>' : '') +
         '<details class="wl-hint"' + (m === 'chrono' && r.standard === 'release' ? ' open' : '') + '><summary>Zur Reihenfolge</summary><p>' + esc(r.hinweis) + '</p><p class="small">Stand ' + fmtDate(r.stand) + ' · Quellen je Titel im Info-Fenster.</p></details>';
       if (!list.length) h += '<p class="wl-muted wl-pad">Keine Titel in dieser Auswahl.</p>';
+      else if (m === 'straenge') return h + straenge(r, list, s) + '</div>';
       var cur = null, open = false;
       list.forEach(function (e) {
         var sec = section(e, m);
@@ -287,6 +334,85 @@
         '<button type="button" class="wl-rtitle" data-w="info" data-r="' + esc(r.id) + '" data-id="' + esc(e.id) + '"><b>' + (pos ? '<span class="wl-pos">' + pos + '</span>' : '') + esc(e.titel) +
         (e.staffel ? ' <span class="wl-st">Staffel ' + e.staffel + '</span>' : '') + '</b><small>' + esc(meta.join(' · ')) + '</small></button>' +
         '<span class="wl-tags"><span class="wl-tag ' + e.typ + '">' + typName(e) + '</span>' + (e.optional ? '<span class="wl-tag opt">optional</span>' : '') + '</span></li>';
+    }
+
+    // ------------------------------------------------ Zeitstraenge: Gleisplan mit einer Spur je Unterreihe
+    // Senkrecht die Reihenfolge (chronologisch bzw. bei X-Men nach Erscheinung), waagerecht die Straenge. Duenne Spur = gleicher
+    // Strang; kraeftige Linien nur fuer belegte Abhaengigkeiten aus den Daten (voraussetzungen): durchgezogen = Fortsetzung,
+    // gestrichelt = baut auf, gepunktet = schliesst zeitlich an. Kreis = Film, Quadrat = Serie/Special.
+    var G_ROW = 38, G_LANE = 26, G_TOP = 40;
+    var ART_TXT = { fortsetzung: 'Fortsetzung von', baut_auf: 'baut auf', anschluss: 'schließt an' };
+    var ART_DASH = { fortsetzung: '', baut_auf: '6 4', anschluss: '1.5 4.5' };
+    function straenge(r, list, s) {
+      var LANE = el.clientWidth < 640 ? 18 : G_LANE;   // Handy: schmalere Spuren, damit mehr Titel sichtbar bleibt
+      var std = r.standard === 'release' ? 'release' : 'chrono', items = [], cur = null;
+      list.forEach(function (e) { var sec = section(e, std); if (sec !== cur) { items.push({ head: sec }); cur = sec; } items.push({ e: e }); });
+      var lanes = [], laneOf = {};
+      list.forEach(function (e) { if (!(e.unterreihe in laneOf)) { laneOf[e.unterreihe] = lanes.length; lanes.push(r.subs[e.unterreihe] || { id: e.unterreihe, name: '', farbe: r.theme.akzent }); } });
+      var W = lanes.length * LANE + 14, H = G_TOP + items.length * G_ROW + 6, pos = {}, prev = {}, last = {};
+      items.forEach(function (it, k) {
+        if (!it.e) return;
+        var l = laneOf[it.e.unterreihe];
+        pos[it.e.id] = { x: 7 + LANE / 2 + l * LANE, y: G_TOP + k * G_ROW + G_ROW / 2, l: l, c: hex(lanes[l].farbe) };
+        if (last[l]) prev[it.e.id] = last[l];
+        last[l] = it.e.id;
+      });
+      var n = ++symN, svg = '<defs>', tracks = '', segs = '', edges = '', nodes = '', heads = '', rails = '';
+      lanes.forEach(function (u, l) {
+        var c = hex(u.farbe);
+        svg += '<marker id="wlm' + n + '-' + l + '" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="' + c + '"/></marker>';
+        var g = symGrad(r.theme.akzent, u.farbe, u.motiv), x = 7 + LANE / 2 + l * LANE;
+        var hs = Math.min(22, LANE - 1);
+        heads += '<svg x="' + (x - hs / 2) + '" y="' + (17 - hs / 2) + '" width="' + hs + '" height="' + hs + '" viewBox="0 0 32 32" class="wl-ghead">' + g.defs + '<title>' + esc(u.name) + '</title>' + g.body + '</svg>';
+        var ids = list.filter(function (e) { return laneOf[e.unterreihe] === l; }).map(function (e) { return pos[e.id]; });
+        if (ids.length > 1) tracks += '<path d="M' + x + ' ' + ids[0].y + 'V' + ids[ids.length - 1].y + '" stroke="' + c + '" stroke-opacity=".28" stroke-width="2"/>';
+      });
+      svg += '</defs>';
+      items.forEach(function (it, k) {
+        var y = G_TOP + k * G_ROW + G_ROW / 2;
+        if (it.head) { rails += '<path d="M0 ' + y + 'H' + W + '" style="stroke:var(--a1)" stroke-opacity=".35" stroke-width="1"/>'; return; }
+        var e = it.e, p = pos[e.id];
+        rails += '<path d="M' + (p.x + 10) + ' ' + y + 'H' + W + '" stroke="' + p.c + '" stroke-opacity=".22" stroke-dasharray="2 3"/>';
+        (e.voraussetzungen || []).forEach(function (v) {
+          var q = pos[v.id]; if (!q) return;
+          var dash = ART_DASH[v.art] ? ' stroke-dasharray="' + ART_DASH[v.art] + '"' : '';
+          if (q.l === p.l && prev[e.id] === v.id) {   // direkt aufeinander im selben Strang: Spur selbst hervorheben
+            segs += '<path d="M' + p.x + ' ' + (q.y + 10) + 'V' + (p.y - 10) + '" stroke="' + p.c + '" stroke-width="2.6"' + dash + ' marker-end="url(#wlm' + n + '-' + p.l + ')"/>';
+            return;
+          }
+          var dir = p.y > q.y ? 1 : -1, ey = p.y - dir * 11, d = Math.min(Math.max(Math.abs(ey - q.y) * 0.45, 18), 90) * dir;
+          var bx = q.l === p.l ? LANE * 0.75 : 0;   // gleicher Strang mit Titeln dazwischen: Bogen zur Seite
+          edges += '<path d="M' + (q.x + (bx ? 8 : 0)) + ' ' + q.y + 'C' + (q.x + bx) + ' ' + (q.y + d) + ' ' + (p.x + bx) + ' ' + (ey - d) + ' ' + p.x + ' ' + ey + '" stroke="' + p.c + '" stroke-width="2"' + dash +
+            ' marker-end="url(#wlm' + n + '-' + p.l + ')"><title>' + esc(titel(e) + ': ' + ART_TXT[v.art] + ' ' + titel(r.byId[v.id])) + '</title></path>';
+        });
+        var seen = !!s[e.id], c = p.c, fill = seen ? c : '#161615', dash2 = e.optional ? ' stroke-dasharray="3 2.4"' : '';
+        var shape = e.typ === 'film' ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="8.5" fill="' + fill + '" stroke="' + c + '" stroke-width="2.4"' + dash2 + '/>'
+          : '<rect x="' + (p.x - 8) + '" y="' + (p.y - 8) + '" width="16" height="16" rx="4" fill="' + fill + '" stroke="' + c + '" stroke-width="2.4"' + dash2 + '/>';
+        nodes += '<g class="wl-node" data-w="info" data-r="' + esc(r.id) + '" data-id="' + esc(e.id) + '"><title>' + esc(titel(e)) + (seen ? ' (gesehen)' : '') + '</title>' + shape +
+          (seen ? '<path d="M' + (p.x - 4) + ' ' + p.y + 'l2.8 2.8 5-5.6" fill="none" stroke="' + onColor(c) + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '</g>';
+      });
+      var rows = items.map(function (it) {
+        if (it.head) {
+          var inSec = list.filter(function (x) { return section(x, std) === it.head; });
+          return '<li class="wl-gh"><span>' + esc(it.head) + '</span><small>' + inSec.filter(function (x) { return s[x.id]; }).length + ' / ' + inSec.length + '</small></li>';
+        }
+        var e = it.e, u = r.subs[e.unterreihe] || {}, seen = !!s[e.id];
+        return '<li class="wl-gr' + (seen ? ' seen' : '') + (e.optional ? ' opt' : '') + '" style="--sub:' + hex(u.farbe) + '">' +
+          '<button type="button" class="wl-check sm" data-w="tick" data-r="' + esc(r.id) + '" data-id="' + esc(e.id) + '" aria-pressed="' + seen + '" aria-label="' + esc(titel(e)) + (seen ? ' gesehen' : ' nicht gesehen') + '"><span aria-hidden="true">✓</span></button>' +
+          '<button type="button" class="wl-rtitle" data-w="info" data-r="' + esc(r.id) + '" data-id="' + esc(e.id) + '"><b>' + esc(e.titel) + (e.staffel ? ' <span class="wl-st">S' + e.staffel + '</span>' : '') + '</b>' +
+          '<small>' + typName(e) + ' · ' + jahr(e) + (e.optional ? ' · optional' : '') + '</small></button></li>';
+      }).join('');
+      return '<div class="wl-gleis-wrap" tabindex="0" aria-label="Zeitstränge von ' + esc(r.titel) + '"><div class="wl-gleis" style="--gw:' + W + 'px;--grow:' + G_ROW + 'px;--gtop:' + G_TOP + 'px">' +
+        '<svg class="wl-gsvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" fill="none" stroke-linecap="round" aria-hidden="true">' + svg + rails + tracks + segs + edges + heads + nodes + '</svg>' +
+        '<ol class="wl-glist">' + rows + '</ol></div></div>' +
+        '<div class="wl-gkey"><span><svg width="34" height="10" aria-hidden="true"><path d="M2 5H32" stroke="currentColor" stroke-width="2.4"/></svg>Fortsetzung</span>' +
+        '<span><svg width="34" height="10" aria-hidden="true"><path d="M2 5H32" stroke="currentColor" stroke-width="2.2" stroke-dasharray="6 4"/></svg>baut auf</span>' +
+        '<span><svg width="34" height="10" aria-hidden="true"><path d="M2 5H32" stroke="currentColor" stroke-width="2.2" stroke-dasharray="1.5 4.5" stroke-linecap="round"/></svg>schließt zeitlich an</span>' +
+        '<span><svg width="34" height="10" aria-hidden="true"><path d="M2 5H32" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/></svg>gleicher Strang</span>' +
+        '<span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="2"/></svg>Film</span>' +
+        '<span><svg width="14" height="14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3" stroke="currentColor" stroke-width="2"/></svg>Serie/Staffel</span></div>' +
+        '<p class="wl-muted small wl-gnote">Linien zeigen nur Verbindungen, die die Quellen belegen. Was nur zeitlich danach spielt, steht einfach weiter unten.</p>' +
+        '<ul class="wl-legend wl-glanes" aria-label="Stränge">' + lanes.map(function (u) { return '<li>' + subSym(r, u, 'sm') + esc(u.name) + '</li>'; }).join('') + '</ul>';
     }
 
     function render() {
@@ -341,11 +467,16 @@
     var infoDlg = null;
     function infoHtml(r, e) {
       var u = r.subs[e.unterreihe], seen = st.seen[r.id] && st.seen[r.id][e.id];
+      // belegte Abhaengigkeiten (Ansicht Zeitstraenge): was davor kommt und was darauf aufbaut
+      var vor = (e.voraussetzungen || []).filter(function (v) { return r.byId[v.id]; }).map(function (v) { return ART_TXT[v.art] + ' ' + titel(r.byId[v.id]); });
+      var nach = r.eintraege.filter(function (x) { return (x.voraussetzungen || []).some(function (v) { return v.id === e.id; }); }).map(titel);
       var dl = [['Typ', typName(e) + (e.staffel ? ', Staffel ' + e.staffel : '') + (e.optional ? ' · optional' : '')],
         e.original ? ['Originaltitel', e.original] : null,
         ['Erschienen', /^\d{4}$/.test(e.erschienen) ? e.erschienen : fmtDate(e.erschienen)],
         ['Spielt', e.spielt || 'nicht belegt'],
         e.laufzeit_min ? ['Laufzeit', e.laufzeit_min + ' Minuten'] : null,
+        vor.length ? ['Vorher', vor.join(' · ')] : null,
+        nach.length ? ['Geht weiter', nach.join(' · ')] : null,
         ['Position', (e.chrono_pos ? 'Nr. ' + e.chrono_pos + ' chronologisch' : 'chronologisch ohne feste Einordnung') + ' · Nr. ' + e.release_pos + ' nach Erscheinung']].filter(Boolean);
       return head(subSym(r, u, 'sm') + ' ' + esc(r.kurz) + ' · ' + esc(u.name), esc(titel(e))) +
         '<div class="wl-why"><h4>Warum hier?</h4><p>' + esc(e.grund) + '</p></div>' +

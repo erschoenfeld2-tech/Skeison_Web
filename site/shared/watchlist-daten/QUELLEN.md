@@ -21,6 +21,12 @@ Lange Wikipedia-Seiten konnten nur teilweise im Wortlaut gelesen werden; Angaben
 | `spielt`, `spielt_jahr` | Handlungszeit, nur wenn eine Quelle sie nennt |
 | `chrono_pos` | Position in der chronologischen Reihenfolge; `null` = ohne feste Einordnung |
 | `laufzeit_min` | Laufzeit der Kinofassung laut Infobox der en.wikipedia (bzw. Tabelle der de.wikipedia), nur Filme |
+| `voraussetzungen` | Verbindungen für die Ansicht „Zeitstränge“: `fortsetzung` (nächster Teil/nächste Staffel), `baut_auf` (Figuren oder Ereignisse aus dem anderen Titel), `anschluss` (endet zeitlich dort, wo der andere beginnt). Beleg ist die `quelle` des Ziel-Titels bzw. die Aussage im Feld `grund` |
+| `motiv` | eigenes Symbol der Unterreihe (Zeichnung in `watchlist.js`, kein Logo) |
+
+## Zeitstränge: was bewusst fehlt
+
+Eingetragen sind nur Fortsetzungen (Nummerierung, Staffeln, „setzt … fort“) und Verbindungen, die im Feld `grund` aus der Quelle stehen (z. B. Doctor Strange 2 setzt WandaVision und No Way Home voraus, The Marvels bringt Captain Marvel und Ms. Marvel zusammen, Ahsoka führt Rebels weiter, Andor endet, wo Rogue One beginnt). Reine Zeitangaben („spielt kurz nach Civil War“) sind **keine** Abhängigkeit und haben keinen Pfeil. Dadurch fehlen Verbindungen, die Fans vermutlich ziehen würden (z. B. Civil War → Black Panther, Endgame → Loki, The Clone Wars → The Bad Batch, Hobbit → Herr der Ringe); sie ließen sich nachtragen, wenn eine Quelle sie ausdrücklich nennt. Ein Prüfschritt im Erzeuger verhindert, dass ein Titel auf einem später erschienenen aufbaut.
 
 ## Marvel Cinematic Universe (`mcu.json`)
 

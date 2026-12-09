@@ -3,6 +3,7 @@
  "titel": "Harry Potter & Wizarding World",
  "kurz": "Wizarding World",
  "kuerzel": "HP",
+ "motiv": "zauberstab",
  "beschreibung": "Die acht Harry-Potter-Filme und die drei Phantastische-Tierwesen-Filme.",
  "hinweis": "Chronologisch kommen die Phantastischen Tierwesen (1920er-Jahre) vor Harry Potter. Die HBO-Serie startet erst am 25. Dezember 2026 und ist darum noch nicht enthalten.",
  "standard": "chrono",
@@ -18,13 +19,15 @@
    "id": "harry",
    "name": "Harry Potter",
    "kuerzel": "HP",
-   "farbe": "#d4a640"
+   "farbe": "#d4a640",
+   "motiv": "blitz"
   },
   {
    "id": "tierwesen",
    "name": "Phantastische Tierwesen",
    "kuerzel": "PT",
-   "farbe": "#4fb39a"
+   "farbe": "#4fb39a",
+   "motiv": "koffer"
   }
  ],
  "eintraege": [
@@ -66,7 +69,13 @@
    "release_pos": 10,
    "laufzeit_min": 134,
    "grund": "Spielt 1927, ein paar Monate nach Teil 1.",
-   "quelle": "https://de.wikipedia.org/wiki/Phantastische_Tierwesen_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Phantastische_Tierwesen_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "tierwesen-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "tierwesen-3",
@@ -86,7 +95,13 @@
    "release_pos": 11,
    "laufzeit_min": 142,
    "grund": "Spielt fünf Jahre nach Grindelwalds Verbrechen.",
-   "quelle": "https://en.wikipedia.org/wiki/Fantastic_Beasts_(film_series)"
+   "quelle": "https://en.wikipedia.org/wiki/Fantastic_Beasts_(film_series)",
+   "voraussetzungen": [
+    {
+     "id": "tierwesen-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "stein-der-weisen",
@@ -126,7 +141,13 @@
    "release_pos": 2,
    "laufzeit_min": 152,
    "grund": "Harrys 2. Jahr in Hogwarts.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "stein-der-weisen",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "askaban",
@@ -146,7 +167,13 @@
    "release_pos": 3,
    "laufzeit_min": 141,
    "grund": "Harrys 3. Jahr in Hogwarts.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "kammer",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "feuerkelch",
@@ -166,7 +193,13 @@
    "release_pos": 4,
    "laufzeit_min": 157,
    "grund": "Harrys 4. Jahr in Hogwarts.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "askaban",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "phoenix",
@@ -186,7 +219,13 @@
    "release_pos": 5,
    "laufzeit_min": 138,
    "grund": "Harrys 5. Jahr in Hogwarts.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "feuerkelch",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "halbblutprinz",
@@ -206,7 +245,13 @@
    "release_pos": 6,
    "laufzeit_min": 153,
    "grund": "Harrys 6. Jahr in Hogwarts.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "phoenix",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "heiligtuemer-1",
@@ -226,7 +271,13 @@
    "release_pos": 7,
    "laufzeit_min": 145,
    "grund": "Kein Schuljahr mehr: Harry, Ron und Hermine suchen die Horkruxe.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "halbblutprinz",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "heiligtuemer-2",
@@ -246,7 +297,13 @@
    "release_pos": 8,
    "laufzeit_min": 130,
    "grund": "Setzt Teil 1 fort, bis zur Schlacht um Hogwarts; der Epilog spielt 19 Jahre später.",
-   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)"
+   "quelle": "https://de.wikipedia.org/wiki/Harry_Potter_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "heiligtuemer-1",
+     "art": "fortsetzung"
+    }
+   ]
   }
  ]
 }

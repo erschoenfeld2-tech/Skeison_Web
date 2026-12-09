@@ -3,6 +3,7 @@
  "titel": "Star Wars",
  "kurz": "Star Wars",
  "kuerzel": "SW",
+ "motiv": "schwert",
  "beschreibung": "Die Skywalker-Saga, die Anthology-Filme und die Serien von Lucasfilm.",
  "hinweis": "Die chronologische Reihenfolge ergibt sich aus den Zeitangaben der Wikipedia-Artikel (z. B. „fünf Jahre nach Die Rückkehr der Jedi-Ritter“). Eine offizielle Liste von starwars.com war nicht abrufbar; genaue BBY/ABY-Jahre stehen deshalb nicht dabei. Wo Serien zur gleichen Zeit spielen, ist die Reihenfolge untereinander nicht festgelegt. Die Ära-Abschnitte sind eine grobe Einteilung zur Orientierung.",
  "standard": "chrono",
@@ -18,49 +19,57 @@
    "id": "saga",
    "name": "Skywalker-Saga",
    "kuerzel": "SK",
-   "farbe": "#ffe81f"
+   "farbe": "#ffe81f",
+   "motiv": "schwert"
   },
   {
    "id": "anthology",
    "name": "Anthology-Filme",
    "kuerzel": "AN",
-   "farbe": "#ff9f43"
+   "farbe": "#ff9f43",
+   "motiv": "planet"
   },
   {
    "id": "klonkriege",
    "name": "Klonkriege",
    "kuerzel": "KK",
-   "farbe": "#5fa8ff"
+   "farbe": "#5fa8ff",
+   "motiv": "gefecht"
   },
   {
    "id": "imperium",
    "name": "Zeit des Imperiums",
    "kuerzel": "IM",
-   "farbe": "#ff5c5c"
+   "farbe": "#ff5c5c",
+   "motiv": "station"
   },
   {
    "id": "mando",
    "name": "Mandalorian & Neue Republik",
    "kuerzel": "MN",
-   "farbe": "#b8c4d6"
+   "farbe": "#b8c4d6",
+   "motiv": "raumschiff"
   },
   {
    "id": "republik",
    "name": "Hohe Republik",
    "kuerzel": "HR",
-   "farbe": "#e9d7a3"
+   "farbe": "#e9d7a3",
+   "motiv": "tempel"
   },
   {
    "id": "erste-ordnung",
    "name": "Erste Ordnung",
    "kuerzel": "EO",
-   "farbe": "#ff6ad5"
+   "farbe": "#ff6ad5",
+   "motiv": "dreieck"
   },
   {
    "id": "geschichten",
    "name": "Geschichten & Visionen",
    "kuerzel": "GV",
-   "farbe": "#5ee6c6"
+   "farbe": "#5ee6c6",
+   "motiv": "buch"
   }
  ],
  "eintraege": [
@@ -102,7 +111,13 @@
    "release_pos": 42,
    "laufzeit_min": null,
    "grund": "Zweite Staffel der Kinderserie. Für die Saga nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "junge-jedi-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "junge-jedi-s3",
@@ -122,7 +137,13 @@
    "release_pos": 47,
    "laufzeit_min": null,
    "grund": "Dritte Staffel der Kinderserie. Für die Saga nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "junge-jedi-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "acolyte",
@@ -181,7 +202,13 @@
    "release_pos": 5,
    "laufzeit_min": 142,
    "grund": "Der Beginn der Klonkriege.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_II_%E2%80%93_Attack_of_the_Clones"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_II_%E2%80%93_Attack_of_the_Clones",
+   "voraussetzungen": [
+    {
+     "id": "episode-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-film",
@@ -220,7 +247,13 @@
    "release_pos": 8,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-film",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s2",
@@ -239,7 +272,13 @@
    "release_pos": 9,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s3",
@@ -258,7 +297,13 @@
    "release_pos": 10,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s4",
@@ -277,7 +322,13 @@
    "release_pos": 11,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s5",
@@ -296,7 +347,13 @@
    "release_pos": 12,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s4",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s6",
@@ -315,7 +372,13 @@
    "release_pos": 13,
    "laufzeit_min": null,
    "grund": "Die Klonkriege zwischen Episode II und III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s5",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "clone-wars-s7",
@@ -334,7 +397,13 @@
    "release_pos": 26,
    "laufzeit_min": null,
    "grund": "Die letzte Staffel endet mit dem Ende der Klonkriege, parallel zu Episode III.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s6",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "tales-of-the-jedi",
@@ -374,7 +443,13 @@
    "release_pos": 6,
    "laufzeit_min": 140,
    "grund": "Das Ende der Klonkriege und Anakins Fall.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_III_%E2%80%93_Revenge_of_the_Sith"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_III_%E2%80%93_Revenge_of_the_Sith",
+   "voraussetzungen": [
+    {
+     "id": "episode-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "bad-batch-s1",
@@ -412,7 +487,13 @@
    "release_pos": 34,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch",
+   "voraussetzungen": [
+    {
+     "id": "bad-batch-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "bad-batch-s3",
@@ -431,7 +512,13 @@
    "release_pos": 39,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch",
+   "voraussetzungen": [
+    {
+     "id": "bad-batch-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "tales-of-the-empire",
@@ -585,7 +672,13 @@
    "release_pos": 15,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "rebels-s3",
@@ -604,7 +697,13 @@
    "release_pos": 17,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "rebels-s4",
@@ -623,7 +722,13 @@
    "release_pos": 19,
    "laufzeit_min": null,
    "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
-   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels"
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "andor-s2",
@@ -642,7 +747,13 @@
    "release_pos": 44,
    "laufzeit_min": null,
    "grund": "Erzählt die nächsten vier Jahre und endet dort, wo Rogue One beginnt.",
-   "quelle": "https://en.wikipedia.org/wiki/Andor"
+   "quelle": "https://en.wikipedia.org/wiki/Andor",
+   "voraussetzungen": [
+    {
+     "id": "andor-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "rogue-one",
@@ -661,7 +772,13 @@
    "release_pos": 18,
    "laufzeit_min": 134,
    "grund": "Endet unmittelbar vor Eine neue Hoffnung.",
-   "quelle": "https://en.wikipedia.org/wiki/Rogue_One"
+   "quelle": "https://en.wikipedia.org/wiki/Rogue_One",
+   "voraussetzungen": [
+    {
+     "id": "andor-s2",
+     "art": "anschluss"
+    }
+   ]
   },
   {
    "id": "episode-4",
@@ -681,7 +798,13 @@
    "release_pos": 1,
    "laufzeit_min": 121,
    "grund": "Der erste Star-Wars-Film (früher „Krieg der Sterne“).",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_(film)"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_(film)",
+   "voraussetzungen": [
+    {
+     "id": "rogue-one",
+     "art": "anschluss"
+    }
+   ]
   },
   {
    "id": "episode-5",
@@ -701,7 +824,13 @@
    "release_pos": 2,
    "laufzeit_min": 124,
    "grund": "Fortsetzung von Episode IV.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Empire_Strikes_Back"
+   "quelle": "https://en.wikipedia.org/wiki/The_Empire_Strikes_Back",
+   "voraussetzungen": [
+    {
+     "id": "episode-4",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "episode-6",
@@ -721,7 +850,13 @@
    "release_pos": 3,
    "laufzeit_min": 132,
    "grund": "Der Fall des Imperiums.",
-   "quelle": "https://en.wikipedia.org/wiki/Return_of_the_Jedi"
+   "quelle": "https://en.wikipedia.org/wiki/Return_of_the_Jedi",
+   "voraussetzungen": [
+    {
+     "id": "episode-5",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "mandalorian-s1",
@@ -778,7 +913,13 @@
    "release_pos": 27,
    "laufzeit_min": null,
    "grund": "Setzt Staffel 1 fort.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian"
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "boba-fett",
@@ -798,7 +939,13 @@
    "release_pos": 30,
    "laufzeit_min": null,
    "grund": "Spielt nach Die Rückkehr der Jedi-Ritter; Wikipedia beschreibt sie als „Staffel 2,5“ von The Mandalorian, darum vor Staffel 3.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Book_of_Boba_Fett"
+   "quelle": "https://en.wikipedia.org/wiki/The_Book_of_Boba_Fett",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "mandalorian-s3",
@@ -817,7 +964,17 @@
    "release_pos": 35,
    "laufzeit_min": null,
    "grund": "Setzt Staffel 2 und Das Buch von Boba Fett fort.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian"
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian",
+   "voraussetzungen": [
+    {
+     "id": "boba-fett",
+     "art": "fortsetzung"
+    },
+    {
+     "id": "mandalorian-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "ahsoka",
@@ -836,7 +993,13 @@
    "release_pos": 38,
    "laufzeit_min": null,
    "grund": "Spielt nach dem Fall des Imperiums in der Zeit von The Mandalorian; führt Geschichten aus Rebels weiter. Genauer Zeitpunkt nicht belegt.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Ahsoka"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Ahsoka",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s4",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "mandalorian-grogu",
@@ -855,7 +1018,13 @@
    "release_pos": 49,
    "laufzeit_min": 132,
    "grund": "Kinofilm als Fortsetzung der Serie The Mandalorian. Genauer Zeitpunkt nicht belegt, darum nach Staffel 3.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian_and_Grogu"
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian_and_Grogu",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "resistance-s1",
@@ -894,7 +1063,13 @@
    "release_pos": 16,
    "laufzeit_min": 138,
    "grund": "Beginn der Sequel-Trilogie.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Force_Awakens"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Force_Awakens",
+   "voraussetzungen": [
+    {
+     "id": "episode-6",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "resistance-s2",
@@ -913,7 +1088,13 @@
    "release_pos": 23,
    "laufzeit_min": null,
    "grund": "Läuft parallel zu Die letzten Jedi. Für die Saga nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Resistance"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Resistance",
+   "voraussetzungen": [
+    {
+     "id": "resistance-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "episode-8",
@@ -933,7 +1114,13 @@
    "release_pos": 20,
    "laufzeit_min": 152,
    "grund": "Setzt Episode VII direkt fort.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Last_Jedi"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Last_Jedi",
+   "voraussetzungen": [
+    {
+     "id": "episode-7",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "episode-9",
@@ -953,7 +1140,13 @@
    "release_pos": 25,
    "laufzeit_min": 141,
    "grund": "Ende der Skywalker-Saga.",
-   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Rise_of_Skywalker"
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Rise_of_Skywalker",
+   "voraussetzungen": [
+    {
+     "id": "episode-8",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "visionen-s1",
@@ -993,7 +1186,13 @@
    "release_pos": 37,
    "laufzeit_min": null,
    "grund": "Anime-Kurzfilme, die nicht an die offizielle Zeitleiste gebunden sind.",
-   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "visionen-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "visionen-s3",
@@ -1013,7 +1212,13 @@
    "release_pos": 46,
    "laufzeit_min": null,
    "grund": "Anime-Kurzfilme, die nicht an die offizielle Zeitleiste gebunden sind.",
-   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "visionen-s2",
+     "art": "fortsetzung"
+    }
+   ]
   }
  ]
 }

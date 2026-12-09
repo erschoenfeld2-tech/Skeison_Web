@@ -25,8 +25,9 @@ Im Worktree: `git merge --no-ff lokal/<branch>` (Commit mit `-c user.name=erscho
 
 - **SQL-Reihenfolge:** `supabase/watchlist.sql` zuletzt (nach `gruppen_kalender_kategorien.sql`), hängt nur von `auth.users` ab, nur eine neue Tabelle, nichts Bestehendes geändert. Lokal eingespielt, **nicht live**. Rückweg: `watchlist_rueckweg.sql` (löscht alle Häkchen).
 - **Code:** `site/shared/watchlist.js`, `watchlist.css`, Daten `site/shared/watchlist-daten/` (Erzeuger `tools/watchlist-daten.mjs`, Quellen `QUELLEN.md`); `site/gruppen/` (Reiter, CSP `connect-src` um 'self' ergänzt für die JSON-Dateien); `site/shared/kalender.js`: `newEvent` nimmt jetzt auch `note` (abwärtskompatibel).
-- **Tests:** `watchlist-tests.sql` alle ok (Transaktion, zurückgerollt), `watchlist-lokal.mjs` 44/44 ok. Screenshots: `.screens/watchlist/` (nicht committet).
-- **Unsichere Daten:** siehe `QUELLEN.md` (u. a. keine BBY/ABY-Jahre, MCU-Jahre teils nur aus Zusammenfassung, X-Men-Chronologie umstritten, keine Kalenderjahre bei Harry Potter/Mittelerde).
+- **Feedback Eric 09.12. abends:** ganz im Grau der Hauptseite (Seitengrund #0f0f0e, Karten #161615, Themes nur noch als Akzent und waagerechter Verlauf), eigene freistehende Symbole je Unterreihe statt Kürzel-Kreisen (37 Zeichnungen, keine Logos), Farbverlauf waagerecht über die ganze Zeile, neue Ansicht **Zeitstränge** (Gleisplan: Spur je Unterreihe, Knoten klickbar, Pfeile nur für belegte Abhängigkeiten, Handy waagerecht scrollbar mit stehenbleibenden Titeln). Info-Popup zeigt „Vorher“ und „Geht weiter“. Keine SQL-Änderung.
+- **Tests:** `watchlist-tests.sql` alle ok (Transaktion, zurückgerollt), `watchlist-lokal.mjs` 55/55 ok, `gruppen-kalender-lokal.mjs` ok. Screenshots: `.screens/watchlist/` (nicht committet), Kopie in `abholen/watchlist-2026-12-09/`.
+- **Unsichere Daten:** siehe `QUELLEN.md` (u. a. Zeitstränge zeigen bewusst nur belegte Verbindungen, keine BBY/ABY-Jahre, MCU-Jahre teils nur aus Zusammenfassung, X-Men-Chronologie umstritten, keine Kalenderjahre bei Harry Potter/Mittelerde).
 
 ## Feedback „Bearbeitet“
 

@@ -3,6 +3,7 @@
  "titel": "Marvel Cinematic Universe",
  "kurz": "MCU",
  "kuerzel": "MCU",
+ "motiv": "comic",
  "beschreibung": "Alle Filme und Disney+-Serien von Marvel Studios, von Iron Man (2008) bis heute.",
  "hinweis": "Chronologisch nach der Zeitleiste auf Wikipedia, die der Disney+-Reihenfolge und dem offiziellen Zeitleisten-Buch von Marvel Studios (2023) folgt. Einige Jahresangaben widersprechen sich zwischen Buch und Filmen (z. B. Spider-Man: Homecoming); Marvel vermeidet laut Wikipedia inzwischen genaue Jahreszahlen. Die Netflix-Serien (Daredevil, Jessica Jones …) wurden 2024 in die Disney+-Zeitleiste aufgenommen, sind hier aber nicht enthalten (nicht von Marvel Studios). Spider-Man: Brand New Day und Your Friendly Neighborhood Spider-Man ordnet die Quelle noch nicht ein.",
  "standard": "chrono",
@@ -18,91 +19,106 @@
    "id": "avengers",
    "name": "Avengers",
    "kuerzel": "AV",
-   "farbe": "#ffc53d"
+   "farbe": "#ffc53d",
+   "motiv": "verbund"
   },
   {
    "id": "ironman",
    "name": "Iron Man",
    "kuerzel": "IM",
-   "farbe": "#ff4d4d"
+   "farbe": "#ff4d4d",
+   "motiv": "reaktor"
   },
   {
    "id": "cap",
    "name": "Captain America",
    "kuerzel": "CA",
-   "farbe": "#4f8cff"
+   "farbe": "#4f8cff",
+   "motiv": "schild"
   },
   {
    "id": "thor",
    "name": "Thor",
    "kuerzel": "TH",
-   "farbe": "#3dd6ff"
+   "farbe": "#3dd6ff",
+   "motiv": "hammer"
   },
   {
    "id": "hulk",
    "name": "Hulk",
    "kuerzel": "HU",
-   "farbe": "#4ade80"
+   "farbe": "#4ade80",
+   "motiv": "faust"
   },
   {
    "id": "guardians",
    "name": "Guardians of the Galaxy",
    "kuerzel": "GG",
-   "farbe": "#c26bff"
+   "farbe": "#c26bff",
+   "motiv": "kassette"
   },
   {
    "id": "spider",
    "name": "Spider-Man",
    "kuerzel": "SP",
-   "farbe": "#ff4f7b"
+   "farbe": "#ff4f7b",
+   "motiv": "netz"
   },
   {
    "id": "antman",
    "name": "Ant-Man",
    "kuerzel": "AM",
-   "farbe": "#2dd4bf"
+   "farbe": "#2dd4bf",
+   "motiv": "ameise"
   },
   {
    "id": "strange",
    "name": "Doctor Strange",
    "kuerzel": "DS",
-   "farbe": "#ff8a3d"
+   "farbe": "#ff8a3d",
+   "motiv": "mandala"
   },
   {
    "id": "panther",
    "name": "Black Panther",
    "kuerzel": "BP",
-   "farbe": "#8b6cff"
+   "farbe": "#8b6cff",
+   "motiv": "kralle"
   },
   {
    "id": "marvels",
    "name": "Captain Marvel",
    "kuerzel": "CM",
-   "farbe": "#e8e23d"
+   "farbe": "#e8e23d",
+   "motiv": "stern"
   },
   {
    "id": "wanda",
    "name": "Wanda & Vision",
    "kuerzel": "WV",
-   "farbe": "#ff5fe0"
+   "farbe": "#ff5fe0",
+   "motiv": "spirale"
   },
   {
    "id": "multi",
    "name": "Loki & Multiversum",
    "kuerzel": "LM",
-   "farbe": "#9be15d"
+   "farbe": "#9be15d",
+   "motiv": "zweige"
   },
   {
    "id": "street",
    "name": "Street-Level",
    "kuerzel": "SL",
-   "farbe": "#9aa3b5"
+   "farbe": "#9aa3b5",
+   "motiv": "stadt"
   },
   {
    "id": "solo",
    "name": "Einzelgeschichten",
    "kuerzel": "EG",
-   "farbe": "#f0e6d2"
+   "farbe": "#f0e6d2",
+   "motiv": "spot"
   }
  ],
  "eintraege": [
@@ -199,7 +215,13 @@
    "release_pos": 3,
    "laufzeit_min": 125,
    "grund": "Spielt etwa sechs Monate nach Iron Man.",
-   "quelle": "https://en.wikipedia.org/wiki/Iron_Man_2"
+   "quelle": "https://en.wikipedia.org/wiki/Iron_Man_2",
+   "voraussetzungen": [
+    {
+     "id": "iron-man",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "hulk",
@@ -258,7 +280,25 @@
    "release_pos": 6,
    "laufzeit_min": 143,
    "grund": "Führt alle Helden der ersten Phase zusammen.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Avengers_(2012_film)"
+   "quelle": "https://en.wikipedia.org/wiki/The_Avengers_(2012_film)",
+   "voraussetzungen": [
+    {
+     "id": "iron-man-2",
+     "art": "baut_auf"
+    },
+    {
+     "id": "hulk",
+     "art": "baut_auf"
+    },
+    {
+     "id": "thor",
+     "art": "baut_auf"
+    },
+    {
+     "id": "captain-america-1",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "thor-2",
@@ -278,7 +318,13 @@
    "release_pos": 8,
    "laufzeit_min": 112,
    "grund": "Spielt laut Zeitleiste vor Iron Man 3, obwohl er danach erschien.",
-   "quelle": "https://en.wikipedia.org/wiki/Thor:_The_Dark_World"
+   "quelle": "https://en.wikipedia.org/wiki/Thor:_The_Dark_World",
+   "voraussetzungen": [
+    {
+     "id": "thor",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "iron-man-3",
@@ -297,7 +343,13 @@
    "release_pos": 7,
    "laufzeit_min": 130,
    "grund": "Spielt zu Weihnachten nach den Ereignissen von The Avengers.",
-   "quelle": "https://en.wikipedia.org/wiki/Iron_Man_3"
+   "quelle": "https://en.wikipedia.org/wiki/Iron_Man_3",
+   "voraussetzungen": [
+    {
+     "id": "avengers-1",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "captain-america-2",
@@ -317,7 +369,13 @@
    "release_pos": 9,
    "laufzeit_min": 136,
    "grund": "Spielt im Frühjahr 2014.",
-   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_The_Winter_Soldier"
+   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_The_Winter_Soldier",
+   "voraussetzungen": [
+    {
+     "id": "captain-america-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "guardians-1",
@@ -355,7 +413,13 @@
    "release_pos": 15,
    "laufzeit_min": 136,
    "grund": "Spielt nur wenige Monate nach Teil 1, noch 2014, obwohl er erst 2017 erschien.",
-   "quelle": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._2"
+   "quelle": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._2",
+   "voraussetzungen": [
+    {
+     "id": "guardians-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "i-am-groot-s1",
@@ -395,7 +459,13 @@
    "release_pos": 45,
    "laufzeit_min": null,
    "grund": "Weitere Kurzfilme mit Baby-Groot. Für die Hauptgeschichte nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "i-am-groot-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "avengers-2",
@@ -414,7 +484,13 @@
    "release_pos": 11,
    "laufzeit_min": 141,
    "grund": "Spielt im Frühjahr 2015.",
-   "quelle": "https://en.wikipedia.org/wiki/Avengers:_Age_of_Ultron"
+   "quelle": "https://en.wikipedia.org/wiki/Avengers:_Age_of_Ultron",
+   "voraussetzungen": [
+    {
+     "id": "avengers-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "ant-man",
@@ -453,7 +529,13 @@
    "release_pos": 13,
    "laufzeit_min": 147,
    "grund": "Beginnt ein Jahr nach Age of Ultron.",
-   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_Civil_War"
+   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_Civil_War",
+   "voraussetzungen": [
+    {
+     "id": "captain-america-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "black-widow",
@@ -549,7 +631,13 @@
    "release_pos": 17,
    "laufzeit_min": 130,
    "grund": "Spielt vier Jahre nach The Dark Kingdom.",
-   "quelle": "https://en.wikipedia.org/wiki/Thor:_Ragnarok"
+   "quelle": "https://en.wikipedia.org/wiki/Thor:_Ragnarok",
+   "voraussetzungen": [
+    {
+     "id": "thor-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "ant-man-2",
@@ -568,7 +656,13 @@
    "release_pos": 20,
    "laufzeit_min": 118,
    "grund": "Zwei Jahre nach Civil War und kurz vor Infinity War.",
-   "quelle": "https://en.wikipedia.org/wiki/Ant-Man_and_the_Wasp"
+   "quelle": "https://en.wikipedia.org/wiki/Ant-Man_and_the_Wasp",
+   "voraussetzungen": [
+    {
+     "id": "ant-man",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "avengers-3",
@@ -606,7 +700,13 @@
    "release_pos": 22,
    "laufzeit_min": 181,
    "grund": "Beginnt direkt nach Infinity War und endet nach einem Zeitsprung von fünf Jahren 2023.",
-   "quelle": "https://en.wikipedia.org/wiki/Avengers:_Endgame"
+   "quelle": "https://en.wikipedia.org/wiki/Avengers:_Endgame",
+   "voraussetzungen": [
+    {
+     "id": "avengers-3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "loki-s1",
@@ -721,7 +821,13 @@
    "release_pos": 25,
    "laufzeit_min": null,
    "grund": "Spielt sechs Monate nach Endgame; Sam Wilson übernimmt das Schild.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "avengers-4",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "spider-man-2",
@@ -740,7 +846,13 @@
    "release_pos": 23,
    "laufzeit_min": 129,
    "grund": "Beginnt acht Monate nach Endgame, 2024.",
-   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_Far_From_Home"
+   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_Far_From_Home",
+   "voraussetzungen": [
+    {
+     "id": "spider-man-1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "eternals",
@@ -778,7 +890,13 @@
    "release_pos": 32,
    "laufzeit_min": 148,
    "grund": "Schließt direkt an Far From Home an.",
-   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_No_Way_Home"
+   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_No_Way_Home",
+   "voraussetzungen": [
+    {
+     "id": "spider-man-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "doctor-strange-2",
@@ -797,7 +915,21 @@
    "release_pos": 34,
    "laufzeit_min": 126,
    "grund": "Setzt WandaVision und No Way Home voraus.",
-   "quelle": "https://en.wikipedia.org/wiki/Doctor_Strange_in_the_Multiverse_of_Madness"
+   "quelle": "https://en.wikipedia.org/wiki/Doctor_Strange_in_the_Multiverse_of_Madness",
+   "voraussetzungen": [
+    {
+     "id": "doctor-strange-1",
+     "art": "fortsetzung"
+    },
+    {
+     "id": "wandavision",
+     "art": "baut_auf"
+    },
+    {
+     "id": "spider-man-3",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "hawkeye",
@@ -854,7 +986,13 @@
    "release_pos": 40,
    "laufzeit_min": 161,
    "grund": "Spielt im Frühjahr 2025.",
-   "quelle": "https://en.wikipedia.org/wiki/Black_Panther:_Wakanda_Forever"
+   "quelle": "https://en.wikipedia.org/wiki/Black_Panther:_Wakanda_Forever",
+   "voraussetzungen": [
+    {
+     "id": "black-panther",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "echo",
@@ -873,7 +1011,13 @@
    "release_pos": 49,
    "laufzeit_min": null,
    "grund": "Spielt nach Hawkeye, im Mai 2025.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "hawkeye",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "she-hulk",
@@ -931,7 +1075,13 @@
    "release_pos": 36,
    "laufzeit_min": 119,
    "grund": "Spielt laut Zeitleiste im Herbst 2025.",
-   "quelle": "https://en.wikipedia.org/wiki/Thor:_Love_and_Thunder"
+   "quelle": "https://en.wikipedia.org/wiki/Thor:_Love_and_Thunder",
+   "voraussetzungen": [
+    {
+     "id": "thor-3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "ironheart",
@@ -950,7 +1100,13 @@
    "release_pos": 57,
    "laufzeit_min": null,
    "grund": "Riri Williams aus Wakanda Forever; spielt Ende 2025.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "black-panther-2",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "werewolf-by-night",
@@ -1007,7 +1163,13 @@
    "release_pos": 42,
    "laufzeit_min": 124,
    "grund": "Laut Wikipedia 2026.",
-   "quelle": "https://en.wikipedia.org/wiki/Ant-Man_and_the_Wasp:_Quantumania"
+   "quelle": "https://en.wikipedia.org/wiki/Ant-Man_and_the_Wasp:_Quantumania",
+   "voraussetzungen": [
+    {
+     "id": "ant-man-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "guardians-3",
@@ -1026,7 +1188,13 @@
    "release_pos": 43,
    "laufzeit_min": 150,
    "grund": "Spielt laut Zeitleiste 2026.",
-   "quelle": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._3"
+   "quelle": "https://en.wikipedia.org/wiki/Guardians_of_the_Galaxy_Vol._3",
+   "voraussetzungen": [
+    {
+     "id": "guardians-2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "secret-invasion",
@@ -1064,7 +1232,17 @@
    "release_pos": 47,
    "laufzeit_min": 105,
    "grund": "Bringt Captain Marvel, Ms. Marvel und Monica Rambeau zusammen.",
-   "quelle": "https://en.wikipedia.org/wiki/The_Marvels"
+   "quelle": "https://en.wikipedia.org/wiki/The_Marvels",
+   "voraussetzungen": [
+    {
+     "id": "captain-marvel",
+     "art": "baut_auf"
+    },
+    {
+     "id": "ms-marvel",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "loki-s2",
@@ -1083,7 +1261,13 @@
    "release_pos": 46,
    "laufzeit_min": null,
    "grund": "Spielt wieder außerhalb der normalen Zeitlinie; steht laut Zeitleiste hier.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "loki-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "what-if-s2",
@@ -1103,7 +1287,13 @@
    "release_pos": 48,
    "laufzeit_min": null,
    "grund": "Weitere „Was wäre wenn“-Geschichten. Für die Hauptgeschichte nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "what-if-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "deadpool-wolverine",
@@ -1141,7 +1331,13 @@
    "release_pos": 51,
    "laufzeit_min": null,
    "grund": "Agatha aus WandaVision; spielt laut Zeitleiste 2026.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "wandavision",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "what-if-s3",
@@ -1161,7 +1357,13 @@
    "release_pos": 52,
    "laufzeit_min": null,
    "grund": "Letzte Staffel der „Was wäre wenn“-Geschichten. Für die Hauptgeschichte nicht nötig.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "what-if-s2",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "daredevil-ba-s1",
@@ -1199,7 +1401,13 @@
    "release_pos": 54,
    "laufzeit_min": 118,
    "grund": "Sam Wilson als neuer Captain America; spielt vor allem Anfang 2027.",
-   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_Brave_New_World"
+   "quelle": "https://en.wikipedia.org/wiki/Captain_America:_Brave_New_World",
+   "voraussetzungen": [
+    {
+     "id": "falcon-winter-soldier",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "thunderbolts",
@@ -1275,7 +1483,13 @@
    "release_pos": 62,
    "laufzeit_min": null,
    "grund": "Setzt Staffel 1 fort.",
-   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline"
+   "quelle": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+   "voraussetzungen": [
+    {
+     "id": "daredevil-ba-s1",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "punisher-special",
@@ -1313,7 +1527,13 @@
    "release_pos": 65,
    "laufzeit_min": null,
    "grund": "Vision nach WandaVision; spielt laut Zeitleiste 2028.",
-   "quelle": "https://en.wikipedia.org/wiki/List_of_Marvel_Cinematic_Universe_television_series_(Marvel_Studios)"
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Marvel_Cinematic_Universe_television_series_(Marvel_Studios)",
+   "voraussetzungen": [
+    {
+     "id": "wandavision",
+     "art": "baut_auf"
+    }
+   ]
   },
   {
    "id": "spider-man-4",
@@ -1332,7 +1552,13 @@
    "release_pos": 64,
    "laufzeit_min": 145,
    "grund": "Die Wikipedia-Zeitleiste ordnet den Film noch nicht ein. Er setzt No Way Home fort.",
-   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_Brand_New_Day"
+   "quelle": "https://en.wikipedia.org/wiki/Spider-Man:_Brand_New_Day",
+   "voraussetzungen": [
+    {
+     "id": "spider-man-3",
+     "art": "fortsetzung"
+    }
+   ]
   },
   {
    "id": "spider-man-friendly",

@@ -4,7 +4,7 @@
 // Legt Wegwerf-Konten t-<lauf>-eric/anna@skeison.test an (Eric in einer Gruppe) und loescht sie am Ende samt Daten
 // (BEHALTEN=1 laesst sie stehen). Feste Testkonten und Demo-Daten bleiben unberuehrt.
 // Ablauf: ohne Anmeldung Watchlist leer -> MCU hinzufuegen (Popup), Haekchen in localStorage, Reihenfolge Chronologisch/
-// Erscheinung, Filter, Optionale ausblenden, Legende, Info-Popup (schliesst nur bei Druecken UND Loslassen daneben).
+// Erscheinung, Zeitstraenge (Knoten, Pfeile), Grau der Hauptseite, Filter, Optionale ausblenden, Legende, Info-Popup (schliesst nur bei Druecken UND Loslassen daneben).
 // Anmelden als Eric -> lokale Haekchen landen im Konto; Star Wars abhaken, Dashboard-Zahlen, Filmabend planen oeffnet den
 // Termin-Dialog des Kalenders vorbefuellt; Anna sieht nichts von Eric; Zuruecksetzen mit Bestaetigung. PC und Handy (390 px).
 import http from 'node:http';
@@ -129,6 +129,21 @@ try {
   await p.click('[data-w=filter][data-v=alle]'); await p.uncheck('[data-w=hideopt]'); await p.click('[data-w=modus][data-v=chrono]');
   await p.click('[data-w=legende]');
   pruefe(await p.locator('.wl-legend li').count() === 15, 'Legende zeigt 15 Unterreihen');
+  // Grau der Hauptseite, freistehende Symbole, Verlauf ueber die ganze Zeile
+  pruefe(await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(15, 15, 14)', 'Seitengrund im Watchlist-Reiter = Grau der Hauptseite (#0f0f0e)');
+  pruefe(await p.evaluate(() => getComputedStyle(document.querySelector('.wl-detail')).backgroundColor) === 'rgb(22, 22, 21)', 'Detail-Grund = Kartengrau der Hauptseite (#161615)');
+  pruefe(await p.locator('.wl-row svg.wl-sym path, .wl-row svg.wl-sym circle').count() > 65 && (await p.locator('.wl-row .wl-sym').first().evaluate(e => e.textContent.trim())) === '', 'Symbole sind Zeichnungen ohne Kuerzel-Text');
+  pruefe(/linear-gradient\(90deg/.test(await p.locator('.wl-row').first().evaluate(e => getComputedStyle(e).backgroundImage)), 'Zeile: waagerechter Farbverlauf');
+  // Zeitstraenge
+  await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 65 && await p.locator('.wl-gr').count() === 65, 'Zeitstraenge: 65 Knoten und 65 Titel');
+  pruefe(await p.locator('.wl-ghead').count() === 15, 'Zeitstraenge: 15 Straenge mit Symbol');
+  pruefe(await p.locator('.wl-gsvg path[marker-end]').count() >= 30, 'Zeitstraenge: belegte Abhaengigkeiten als Pfeile (' + await p.locator('.wl-gsvg path[marker-end]').count() + ')');
+  await p.locator('.wl-node[data-id=avengers-1]').click();
+  const avInfo = await dlg(p).innerText();
+  pruefe(/baut auf Iron Man 2/.test(avInfo) && /baut auf Der unglaubliche Hulk/.test(avInfo) && /Geht weiter/.test(avInfo), 'Knoten oeffnet Info: Vorher (baut auf …) und Geht weiter');
+  await dlg(p).locator('[data-w-close]').click();
+  await p.click('[data-w=modus][data-v=chrono]');
   // Haekchen ohne Konto: localStorage
   await p.locator('.wl-row', { hasText: 'Captain Marvel' }).first().locator('.wl-check').click();
   await p.locator('.wl-row', { hasText: 'The First Avenger' }).first().locator('.wl-check').click();
@@ -170,6 +185,10 @@ try {
   await p.click('[data-w=legende]');
   await bild(p, 'pc-star-wars-detail');
   await bild(p, 'pc-star-wars-detail-ganz', true);
+  await p.click('[data-w=legende]'); await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 49, 'Star Wars Zeitstraenge: 49 Knoten');
+  await bild(p, 'pc-star-wars-straenge'); await bild(p, 'pc-star-wars-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
   // Filmabend planen: Termin-Dialog vorbefuellt
   await p.locator('.wl-row', { hasText: 'Episode VI –' }).locator('.wl-rtitle').click();
   await dlg(p).locator('[data-i=plan]').click();
@@ -188,6 +207,9 @@ try {
   await warte(2800);   // Meldung 'Event angelegt' abwarten
   await bild(p, 'pc-mcu-detail');
   await bild(p, 'pc-mcu-detail-ganz', true);
+  await p.click('[data-w=modus][data-v=straenge]');
+  await bild(p, 'pc-mcu-straenge'); await bild(p, 'pc-mcu-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
   await p.locator('[data-w=home]').click(); await p.waitForSelector('.wl-stats');
   await bild(p, 'pc-dashboard');
   await bild(p, 'pc-dashboard-ganz', true);
@@ -234,6 +256,11 @@ try {
   await h.waitForSelector('.wl-detail');
   pruefe(await h.evaluate(() => document.documentElement.scrollWidth <= 390), 'Handy: kein Querscrollen (MCU)');
   await bild(h, 'handy-mcu-detail');
+  await h.click('[data-w=modus][data-v=straenge]');
+  pruefe(await h.evaluate(() => document.documentElement.scrollWidth <= 390), 'Handy: Zeitstraenge ohne Seiten-Querscrollen');
+  pruefe(await h.locator('.wl-gleis-wrap').evaluate(e => e.scrollWidth > e.clientWidth), 'Handy: Zeitstraenge im Kasten waagerecht scrollbar');
+  await bild(h, 'handy-mcu-straenge');
+  await h.click('[data-w=modus][data-v=chrono]');
   await h.locator('[data-w=home]').click();
   await h.locator('.wl-tile[data-id=star-wars]').click();
   await h.waitForSelector('.wl-detail');

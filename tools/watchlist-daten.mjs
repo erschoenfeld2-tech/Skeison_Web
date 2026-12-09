@@ -262,6 +262,47 @@ const hdr = {
   ]
 };
 
+// ------------------------------------------------------------------------------------------------ Motive und Abhaengigkeiten
+// Motive: eigene einfache Zeichnungen (site/shared/watchlist.js, MOTIVE), keine Logos oder Marken-Nachzeichnungen.
+const MOTIV = {
+  mcu: { reihe: 'comic', avengers: 'verbund', ironman: 'reaktor', cap: 'schild', thor: 'hammer', hulk: 'faust', guardians: 'kassette', spider: 'netz', antman: 'ameise',
+    strange: 'mandala', panther: 'kralle', marvels: 'stern', wanda: 'spirale', multi: 'zweige', street: 'stadt', solo: 'spot' },
+  'star-wars': { reihe: 'schwert', saga: 'schwert', anthology: 'planet', klonkriege: 'gefecht', imperium: 'station', mando: 'raumschiff', republik: 'tempel', 'erste-ordnung': 'dreieck', geschichten: 'buch' },
+  'x-men': { reihe: 'x', haupt: 'x', prequel: 'sanduhr', wolverine: 'krallen', deadpool: 'schwerter', mutants: 'dna' },
+  'wizarding-world': { reihe: 'zauberstab', harry: 'blitz', tierwesen: 'koffer' },
+  mittelerde: { reihe: 'ring', 'ringe-der-macht': 'amboss', rohirrim: 'banner', hobbit: 'tuer', hdr: 'ring' }
+};
+// Abhaengigkeiten fuer die Ansicht "Zeitstraenge": ziel: [[quelle, art], ...]
+//   f = Fortsetzung (Teil 2 nach Teil 1, naechste Staffel, "setzt ... fort")
+//   b = baut auf (Figuren/Ereignisse aus dem anderen Titel, so im Feld grund bzw. im verlinkten Artikel belegt)
+//   a = Anschluss (endet dort, wo der andere Titel beginnt; nur zeitlich, kein Muss)
+// Reine Zeitangaben ("spielt nach X") sind KEINE Abhaengigkeit und fehlen hier bewusst.
+const kette = (ids, art = 'f') => Object.fromEntries(ids.slice(1).map((id, i) => [id, [[ids[i], art]]]));
+const mischen = (...teile) => { const o = {}; for (const t of teile) for (const [k, v] of Object.entries(t)) o[k] = (o[k] || []).concat(v); return o; };
+const ABH = {
+  mcu: mischen(
+    kette(['iron-man', 'iron-man-2']), kette(['thor', 'thor-2', 'thor-3', 'thor-4']), kette(['captain-america-1', 'captain-america-2', 'captain-america-3']),
+    kette(['guardians-1', 'guardians-2', 'guardians-3']), kette(['i-am-groot-s1', 'i-am-groot-s2']), kette(['avengers-1', 'avengers-2']), kette(['avengers-3', 'avengers-4']),
+    kette(['ant-man', 'ant-man-2', 'ant-man-3']), kette(['spider-man-1', 'spider-man-2', 'spider-man-3', 'spider-man-4']), kette(['doctor-strange-1', 'doctor-strange-2']),
+    kette(['black-panther', 'black-panther-2']), kette(['loki-s1', 'loki-s2']), kette(['what-if-s1', 'what-if-s2', 'what-if-s3']), kette(['daredevil-ba-s1', 'daredevil-ba-s2']),
+    { 'avengers-1': [['iron-man-2', 'b'], ['hulk', 'b'], ['thor', 'b'], ['captain-america-1', 'b']],
+      'iron-man-3': [['avengers-1', 'b']], 'falcon-winter-soldier': [['avengers-4', 'b']], 'captain-america-4': [['falcon-winter-soldier', 'b']],
+      'doctor-strange-2': [['wandavision', 'b'], ['spider-man-3', 'b']], echo: [['hawkeye', 'b']], ironheart: [['black-panther-2', 'b']],
+      'the-marvels': [['captain-marvel', 'b'], ['ms-marvel', 'b']], agatha: [['wandavision', 'b']], visionquest: [['wandavision', 'b']] }),
+  'star-wars': mischen(
+    kette(['episode-1', 'episode-2', 'episode-3']), kette(['episode-4', 'episode-5', 'episode-6', 'episode-7', 'episode-8', 'episode-9']),
+    kette(['clone-wars-film', 'clone-wars-s1', 'clone-wars-s2', 'clone-wars-s3', 'clone-wars-s4', 'clone-wars-s5', 'clone-wars-s6', 'clone-wars-s7']),
+    kette(['bad-batch-s1', 'bad-batch-s2', 'bad-batch-s3']), kette(['rebels-s1', 'rebels-s2', 'rebels-s3', 'rebels-s4']), kette(['andor-s1', 'andor-s2']),
+    kette(['mandalorian-s1', 'mandalorian-s2', 'boba-fett', 'mandalorian-s3', 'mandalorian-grogu']), kette(['resistance-s1', 'resistance-s2']),
+    kette(['junge-jedi-s1', 'junge-jedi-s2', 'junge-jedi-s3']), kette(['visionen-s1', 'visionen-s2', 'visionen-s3']),
+    { 'mandalorian-s3': [['mandalorian-s2', 'f']], ahsoka: [['rebels-s4', 'b']], 'rogue-one': [['andor-s2', 'a']], 'episode-4': [['rogue-one', 'a']] }),
+  'x-men': mischen(kette(['x-men-1', 'x-men-2', 'x-men-3', 'wolverine-2']), kette(['dofp', 'apocalypse', 'dark-phoenix']), kette(['deadpool-1', 'deadpool-2', 'deadpool-wolverine']),
+    { dofp: [['first-class', 'b'], ['x-men-3', 'b']] }),
+  'wizarding-world': mischen(kette(['tierwesen-1', 'tierwesen-2', 'tierwesen-3']), kette(['stein-der-weisen', 'kammer', 'askaban', 'feuerkelch', 'phoenix', 'halbblutprinz', 'heiligtuemer-1', 'heiligtuemer-2'])),
+  mittelerde: mischen(kette(['ringe-der-macht-s1', 'ringe-der-macht-s2', 'ringe-der-macht-s3']), kette(['hobbit-1', 'hobbit-2', 'hobbit-3']), kette(['hdr-1', 'hdr-2', 'hdr-3']))
+};
+const ART = { f: 'fortsetzung', b: 'baut_auf', a: 'anschluss' };
+
 // ------------------------------------------------------------------------------------------------ Ausgabe
 const REIHEN = [mcu, starwars, xmen, hp, hdr];
 const KEYS = ['id', 'titel', 'original', 'typ', 'staffel', 'unterreihe', 'aera', 'erschienen', 'spielt', 'spielt_jahr', 'optional', 'chrono', 'laufzeit_min', 'grund', 'quelle'];
@@ -279,6 +320,20 @@ for (const r of REIHEN) {
     if (!/^https:\/\//.test(e.quelle)) throw new Error(r.id + '/' + e.id + ': Quelle');
     if (e.typ !== 'film' && e.laufzeit_min) throw new Error(r.id + '/' + e.id + ': Laufzeit nur fuer Filme');
   });
+  const byId = Object.fromEntries(rows.map(e => [e.id, e]));
+  const abh = ABH[r.id] || {};
+  for (const [ziel, liste] of Object.entries(abh)) {
+    if (!byId[ziel]) throw new Error(r.id + ': Abhaengigkeit, Ziel ' + ziel + ' fehlt');
+    for (const [q, art] of liste) {
+      if (!byId[q]) throw new Error(r.id + '/' + ziel + ': Abhaengigkeit ' + q + ' fehlt');
+      if (!ART[art]) throw new Error(r.id + '/' + ziel + ': Art ' + art);
+      // Fortsetzung und "baut auf" setzen voraus, dass die Quelle vorher erschienen ist
+      if (art !== 'a' && byId[q].erschienen > byId[ziel].erschienen) throw new Error(r.id + '/' + ziel + ': ' + q + ' erschien spaeter');
+    }
+    byId[ziel].abh = liste.map(([id, art]) => ({ id, art: ART[art] }));
+  }
+  const motiv = MOTIV[r.id] || {};
+  r.unterreihen.forEach(u => { if (!motiv[u[0]]) throw new Error(r.id + ': Motiv fuer ' + u[0] + ' fehlt'); });
   let c = 0;
   rows.forEach(e => { e.chrono_pos = e.chrono ? ++c : null; });
   [...rows].sort((a, b) => a.erschienen.localeCompare(b.erschienen) || (a.staffel || 0) - (b.staffel || 0)).forEach((e, i) => { e.release_pos = i + 1; });
@@ -286,14 +341,14 @@ for (const r of REIHEN) {
     id: e.id, titel: e.titel, original: e.original === e.titel ? undefined : e.original, typ: e.typ, staffel: e.staffel, unterreihe: e.unterreihe,
     aera: e.aera, erscheinung_gruppe: r.phase_fix && r.phase_fix[e.id] || (r.erscheinung_gruppe ? r.erscheinung_gruppe(e) : null),
     erschienen: e.erschienen, erscheinungsjahr: +e.erschienen.slice(0, 4), spielt: e.spielt, spielt_jahr: e.spielt_jahr, optional: e.optional,
-    chrono_pos: e.chrono_pos, release_pos: e.release_pos, laufzeit_min: e.laufzeit_min, grund: e.grund, quelle: e.quelle
+    chrono_pos: e.chrono_pos, release_pos: e.release_pos, laufzeit_min: e.laufzeit_min, grund: e.grund, quelle: e.quelle, voraussetzungen: e.abh
   }));
   const datei = {
-    id: r.id, titel: r.titel, kurz: r.kurz, kuerzel: r.kuerzel, beschreibung: r.beschreibung, hinweis: r.hinweis, standard: r.standard, stand: '2026-12-09',
-    theme: r.theme, unterreihen: r.unterreihen.map(([id, name, kuerzel, farbe]) => ({ id, name, kuerzel, farbe })), eintraege: out
+    id: r.id, titel: r.titel, kurz: r.kurz, kuerzel: r.kuerzel, motiv: motiv.reihe, beschreibung: r.beschreibung, hinweis: r.hinweis, standard: r.standard, stand: '2026-12-09',
+    theme: r.theme, unterreihen: r.unterreihen.map(([id, name, kuerzel, farbe]) => ({ id, name, kuerzel, farbe, motiv: motiv[id] })), eintraege: out
   };
   fs.writeFileSync(path.join(ZIEL, r.id + '.json'), JSON.stringify(datei, null, 1) + '\n');
-  index.push({ id: r.id, titel: r.titel, kurz: r.kurz, kuerzel: r.kuerzel, beschreibung: r.beschreibung, theme: r.theme, anzahl: out.length });
-  console.log(r.id + ': ' + out.length + ' Eintraege');
+  index.push({ id: r.id, titel: r.titel, kurz: r.kurz, kuerzel: r.kuerzel, motiv: motiv.reihe, beschreibung: r.beschreibung, theme: r.theme, anzahl: out.length });
+  console.log(r.id + ': ' + out.length + ' Eintraege, ' + Object.values(abh).flat().length + ' Abhaengigkeiten');
 }
 fs.writeFileSync(path.join(ZIEL, 'index.json'), JSON.stringify({ stand: '2026-12-09', reihen: index }, null, 1) + '\n');
