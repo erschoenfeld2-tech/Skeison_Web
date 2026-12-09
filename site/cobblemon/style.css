@@ -45,7 +45,7 @@ section { margin: 84px 0; }
 .post .meta { color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
 .post p { margin: 0; white-space: pre-line; }
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 6px; background: var(--panel2); margin-left: 8px; vertical-align: middle; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; margin-top: 18px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; margin-top: 18px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .card header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
 .ico { width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.6rem; border-radius: 12px; background: rgba(255,203,5,.12); border: 1px solid rgba(255,203,5,.35); }
