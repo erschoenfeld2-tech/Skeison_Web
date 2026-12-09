@@ -51,7 +51,7 @@ html[data-mode="light"] .dlg::backdrop { background: rgba(50, 38, 10, .4); }
 .tile.add::after { display: none; }
 
 /* Kleine Flaechen = einzelne Karten mit einer Karte dahinter */
-.row, .fact, .streak, .vs, .bar, .badge, .games button, .sc-tab, .table-wrap, .qr, .sc-cand, .sc-edit {
+.row, .fact, .streak, .vs, .bar, .badge, .games button, .sc-tab, .table-wrap, .qr, .sc-cand, .sc-copy, .sc-edit {
   background: linear-gradient(165deg, var(--stock-a), var(--stock-b)); border-color: var(--edge);
   box-shadow:  3px 3px 0 -1px var(--stack), 3px 3px 0 0 var(--edge);
 }
