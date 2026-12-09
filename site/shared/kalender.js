@@ -21,7 +21,7 @@
 //                                  start/end: Date oder ISO-Text, end exklusiv (ganztags: Folgetag 00:00).
 //                                  busy: true = nur "belegt" (gestreift wie private Blocker), sonst normaler Termin.
 //   });
-//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
+//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group, note }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
 //   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
@@ -871,7 +871,7 @@
         (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ im Event wird daraus ein fester Termin.</p>' : '') +
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200" placeholder="z. B. bei Anna, Discord, Stadtpark" value="' + esc(ev ? ev.place : '') + '"></label>' +
         '<label>Link <small>(optional, z. B. Discord)</small><input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(ev ? ev.link : '') + '"></label>' +
-        '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : '') + '</textarea></label>' +
+        '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : pre.note || '') + '</textarea></label>' +
         '<div class="kal-field"><span class="kal-lbl">@ Leute erwähnen <small>– sie bekommen eine Anfrage; frei/belegt laut Kalender</small></span><div class="kal-mwrap"></div></div>' +
         '<p class="kal-msg" role="status"></p>' +
         '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">' + (ev ? 'Speichern' : 'Event anlegen') + '</button></div></form>', { form: true });

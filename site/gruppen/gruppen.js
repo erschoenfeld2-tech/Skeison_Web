@@ -1,9 +1,10 @@
 // Seite skeison.de/gruppen/: Anmeldung (Skeison-Konto wie die Wunschliste) und der Gruppen-Kalender-Baustein.
 // ?beitreten=<token> oeffnet nach der Anmeldung die Einladung in eine Gruppe, ?gruppe=<id> eine Gruppe, ?event=<id> ein Event.
+// Reiter Kalender | Watchlist: ?ansicht=watchlist oeffnet die Watchlist (ohne Anmeldung nutzbar), &reihe=<id> eine Reihe darin.
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var out = $('#out'), box = $('#kalender'), bar = $('#bar'), k = null;
+  var out = $('#out'), box = $('#kalender'), bar = $('#bar'), wlBox = $('#watchlist'), k = null, w = null;
   var q = new URLSearchParams(location.search);
 
   function clean(key) { q.delete(key); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }
@@ -17,7 +18,8 @@
   // die Browserleiste uebernimmt die Hintergrundfarbe wie in der Wunschliste
   var metaColor = $('meta[name="theme-color"]');
   function pageTheme() {
-    var t = window.Api && Api.user && window.Kalender ? Kalender.theme : null;
+    // Watchlist-Reiter: immer Skeison-Schwarz (die Reihen bringen ihr eigenes Theme mit), nicht das Wunschlisten-Design
+    var t = window.Api && Api.user && window.Kalender && tab !== 'watchlist' ? Kalender.theme : null;
     if (t) document.body.setAttribute('data-theme', t); else document.body.removeAttribute('data-theme');
     var c = getComputedStyle(document.body).getPropertyValue('--bg').trim();
     if (metaColor) metaColor.setAttribute('content', /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#0a0a0b');
@@ -25,10 +27,34 @@
   document.addEventListener('kal:theme', pageTheme);
   document.addEventListener('wl:mode', pageTheme);
 
+  // ------------------------------------------------ Reiter
+  var tab = q.get('ansicht') === 'watchlist' ? 'watchlist' : 'kalender';
+  function setUrl() {
+    if (tab === 'watchlist') q.set('ansicht', 'watchlist'); else q.delete('ansicht');
+    if (tab === 'watchlist' && w && w.reihe) q.set('reihe', w.reihe); else q.delete('reihe');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  }
+  function planen(pre) {
+    // Filmabend: Termin-Dialog des Kalenders vorbefuellt (Gruppe waehlbar); ohne Anmeldung erst anmelden
+    if (k) return k.newEvent({ type: 'sonstiges', title: pre.title.slice(0, 80), note: pre.note });
+    if (window.FX && FX.toast) FX.toast('Zum Planen bitte anmelden.');
+    setTab('kalender');
+  }
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('.grp-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === tab)); });
+    if (tab === 'watchlist' && !w) w = Watchlist.mount(wlBox, { planen: planen, reihe: q.get('reihe'), onView: setUrl });
+    show(); setUrl(); pageTheme();
+  }
+  document.querySelector('.grp-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (b && b.getAttribute('data-tab') !== tab) setTab(b.getAttribute('data-tab'));
+  });
+
   function show() {
-    var inn = !!(window.Api && Api.user);
-    out.hidden = inn; box.hidden = !inn; bar.hidden = !inn;
-    document.body.classList.toggle('grp-signed', inn);
+    var inn = !!(window.Api && Api.user), wl = tab === 'watchlist';
+    out.hidden = inn || wl; box.hidden = !inn || wl; bar.hidden = !inn || wl; wlBox.hidden = !wl;
+    document.body.classList.toggle('grp-signed', inn && !wl);
+    document.body.classList.toggle('grp-wl-on', wl);
     if (!inn) { if (k) { k.destroy(); k = null; } pageTheme(); return; }
     if (k) return k.reload();
     k = Kalender.mount(box, { gruppe: null, onChange: function () { setTimeout(dot, 50); } });
@@ -59,6 +85,6 @@
     else if (a === 'settings') k.openSettings();
   });
 
-  Api.onAuthChange(show);
-  show();
+  Api.onAuthChange(function () { show(); if (w) w.reload(); });
+  setTab(tab);
 })();

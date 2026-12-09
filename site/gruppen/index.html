@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Gruppen-Kalender · Skeison</title>
 <meta name="description" content="Gruppen mit Freunden, gemeinsamer Kalender: Geburtstage, Zock-Abende, Treffen und Partys. Zusagen mit einem Klick, Termin finden, der allen passt.">
 <meta name="theme-color" content="#0a0a0b">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../assets/fx.css">
 <link rel="stylesheet" href="../main.css">
 <link rel="stylesheet" href="../shared/kalender.css">
+<link rel="stylesheet" href="../shared/watchlist.css">
 <link rel="stylesheet" href="gruppen.css">
 <link rel="stylesheet" href="../shared/konto.css">
 </head>
@@ -33,6 +34,12 @@
 </div>
 
 <main class="wrap grp" id="inhalt">
+  <!-- Reiter: Kalender | Watchlist (Watchlist geht auch ohne Anmeldung, dann nur in diesem Browser) -->
+  <div class="grp-tabs" role="tablist" aria-label="Bereich">
+    <button type="button" role="tab" id="tabKal" data-tab="kalender" aria-selected="true"><span aria-hidden="true">🗓️</span> Kalender</button>
+    <button type="button" role="tab" id="tabWl" data-tab="watchlist" aria-controls="watchlist" aria-selected="false"><span aria-hidden="true">🎬</span> Watchlist</button>
+  </div>
+
   <!-- Abgemeldet: kurz erklaeren und anmelden (gleiches Skeison-Konto wie Wunschliste und Gaming) -->
   <section class="grp-out" id="out" hidden>
     <div class="grp-hero">
@@ -58,6 +65,7 @@
   </section>
 
   <section class="grp-in" id="kalender" hidden aria-label="Gruppen-Kalender"></section>
+  <section class="grp-wl" id="watchlist" hidden role="tabpanel" aria-labelledby="tabWl"></section>
 </main>
 
 <!-- Handy: Leiste unten mit Gruppen / Mein Kalender / Glocke -->
@@ -85,6 +93,7 @@
 <script src="../wunschliste/qrcode.js"></script>
 <script src="../wunschliste/api.js"></script>
 <script src="../shared/kalender.js"></script>
+<script src="../shared/watchlist.js"></script>
 <script src="gruppen.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
