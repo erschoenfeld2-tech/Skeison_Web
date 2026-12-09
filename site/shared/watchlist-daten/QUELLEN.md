@@ -104,3 +104,44 @@ gelesenen Teil (unsicher). X-Men, X2, Der letzte Widerstand, Deadpool 1/2, Logan
 
 **Unsicher:** Jahre des Dritten Zeitalters (z. B. D.Z. 2941) waren auf keiner abrufbaren Seite zu finden → nicht angegeben.
 Herr-der-Ringe-Kinostarts nur mit Jahr. The Hunt for Gollum (2027) nicht enthalten.
+
+## DC: DCEU & DCU (`dc.json`)
+
+- https://en.wikipedia.org/wiki/DC_Extended_Universe (Filmtabelle mit US-Starts, Zeitleiste der Handlung)
+- https://en.wikipedia.org/wiki/DC_Universe_(franchise) (Kapitel 1 „Gods and Monsters“, Verhältnis DCEU ↔ DCU, Chronologie)
+
+**Unsicher:** Laufzeiten stehen in beiden Artikeln nicht → leer (Dashboard-Stunden zählen DC darum nicht mit).
+Deutsche Titel nicht geprüft → Originaltitel. Peacemaker Staffel 1 nur mit Jahr (2022) belegt. Starttermine von
+Creature Commandos, Peacemaker Staffel 2 und Lanterns nur aus einer Zusammenfassung der Seite. Die DCU-Reihenfolge
+(Clayface → Creature Commandos → Superman → Peacemaker 2 → Supergirl → Lanterns) ebenfalls nur aus der Zusammenfassung;
+wörtlich belegt sind „Clayface vor Creature Commandos und Superman“, „Peacemaker 2 einen Monat nach Superman“, „Supergirl
+zwischen Superman und Man of Tomorrow“. Im DCEU ist die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost
+Kingdom und The Flash nicht festgelegt. Elseworlds (Joker, The Batman, The Penguin) bewusst nicht enthalten.
+
+## MonsterVerse (`monsterverse.json`)
+
+- https://en.wikipedia.org/wiki/Monsterverse und die Einzelartikel der fünf Filme, von Monarch: Legacy of Monsters
+  und Skull Island (Starttermine und Laufzeiten aus den Infoboxen)
+
+**Unsicher:** Eine offizielle Gesamtreihenfolge gibt es nicht; sie folgt den Handlungsjahren bzw. relativen Angaben.
+King of the Monsters, Godzilla vs. Kong und The New Empire haben kein Handlungsjahr. Die Jahresliste von Monarch Staffel 2
+ab Folge 3 nur aus einer Zusammenfassung. Originaltitel (deutsche Titel nicht geprüft).
+
+## Conjuring-Universum (`conjuring.json`)
+
+- https://en.wikipedia.org/wiki/The_Conjuring_Universe (US-Starts, Zeitleisten-Tabelle 1952–1986, Ableger/Fortsetzungen)
+- https://de.wikipedia.org/wiki/Conjuring-Universum (deutsche Titel)
+
+**Unsicher:** Laufzeiten nur aus einer Zusammenfassung → leer. Die deutsche Wikipedia nennt für einzelne Filme
+andere Jahre als die englische Zeitleiste (z. B. Conjuring 1968 statt 1971). Lloronas Fluch zählt laut en.wikipedia
+nicht offiziell dazu und fehlt.
+
+## Fast & Furious (`fast-furious.json`)
+
+- https://en.wikipedia.org/wiki/Fast_%26_Furious (US-Starts, „Fast & Furious 6 ist der letzte Film vor Tokyo Drift“,
+  „Furious 7 knüpft an das Ende von Tokyo Drift an“)
+- https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe) (deutsche Titel, Laufzeiten, chronologische Liste)
+
+**Unsicher:** Die Stelle von Hobbs & Shaw (zwischen Teil 8 und 9) ergibt sich nur aus der Reihenfolge der deutschen
+Chronologie-Liste, nicht aus einem ausdrücklichen Satz. Kurzfilme und Spy Racers nicht enthalten. Fortsetzungs-Pfeile
+der Hauptreihe folgen der Nummerierung.

@@ -17,6 +17,20 @@
    "anzahl": 65
   },
   {
+   "id": "dc",
+   "titel": "DC: DCEU & DCU",
+   "kurz": "DC",
+   "kuerzel": "DC",
+   "motiv": "raute",
+   "beschreibung": "Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.",
+   "theme": {
+    "akzent": "#2f7bff",
+    "akzent2": "#f5c518",
+    "muster": "sterne"
+   },
+   "anzahl": 23
+  },
+  {
    "id": "star-wars",
    "titel": "Star Wars",
    "kurz": "Star Wars",
@@ -75,6 +89,48 @@
     "muster": "blatt"
    },
    "anzahl": 10
+  },
+  {
+   "id": "monsterverse",
+   "titel": "MonsterVerse: Godzilla & Kong",
+   "kurz": "MonsterVerse",
+   "kuerzel": "MV",
+   "motiv": "zacken",
+   "beschreibung": "Godzilla, Kong und die Monarch-Serie: Filme ab 2014 und die Serien von Apple TV und Netflix.",
+   "theme": {
+    "akzent": "#35d0a0",
+    "akzent2": "#ff7a1a",
+    "muster": "wellen"
+   },
+   "anzahl": 8
+  },
+  {
+   "id": "conjuring",
+   "titel": "Conjuring-Universum",
+   "kurz": "Conjuring",
+   "kuerzel": "CJ",
+   "motiv": "kerze",
+   "beschreibung": "Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.",
+   "theme": {
+    "akzent": "#d8b26e",
+    "akzent2": "#9b2f3c",
+    "muster": "nebel"
+   },
+   "anzahl": 9
+  },
+  {
+   "id": "fast-furious",
+   "titel": "Fast & Furious",
+   "kurz": "Fast & Furious",
+   "kuerzel": "FF",
+   "motiv": "lenkrad",
+   "beschreibung": "Die zehn Filme der Hauptreihe und Hobbs & Shaw.",
+   "theme": {
+    "akzent": "#ff6a00",
+    "akzent2": "#00c2ff",
+    "muster": "linien"
+   },
+   "anzahl": 11
   }
  ]
 }

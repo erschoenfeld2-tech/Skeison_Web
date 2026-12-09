@@ -158,6 +158,21 @@
     ring: '<ellipse cx="16" cy="17" rx="11" ry="8.5" stroke-width="4"/><path d="M9.5 11.5c2-1.3 4-1.8 6.5-1.8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>',
     amboss: '<path fill="G" stroke="none" d="M3 9h20c0 3 3 4.5 6 4.5-1.5 3-6 3.5-9 3.5l-1 3.5h-8L10 17C6 16 4 13 3 9zM9 24h14v4H9z"/>',
     banner: '<path d="M7 3v26" stroke-width="2.6"/><path fill="G" stroke="none" d="M8.5 5c5-2 9 2 15 0v12c-6 2-10-2-15 0z"/>',
+    raute: '<path d="M16 3l12 13-12 13L4 16z"/><path d="M16 9.5l6 6.5-6 6.5-6-6.5z" fill="G" stroke="none"/>',
+    krone: '<path fill="G" stroke="none" d="M3 23c4-3 8-4.5 13-4.5S25 20 29 23l-2 4c-3-2-7-3-11-3s-8 1-11 3z"/><path fill="G" stroke="none" d="M16 4.5l2.2 5.2 5.6.4-4.3 3.6 1.4 5.4L16 16.2l-4.9 2.9 1.4-5.4-4.3-3.6 5.6-.4z"/>',
+    dreizack: '<path d="M16 29V8M8 5v5c0 4 3.5 6 8 6s8-2 8-6V5" stroke-width="2.4"/><path fill="G" stroke="none" d="M16 1.5l3 5.5h-6zM8 1.5l2.6 4.5H5.4zM24 1.5l2.6 4.5h-5.2z"/>',
+    zielscheibe: '<circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="6.5"/><circle cx="16" cy="16" r="2.6" fill="G" stroke="none"/><path d="M16 1.5v6M16 24.5v6M1.5 16h6M24.5 16h6" stroke-width="1.8"/>',
+    umhang: '<path fill="G" stroke="none" d="M10 4h12l2 4c3 6 4 13 4 20-4-2-8-2-12 0-4-2-8-2-12 0 0-7 1-14 4-20z"/><path d="M12 9c0 4 2 6 4 6s4-2 4-6" stroke="#000" stroke-opacity=".35" stroke-width="1.6"/>',
+    flicken: '<rect x="5" y="5" width="22" height="22" rx="4"/><path d="M5 16h22M16 5v22" stroke-width="1.4"/><path d="M9 13.5v5M12.5 13.5v5M19.5 13.5v5M23 13.5v5" stroke-width="1.6"/>',
+    laterne: '<path d="M12 3h8M16 3v3"/><path d="M10 9h12l-1 15H11z" fill="G" stroke-width="1.8"/><path d="M9 27h14M11 9l-1-3h12l-1 3"/><circle cx="16" cy="16" r="3" fill="#fff" fill-opacity=".55" stroke="none"/>',
+    zacken: '<path fill="G" stroke="none" d="M2 28c3-1 4-5 5-10l3 6 2-12 4 9 3-15 3 14 3-8 2 8 3-4c0 6 0 10 1 12z"/>',
+    insel: '<path d="M3 25c4-2 8-3 13-3s9 1 13 3" stroke-width="2"/><path d="M6 28.5h20" stroke-width="1.6"/><path d="M15 22c0-5 .5-9 2-13" stroke-width="2.2"/><path fill="G" stroke="none" d="M17 9c-3-3-8-3-11-1 3 0 6 1 8 3-3 0-6 2-7 5 3-2 6-3 9-3zM17 9c2-4 7-5 10-3-3 0-5 1-7 3 3 0 6 1 7 4-3-1-6-2-9-1z"/>',
+    radar: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="7.5" stroke-width="1.6"/><path fill="G" stroke="none" fill-opacity=".55" d="M16 16V3.5A12.5 12.5 0 0 1 24.8 7.2z"/><path d="M16 16l8.8-8.8" stroke-width="2.4"/><circle cx="21" cy="20.5" r="1.8" fill="G" stroke="none"/>',
+    haus: '<path d="M4 15L16 4l12 11"/><path d="M7 13v15h18V13"/><path fill="G" stroke="none" d="M13.5 28v-7h5v7zM10 16h4v4h-4zM18 16h4v4h-4z"/>',
+    puppe: '<circle cx="16" cy="9" r="5.5"/><path fill="G" stroke="none" d="M10 29l2.5-12.5h7L22 29z"/><path d="M10.5 6.5c1-3.5 10-3.5 11 0M11.5 18l-4 5M20.5 18l4 5"/>',
+    kerze: '<path fill="G" stroke="none" d="M16 2.5c2.6 3 3.4 5.4 2.6 7.3-.5 1.3-1.5 2-2.6 2s-2.1-.7-2.6-2c-.8-1.9 0-4.3 2.6-7.3z"/><rect x="11.5" y="14" width="9" height="13" rx="1.5"/><path d="M8 28.5h16M16 12v2"/>',
+    lenkrad: '<circle cx="16" cy="16" r="12.5" stroke-width="3"/><circle cx="16" cy="16" r="3.4" fill="G" stroke="none"/><path d="M4 14.5c4-1 8-1.5 12-1.5s8 .5 12 1.5M16 19.4v9.1" stroke-width="2.6"/>',
+    drift: '<path d="M3 27c8 0 10-8 14-12s8-6 12-6" stroke-width="3"/><path d="M3 21c6 0 8-6 11-9s6-5 9-5" stroke-width="1.6" stroke-dasharray="2 3"/><circle cx="25" cy="23" r="4" fill="G" stroke="none"/>',
     tuer: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="8.5" stroke-width="1.4"/><path d="M16 3.5v25" stroke-width="1.4"/><circle cx="16" cy="16" r="2.4" fill="G" stroke="none"/>'
   };
   var symN = 0;
@@ -246,7 +261,7 @@
         '<button type="button" class="wl-btn" data-w="add">+ Reihe hinzufügen</button></div>';
       if (!rs.length) {
         h += '<div class="wl-empty"><span class="wl-empty-ico" aria-hidden="true">🎬</span><div><b>Noch keine Reihe ausgewählt</b>' +
-          '<p class="wl-muted">MCU, Star Wars, X-Men, Harry Potter oder Mittelerde: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
+          '<p class="wl-muted">MCU, DC, Star Wars, X-Men, Harry Potter, Mittelerde, MonsterVerse, Conjuring oder Fast & Furious: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
           '<button type="button" class="wl-btn" data-w="add">Reihe auswählen</button></div></div>';
         return h;
       }

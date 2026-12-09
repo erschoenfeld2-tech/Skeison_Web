@@ -101,7 +101,7 @@ try {
   pruefe(await p.locator('#tabWl[aria-selected=true]').count() === 1, 'Reiter Watchlist aktiv per ?ansicht=watchlist');
   pruefe(await p.locator('#out').isHidden(), 'ohne Anmeldung: Watchlist statt Anmeldeformular');
   await p.click('.wl-top [data-w=add]');
-  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 5, 'Popup "Reihe hinzufügen" zeigt 5 Reihen');
+  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 9, 'Popup "Reihe hinzufügen" zeigt 9 Reihen');
   // Popup schliesst NICHT, wenn nur Loslassen auf dem Hintergrund war (Text markieren und ausserhalb loslassen)
   const box = await dlg(p).locator('.wl-dlg-in').boundingBox();
   await p.mouse.move(box.x + 30, box.y + 30); await p.mouse.down(); await p.mouse.move(5, 5); await p.mouse.up();
@@ -217,6 +217,36 @@ try {
   pruefe(zahlen[0] === '7' && zahlen[1] === '7' && zahlen[2] === '0', 'Dashboard: 7 gesehen, 7 Filme, 0 Staffeln (' + zahlen.join('|') + ')');
   // 124+124+125+134+142+121+124 = 894 Min = 14,9 Std
   pruefe(/14,9/.test(zahlen[3]), 'Dashboard: Stunden nur aus belegten Laufzeiten (' + zahlen[3] + ')');
+  // Neue Reihen: DC (Detail + Zeitstraenge), MonsterVerse, Conjuring, Fast & Furious
+  await p.locator('.wl-top [data-w=add]').click();
+  await dlg(p).locator('[data-add=dc]').click();
+  await p.waitForSelector('.wl-detail .wl-row');
+  pruefe(await p.locator('.wl-row').count() === 23, 'DC: 23 Titel');
+  pruefe(await p.locator('.wl-sec h3', { hasText: 'DCEU' }).count() === 1 && await p.locator('.wl-sec h3', { hasText: 'DCU: Gods and Monsters' }).count() === 1, 'DC: DCEU und DCU als getrennte Abschnitte');
+  pruefe(/Wonder Woman/.test((await zeilenText(p))[0]), 'DC chronologisch: Wonder Woman (1918) zuerst');
+  await warte(2800);
+  await bild(p, 'pc-dc-detail');
+  await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 23 && await p.locator('.wl-ghead').count() === 9, 'DC Zeitstraenge: 23 Knoten, 9 Straenge');
+  await bild(p, 'pc-dc-straenge'); await bild(p, 'pc-dc-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
+  for (const [id, n] of [['monsterverse', 8], ['conjuring', 9], ['fast-furious', 11]]) {
+    await p.locator('[data-w=home]').click(); await p.locator('.wl-top [data-w=add]').click();
+    await dlg(p).locator('[data-add=' + id + ']').click();
+    await p.waitForSelector('.wl-detail .wl-row');
+    pruefe(await p.locator('.wl-row').count() === n, id + ': ' + n + ' Titel');
+  }
+  pruefe(/Fast & Furious 6/.test((await zeilenText(p))[4]) && /Tokyo Drift/.test((await zeilenText(p))[5]), 'Fast & Furious chronologisch: Tokyo Drift nach Teil 6');
+  await p.locator('[data-w=home]').click(); await p.waitForSelector('.wl-stats');
+  pruefe(await p.locator('.wl-tile').count() === 6, 'Dashboard: 6 Reihen');
+  await bild(p, 'pc-dashboard-neue-reihen', true);
+  // Kalender-Reiter im Grau der Hauptseite
+  await p.click('#tabKal'); await p.waitForSelector('.kal'); await warte(800);
+  pruefe(await p.locator('.kal').first().evaluate(e => getComputedStyle(e).backgroundColor) === 'rgb(22, 22, 21)', 'Kalender-Reiter: Kalender im Kartengrau der Hauptseite (#161615)');
+  pruefe(await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(15, 15, 14)', 'Kalender-Reiter: Seitengrund #0f0f0e');
+  await warte(400);
+  await bild(p, 'pc-kalender-grau');
+  await p.click('#tabWl'); await p.waitForSelector('.wl-stats');
 
   // ------------------------------------------------ Anna sieht nichts von Eric
   const a = await seite(PC);
@@ -238,11 +268,11 @@ try {
   pruefe(/Zurücksetzen\?/.test(await dlg(p).innerText()), 'Zuruecksetzen fragt nach');
   await bild(p, 'pc-popup-zuruecksetzen');
   await dlg(p).locator('[data-w-close]').last().click();
-  pruefe(zeilen('eric') === 9, 'Abbrechen laesst alles stehen');
+  pruefe(zeilen('eric') === 13, 'Abbrechen laesst alles stehen (9 + 4 Merker der neuen Reihen)');
   await p.click('[data-w=reset]');
   await dlg(p).locator('[data-ok]').click();
   await warte(600);
-  pruefe(zeilen('eric') === 5 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
+  pruefe(zeilen('eric') === 9 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
 
   // ------------------------------------------------ Handy 390 px
   const h = await seite(HANDY);

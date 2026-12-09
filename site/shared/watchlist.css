@@ -91,6 +91,8 @@
 .wl-muster-x::after { background-image: linear-gradient(45deg, transparent 48%, rgba(255,204,0,.05) 48% 52%, transparent 52%), linear-gradient(-45deg, transparent 48%, rgba(47,107,255,.07) 48% 52%, transparent 52%); background-size: 120px 120px; }
 .wl-muster-funken::after { background-image: radial-gradient(1.4px 1.4px at 20% 30%, rgba(212,166,64,.9), transparent), radial-gradient(1px 1px at 70% 15%, rgba(212,166,64,.8), transparent), radial-gradient(1.2px 1.2px at 45% 60%, rgba(255,230,170,.6), transparent); background-size: 300px 300px; }
 .wl-muster-blatt::after { background-image: radial-gradient(60px 30px at 10% 0%, rgba(47,107,58,.25), transparent), radial-gradient(80px 40px at 90% 10%, rgba(217,180,74,.10), transparent); background-size: 360px 200px; }
+.wl-muster-wellen::after { background-image: repeating-radial-gradient(circle at 100% 0, transparent 0 22px, rgba(53,208,160,.07) 22px 24px); }
+.wl-muster-nebel::after { background-image: radial-gradient(320px 90px at 20% 30%, rgba(216,178,110,.12), transparent), radial-gradient(360px 110px at 80% 60%, rgba(155,47,60,.16), transparent); }
 .wl-dtop { display: grid; gap: 12px; }
 .wl-back { justify-self: start; min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--w-line); background: var(--w-panel2); color: var(--w-text); font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; }
 .wl-back:hover { border-color: var(--a1); }

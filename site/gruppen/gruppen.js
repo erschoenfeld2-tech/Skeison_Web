@@ -14,15 +14,14 @@
     d.hidden = !n; d.textContent = n > 9 ? '9+' : n;
   }
 
-  // Angemeldet traegt die ganze Seite das Wunschlisten-Design des Kontos (der Kalender laedt es und meldet kal:theme);
-  // die Browserleiste uebernimmt die Hintergrundfarbe wie in der Wunschliste
+  // Die Seite bleibt immer im Grau der Hauptseite (Kalender und Watchlist einheitlich, Wunsch Eric 09.12.2026), auch mit
+  // Konto-Design; Wunschliste und Games zeigen den Kalender weiter im Design des Kontos. Die Browserleiste nimmt den Seitengrund.
+  if (window.Kalender && Kalender.ohneDesign) Kalender.ohneDesign(true);
   var metaColor = $('meta[name="theme-color"]');
   function pageTheme() {
-    // Watchlist-Reiter: immer Skeison-Schwarz (die Reihen bringen ihr eigenes Theme mit), nicht das Wunschlisten-Design
-    var t = window.Api && Api.user && window.Kalender && tab !== 'watchlist' ? Kalender.theme : null;
-    if (t) document.body.setAttribute('data-theme', t); else document.body.removeAttribute('data-theme');
+    document.body.removeAttribute('data-theme');
     var c = getComputedStyle(document.body).getPropertyValue('--bg').trim();
-    if (metaColor) metaColor.setAttribute('content', /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#0a0a0b');
+    if (metaColor) metaColor.setAttribute('content', /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#0f0f0e');
   }
   document.addEventListener('kal:theme', pageTheme);
   document.addEventListener('wl:mode', pageTheme);

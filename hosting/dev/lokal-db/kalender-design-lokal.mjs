@@ -5,7 +5,7 @@
 // Abstimmung, Caras Geburtstag, den privaten Eintrag "Arzt" und eine offene Einladung von Anna), Microsoft Edge.
 // Der Test stellt Erics Design (wl_profiles.theme) nacheinander auf jedes Design und am Ende wieder zurueck.
 // Geprueft je Ansicht/Fenster:
-//   - data-theme am Kalender und an jedem offenen Fenster = Design des Kontos, auf /gruppen/ auch an der Seite
+//   - data-theme am Kalender und an jedem offenen Fenster = Design des Kontos (/gruppen/ bleibt seit 09.12.2026 immer grau)
 //   - Hintergrund des Kalenders = Flaechenfarbe des Designs (--panel, bei Pixel die graue Inventar-Flaeche)
 //   - keine Flaeche mehr in den festen Kalenderfarben (schwarz/gelb), solange ein Design gesetzt ist
 //   - Kontrast jeder sichtbaren Schrift zu ihrem Hintergrund mindestens 3:1 (gedimmte Tage anderer Monate ausgenommen)
@@ -161,34 +161,17 @@ try {
     for (const theme of THEMES) {
       sql(`update wl_profiles set theme = '${theme}' where id = '${ERIC}'`);
       const T = `${theme} ${mode} ${form}`, o = { theme };
+      // /gruppen/ bleibt seit 09.12.2026 mit jedem Design im Grau der Hauptseite (Kalender und Watchlist einheitlich, Wunsch Eric):
+      // dort nur pruefen, dass weder Seite noch Kalender noch Fenster das Konto-Design tragen
       await p.goto(SEITE + '/gruppen/');
-      await p.waitForSelector(`.kal[data-theme="${theme}"] .kal-top`, { timeout: 15000 });
+      await p.waitForSelector('.kal:not([data-theme]) .kal-top', { timeout: 15000 });
       await p.waitForSelector('.kal-body .kal-grid, .kal-body .kal-list, .kal-body .kal-empty', { timeout: 15000 });
-      await p.click('.kal-seg [data-v="monat"]'); await p.waitForSelector('.kal-grid');
-      await pruefen(p, `${T} 01-monat`, { ...o, seite: true });
-      await p.click('.kal-seg [data-v="liste"]'); await p.waitForSelector('.kal-list');
-      await pruefen(p, `${T} 02-liste`, { ...o, seite: true });
-      pruefe(await p.locator('.kal-banner.invite').count() > 0, `${T}: Einladung von Anna als Hinweis oben`);
-      await klick(p, '.kal-list .kal-item[data-k="event"]'); await pruefen(p, `${T} 03-event`, o);
-      pruefe(await dlg(p).locator('.kal-ans').count() === 3, `${T}: Zusagen-Knoepfe im Event`);
+      await klick(p, handy ? '#bar [data-b="new"]' : '.kal-tools [data-k="new"]');
+      const grau = await p.evaluate(() => ({ body: document.body.getAttribute('data-theme'), kal: document.querySelector('.kal').getAttribute('data-theme'),
+        dlg: document.querySelector('dialog.kal-dlg[open]').getAttribute('data-theme'), bg: getComputedStyle(document.querySelector('.kal')).backgroundColor }));
+      pruefe(!grau.body && !grau.kal && !grau.dlg && grau.bg === 'rgb(22, 22, 21)', `${T}: /gruppen/ bleibt grau (${JSON.stringify(grau)})`);
+      if (BILDER) await p.screenshot({ path: path.join(BILDER, `${theme}-${mode}-${form}-01-gruppen-grau.png`) });
       await schliessen(p);
-      await klick(p, '.kal-banner.poll'); await pruefen(p, `${T} 04-abstimmung`, o);
-      pruefe(await dlg(p).locator('.kal-vote').count() > 0, `${T}: Abstimmen-Knoepfe`);
-      await schliessen(p);
-      if (await p.locator('.kal-item.bday').count()) { await klick(p, '.kal-item.bday'); await pruefen(p, `${T} 05-geburtstag`, o); await schliessen(p); }
-      else pruefe(false, `${T}: Caras Geburtstag fehlt in der Liste`);
-      if (await p.locator('.kal-item.block').count()) { await klick(p, '.kal-item.block'); await pruefen(p, `${T} 06-privat`, o); await schliessen(p); }
-      else pruefe(false, `${T}: privater Eintrag "Arzt" fehlt in der Liste`);
-      await klick(p, handy ? '#bar [data-b="new"]' : '.kal-tools [data-k="new"]'); await pruefen(p, `${T} 07-neu`, o);
-      await dlg(p).locator('[data-n="event"]').click(); await p.waitForSelector('dialog.kal-dlg[open] .kal-form');
-      await pruefen(p, `${T} 08-event-formular`, o);
-      const schema = await dlg(p).locator('.kal-form input:not([type=checkbox]):not([type=radio])').first().evaluate(e => getComputedStyle(e).colorScheme);
-      const hell = mode === 'light' && ['geschenkpapier', 'kaufhaus', 'magazin', 'ostern', 'winter', 'sommer', 'barbie'].includes(theme);
-      pruefe(schema === (hell ? 'light' : 'dark'), `${T}: Eingabefelder color-scheme ${schema}`);
-      await schliessen(p);
-      await klick(p, handy ? '#bar [data-b="groups"]' : '.kal-chips [data-k="groups"]'); await pruefen(p, `${T} 09-gruppen`, o); await schliessen(p);
-      await klick(p, handy ? '#bar [data-b="bell"]' : '.kal-tools [data-k="bell"]'); await pruefen(p, `${T} 10-neues`, o); await schliessen(p);
-      await klick(p, handy ? '#bar [data-b="settings"]' : '.kal-tools [data-k="settings"]'); await pruefen(p, `${T} 11-einstellungen`, o); await schliessen(p);
 
       // Wunschliste: Einladungskarte auf der Uebersicht (Design der Seite) und Kalender unter "Besorgen"
       await p.goto(SEITE + '/wunschliste/');

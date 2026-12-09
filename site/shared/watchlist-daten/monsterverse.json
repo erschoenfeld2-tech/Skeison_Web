@@ -1,0 +1,240 @@
+{
+ "id": "monsterverse",
+ "titel": "MonsterVerse: Godzilla & Kong",
+ "kurz": "MonsterVerse",
+ "kuerzel": "MV",
+ "motiv": "zacken",
+ "beschreibung": "Godzilla, Kong und die Monarch-Serie: Filme ab 2014 und die Serien von Apple TV und Netflix.",
+ "hinweis": "Eine offizielle Gesamtreihenfolge nennt Wikipedia nicht. Die Reihenfolge hier folgt den genannten Handlungsjahren (Kong: Skull Island 1973, Godzilla 2014, Monarch 2015 bzw. 2017) und den relativen Angaben (King of the Monsters fünf Jahre nach Godzilla, The New Empire drei Jahre nach Godzilla vs. Kong). Monarch springt zwischen mehreren Jahrzehnten. Godzilla x Kong: Supernova erscheint erst im März 2027.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#35d0a0",
+  "akzent2": "#ff7a1a",
+  "muster": "wellen"
+ },
+ "unterreihen": [
+  {
+   "id": "kong",
+   "name": "Kong & Skull Island",
+   "kuerzel": "KO",
+   "farbe": "#d98c3f",
+   "motiv": "insel"
+  },
+  {
+   "id": "godzilla",
+   "name": "Godzilla",
+   "kuerzel": "GO",
+   "farbe": "#4fd1ff",
+   "motiv": "zacken"
+  },
+  {
+   "id": "monarch",
+   "name": "Monarch",
+   "kuerzel": "MO",
+   "farbe": "#e6d36a",
+   "motiv": "radar"
+  },
+  {
+   "id": "titanen",
+   "name": "Godzilla x Kong",
+   "kuerzel": "GK",
+   "farbe": "#ff5c8a",
+   "motiv": "faust"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "kong-skull-island",
+   "titel": "Kong: Skull Island",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "kong",
+   "aera": "Vor der Enthüllung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-03-10",
+   "erscheinungsjahr": 2017,
+   "spielt": "1973 (Prolog 1944)",
+   "spielt_jahr": 1973,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 2,
+   "laufzeit_min": 118,
+   "grund": "Spielt 1973 und ist damit der früheste Film, obwohl er nach Godzilla erschien.",
+   "quelle": "https://en.wikipedia.org/wiki/Kong:_Skull_Island"
+  },
+  {
+   "id": "skull-island-s1",
+   "titel": "Skull Island",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "kong",
+   "aera": "Vor der Enthüllung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-06-22",
+   "erscheinungsjahr": 2023,
+   "spielt": "1993",
+   "spielt_jahr": 1993,
+   "optional": true,
+   "chrono_pos": 2,
+   "release_pos": 5,
+   "laufzeit_min": null,
+   "grund": "Animierte Netflix-Serie als Fortsetzung von Kong: Skull Island; spielt 1993. Für die Hauptgeschichte nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Skull_Island_(TV_series)",
+   "voraussetzungen": [
+    {
+     "id": "kong-skull-island",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "godzilla-2014",
+   "titel": "Godzilla",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "godzilla",
+   "aera": "Die Titanen tauchen auf",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-05-16",
+   "erscheinungsjahr": 2014,
+   "spielt": "2014 (Rückblicke 1954 und 1999)",
+   "spielt_jahr": 2014,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 1,
+   "laufzeit_min": 123,
+   "grund": "Der erste Film der Reihe; die Welt erfährt von den Riesenmonstern.",
+   "quelle": "https://en.wikipedia.org/wiki/Godzilla_(2014_film)"
+  },
+  {
+   "id": "monarch-s1",
+   "titel": "Monarch: Legacy of Monsters",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "monarch",
+   "aera": "Die Titanen tauchen auf",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-11-17",
+   "erscheinungsjahr": 2023,
+   "spielt": "2015, mit Rückblicken in die 1950er",
+   "spielt_jahr": 2015,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 6,
+   "laufzeit_min": null,
+   "grund": "Spielt nach den Ereignissen von Godzilla (2014) und erzählt in Rückblicken die Anfänge von Monarch.",
+   "quelle": "https://en.wikipedia.org/wiki/Monarch:_Legacy_of_Monsters",
+   "voraussetzungen": [
+    {
+     "id": "godzilla-2014",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "monarch-s2",
+   "titel": "Monarch: Legacy of Monsters",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "monarch",
+   "aera": "Die Titanen tauchen auf",
+   "erscheinung_gruppe": null,
+   "erschienen": "2026-02-27",
+   "erscheinungsjahr": 2026,
+   "spielt": "2017 und 1957 (weitere Zeitebenen)",
+   "spielt_jahr": 2017,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 8,
+   "laufzeit_min": null,
+   "grund": "Setzt Staffel 1 fort; die Gegenwartshandlung spielt 2017.",
+   "quelle": "https://en.wikipedia.org/wiki/Monarch:_Legacy_of_Monsters",
+   "voraussetzungen": [
+    {
+     "id": "monarch-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "godzilla-kotm",
+   "titel": "Godzilla: King of the Monsters",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "godzilla",
+   "aera": "Die Titanen tauchen auf",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-05-31",
+   "erscheinungsjahr": 2019,
+   "spielt": "fünf Jahre nach Godzilla (2014)",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 3,
+   "laufzeit_min": 131,
+   "grund": "Fortsetzung von Godzilla; spielt fünf Jahre nach der Enthüllung der Monster.",
+   "quelle": "https://en.wikipedia.org/wiki/Godzilla:_King_of_the_Monsters_(2019_film)",
+   "voraussetzungen": [
+    {
+     "id": "godzilla-2014",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "godzilla-vs-kong",
+   "titel": "Godzilla vs. Kong",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "titanen",
+   "aera": "Godzilla und Kong",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-03-31",
+   "erscheinungsjahr": 2021,
+   "spielt": "in der Gegenwart",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 4,
+   "laufzeit_min": 113,
+   "grund": "Fortsetzung von Kong: Skull Island und King of the Monsters: Die beiden Stränge treffen sich.",
+   "quelle": "https://en.wikipedia.org/wiki/Godzilla_vs._Kong",
+   "voraussetzungen": [
+    {
+     "id": "kong-skull-island",
+     "art": "baut_auf"
+    },
+    {
+     "id": "godzilla-kotm",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "godzilla-x-kong",
+   "titel": "Godzilla x Kong: The New Empire",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "titanen",
+   "aera": "Godzilla und Kong",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-03-29",
+   "erscheinungsjahr": 2024,
+   "spielt": "drei Jahre nach Godzilla vs. Kong",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 7,
+   "laufzeit_min": 115,
+   "grund": "Fortsetzung von Godzilla vs. Kong.",
+   "quelle": "https://en.wikipedia.org/wiki/Godzilla_x_Kong:_The_New_Empire",
+   "voraussetzungen": [
+    {
+     "id": "godzilla-vs-kong",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

@@ -262,6 +262,123 @@ const hdr = {
   ]
 };
 
+// ------------------------------------------------------------------------------------------------ DC
+// Quellen: en.wikipedia DC Extended Universe und DC Universe (franchise). Laufzeiten dort nicht genannt -> leer.
+// Titel: Originaltitel (deutsche Titel nicht geprueft).
+const DCEU = W('DC_Extended_Universe'), DCU = W('DC_Universe_(franchise)');
+const dc = {
+  id: 'dc', titel: 'DC: DCEU & DCU', kurz: 'DC', kuerzel: 'DC',
+  beschreibung: 'Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.',
+  hinweis: 'Zwei getrennte Welten: das DC Extended Universe (2013–2023) und das neue DC Universe (ab Dezember 2024, Kapitel 1 „Gods and Monsters“), laut Wikipedia ein „Soft Reboot“. ' +
+    'The Suicide Squad und Peacemaker Staffel 1 gelten weitgehend auch im neuen DCU. Die DCEU-Filme nennen laut Wikipedia selten genaue Jahre; die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost Kingdom und The Flash ist darum nur ungefähr. ' +
+    'Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten sind noch nicht belegt.',
+  standard: 'chrono',
+  theme: { akzent: '#2f7bff', akzent2: '#f5c518', muster: 'sterne' },
+  unterreihen: [
+    ['justice', 'Justice League & Superman (DCEU)', 'JL', '#5b8dff'], ['wonder', 'Wonder Woman', 'WW', '#e8483f'], ['aquaman', 'Aquaman', 'AQ', '#2ec4b6'],
+    ['shazam', 'Shazam!', 'SH', '#ffd23f'], ['squad', 'Suicide Squad, Harley & Peacemaker', 'SQ', '#ff4fa3'], ['einzel', 'Einzelfilme', 'EF', '#9aa3b5'],
+    ['superman', 'Superman & Supergirl (DCU)', 'SU', '#ff4d4d'], ['monster', 'Creature Commandos & Clayface', 'CC', '#b07cff'], ['lanterns', 'Lanterns', 'LA', '#3ddc84']
+  ],
+  eintraege: [
+    ['wonder-woman', 'Wonder Woman', 'Wonder Woman', 'film', null, 'wonder', 'DCEU (2013–2023)', '2017-06-02', '1918 (Rahmen in der Gegenwart nach Batman v Superman)', 1918, false, true, null, 'Spielt im Ersten Weltkrieg und ist damit der früheste DCEU-Film, obwohl er erst 2017 erschien.', DCEU],
+    ['wonder-woman-1984', 'Wonder Woman 1984', 'Wonder Woman 1984', 'film', null, 'wonder', 'DCEU (2013–2023)', '2020-12-25', '1984', 1984, false, true, null, 'Spielt 1984, also lange vor Man of Steel.', DCEU],
+    ['man-of-steel', 'Man of Steel', 'Man of Steel', 'film', null, 'justice', 'DCEU (2013–2023)', '2013-06-14', 'nach den beiden Wonder-Woman-Filmen', null, false, true, null, 'Der erste DCEU-Film; laut Wikipedia spielt er nach Wonder Woman und Wonder Woman 1984.', DCEU],
+    ['batman-v-superman', 'Batman v Superman: Dawn of Justice', 'Batman v Superman: Dawn of Justice', 'film', null, 'justice', 'DCEU (2013–2023)', '2016-03-25', '18 Monate nach Man of Steel', null, false, true, null, 'Spielt 18 Monate nach Man of Steel.', DCEU],
+    ['suicide-squad', 'Suicide Squad', 'Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2016-08-05', 'etwa ein Jahr nach Batman v Superman', null, false, true, null, 'Spielt etwa ein Jahr nach Supermans Tod in Batman v Superman.', DCEU],
+    ['justice-league', 'Justice League', 'Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2017-11-17', 'etwa zwei Jahre nach Supermans Tod', null, false, true, null, 'Spielt etwa zwei Jahre nach Supermans Tod in Batman v Superman.', DCEU],
+    ['zack-snyders-justice-league', 'Zack Snyder’s Justice League', 'Zack Snyder’s Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2021-03-18', 'wie Justice League', null, true, true, null, 'Die Fassung von Zack Snyder erzählt die Geschichte von Justice League neu. Wikipedia führt sie als eigenen Eintrag; für die Reihenfolge reicht eine der beiden Fassungen.', DCEU],
+    ['aquaman', 'Aquaman', 'Aquaman', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2018-12-21', 'direkt nach Zack Snyder’s Justice League (laut Jason Momoa)', null, false, true, null, 'Spielt laut Hauptdarsteller Jason Momoa direkt nach Zack Snyder’s Justice League.', DCEU],
+    ['shazam', 'Shazam!', 'Shazam!', 'film', null, 'shazam', 'DCEU (2013–2023)', '2019-04-05', 'Weihnachtszeit 2018', 2018, false, true, null, 'Spielt zur Weihnachtszeit 2018, nach Aquaman.', DCEU],
+    ['birds-of-prey', 'Birds of Prey', 'Birds of Prey', 'film', null, 'squad', 'DCEU (2013–2023)', '2020-02-07', '2020', 2020, false, true, null, 'Harley Quinn nach Suicide Squad; spielt 2020.', DCEU],
+    ['the-suicide-squad', 'The Suicide Squad', 'The Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2021-08-05', '2021', 2021, false, true, null, 'Eigenständige Fortsetzung von Suicide Squad (2016); gilt laut Wikipedia weitgehend auch im neuen DCU.', DCEU],
+    ['peacemaker-s1', 'Peacemaker', 'Peacemaker', 'serie', 1, 'squad', 'DCEU (2013–2023)', '2022', 'fünf Monate nach The Suicide Squad', null, false, true, null, 'Ableger von The Suicide Squad. Laut Wikipedia auch im neuen DCU gültig, bis auf den Auftritt der alten Justice League.', DCEU],
+    ['black-adam', 'Black Adam', 'Black Adam', 'film', null, 'einzel', 'DCEU (2013–2023)', '2022-10-21', 'kurz nach Peacemaker (Hinweis in einer Zeitung)', null, false, true, null, 'Spielt laut einem Zeitungs-Hinweis im Film kurz nach Peacemaker.', DCEU],
+    ['shazam-2', 'Shazam! Fury of the Gods', 'Shazam! Fury of the Gods', 'film', null, 'shazam', 'DCEU (2013–2023)', '2023-03-17', 'etwa zwei Jahre nach Shazam!', null, false, true, null, 'Spielt etwa zwei Jahre nach Shazam!.', DCEU],
+    ['aquaman-2', 'Aquaman and the Lost Kingdom', 'Aquaman and the Lost Kingdom', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2023-12-22', 'vier Jahre nach Aquaman', null, false, true, null, 'Spielt vier Jahre nach Aquaman. Wo genau er zwischen den letzten DCEU-Filmen liegt, sagt die Quelle nicht.', DCEU],
+    ['the-flash', 'The Flash', 'The Flash', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-06-16', '2023 (und 2013 in einer anderen Zeitlinie)', 2023, false, true, null, 'Spielt 2023 und in einer anderen Zeitlinie 2013; setzt die Zeitlinie zurück.', DCEU],
+    ['blue-beetle', 'Blue Beetle', 'Blue Beetle', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-08-18', null, null, false, true, null, 'Laut Wikipedia der letzte Film der DCEU-Zeitleiste; Jaime Reyes kommt im neuen DCU wieder.', DCEU],
+    ['clayface', 'Clayface', 'Clayface', 'film', null, 'monster', 'DCU: Gods and Monsters', '2026-10-23', 'vor Creature Commandos und Superman', null, false, true, null, 'Laut Wikipedia der erste DCU-Film, der nicht in Erscheinungsreihenfolge spielt: vor Creature Commandos und Superman.', DCU],
+    ['creature-commandos-s1', 'Creature Commandos', 'Creature Commandos', 'serie', 1, 'monster', 'DCU: Gods and Monsters', '2024-12-05', 'vor Superman', null, false, true, null, 'Animierte Serie und erster Teil von Kapitel 1 „Gods and Monsters“; spielt vor Superman.', DCU],
+    ['superman', 'Superman', 'Superman', 'film', null, 'superman', 'DCU: Gods and Monsters', '2025-07-11', 'Mitte 2025', 2025, false, true, null, 'Der eigentliche Start des neuen DCU; Superman ist zu dem Zeitpunkt seit drei Jahren bekannt.', DCU],
+    ['peacemaker-s2', 'Peacemaker', 'Peacemaker', 'serie', 2, 'squad', 'DCU: Gods and Monsters', '2025-08-21', 'einen Monat nach Superman', null, false, true, null, 'Spielt einen Monat nach Superman und schon in der neuen Welt.', DCU],
+    ['supergirl', 'Supergirl', 'Supergirl', 'film', null, 'superman', 'DCU: Gods and Monsters', '2026-06-26', 'zwischen Superman und Man of Tomorrow', null, false, true, null, 'Spielt zwischen Superman und dem kommenden Man of Tomorrow.', DCU],
+    ['lanterns-s1', 'Lanterns', 'Lanterns', 'serie', 1, 'lanterns', 'DCU: Gods and Monsters', '2026-08-16', '2016 und 2026', 2026, false, true, null, 'Spielt in zwei Zeitebenen, 2016 und 2026; dazwischen liegen die Ereignisse von Superman.', DCU]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ MonsterVerse
+// Quellen: en.wikipedia Monsterverse und die Artikel der Filme/Serien (Laufzeit aus der Infobox). Originaltitel.
+const monsterverse = {
+  id: 'monsterverse', titel: 'MonsterVerse: Godzilla & Kong', kurz: 'MonsterVerse', kuerzel: 'MV',
+  beschreibung: 'Godzilla, Kong und die Monarch-Serie: Filme ab 2014 und die Serien von Apple TV und Netflix.',
+  hinweis: 'Eine offizielle Gesamtreihenfolge nennt Wikipedia nicht. Die Reihenfolge hier folgt den genannten Handlungsjahren (Kong: Skull Island 1973, Godzilla 2014, Monarch 2015 bzw. 2017) ' +
+    'und den relativen Angaben (King of the Monsters fünf Jahre nach Godzilla, The New Empire drei Jahre nach Godzilla vs. Kong). Monarch springt zwischen mehreren Jahrzehnten. Godzilla x Kong: Supernova erscheint erst im März 2027.',
+  standard: 'chrono',
+  theme: { akzent: '#35d0a0', akzent2: '#ff7a1a', muster: 'wellen' },
+  unterreihen: [['kong', 'Kong & Skull Island', 'KO', '#d98c3f'], ['godzilla', 'Godzilla', 'GO', '#4fd1ff'], ['monarch', 'Monarch', 'MO', '#e6d36a'], ['titanen', 'Godzilla x Kong', 'GK', '#ff5c8a']],
+  eintraege: [
+    ['kong-skull-island', 'Kong: Skull Island', 'Kong: Skull Island', 'film', null, 'kong', 'Vor der Enthüllung', '2017-03-10', '1973 (Prolog 1944)', 1973, false, true, 118, 'Spielt 1973 und ist damit der früheste Film, obwohl er nach Godzilla erschien.', W('Kong:_Skull_Island')],
+    ['skull-island-s1', 'Skull Island', 'Skull Island', 'serie', 1, 'kong', 'Vor der Enthüllung', '2023-06-22', '1993', 1993, true, true, null, 'Animierte Netflix-Serie als Fortsetzung von Kong: Skull Island; spielt 1993. Für die Hauptgeschichte nicht nötig.', W('Skull_Island_(TV_series)')],
+    ['godzilla-2014', 'Godzilla', 'Godzilla', 'film', null, 'godzilla', 'Die Titanen tauchen auf', '2014-05-16', '2014 (Rückblicke 1954 und 1999)', 2014, false, true, 123, 'Der erste Film der Reihe; die Welt erfährt von den Riesenmonstern.', W('Godzilla_(2014_film)')],
+    ['monarch-s1', 'Monarch: Legacy of Monsters', 'Monarch: Legacy of Monsters', 'serie', 1, 'monarch', 'Die Titanen tauchen auf', '2023-11-17', '2015, mit Rückblicken in die 1950er', 2015, false, true, null, 'Spielt nach den Ereignissen von Godzilla (2014) und erzählt in Rückblicken die Anfänge von Monarch.', W('Monarch:_Legacy_of_Monsters')],
+    ['monarch-s2', 'Monarch: Legacy of Monsters', 'Monarch: Legacy of Monsters', 'serie', 2, 'monarch', 'Die Titanen tauchen auf', '2026-02-27', '2017 und 1957 (weitere Zeitebenen)', 2017, false, true, null, 'Setzt Staffel 1 fort; die Gegenwartshandlung spielt 2017.', W('Monarch:_Legacy_of_Monsters')],
+    ['godzilla-kotm', 'Godzilla: King of the Monsters', 'Godzilla: King of the Monsters', 'film', null, 'godzilla', 'Die Titanen tauchen auf', '2019-05-31', 'fünf Jahre nach Godzilla (2014)', null, false, true, 131, 'Fortsetzung von Godzilla; spielt fünf Jahre nach der Enthüllung der Monster.', W('Godzilla:_King_of_the_Monsters_(2019_film)')],
+    ['godzilla-vs-kong', 'Godzilla vs. Kong', 'Godzilla vs. Kong', 'film', null, 'titanen', 'Godzilla und Kong', '2021-03-31', 'in der Gegenwart', null, false, true, 113, 'Fortsetzung von Kong: Skull Island und King of the Monsters: Die beiden Stränge treffen sich.', W('Godzilla_vs._Kong')],
+    ['godzilla-x-kong', 'Godzilla x Kong: The New Empire', 'Godzilla x Kong: The New Empire', 'film', null, 'titanen', 'Godzilla und Kong', '2024-03-29', 'drei Jahre nach Godzilla vs. Kong', null, false, true, 115, 'Fortsetzung von Godzilla vs. Kong.', W('Godzilla_x_Kong:_The_New_Empire')]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ Conjuring-Universum
+// Quellen: en.wikipedia The Conjuring Universe (Zeitleisten-Tabelle), de.wikipedia Conjuring-Universum (deutsche Titel).
+// Laufzeiten nur aus einer Zusammenfassung gelesen, nicht woertlich belegt -> leer.
+const CJ = W('The_Conjuring_Universe');
+const conjuring = {
+  id: 'conjuring', titel: 'Conjuring-Universum', kurz: 'Conjuring', kuerzel: 'CJ',
+  beschreibung: 'Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.',
+  hinweis: 'Alle neun Filme spielen laut englischer Wikipedia zwischen 1952 und 1986; die Reihenfolge folgt deren Zeitleisten-Tabelle. Die deutsche Wikipedia nennt für einzelne Filme abweichende Jahre. ' +
+    'Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten sind noch nicht belegt.',
+  standard: 'chrono',
+  theme: { akzent: '#d8b26e', akzent2: '#9b2f3c', muster: 'nebel' },
+  unterreihen: [['nonne', 'The Nun', 'TN', '#a78bfa'], ['annabelle', 'Annabelle', 'AN', '#ff8fb1'], ['conjuring', 'Die Warrens (Hauptreihe)', 'CJ', '#e8d5a3']],
+  eintraege: [
+    ['the-nun', 'The Nun', 'The Nun', 'film', null, 'nonne', 'Vor den Warrens', '2018-09-07', '1952', 1952, false, true, null, 'Spielt 1952 und ist damit der früheste Film; Ableger von Conjuring 2 (der Dämon Valak).', CJ],
+    ['the-nun-2', 'The Nun II', 'The Nun II', 'film', null, 'nonne', 'Vor den Warrens', '2023-09-08', '1956', 1956, false, true, null, 'Fortsetzung von The Nun; spielt 1956.', CJ],
+    ['annabelle-2', 'Annabelle 2', 'Annabelle: Creation', 'film', null, 'annabelle', 'Vor den Warrens', '2017-08-11', '1958', 1958, false, true, null, 'Vorgeschichte zu Annabelle; spielt 1958.', CJ],
+    ['annabelle', 'Annabelle', 'Annabelle', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2014-10-03', '1970', 1970, false, true, null, 'Ableger von Conjuring, spielt laut Zeitleiste 1970 und damit vor dem ersten Conjuring-Fall.', CJ],
+    ['conjuring-1', 'Conjuring – Die Heimsuchung', 'The Conjuring', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2013-07-19', '1971', 1971, false, true, null, 'Der erste Film der Reihe; spielt 1971.', CJ],
+    ['annabelle-3', 'Annabelle 3', 'Annabelle Comes Home', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2019-06-26', '1972', 1972, false, true, null, 'Dritter Annabelle-Film; spielt nach Annabelle und Conjuring.', CJ],
+    ['conjuring-2', 'Conjuring 2', 'The Conjuring 2', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2016-06-10', '1977 (London, Enfield)', 1977, false, true, null, 'Fortsetzung von Conjuring; der Fall in Enfield bei London.', CJ],
+    ['conjuring-3', 'Conjuring 3: Im Bann des Teufels', 'The Conjuring: The Devil Made Me Do It', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2021-06-04', '1981', 1981, false, true, null, 'Dritter Film der Hauptreihe; spielt 1981 rund um einen Gerichtsprozess.', CJ],
+    ['conjuring-4', 'Conjuring 4: Das letzte Kapitel', 'The Conjuring: Last Rites', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2025-09-05', '1986', 1986, false, true, null, 'Vierter Film der Hauptreihe; spielt 1986.', CJ]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ Fast & Furious
+// Quellen: en.wikipedia Fast & Furious (Zeitleiste), de.wikipedia Fast & Furious (Filmreihe) (deutsche Titel, Laufzeiten, Reihenfolge).
+const FFD = D('Fast_%26_Furious_(Filmreihe)');
+const fastfurious = {
+  id: 'fast-furious', titel: 'Fast & Furious', kurz: 'Fast & Furious', kuerzel: 'FF',
+  beschreibung: 'Die zehn Filme der Hauptreihe und Hobbs & Shaw.',
+  hinweis: 'Tokyo Drift erschien 2006 als dritter Film, spielt aber laut Wikipedia erst nach Fast & Furious 6; Teil 7 knüpft an sein Ende an. Darum ist die chronologische Reihenfolge Standard. ' +
+    'Die Kurzfilme (Turbo-Charged Prelude, Los Bandoleros) und die Zeichentrickserie Spy Racers sind nicht enthalten. Der letzte Film, Fast Forever, erscheint erst 2028.',
+  standard: 'chrono',
+  theme: { akzent: '#ff6a00', akzent2: '#00c2ff', muster: 'linien' },
+  unterreihen: [['haupt', 'Hauptreihe (Toretto)', 'FF', '#ff8a2e'], ['tokio', 'Tokyo Drift', 'TD', '#ff3d7f'], ['hobbs', 'Hobbs & Shaw', 'HS', '#7bd389']],
+  eintraege: [
+    ['ff-1', 'The Fast and the Furious', 'The Fast and the Furious', 'film', null, 'haupt', 'Vor Tokyo Drift', '2001-06-22', null, null, false, true, 103, 'Der Anfang der Reihe.', FFD],
+    ['ff-2', '2 Fast 2 Furious', '2 Fast 2 Furious', 'film', null, 'haupt', 'Vor Tokyo Drift', '2003-06-06', null, null, false, true, 103, 'Fortsetzung; laut Wikipedia der einzige Film der Hauptreihe ohne Vin Diesel.', FFD],
+    ['ff-4', 'Fast & Furious – Neues Modell. Originalteile.', 'Fast & Furious', 'film', null, 'haupt', 'Vor Tokyo Drift', '2009-04-03', 'fünf Jahre nach Teil 1, vor Tokyo Drift', null, false, true, 102, 'Spielt fünf Jahre nach dem ersten Film und noch vor Tokyo Drift.', FFD],
+    ['ff-5', 'Fast & Furious Five', 'Fast Five', 'film', null, 'haupt', 'Vor Tokyo Drift', '2011-04-29', 'vor Tokyo Drift', null, false, true, 130, 'Spielt ebenfalls vor Tokyo Drift.', FFD],
+    ['ff-6', 'Fast & Furious 6', 'Fast & Furious 6', 'film', null, 'haupt', 'Vor Tokyo Drift', '2013-05-24', 'vor Tokyo Drift', null, false, true, 131, 'Laut Wikipedia der letzte Film, der vor Tokyo Drift spielt.', FFD],
+    ['tokyo-drift', 'The Fast and the Furious: Tokyo Drift', 'The Fast and the Furious: Tokyo Drift', 'film', null, 'tokio', 'Ab Tokyo Drift', '2006-06-16', 'nach Fast & Furious 6', null, false, true, 104, 'Erschien als dritter Film, spielt aber erst nach Fast & Furious 6.', FFD],
+    ['ff-7', 'Fast & Furious 7', 'Furious 7', 'film', null, 'haupt', 'Ab Tokyo Drift', '2015-04-03', 'anfangs parallel zum Ende von Tokyo Drift', null, false, true, 137, 'Knüpft an das Ende von Tokyo Drift an.', FFD],
+    ['ff-8', 'Fast & Furious 8', 'The Fate of the Furious', 'film', null, 'haupt', 'Ab Tokyo Drift', '2017-04-14', null, null, false, true, 136, 'Setzt Teil 7 fort.', FFD],
+    ['hobbs-shaw', 'Fast & Furious: Hobbs & Shaw', 'Fast & Furious Presents: Hobbs & Shaw', 'film', null, 'hobbs', 'Ab Tokyo Drift', '2019-08-02', null, null, true, true, 137, 'Ableger mit Hobbs und Shaw; die deutsche Wikipedia ordnet ihn zwischen Teil 8 und 9 ein. Die Hauptreihe geht ohne ihn weiter.', FFD],
+    ['ff-9', 'Fast & Furious 9', 'F9', 'film', null, 'haupt', 'Ab Tokyo Drift', '2021-06-25', 'zwei Jahre nach Teil 8', null, false, true, 145, 'Spielt zwei Jahre nach Fast & Furious 8.', FFD],
+    ['ff-10', 'Fast & Furious 10', 'Fast X', 'film', null, 'haupt', 'Ab Tokyo Drift', '2023-05-19', 'zwei Jahre nach Teil 9', null, false, true, 141, 'Spielt zwei Jahre nach Teil 9 und zehn Jahre nach Fast Five.', FFD]
+  ]
+};
+
 // ------------------------------------------------------------------------------------------------ Motive und Abhaengigkeiten
 // Motive: eigene einfache Zeichnungen (site/shared/watchlist.js, MOTIVE), keine Logos oder Marken-Nachzeichnungen.
 const MOTIV = {
@@ -270,7 +387,11 @@ const MOTIV = {
   'star-wars': { reihe: 'schwert', saga: 'schwert', anthology: 'planet', klonkriege: 'gefecht', imperium: 'station', mando: 'raumschiff', republik: 'tempel', 'erste-ordnung': 'dreieck', geschichten: 'buch' },
   'x-men': { reihe: 'x', haupt: 'x', prequel: 'sanduhr', wolverine: 'krallen', deadpool: 'schwerter', mutants: 'dna' },
   'wizarding-world': { reihe: 'zauberstab', harry: 'blitz', tierwesen: 'koffer' },
-  mittelerde: { reihe: 'ring', 'ringe-der-macht': 'amboss', rohirrim: 'banner', hobbit: 'tuer', hdr: 'ring' }
+  mittelerde: { reihe: 'ring', 'ringe-der-macht': 'amboss', rohirrim: 'banner', hobbit: 'tuer', hdr: 'ring' },
+  dc: { reihe: 'raute', justice: 'raute', wonder: 'krone', aquaman: 'dreizack', shazam: 'blitz', squad: 'zielscheibe', einzel: 'spot', superman: 'umhang', monster: 'flicken', lanterns: 'laterne' },
+  monsterverse: { reihe: 'zacken', kong: 'insel', godzilla: 'zacken', monarch: 'radar', titanen: 'faust' },
+  conjuring: { reihe: 'kerze', nonne: 'kerze', annabelle: 'puppe', conjuring: 'haus' },
+  'fast-furious': { reihe: 'lenkrad', haupt: 'lenkrad', tokio: 'drift', hobbs: 'faust' }
 };
 // Abhaengigkeiten fuer die Ansicht "Zeitstraenge": ziel: [[quelle, art], ...]
 //   f = Fortsetzung (Teil 2 nach Teil 1, naechste Staffel, "setzt ... fort")
@@ -299,12 +420,21 @@ const ABH = {
   'x-men': mischen(kette(['x-men-1', 'x-men-2', 'x-men-3', 'wolverine-2']), kette(['dofp', 'apocalypse', 'dark-phoenix']), kette(['deadpool-1', 'deadpool-2', 'deadpool-wolverine']),
     { dofp: [['first-class', 'b'], ['x-men-3', 'b']] }),
   'wizarding-world': mischen(kette(['tierwesen-1', 'tierwesen-2', 'tierwesen-3']), kette(['stein-der-weisen', 'kammer', 'askaban', 'feuerkelch', 'phoenix', 'halbblutprinz', 'heiligtuemer-1', 'heiligtuemer-2'])),
-  mittelerde: mischen(kette(['ringe-der-macht-s1', 'ringe-der-macht-s2', 'ringe-der-macht-s3']), kette(['hobbit-1', 'hobbit-2', 'hobbit-3']), kette(['hdr-1', 'hdr-2', 'hdr-3']))
+  mittelerde: mischen(kette(['ringe-der-macht-s1', 'ringe-der-macht-s2', 'ringe-der-macht-s3']), kette(['hobbit-1', 'hobbit-2', 'hobbit-3']), kette(['hdr-1', 'hdr-2', 'hdr-3'])),
+  // DC: Fortsetzungen nach Titel (WW84, Shazam 2, Aquaman 2, Peacemaker S2), Ableger laut Wikipedia (Peacemaker von The Suicide Squad,
+  // The Suicide Squad als eigenstaendige Fortsetzung), Supergirl setzt Superman fort
+  dc: mischen(kette(['wonder-woman', 'wonder-woman-1984']), kette(['shazam', 'shazam-2']), kette(['aquaman', 'aquaman-2']), kette(['peacemaker-s1', 'peacemaker-s2']),
+    { 'the-suicide-squad': [['suicide-squad', 'b']], 'peacemaker-s1': [['the-suicide-squad', 'b']], supergirl: [['superman', 'b']] }),
+  monsterverse: mischen(kette(['godzilla-2014', 'godzilla-kotm']), kette(['godzilla-vs-kong', 'godzilla-x-kong']), kette(['monarch-s1', 'monarch-s2']),
+    { 'godzilla-vs-kong': [['kong-skull-island', 'b'], ['godzilla-kotm', 'b']], 'skull-island-s1': [['kong-skull-island', 'b']], 'monarch-s1': [['godzilla-2014', 'b']] }),
+  conjuring: mischen(kette(['conjuring-1', 'conjuring-2', 'conjuring-3', 'conjuring-4']), kette(['the-nun', 'the-nun-2']),
+    { annabelle: [['conjuring-1', 'b']], 'annabelle-2': [['annabelle', 'b']], 'annabelle-3': [['annabelle-2', 'f']], 'the-nun': [['conjuring-2', 'b']] }),
+  'fast-furious': mischen(kette(['ff-1', 'ff-2', 'ff-4', 'ff-5', 'ff-6', 'ff-7', 'ff-8', 'ff-9', 'ff-10']), { 'ff-7': [['tokyo-drift', 'a']] })
 };
 const ART = { f: 'fortsetzung', b: 'baut_auf', a: 'anschluss' };
 
 // ------------------------------------------------------------------------------------------------ Ausgabe
-const REIHEN = [mcu, starwars, xmen, hp, hdr];
+const REIHEN = [mcu, dc, starwars, xmen, hp, hdr, monsterverse, conjuring, fastfurious];
 const KEYS = ['id', 'titel', 'original', 'typ', 'staffel', 'unterreihe', 'aera', 'erschienen', 'spielt', 'spielt_jahr', 'optional', 'chrono', 'laufzeit_min', 'grund', 'quelle'];
 fs.mkdirSync(ZIEL, { recursive: true });
 const index = [];
