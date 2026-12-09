@@ -335,3 +335,6 @@ dialog.pop::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(3px); 
   .gm-go { display: none; }
   .mc-facts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Kalender-Vorschau (home-kalender.js): angemeldet statt des Teasers, Kalender selbst in shared/kalender(-woche).css */
+.kal-vorschau-laedt { margin: 0; padding: 20px 24px; border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 14px; background: var(--panel); color: var(--muted); }
