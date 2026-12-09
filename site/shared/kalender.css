@@ -371,3 +371,26 @@ div.kal-item:hover { background: var(--k-panel); }
 .kal-switch.sub input::after { width: 14px; height: 14px; }
 .kal-switch.sub input:checked::after { transform: translateX(16px); }
 .kal-switch input:disabled, .kal-switch input:disabled + span { opacity: .45; cursor: not-allowed; }
+
+/* Wiederholte Termine (gruppen_kalender_kategorien.sql): kleines 🔁 an Eintrag, Monats-Chip und im Event-Popup */
+.kal-rep { display: inline-block; margin-left: 4px; font-size: .78em; font-style: normal; opacity: .85; }
+.kal-chip .kal-rep { margin: 0 0 0 3px; }
+.kal-evmeta .kal-repline { font-weight: 700; }
+.kal-form .kal-repeat select { max-width: 220px; }
+
+/* Popup "Zusage gefragt" (Kalender.offeneZusagen): wie alle Kalender-Fenster schwarz mit gelben Linien bzw. im
+   Wunschlisten-Design, Unterteilungen in Akzentfarbe, abgerundet, am Handy als Blatt von unten */
+.kal-ask .kal-dh { border-bottom-color: var(--k-acc); }
+.kal-ask-body { padding: 12px 14px; border-radius: calc(12px * var(--k-rf, 1)); background: var(--k-panel); border-left: 4px solid var(--t, var(--k-acc)); }
+.kal-ask-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.kal-ask-tag { padding: 2px 10px; border-radius: calc(999px * var(--k-rf, 1)); border: 1px solid var(--k-line); font-size: .8rem; font-weight: 700; }
+.kal-ask-list { list-style: none; margin: 0; padding: 0; }
+.kal-ask-list li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--k-acc); }
+.kal-ask-list li:first-child { border-top: 0; padding-top: 0; }
+.kal-ask-list .kal-av { flex: none; }
+.kal-ask-ico { flex: none; width: 22px; text-align: center; }
+.kal-ask-note { color: var(--k-muted); overflow-wrap: anywhere; }
+.kal-ask-ans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--k-acc); }
+.kal-ask-ans .kal-ans.yes:hover { border-color: var(--k-ok); } .kal-ask-ans .kal-ans.no:hover { border-color: var(--k-no); } .kal-ask-ans .kal-ans.maybe:hover { border-color: var(--k-maybe); }
+.kal-ask-foot { margin-top: 10px; }
+@media (max-width: 400px) { .kal-ask-ans .kal-ans { font-size: .86rem; padding: 4px; } }
