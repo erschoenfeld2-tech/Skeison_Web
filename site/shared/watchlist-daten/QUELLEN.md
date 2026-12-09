@@ -190,3 +190,41 @@ Alle Seiten am 9.12.2026 als Wikitext (`index.php?action=raw`) abgerufen. Die AP
 mit **HTTP 429 (Too Many Requests, Ratenbegrenzung von Wikimedia)**; mit Pausen und über `action=raw` ging es danach.
 `de.wikipedia.org/wiki/The_Originals` ist eine Begriffsklärung (richtig: „The Originals (Fernsehserie)“),
 „Liste der James-Bond-Filme“ gibt es auf de.wikipedia nicht (HTTP 404).
+
+## DC Elseworlds (in `dc.json`, optionaler Abschnitt)
+
+- https://en.wikipedia.org/wiki/DC_Universe_(franchise) (Abschnitt „DC Elseworlds“: Joker, Joker: Folie à Deux, The Batman, The Penguin bestätigt)
+- Einzelartikel Joker (2019 film) („In 1981“), Joker: Folie à Deux („sequel“, „two years prior“), The Batman (film),
+  The Penguin (TV series) („spin-off from The Batman“, „November 2022, one week after …“): Start, Laufzeit aus der Infobox
+
+**Unsicher:** Für The Batman nennt der Artikel kein Handlungsjahr. Weitere Elseworlds (Superman & Lois, Zeichentrick) nicht aufgenommen.
+
+## Star Trek (`star-trek.json`)
+
+- https://en.wikipedia.org/wiki/Star_Trek (Serienübersicht), https://en.wikipedia.org/wiki/List_of_Star_Trek_films (US-Starts)
+- Episodenlisten bzw. Serienartikel je Serie (Staffelstarts, Folgen) und Einleitungen (Jahrhundert; Picard 2399, Prodigy 2383,
+  Discovery „zehn Jahre vor der Originalserie“, ab Staffel 3 32. Jahrhundert), Filmartikel (Infobox-Laufzeit; II–IV als Geschichte über
+  drei Filme; Kelvin-Zeitlinie ab 2009)
+
+**Unsicher:** Innerhalb eines Jahrhunderts nach Erscheinen sortiert (TNG, DS9, Voyager, Lower Decks verzahnt), weil die Artikel kaum
+genaue Jahre nennen. Strange New Worlds vor der Originalserie nur als Ableger von Discovery Staffel 2 eingeordnet. Originaltitel
+(deutsche Titel nicht geprüft). Short Treks fehlt. DS9 Staffel 1 laut Episodenliste 3.1.1993 (Übersicht: 4.1.).
+
+## Jurassic Park & Jurassic World (`jurassic.json`)
+
+- https://en.wikipedia.org/wiki/Jurassic_Park_(franchise) (US-Starts; Dominion „vier Jahre nach Fallen Kingdom“, Rebirth „fünf Jahre nach Dominion“)
+- Einzelartikel (Laufzeit; „sequel to …“, Rebirth „standalone sequel“), Jurassic World Camp Cretaceous und dessen Episodenliste,
+  Jurassic World: Chaos Theory („direct sequel“, „six years after“, „before and during Dominion“)
+
+**Unsicher:** Camp Cretaceous überspannt Jurassic World bis Fallen Kingdom, steht darum als Block zwischen beiden Filmen; welche
+Staffel genau wann spielt, nennt der Artikel nicht. Beide Zeichentrickserien sind optional.
+
+## Alien & Predator (`alien-predator.json`)
+
+- https://en.wikipedia.org/wiki/Alien_(franchise) (Filmliste; „Alien: Isolation spielt 2137, 15 Jahre nach Alien und 42 Jahre vor Aliens“)
+- Einzelartikel der Alien- und Predator-Filme und von Alien: Earth (Infobox: US-Start, Laufzeit; Handlung: Jahre)
+
+**Unsicher:** Alien 2122 und Aliens 2179 sind nur errechnet. Alien 3 ohne Jahr. Die Zeitleiste über beide Reihen hinweg ergibt sich
+nur aus den genannten Jahren (Predator bis heute, Alien ab 2089); dass beide in einer Welt spielen, zeigen die AvP-Filme.
+Predator: Badlands ohne Jahr, ohne feste Einordnung. Killer of Killers spielt in drei Epochen (841, 1609, 1942) und steht nach dem
+frühesten Jahr vorne. Originaltitel.

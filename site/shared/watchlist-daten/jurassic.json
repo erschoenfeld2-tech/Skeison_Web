@@ -1,0 +1,441 @@
+{
+ "id": "jurassic",
+ "titel": "Jurassic Park & Jurassic World",
+ "kurz": "Jurassic",
+ "kuerzel": "JP",
+ "motiv": "fussabdruck",
+ "beschreibung": "Die sieben Kinofilme und die Zeichentrickserien Camp Cretaceous und Chaos Theory.",
+ "hinweis": "Camp Cretaceous spielt laut Wikipedia vor, während und nach Jurassic World und später während Fallen Kingdom; die Serie steht darum zwischen den beiden Filmen. Chaos Theory spielt sechs Jahre nach Camp Cretaceous, vor und während Dominion. Dominion spielt vier Jahre nach Fallen Kingdom, Rebirth fünf Jahre nach Dominion. Das Special „Hidden Adventure“ (2022) fehlt; der achte Film erscheint erst 2028.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#f4a259",
+  "akzent2": "#5b8e3d",
+  "muster": "blatt"
+ },
+ "unterreihen": [
+  {
+   "id": "park",
+   "name": "Jurassic Park",
+   "kuerzel": "JP",
+   "farbe": "#f4a259",
+   "motiv": "farn"
+  },
+  {
+   "id": "world",
+   "name": "Jurassic World",
+   "kuerzel": "JW",
+   "farbe": "#69b578",
+   "motiv": "fussabdruck"
+  },
+  {
+   "id": "camp",
+   "name": "Camp Cretaceous",
+   "kuerzel": "CC",
+   "farbe": "#ffd166",
+   "motiv": "zelt"
+  },
+  {
+   "id": "chaos",
+   "name": "Chaos Theory",
+   "kuerzel": "CT",
+   "farbe": "#ef6f6c",
+   "motiv": "kompass"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "jp-1",
+   "titel": "Jurassic Park",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "park",
+   "aera": "Jurassic Park",
+   "erscheinung_gruppe": null,
+   "erschienen": "1993-06-11",
+   "erscheinungsjahr": 1993,
+   "spielt": "Isla Nublar",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 1,
+   "laufzeit_min": 127,
+   "grund": "Der Anfang: der Park auf Isla Nublar.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+  },
+  {
+   "id": "jp-2",
+   "titel": "The Lost World: Jurassic Park",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "park",
+   "aera": "Jurassic Park",
+   "erscheinung_gruppe": null,
+   "erschienen": "1997-05-23",
+   "erscheinungsjahr": 1997,
+   "spielt": "Isla Sorna",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 2,
+   "laufzeit_min": 129,
+   "grund": "Zweiter Film; spielt auf der Zuchtinsel Isla Sorna.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Lost_World:_Jurassic_Park",
+   "voraussetzungen": [
+    {
+     "id": "jp-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "jp-3",
+   "titel": "Jurassic Park III",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "park",
+   "aera": "Jurassic Park",
+   "erscheinung_gruppe": null,
+   "erschienen": "2001-07-18",
+   "erscheinungsjahr": 2001,
+   "spielt": "Isla Sorna",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 3,
+   "laufzeit_min": 92,
+   "grund": "Dritter und letzter Film der ersten Trilogie.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_Park_III",
+   "voraussetzungen": [
+    {
+     "id": "jp-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "jw-1",
+   "titel": "Jurassic World",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "world",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015-06-12",
+   "erscheinungsjahr": 2015,
+   "spielt": "Isla Nublar",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 4,
+   "laufzeit_min": 124,
+   "grund": "Der neue Park auf den Resten des alten.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World"
+  },
+  {
+   "id": "cc-s1",
+   "titel": "Jurassic World: Camp Cretaceous",
+   "original": "Jurassic World Camp Cretaceous",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "camp",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-09-18",
+   "erscheinungsjahr": 2020,
+   "spielt": "vor und während Jurassic World",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 5,
+   "release_pos": 6,
+   "laufzeit_min": null,
+   "grund": "Zeichentrickserie; Staffel 1 hängt ganz an Jurassic World.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Jurassic_World_Camp_Cretaceous_episodes",
+   "voraussetzungen": [
+    {
+     "id": "jw-1",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "cc-s2",
+   "titel": "Jurassic World: Camp Cretaceous",
+   "original": "Jurassic World Camp Cretaceous",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "camp",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-01-22",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 6,
+   "release_pos": 7,
+   "laufzeit_min": null,
+   "grund": "8 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Jurassic_World_Camp_Cretaceous_episodes",
+   "voraussetzungen": [
+    {
+     "id": "cc-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "cc-s3",
+   "titel": "Jurassic World: Camp Cretaceous",
+   "original": "Jurassic World Camp Cretaceous",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "camp",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-05-21",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 7,
+   "release_pos": 8,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Jurassic_World_Camp_Cretaceous_episodes",
+   "voraussetzungen": [
+    {
+     "id": "cc-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "cc-s4",
+   "titel": "Jurassic World: Camp Cretaceous",
+   "original": "Jurassic World Camp Cretaceous",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "camp",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-12-03",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 8,
+   "release_pos": 9,
+   "laufzeit_min": null,
+   "grund": "11 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Jurassic_World_Camp_Cretaceous_episodes",
+   "voraussetzungen": [
+    {
+     "id": "cc-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "cc-s5",
+   "titel": "Jurassic World: Camp Cretaceous",
+   "original": "Jurassic World Camp Cretaceous",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "camp",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-07-21",
+   "erscheinungsjahr": 2022,
+   "spielt": "während Fallen Kingdom",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 9,
+   "release_pos": 11,
+   "laufzeit_min": null,
+   "grund": "12 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Jurassic_World_Camp_Cretaceous_episodes",
+   "voraussetzungen": [
+    {
+     "id": "cc-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "jw-2",
+   "titel": "Jurassic World: Fallen Kingdom",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "world",
+   "aera": "Jurassic World",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-06-22",
+   "erscheinungsjahr": 2018,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 10,
+   "release_pos": 5,
+   "laufzeit_min": 128,
+   "grund": "Fortsetzung von Jurassic World: Rettung der Dinosaurier vor dem Vulkan.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World:_Fallen_Kingdom",
+   "voraussetzungen": [
+    {
+     "id": "jw-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ct-s1",
+   "titel": "Jurassic World: Chaos Theory",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "chaos",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-05-24",
+   "erscheinungsjahr": 2024,
+   "spielt": "sechs Jahre nach Camp Cretaceous",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 11,
+   "release_pos": 12,
+   "laufzeit_min": null,
+   "grund": "Direkte Fortsetzung von Camp Cretaceous.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World:_Chaos_Theory",
+   "voraussetzungen": [
+    {
+     "id": "cc-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ct-s2",
+   "titel": "Jurassic World: Chaos Theory",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "chaos",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-10-17",
+   "erscheinungsjahr": 2024,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 12,
+   "release_pos": 13,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World:_Chaos_Theory",
+   "voraussetzungen": [
+    {
+     "id": "ct-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ct-s3",
+   "titel": "Jurassic World: Chaos Theory",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "chaos",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-04-03",
+   "erscheinungsjahr": 2025,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 13,
+   "release_pos": 14,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World:_Chaos_Theory",
+   "voraussetzungen": [
+    {
+     "id": "ct-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ct-s4",
+   "titel": "Jurassic World: Chaos Theory",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "chaos",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-11-20",
+   "erscheinungsjahr": 2025,
+   "spielt": "während Dominion",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 14,
+   "release_pos": 16,
+   "laufzeit_min": null,
+   "grund": "9 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World:_Chaos_Theory",
+   "voraussetzungen": [
+    {
+     "id": "ct-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "jw-3",
+   "titel": "Jurassic World Dominion",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "world",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-06-10",
+   "erscheinungsjahr": 2022,
+   "spielt": "vier Jahre nach Fallen Kingdom",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 15,
+   "release_pos": 10,
+   "laufzeit_min": 147,
+   "grund": "Fortsetzung von Fallen Kingdom; Dinosaurier leben überall neben Menschen.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World_Dominion",
+   "voraussetzungen": [
+    {
+     "id": "jw-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "jw-4",
+   "titel": "Jurassic World Rebirth",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "world",
+   "aera": "Dinosaurier auf der ganzen Welt",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-07-02",
+   "erscheinungsjahr": 2025,
+   "spielt": "fünf Jahre nach Dominion",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 16,
+   "release_pos": 15,
+   "laufzeit_min": 134,
+   "grund": "Eigenständige Fortsetzung von Dominion.",
+   "quelle": "https://en.wikipedia.org/wiki/Jurassic_World_Rebirth",
+   "voraussetzungen": [
+    {
+     "id": "jw-3",
+     "art": "baut_auf"
+    }
+   ]
+  }
+ ]
+}

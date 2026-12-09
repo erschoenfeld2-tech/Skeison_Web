@@ -22,13 +22,13 @@
    "kurz": "DC",
    "kuerzel": "DC",
    "motiv": "raute",
-   "beschreibung": "Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.",
+   "beschreibung": "Das DC Extended Universe (2013–2023), das neue DC Universe von James Gunn ab 2024 und optional die Elseworlds.",
    "theme": {
     "akzent": "#2f7bff",
     "akzent2": "#f5c518",
     "muster": "sterne"
    },
-   "anzahl": 23
+   "anzahl": 27
   },
   {
    "id": "star-wars",
@@ -173,6 +173,48 @@
     "muster": "linien"
    },
    "anzahl": 25
+  },
+  {
+   "id": "star-trek",
+   "titel": "Star Trek",
+   "kurz": "Star Trek",
+   "kuerzel": "ST",
+   "motiv": "warp",
+   "beschreibung": "Alle Serien (je Staffel) und Kinofilme, in der Prime-Zeitlinie vom 22. bis ins 32. Jahrhundert, dazu die Kelvin-Filme.",
+   "theme": {
+    "akzent": "#f2c14e",
+    "akzent2": "#3d7fff",
+    "muster": "sterne"
+   },
+   "anzahl": 64
+  },
+  {
+   "id": "jurassic",
+   "titel": "Jurassic Park & Jurassic World",
+   "kurz": "Jurassic",
+   "kuerzel": "JP",
+   "motiv": "fussabdruck",
+   "beschreibung": "Die sieben Kinofilme und die Zeichentrickserien Camp Cretaceous und Chaos Theory.",
+   "theme": {
+    "akzent": "#f4a259",
+    "akzent2": "#5b8e3d",
+    "muster": "blatt"
+   },
+   "anzahl": 16
+  },
+  {
+   "id": "alien-predator",
+   "titel": "Alien & Predator",
+   "kurz": "Alien & Predator",
+   "kuerzel": "AP",
+   "motiv": "ei",
+   "beschreibung": "Die Alien-Filme samt Prometheus und Alien: Earth, die Predator-Filme und die beiden Alien-vs.-Predator-Filme.",
+   "theme": {
+    "akzent": "#7fd36b",
+    "akzent2": "#c0392b",
+    "muster": "nebel"
+   },
+   "anzahl": 17
   }
  ]
 }

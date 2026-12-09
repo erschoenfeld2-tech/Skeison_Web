@@ -184,6 +184,18 @@
     uhr: '<rect x="11" y="2.5" width="10" height="6" rx="1.5"/><rect x="11" y="23.5" width="10" height="6" rx="1.5"/><circle cx="16" cy="16" r="8.5" stroke-width="2.6"/><path d="M16 11v5l3.5 2.2" stroke="G"/><circle cx="16" cy="16" r="1.4" fill="G" stroke="none"/>',
     satellit: '<path d="M12 12l8 8M6.5 17.5l8-8M8.5 6.5l-4 4 3 3 4-4zM23.5 21.5l-4 4 3 3 4-4z"/><circle cx="16" cy="16" r="3" fill="G" stroke="none"/><path d="M22 4.5a6 6 0 0 1 5.5 5.5M21 8a3 3 0 0 1 3 3" stroke-width="1.6"/>',
     karte: '<rect x="6" y="3" width="17" height="24" rx="2.5" transform="rotate(-8 14 15)"/><path fill="G" stroke="none" d="M15.5 9.5c2.5 3 5.5 4.5 5.5 7a2.6 2.6 0 0 1-4.6 1.7l.8 3.3h-3.4l.8-3.3a2.6 2.6 0 0 1-4.6-1.7c0-2.5 3-4 5.5-7z"/>',
+    treppe: '<path d="M3 28h6v-5h6v-5h6v-5h6V8h3" stroke-width="2.6"/><circle cx="12" cy="9" r="3" fill="G" stroke="none"/><path d="M12 12v6M9 15l3 2 3-3" stroke-width="1.8"/>',
+    regen: '<path fill="G" stroke="none" d="M8 17a6 6 0 0 1 1.5-11.8A8 8 0 0 1 24.6 7 5 5 0 0 1 24 17z"/><path d="M9 21l-2 5M15 21l-2 5M21 21l-2 5M27 21l-2 5" stroke-width="2"/>',
+    warp: '<path d="M3 12h11M5 17h13M3 22h9" stroke-width="1.6" stroke-dasharray="3 2"/><path fill="G" stroke="none" d="M14 14.5h9.5a3 3 0 0 1 0 6H14z"/><path d="M19 14.5l3-6h5M19 20.5l3 6h5"/>',
+    maske: '<path d="M4 9c4-2 8-2.5 12-1 4-1.5 8-1 12 1 0 8-3 14-12 16C7 23 4 17 4 9z"/><path fill="G" stroke="none" d="M8 13c2-1.3 4-1.3 5.5.5-1.5 1.8-3.8 1.9-5.5-.5zM24 13c-2-1.3-4-1.3-5.5.5 1.5 1.8 3.8 1.9 5.5-.5z"/>',
+    kompass: '<circle cx="16" cy="16" r="12.5"/><path fill="G" stroke="none" d="M16 6l3 10h-6z"/><path d="M13 16l3 10 3-10" stroke-width="1.6"/><circle cx="16" cy="16" r="1.6"/>',
+    werkzeug: '<path d="M20.5 4.5a6 6 0 0 0-6.8 8.2L4.5 22a2.8 2.8 0 0 0 4 4l9.3-9.2a6 6 0 0 0 8.2-6.8l-3.8 3.8-3.5-.5-.5-3.5z"/><circle cx="7" cy="24.5" r="1.4" fill="G" stroke="none"/>',
+    traube: '<path d="M16 3v4M16 5c2-2 5-2 7-1"/><g fill="G" stroke="none"><circle cx="12" cy="11" r="3.2"/><circle cx="19" cy="11" r="3.2"/><circle cx="15.5" cy="16.5" r="3.2"/><circle cx="9" cy="16.5" r="3.2"/><circle cx="22" cy="16.5" r="3.2"/><circle cx="12.5" cy="22" r="3.2"/><circle cx="19" cy="22" r="3.2"/><circle cx="16" cy="27" r="2.8"/></g>',
+    fussabdruck: '<path fill="G" stroke="none" d="M16 15c3.5 0 6.5 4 6.5 8.5 0 3-2.5 4.5-6.5 4.5s-6.5-1.5-6.5-4.5C9.5 19 12.5 15 16 15z"/><path d="M9 14L4 5M16 12V3M23 14l5-9" stroke-width="3"/>',
+    farn: '<path d="M16 29V4" stroke-width="2.4"/><path fill="G" stroke="none" d="M16 8c-3-2-6-2-8 0 3 1.5 5.5 1.5 8 0zM16 8c3-2 6-2 8 0-3 1.5-5.5 1.5-8 0zM16 14c-4-2.5-8-2.5-11 0 4 2 7.5 2 11 0zM16 14c4-2.5 8-2.5 11 0-4 2-7.5 2-11 0zM16 20c-4-2.5-8-2.5-11 0 4 2 7.5 2 11 0zM16 20c4-2.5 8-2.5 11 0-4 2-7.5 2-11 0z"/>',
+    zelt: '<path d="M3 27L16 5l13 22z"/><path fill="G" stroke="none" d="M16 13l6.5 14h-13z"/><path d="M2 27h28M16 5l-2-3M16 5l2-3"/>',
+    ei: '<path d="M16 3c-6 0-10 9-10 16a10 10 0 0 0 20 0C26 12 22 3 16 3z"/><path fill="G" stroke="none" d="M16 9l3.5 6H12.5zM12.5 15l3.5 6 3.5-6z"/>',
+    erde: '<circle cx="16" cy="16" r="12.5"/><path fill="G" stroke="none" d="M9 8c3 1 4 3 3 5s-4 2-5 5c-.6 1.6 0 3.5 1.5 5A12.5 12.5 0 0 1 9 8zM19 4.5c1.5 2.5 4.5 3 5 6s-2 4-1 7 3.5 2 5 1A12.5 12.5 0 0 0 19 4.5zM14 22c2 0 4 1 4.5 3.5-.2 2-2 3-4 3l-1.5-1.5c.5-2-.5-3 1-5z"/>',
     tuer: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="8.5" stroke-width="1.4"/><path d="M16 3.5v25" stroke-width="1.4"/><circle cx="16" cy="16" r="2.4" fill="G" stroke="none"/>'
   };
   var symN = 0;
@@ -272,7 +284,7 @@
         '<button type="button" class="wl-btn" data-w="add">+ Reihe hinzufügen</button></div>';
       if (!rs.length) {
         h += '<div class="wl-empty"><span class="wl-empty-ico" aria-hidden="true">🎬</span><div><b>Noch keine Reihe ausgewählt</b>' +
-          '<p class="wl-muted">MCU, DC, Star Wars, X-Men, Harry Potter, Mittelerde, MonsterVerse, Conjuring, Fast & Furious, Transformers, Vampire Diaries oder James Bond: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
+          '<p class="wl-muted">MCU, DC, Star Wars, X-Men, Harry Potter, Mittelerde, MonsterVerse, Conjuring, Fast & Furious, Transformers, Vampire Diaries, James Bond, Star Trek, Jurassic Park oder Alien & Predator: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
           '<button type="button" class="wl-btn" data-w="add">Reihe auswählen</button></div></div>';
         return h;
       }

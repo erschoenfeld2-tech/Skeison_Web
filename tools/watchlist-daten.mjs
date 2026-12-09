@@ -268,16 +268,17 @@ const hdr = {
 const DCEU = W('DC_Extended_Universe'), DCU = W('DC_Universe_(franchise)');
 const dc = {
   id: 'dc', titel: 'DC: DCEU & DCU', kurz: 'DC', kuerzel: 'DC',
-  beschreibung: 'Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.',
+  beschreibung: 'Das DC Extended Universe (2013–2023), das neue DC Universe von James Gunn ab 2024 und optional die Elseworlds.',
   hinweis: 'Zwei getrennte Welten: das DC Extended Universe (2013–2023) und das neue DC Universe (ab Dezember 2024, Kapitel 1 „Gods and Monsters“), laut Wikipedia ein „Soft Reboot“. ' +
     'The Suicide Squad und Peacemaker Staffel 1 gelten weitgehend auch im neuen DCU. Die DCEU-Filme nennen laut Wikipedia selten genaue Jahre; die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost Kingdom und The Flash ist darum nur ungefähr. ' +
-    'Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten aus den Infoboxen der englischen Einzelartikel.',
+    'Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, Joker: Folie à Deux, The Batman und The Penguin gehören zu „DC Elseworlds“ (eigene Welten) und stehen als optionaler Abschnitt am Ende. Laufzeiten aus den Infoboxen der englischen Einzelartikel.',
   standard: 'chrono',
   theme: { akzent: '#2f7bff', akzent2: '#f5c518', muster: 'sterne' },
   unterreihen: [
     ['justice', 'Justice League & Superman (DCEU)', 'JL', '#5b8dff'], ['wonder', 'Wonder Woman', 'WW', '#e8483f'], ['aquaman', 'Aquaman', 'AQ', '#2ec4b6'],
     ['shazam', 'Shazam!', 'SH', '#ffd23f'], ['squad', 'Suicide Squad, Harley & Peacemaker', 'SQ', '#ff4fa3'], ['einzel', 'Einzelfilme', 'EF', '#9aa3b5'],
-    ['superman', 'Superman & Supergirl (DCU)', 'SU', '#ff4d4d'], ['monster', 'Creature Commandos & Clayface', 'CC', '#b07cff'], ['lanterns', 'Lanterns', 'LA', '#3ddc84']
+    ['superman', 'Superman & Supergirl (DCU)', 'SU', '#ff4d4d'], ['monster', 'Creature Commandos & Clayface', 'CC', '#b07cff'], ['lanterns', 'Lanterns', 'LA', '#3ddc84'],
+    ['joker', 'Joker (Elseworlds)', 'JO', '#9b5de5'], ['reeves', 'The Batman & The Penguin (Elseworlds)', 'BA', '#8d99ae']
   ],
   eintraege: [
     ['wonder-woman', 'Wonder Woman', 'Wonder Woman', 'film', null, 'wonder', 'DCEU (2013–2023)', '2017-06-02', '1918 (Rahmen in der Gegenwart nach Batman v Superman)', 1918, false, true, 141, 'Spielt im Ersten Weltkrieg und ist damit der früheste DCEU-Film, obwohl er erst 2017 erschien.', DCEU],
@@ -302,7 +303,11 @@ const dc = {
     ['superman', 'Superman', 'Superman', 'film', null, 'superman', 'DCU: Gods and Monsters', '2025-07-11', 'Mitte 2025', 2025, false, true, 129, 'Der eigentliche Start des neuen DCU; Superman ist zu dem Zeitpunkt seit drei Jahren bekannt.', DCU],
     ['peacemaker-s2', 'Peacemaker', 'Peacemaker', 'serie', 2, 'squad', 'DCU: Gods and Monsters', '2025-08-21', 'einen Monat nach Superman', null, false, true, null, 'Spielt einen Monat nach Superman und schon in der neuen Welt.', DCU],
     ['supergirl', 'Supergirl', 'Supergirl', 'film', null, 'superman', 'DCU: Gods and Monsters', '2026-06-26', 'zwischen Superman und Man of Tomorrow', null, false, true, 108, 'Spielt zwischen Superman und dem kommenden Man of Tomorrow.', DCU],
-    ['lanterns-s1', 'Lanterns', 'Lanterns', 'serie', 1, 'lanterns', 'DCU: Gods and Monsters', '2026-08-16', '2016 und 2026', 2026, false, true, null, 'Spielt in zwei Zeitebenen, 2016 und 2026; dazwischen liegen die Ereignisse von Superman.', DCU]
+    ['lanterns-s1', 'Lanterns', 'Lanterns', 'serie', 1, 'lanterns', 'DCU: Gods and Monsters', '2026-08-16', '2016 und 2026', 2026, false, true, null, 'Spielt in zwei Zeitebenen, 2016 und 2026; dazwischen liegen die Ereignisse von Superman.', DCU],
+    ['joker', 'Joker', 'Joker', 'film', null, 'joker', 'DC Elseworlds (eigene Welten)', '2019-10-04', '1981', 1981, true, true, 122, 'Eigene Welt außerhalb von DCEU und DCU (Elseworlds); Arthur Fleck in Gotham 1981.', W('Joker_(2019_film)')],
+    ['joker-2', 'Joker: Folie à Deux', 'Joker: Folie à Deux', 'film', null, 'joker', 'DC Elseworlds (eigene Welten)', '2024-10-04', 'zwei Jahre nach Joker', null, true, true, 138, 'Fortsetzung von Joker.', W('Joker:_Folie_%C3%A0_Deux')],
+    ['the-batman', 'The Batman', 'The Batman', 'film', null, 'reeves', 'DC Elseworlds (eigene Welten)', '2022-03-04', null, null, true, true, 176, 'Batman von Matt Reeves mit Robert Pattinson; eigene Welt (Elseworlds).', W('The_Batman_(film)')],
+    ['the-penguin-s1', 'The Penguin', 'The Penguin', 'serie', 1, 'reeves', 'DC Elseworlds (eigene Welten)', '2024-09-19', 'November 2022, eine Woche nach The Batman', 2022, true, true, null, 'Ableger von The Batman; 8 Folgen.', W('The_Penguin_(TV_series)')]
   ]
 };
 
@@ -483,6 +488,163 @@ const bond = {
   ]
 };
 
+// ------------------------------------------------------------------------------------------------ Star Trek
+// Quellen: en.wikipedia Star Trek (Serienuebersicht), List of Star Trek films (US-Starts), Serien-/Episodenlisten (Staffelstarts),
+// Einzelartikel (Jahrhundert/Jahr aus dem Einleitungssatz, Laufzeit aus der Infobox). Originaltitel.
+// Innerhalb eines Jahrhunderts nach Erscheinen sortiert: genauere Jahre nennen die Artikel nur fuer Picard (2399) und Prodigy (2383).
+const STL = W('List_of_Star_Trek_films'), ST = W('Star_Trek');
+const stE = (id, titel, ur, aera, datum, spielt, jahr, grund, quelle, staffel = null) => [id, titel, titel, 'serie', staffel, ur, aera, datum, spielt, jahr, false, true, null, grund, quelle];
+const stF = (id, titel, ur, aera, datum, spielt, min, grund, quelle = STL) => [id, titel, titel, 'film', null, ur, aera, datum, spielt, null, false, true, min, grund, quelle];
+const startrek = {
+  id: 'star-trek', titel: 'Star Trek', kurz: 'Star Trek', kuerzel: 'ST',
+  beschreibung: 'Alle Serien (je Staffel) und Kinofilme, in der Prime-Zeitlinie vom 22. bis ins 32. Jahrhundert, dazu die Kelvin-Filme.',
+  hinweis: 'Geordnet nach Jahrhunderten laut Wikipedia: Enterprise im 22., Discovery (Staffel 1–2), Strange New Worlds, die Originalserie, die Zeichentrickserie und die Filme I–VI im 23., ' +
+    'Section 31 im frühen 24., The Next Generation, Deep Space Nine, Voyager, Lower Decks, Prodigy (2383) und Picard (ab 2399) im 24. Jahrhundert, Discovery ab Staffel 3 und Starfleet Academy im 32. ' +
+    'Innerhalb eines Jahrhunderts nennen die Artikel kaum genaue Jahre; dort entscheidet das Erscheinen (so laufen TNG, DS9 und Voyager verzahnt). ' +
+    'Die drei Filme ab 2009 spielen in einer anderen Zeitlinie (Kelvin) und stehen am Ende. Short Treks fehlt; Strange New Worlds Staffel 5 erscheint erst 2027.',
+  standard: 'chrono',
+  theme: { akzent: '#f2c14e', akzent2: '#3d7fff', muster: 'sterne' },
+  unterreihen: [['enterprise', 'Enterprise', 'ENT', '#9bb0c9'], ['discovery', 'Discovery', 'DIS', '#4da3ff'], ['snw', 'Strange New Worlds', 'SNW', '#7bd6ff'],
+    ['tos', 'Originalserie & Filme I–VI', 'TOS', '#f2c14e'], ['sektion31', 'Section 31', 'S31', '#8a8f98'], ['tng', 'The Next Generation', 'TNG', '#e05252'],
+    ['ds9', 'Deep Space Nine', 'DS9', '#c49a6c'], ['voyager', 'Voyager', 'VOY', '#5ec4a8'], ['lowerdecks', 'Lower Decks', 'LD', '#ff8c42'],
+    ['prodigy', 'Prodigy', 'PRO', '#b48cff'], ['picard', 'Picard', 'PIC', '#a7c957'], ['academy', 'Starfleet Academy', 'SFA', '#ff6fa5'], ['kelvin', 'Kelvin-Zeitlinie', 'KEL', '#ffd60a']],
+  eintraege: [
+    stE('ent-s1', 'Star Trek: Enterprise', 'enterprise', 'Prime: 22. Jahrhundert', '2001-09-26', '22. Jahrhundert, rund 100 Jahre vor der Originalserie', null, 'Das früheste Kapitel: das erste Warp-Raumschiff der Erde.', W('Star_Trek:_Enterprise'), 1),
+    stE('ent-s2', 'Star Trek: Enterprise', 'enterprise', 'Prime: 22. Jahrhundert', '2002-09-18', null, null, '26 Folgen.', W('List_of_Star_Trek:_Enterprise_episodes'), 2),
+    stE('ent-s3', 'Star Trek: Enterprise', 'enterprise', 'Prime: 22. Jahrhundert', '2003-09-10', null, null, '24 Folgen.', W('List_of_Star_Trek:_Enterprise_episodes'), 3),
+    stE('ent-s4', 'Star Trek: Enterprise', 'enterprise', 'Prime: 22. Jahrhundert', '2004-10-08', null, null, '22 Folgen; letzte Staffel.', W('List_of_Star_Trek:_Enterprise_episodes'), 4),
+    stE('dis-s1', 'Star Trek: Discovery', 'discovery', 'Prime: 23. Jahrhundert', '2017-09-24', 'etwa zehn Jahre vor der Originalserie', null, 'Beginnt etwa zehn Jahre vor der Originalserie.', W('Star_Trek:_Discovery'), 1),
+    stE('dis-s2', 'Star Trek: Discovery', 'discovery', 'Prime: 23. Jahrhundert', '2019-01-17', '23. Jahrhundert', null, 'Am Ende der Staffel springt die Discovery ins 32. Jahrhundert.', W('Star_Trek:_Discovery'), 2),
+    stE('snw-s1', 'Star Trek: Strange New Worlds', 'snw', 'Prime: 23. Jahrhundert', '2022-05-05', '23. Jahrhundert', null, 'Ableger von Discovery mit Captain Pike auf der Enterprise.', W('Star_Trek:_Strange_New_Worlds'), 1),
+    stE('snw-s2', 'Star Trek: Strange New Worlds', 'snw', 'Prime: 23. Jahrhundert', '2023-06-15', null, null, '10 Folgen.', W('Star_Trek:_Strange_New_Worlds'), 2),
+    stE('snw-s3', 'Star Trek: Strange New Worlds', 'snw', 'Prime: 23. Jahrhundert', '2025-07-17', null, null, '10 Folgen.', W('Star_Trek:_Strange_New_Worlds'), 3),
+    stE('snw-s4', 'Star Trek: Strange New Worlds', 'snw', 'Prime: 23. Jahrhundert', '2026-07-23', null, null, '10 Folgen.', W('Star_Trek:_Strange_New_Worlds'), 4),
+    stE('tos-s1', 'Star Trek', 'tos', 'Prime: 23. Jahrhundert', '1966-09-08', '23. Jahrhundert', null, 'Die Originalserie mit Kirk und Spock.', W('List_of_Star_Trek:_The_Original_Series_episodes'), 1),
+    stE('tos-s2', 'Star Trek', 'tos', 'Prime: 23. Jahrhundert', '1967-09-15', null, null, '26 Folgen.', W('List_of_Star_Trek:_The_Original_Series_episodes'), 2),
+    stE('tos-s3', 'Star Trek', 'tos', 'Prime: 23. Jahrhundert', '1968-09-20', null, null, '24 Folgen; letzte Staffel.', W('List_of_Star_Trek:_The_Original_Series_episodes'), 3),
+    stE('tas-s1', 'Star Trek: The Animated Series', 'tos', 'Prime: 23. Jahrhundert', '1973-09-08', '23. Jahrhundert', null, 'Zeichentrickserie mit der Crew der Originalserie.', W('Star_Trek:_The_Animated_Series'), 1),
+    stE('tas-s2', 'Star Trek: The Animated Series', 'tos', 'Prime: 23. Jahrhundert', '1974-09-07', null, null, '6 Folgen.', W('Star_Trek:_The_Animated_Series'), 2),
+    stF('tmp', 'Star Trek: The Motion Picture', 'tos', 'Prime: 23. Jahrhundert', '1979-12-07', null, 132, 'Erster Kinofilm mit der Crew der Originalserie.'),
+    stF('khan', 'Star Trek II: The Wrath of Khan', 'tos', 'Prime: 23. Jahrhundert', '1982-06-04', null, 113, 'Fortsetzung der Folge „Space Seed“ (Staffel 1) und Beginn einer Geschichte über drei Filme.', W('Star_Trek_II:_The_Wrath_of_Khan')),
+    stF('spock', 'Star Trek III: The Search for Spock', 'tos', 'Prime: 23. Jahrhundert', '1984-06-01', null, 105, 'Zweiter Teil der Geschichte, die mit Star Trek II beginnt.', W('Star_Trek_III:_The_Search_for_Spock')),
+    stF('heimkehr', 'Star Trek IV: The Voyage Home', 'tos', 'Prime: 23. Jahrhundert', '1986-11-26', null, 122, 'Schließt die Geschichte aus Star Trek II und III ab.', W('Star_Trek_IV:_The_Voyage_Home')),
+    stF('final-frontier', 'Star Trek V: The Final Frontier', 'tos', 'Prime: 23. Jahrhundert', '1989-06-09', null, 106, 'Fünfter Film der Originalcrew.'),
+    stF('undiscovered', 'Star Trek VI: The Undiscovered Country', 'tos', 'Prime: 23. Jahrhundert', '1991-12-06', null, 110, 'Letzter Film nur mit der Originalcrew.'),
+    stF('section-31', 'Star Trek: Section 31', 'sektion31', 'Prime: 24. Jahrhundert', '2025-01-24', 'frühes 24. Jahrhundert', 95, 'Fernsehfilm um die geheime Abteilung Section 31.', W('Star_Trek:_Section_31')),
+    stE('tng-s1', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1987-09-28', 'letztes Drittel des 24. Jahrhunderts', null, 'Picard und die Enterprise-D.', W('Star_Trek:_The_Next_Generation'), 1),
+    stE('tng-s2', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1988-11-21', null, null, '22 Folgen.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 2),
+    stE('tng-s3', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1989-09-25', null, null, '26 Folgen.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 3),
+    stE('tng-s4', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1990-09-24', null, null, '26 Folgen.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 4),
+    stE('tng-s5', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1991-09-23', null, null, '26 Folgen.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 5),
+    stE('tng-s6', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1992-09-21', null, null, '26 Folgen.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 6),
+    stE('ds9-s1', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1993-01-03', '24. Jahrhundert', null, 'Die Raumstation Deep Space Nine.', W('Star_Trek:_Deep_Space_Nine'), 1),
+    stE('tng-s7', 'Star Trek: The Next Generation', 'tng', 'Prime: 24. Jahrhundert', '1993-09-20', null, null, '26 Folgen; letzte Staffel.', W('List_of_Star_Trek:_The_Next_Generation_episodes'), 7),
+    stE('ds9-s2', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1993-09-25', null, null, '26 Folgen.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 2),
+    stE('ds9-s3', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1994-09-24', null, null, '26 Folgen.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 3),
+    stF('generations', 'Star Trek Generations', 'tng', 'Prime: 24. Jahrhundert', '1994-11-18', null, 118, 'Übergang von der Originalcrew zur Crew von The Next Generation.', ST),
+    stE('voy-s1', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1995-01-16', '24. Jahrhundert', null, 'Die Voyager versucht, in den Alpha-Quadranten heimzukehren.', W('Star_Trek:_Voyager'), 1),
+    stE('voy-s2', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1995-08-28', null, null, '26 Folgen.', W('List_of_Star_Trek:_Voyager_episodes'), 2),
+    stE('ds9-s4', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1995-09-30', null, null, '26 Folgen.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 4),
+    stE('voy-s3', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1996-09-04', null, null, '26 Folgen.', W('List_of_Star_Trek:_Voyager_episodes'), 3),
+    stE('ds9-s5', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1996-09-28', null, null, '26 Folgen.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 5),
+    stF('first-contact', 'Star Trek: First Contact', 'tng', 'Prime: 24. Jahrhundert', '1996-11-22', null, 111, 'Zweiter Film der Next-Generation-Crew.'),
+    stE('voy-s4', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1997-09-03', null, null, '26 Folgen.', W('List_of_Star_Trek:_Voyager_episodes'), 4),
+    stE('ds9-s6', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1997-09-27', null, null, '26 Folgen.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 6),
+    stE('ds9-s7', 'Star Trek: Deep Space Nine', 'ds9', 'Prime: 24. Jahrhundert', '1998-09-30', null, null, '26 Folgen; letzte Staffel.', W('List_of_Star_Trek:_Deep_Space_Nine_episodes'), 7),
+    stE('voy-s5', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1998-10-14', null, null, '26 Folgen.', W('List_of_Star_Trek:_Voyager_episodes'), 5),
+    stF('insurrection', 'Star Trek: Insurrection', 'tng', 'Prime: 24. Jahrhundert', '1998-12-11', null, 103, 'Dritter Film der Next-Generation-Crew.'),
+    stE('voy-s6', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '1999-09-22', null, null, '26 Folgen.', W('List_of_Star_Trek:_Voyager_episodes'), 6),
+    stE('voy-s7', 'Star Trek: Voyager', 'voyager', 'Prime: 24. Jahrhundert', '2000-10-04', null, null, '26 Folgen; die Voyager kehrt zur Erde zurück.', W('List_of_Star_Trek:_Voyager_episodes'), 7),
+    stF('nemesis', 'Star Trek: Nemesis', 'tng', 'Prime: 24. Jahrhundert', '2002-12-13', null, 117, 'Vierter und letzter Film der Next-Generation-Crew.', W('Star_Trek:_Nemesis')),
+    stE('ld-s1', 'Star Trek: Lower Decks', 'lowerdecks', 'Prime: 24. Jahrhundert', '2020-08-06', 'spätes 24. Jahrhundert', null, 'Animierte Komödie um die untere Crew der Cerritos.', W('Star_Trek:_Lower_Decks'), 1),
+    stE('ld-s2', 'Star Trek: Lower Decks', 'lowerdecks', 'Prime: 24. Jahrhundert', '2021-08-12', null, null, '10 Folgen.', W('Star_Trek:_Lower_Decks'), 2),
+    stE('prodigy-s1', 'Star Trek: Prodigy', 'prodigy', 'Prime: 24. Jahrhundert', '2021-10-28', '2383', 2383, 'Spielt 2383, fünf Jahre nach der Heimkehr der Voyager.', W('Star_Trek:_Prodigy'), 1),
+    stE('ld-s3', 'Star Trek: Lower Decks', 'lowerdecks', 'Prime: 24. Jahrhundert', '2022-08-25', null, null, '10 Folgen.', W('Star_Trek:_Lower_Decks'), 3),
+    stE('ld-s4', 'Star Trek: Lower Decks', 'lowerdecks', 'Prime: 24. Jahrhundert', '2023-09-07', null, null, '10 Folgen.', W('Star_Trek:_Lower_Decks'), 4),
+    stE('prodigy-s2', 'Star Trek: Prodigy', 'prodigy', 'Prime: 24. Jahrhundert', '2024-07-01', null, null, '20 Folgen.', W('Star_Trek:_Prodigy'), 2),
+    stE('ld-s5', 'Star Trek: Lower Decks', 'lowerdecks', 'Prime: 24. Jahrhundert', '2024-10-24', null, null, '10 Folgen; letzte Staffel.', W('Star_Trek:_Lower_Decks'), 5),
+    stE('picard-s1', 'Star Trek: Picard', 'picard', 'Prime: 24. Jahrhundert', '2020-01-23', '2399', 2399, 'Beginnt 2399, 20 Jahre nach Picards letztem Auftritt in Nemesis.', W('Star_Trek:_Picard'), 1),
+    stE('picard-s2', 'Star Trek: Picard', 'picard', 'Prime: 24. Jahrhundert', '2022-03-03', null, null, '10 Folgen.', W('Star_Trek:_Picard'), 2),
+    stE('picard-s3', 'Star Trek: Picard', 'picard', 'Prime: 24. Jahrhundert', '2023-02-16', null, null, '10 Folgen; letzte Staffel.', W('Star_Trek:_Picard'), 3),
+    stE('dis-s3', 'Star Trek: Discovery', 'discovery', 'Prime: 32. Jahrhundert', '2020-10-15', '32. Jahrhundert', null, 'Ab hier spielt Discovery im 32. Jahrhundert.', W('Star_Trek:_Discovery'), 3),
+    stE('dis-s4', 'Star Trek: Discovery', 'discovery', 'Prime: 32. Jahrhundert', '2021-11-18', null, null, '13 Folgen.', W('Star_Trek:_Discovery'), 4),
+    stE('dis-s5', 'Star Trek: Discovery', 'discovery', 'Prime: 32. Jahrhundert', '2024-04-04', null, null, '10 Folgen; letzte Staffel.', W('Star_Trek:_Discovery'), 5),
+    stE('academy-s1', 'Star Trek: Starfleet Academy', 'academy', 'Prime: 32. Jahrhundert', '2026-01-15', '32. Jahrhundert', null, 'Der erste neue Kadettenjahrgang seit über hundert Jahren, in der Zeit von Discovery ab Staffel 3.', W('Star_Trek:_Starfleet_Academy'), 1),
+    stF('st-2009', 'Star Trek (2009)', 'kelvin', 'Kelvin-Zeitlinie', '2009-05-08', 'andere Zeitlinie, ab 2233', 127, 'Neustart in einer anderen Zeitlinie (Kelvin).', W('Star_Trek_(2009_film)')),
+    stF('into-darkness', 'Star Trek Into Darkness', 'kelvin', 'Kelvin-Zeitlinie', '2013-05-17', null, 132, 'Fortsetzung von Star Trek (2009).', W('Star_Trek_Into_Darkness')),
+    stF('beyond', 'Star Trek Beyond', 'kelvin', 'Kelvin-Zeitlinie', '2016-07-22', null, 122, 'Dritter Film der Kelvin-Zeitlinie.', W('Star_Trek_Beyond'))
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ Jurassic Park & Jurassic World
+// Quellen: en.wikipedia Jurassic Park (franchise) (US-Starts, Handlungsabstaende), Einzelartikel (Laufzeit, "sequel to"),
+// Jurassic World Camp Cretaceous / Chaos Theory und die Episodenliste (Staffeln, Einordnung). Originaltitel.
+const JPF = W('Jurassic_Park_(franchise)'), JCC = W('List_of_Jurassic_World_Camp_Cretaceous_episodes'), JCT = W('Jurassic_World:_Chaos_Theory');
+const jurassic = {
+  id: 'jurassic', titel: 'Jurassic Park & Jurassic World', kurz: 'Jurassic', kuerzel: 'JP',
+  beschreibung: 'Die sieben Kinofilme und die Zeichentrickserien Camp Cretaceous und Chaos Theory.',
+  hinweis: 'Camp Cretaceous spielt laut Wikipedia vor, während und nach Jurassic World und später während Fallen Kingdom; die Serie steht darum zwischen den beiden Filmen. ' +
+    'Chaos Theory spielt sechs Jahre nach Camp Cretaceous, vor und während Dominion. Dominion spielt vier Jahre nach Fallen Kingdom, Rebirth fünf Jahre nach Dominion. ' +
+    'Das Special „Hidden Adventure“ (2022) fehlt; der achte Film erscheint erst 2028.',
+  standard: 'chrono',
+  theme: { akzent: '#f4a259', akzent2: '#5b8e3d', muster: 'blatt' },
+  unterreihen: [['park', 'Jurassic Park', 'JP', '#f4a259'], ['world', 'Jurassic World', 'JW', '#69b578'], ['camp', 'Camp Cretaceous', 'CC', '#ffd166'], ['chaos', 'Chaos Theory', 'CT', '#ef6f6c']],
+  eintraege: [
+    ['jp-1', 'Jurassic Park', 'Jurassic Park', 'film', null, 'park', 'Jurassic Park', '1993-06-11', 'Isla Nublar', null, false, true, 127, 'Der Anfang: der Park auf Isla Nublar.', W('Jurassic_Park_(film)')],
+    ['jp-2', 'The Lost World: Jurassic Park', 'The Lost World: Jurassic Park', 'film', null, 'park', 'Jurassic Park', '1997-05-23', 'Isla Sorna', null, false, true, 129, 'Zweiter Film; spielt auf der Zuchtinsel Isla Sorna.', W('The_Lost_World:_Jurassic_Park')],
+    ['jp-3', 'Jurassic Park III', 'Jurassic Park III', 'film', null, 'park', 'Jurassic Park', '2001-07-18', 'Isla Sorna', null, false, true, 92, 'Dritter und letzter Film der ersten Trilogie.', W('Jurassic_Park_III')],
+    ['jw-1', 'Jurassic World', 'Jurassic World', 'film', null, 'world', 'Jurassic World', '2015-06-12', 'Isla Nublar', null, false, true, 124, 'Der neue Park auf den Resten des alten.', W('Jurassic_World')],
+    ['cc-s1', 'Jurassic World: Camp Cretaceous', 'Jurassic World Camp Cretaceous', 'serie', 1, 'camp', 'Jurassic World', '2020-09-18', 'vor und während Jurassic World', null, true, true, null, 'Zeichentrickserie; Staffel 1 hängt ganz an Jurassic World.', JCC],
+    ['cc-s2', 'Jurassic World: Camp Cretaceous', 'Jurassic World Camp Cretaceous', 'serie', 2, 'camp', 'Jurassic World', '2021-01-22', null, null, true, true, null, '8 Folgen.', JCC],
+    ['cc-s3', 'Jurassic World: Camp Cretaceous', 'Jurassic World Camp Cretaceous', 'serie', 3, 'camp', 'Jurassic World', '2021-05-21', null, null, true, true, null, '10 Folgen.', JCC],
+    ['cc-s4', 'Jurassic World: Camp Cretaceous', 'Jurassic World Camp Cretaceous', 'serie', 4, 'camp', 'Jurassic World', '2021-12-03', null, null, true, true, null, '11 Folgen.', JCC],
+    ['cc-s5', 'Jurassic World: Camp Cretaceous', 'Jurassic World Camp Cretaceous', 'serie', 5, 'camp', 'Jurassic World', '2022-07-21', 'während Fallen Kingdom', null, true, true, null, '12 Folgen; letzte Staffel.', JCC],
+    ['jw-2', 'Jurassic World: Fallen Kingdom', 'Jurassic World: Fallen Kingdom', 'film', null, 'world', 'Jurassic World', '2018-06-22', null, null, false, true, 128, 'Fortsetzung von Jurassic World: Rettung der Dinosaurier vor dem Vulkan.', W('Jurassic_World:_Fallen_Kingdom')],
+    ['ct-s1', 'Jurassic World: Chaos Theory', 'Jurassic World: Chaos Theory', 'serie', 1, 'chaos', 'Dinosaurier auf der ganzen Welt', '2024-05-24', 'sechs Jahre nach Camp Cretaceous', null, true, true, null, 'Direkte Fortsetzung von Camp Cretaceous.', JCT],
+    ['ct-s2', 'Jurassic World: Chaos Theory', 'Jurassic World: Chaos Theory', 'serie', 2, 'chaos', 'Dinosaurier auf der ganzen Welt', '2024-10-17', null, null, true, true, null, '10 Folgen.', JCT],
+    ['ct-s3', 'Jurassic World: Chaos Theory', 'Jurassic World: Chaos Theory', 'serie', 3, 'chaos', 'Dinosaurier auf der ganzen Welt', '2025-04-03', null, null, true, true, null, '10 Folgen.', JCT],
+    ['ct-s4', 'Jurassic World: Chaos Theory', 'Jurassic World: Chaos Theory', 'serie', 4, 'chaos', 'Dinosaurier auf der ganzen Welt', '2025-11-20', 'während Dominion', null, true, true, null, '9 Folgen.', JCT],
+    ['jw-3', 'Jurassic World Dominion', 'Jurassic World Dominion', 'film', null, 'world', 'Dinosaurier auf der ganzen Welt', '2022-06-10', 'vier Jahre nach Fallen Kingdom', null, false, true, 147, 'Fortsetzung von Fallen Kingdom; Dinosaurier leben überall neben Menschen.', W('Jurassic_World_Dominion')],
+    ['jw-4', 'Jurassic World Rebirth', 'Jurassic World Rebirth', 'film', null, 'world', 'Dinosaurier auf der ganzen Welt', '2025-07-02', 'fünf Jahre nach Dominion', null, false, true, 134, 'Eigenständige Fortsetzung von Dominion.', W('Jurassic_World_Rebirth')]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ Alien & Predator
+// Quellen: en.wikipedia Alien (franchise), Predator (franchise) und Einzelartikel (US-Start und Laufzeit aus der Infobox, Handlungsjahr
+// aus Handlung/Einleitung). Alien 2122 und Aliens 2179 nur rechnerisch aus "Alien: Isolation spielt 2137, 15 Jahre nach Alien und
+// 42 Jahre vor Aliens" (Alien (franchise)). Originaltitel.
+const AF = W('Alien_(franchise)');
+const alien = {
+  id: 'alien-predator', titel: 'Alien & Predator', kurz: 'Alien & Predator', kuerzel: 'AP',
+  beschreibung: 'Die Alien-Filme samt Prometheus und Alien: Earth, die Predator-Filme und die beiden Alien-vs.-Predator-Filme.',
+  hinweis: 'Zuerst die Predator-Filme (Killer of Killers spielt in den Jahren 841, 1609 und 1942, Prey 1719, Predator 1987, Predator 2 1997, The Predator zwischen Predator 2 und Predators), ' +
+    'dann die beiden Alien-vs.-Predator-Filme (2004, optional) und danach die Alien-Reihe: Prometheus (2093), Covenant (2104), Alien: Earth (2120), Alien, Romulus (2142, zwischen Alien und Aliens), Aliens, Alien 3 und Resurrection (200 Jahre nach Alien 3). ' +
+    'Die Jahre 2122 (Alien) und 2179 (Aliens) sind aus einem Satz über das Spiel Alien: Isolation errechnet. Predator: Badlands hat kein belegtes Jahr und steht ohne feste Einordnung.',
+  standard: 'chrono',
+  theme: { akzent: '#7fd36b', akzent2: '#c0392b', muster: 'nebel' },
+  unterreihen: [['predator', 'Predator', 'PR', '#e4572e'], ['avp', 'Alien vs. Predator', 'AvP', '#c9a227'], ['prequel', 'Prometheus & Covenant', 'PC', '#8ecae6'],
+    ['earth', 'Alien: Earth', 'AE', '#4cc9f0'], ['alien', 'Alien', 'AL', '#7fd36b']],
+  eintraege: [
+    ['killer-of-killers', 'Predator: Killer of Killers', 'Predator: Killer of Killers', 'film', null, 'predator', 'Predator', '2025-06-06', '841, 1609 und 1942', 841, false, true, 85, 'Animierter Episodenfilm: Wikinger, Samurai, Zweiter Weltkrieg.', W('Predator:_Killer_of_Killers')],
+    ['prey', 'Prey', 'Prey', 'film', null, 'predator', 'Predator', '2022-08-05', '1719', 1719, false, true, 99, 'Vorgeschichte zu Predator, in den Great Plains 1719.', W('Prey_(2022_film)')],
+    ['predator-1', 'Predator', 'Predator', 'film', null, 'predator', 'Predator', '1987-06-12', '1987', 1987, false, true, 107, 'Der erste Predator-Film, im Dschungel von Guatemala.', W('Predator_(film)')],
+    ['predator-2', 'Predator 2', 'Predator 2', 'film', null, 'predator', 'Predator', '1990-11-21', '1997', 1997, false, true, 108, 'Eigenständige Fortsetzung, zehn Jahre nach dem ersten Film in Los Angeles.', W('Predator_2')],
+    ['avp', 'Alien vs. Predator', 'Alien vs. Predator', 'film', null, 'avp', 'Alien vs. Predator', '2004-08-13', '2004', 2004, true, true, 101, 'Erster Crossover-Film, auf der Bouvetinsel.', W('Alien_vs._Predator_(film)')],
+    ['avp-2', 'Aliens vs. Predator: Requiem', 'Aliens vs. Predator: Requiem', 'film', null, 'avp', 'Alien vs. Predator', '2007-12-25', null, null, true, true, 94, 'Fortsetzung von Alien vs. Predator.', W('Aliens_vs._Predator:_Requiem')],
+    ['the-predator', 'The Predator', 'The Predator', 'film', null, 'predator', 'Predator', '2018-09-14', 'Gegenwart, zwischen Predator 2 und Predators', null, false, true, 107, 'Vierter Predator-Film; spielt zwischen Predator 2 und Predators.', W('The_Predator_(film)')],
+    ['predators', 'Predators', 'Predators', 'film', null, 'predator', 'Predator', '2010-07-09', null, null, false, true, 107, 'Söldner auf einem fremden Jagdplaneten.', W('Predators_(2010_film)')],
+    ['prometheus', 'Prometheus', 'Prometheus', 'film', null, 'prequel', 'Alien', '2012-06-08', '2089–2093', 2093, false, true, 124, 'Vorgeschichte zu Alien.', W('Prometheus_(2012_film)')],
+    ['covenant', 'Alien: Covenant', 'Alien: Covenant', 'film', null, 'prequel', 'Alien', '2017-05-19', '2104', 2104, false, true, 122, 'Fortsetzung von Prometheus.', W('Alien:_Covenant')],
+    ['alien-earth-s1', 'Alien: Earth', 'Alien: Earth', 'serie', 1, 'earth', 'Alien', '2025-08-12', '2120, zwei Jahre vor Alien', 2120, false, true, null, 'Erste Serie der Reihe, auf der Erde.', W('Alien:_Earth')],
+    ['alien-1', 'Alien', 'Alien', 'film', null, 'alien', 'Alien', '1979-05-25', '2122 (errechnet)', 2122, false, true, 116, 'Der erste Film mit Ripley und der Nostromo.', W('Alien_(film)')],
+    ['romulus', 'Alien: Romulus', 'Alien: Romulus', 'film', null, 'alien', 'Alien', '2024-08-16', '2142', 2142, false, true, 119, 'Spielt zwischen Alien und Aliens.', W('Alien:_Romulus')],
+    ['aliens', 'Aliens', 'Aliens', 'film', null, 'alien', 'Alien', '1986-07-18', '2179 (errechnet), 57 Jahre nach Alien', 2179, false, true, 137, 'Fortsetzung von Alien; Ripley war 57 Jahre im Kälteschlaf.', W('Aliens_(film)')],
+    ['alien-3', 'Alien 3', 'Alien 3', 'film', null, 'alien', 'Alien', '1992-05-22', null, null, false, true, 114, 'Dritter Film mit Ripley.', W('Alien_3')],
+    ['resurrection', 'Alien Resurrection', 'Alien Resurrection', 'film', null, 'alien', 'Alien', '1997-11-26', '200 Jahre nach Alien 3', null, false, true, 109, 'Spielt 200 Jahre nach Alien 3; Ripley als Klon.', W('Alien_Resurrection')],
+    ['badlands', 'Predator: Badlands', 'Predator: Badlands', 'film', null, 'predator', 'Predator', '2025-11-07', 'auf dem Planeten Genna', null, false, false, 107, 'Ein junger Predator auf dem Todesplaneten Genna, mit einer Androidin von Weyland-Yutani.', W('Predator:_Badlands')]
+  ]
+};
+
 // ------------------------------------------------------------------------------------------------ Motive und Abhaengigkeiten
 // Motive: eigene einfache Zeichnungen (site/shared/watchlist.js, MOTIVE), keine Logos oder Marken-Nachzeichnungen.
 const MOTIV = {
@@ -492,13 +654,17 @@ const MOTIV = {
   'x-men': { reihe: 'x', haupt: 'x', prequel: 'sanduhr', wolverine: 'krallen', deadpool: 'schwerter', mutants: 'dna' },
   'wizarding-world': { reihe: 'zauberstab', harry: 'blitz', tierwesen: 'koffer' },
   mittelerde: { reihe: 'ring', 'ringe-der-macht': 'amboss', rohirrim: 'banner', hobbit: 'tuer', hdr: 'ring' },
-  dc: { reihe: 'raute', justice: 'raute', wonder: 'krone', aquaman: 'dreizack', shazam: 'blitz', squad: 'zielscheibe', einzel: 'spot', superman: 'umhang', monster: 'flicken', lanterns: 'laterne' },
+  dc: { reihe: 'raute', justice: 'raute', wonder: 'krone', aquaman: 'dreizack', shazam: 'blitz', squad: 'zielscheibe', einzel: 'spot', superman: 'umhang', monster: 'flicken', lanterns: 'laterne', joker: 'treppe', reeves: 'regen' },
   monsterverse: { reihe: 'zacken', kong: 'insel', godzilla: 'zacken', monarch: 'radar', titanen: 'faust' },
   conjuring: { reihe: 'kerze', nonne: 'kerze', annabelle: 'puppe', conjuring: 'haus' },
   'fast-furious': { reihe: 'lenkrad', haupt: 'lenkrad', tokio: 'drift', hobbs: 'faust' },
   transformers: { reihe: 'zahnrad', bay: 'zahnrad', bumblebee: 'wabe', one: 'funke' },
   'vampire-diaries': { reihe: 'mond', tvd: 'mond', originals: 'lilie', legacies: 'schule' },
-  'james-bond': { reihe: 'fliege', connery: 'fliege', lazenby: 'ring', moore: 'martini', dalton: 'uhr', brosnan: 'satellit', craig: 'karte' }
+  'james-bond': { reihe: 'fliege', connery: 'fliege', lazenby: 'ring', moore: 'martini', dalton: 'uhr', brosnan: 'satellit', craig: 'karte' },
+  'star-trek': { reihe: 'warp', enterprise: 'raumschiff', discovery: 'spirale', snw: 'planet', tos: 'warp', sektion31: 'maske', tng: 'stern', ds9: 'station', voyager: 'kompass',
+    lowerdecks: 'werkzeug', prodigy: 'funke', picard: 'traube', academy: 'schule', kelvin: 'zweige' },
+  jurassic: { reihe: 'fussabdruck', park: 'farn', world: 'fussabdruck', camp: 'zelt', chaos: 'kompass' },
+  'alien-predator': { reihe: 'ei', predator: 'dreieck', avp: 'gefecht', prequel: 'planet', earth: 'erde', alien: 'ei' }
 };
 // Abhaengigkeiten fuer die Ansicht "Zeitstraenge": ziel: [[quelle, art], ...]
 //   f = Fortsetzung (Teil 2 nach Teil 1, naechste Staffel, "setzt ... fort")
@@ -531,7 +697,8 @@ const ABH = {
   // DC: Fortsetzungen nach Titel (WW84, Shazam 2, Aquaman 2, Peacemaker S2), Ableger laut Wikipedia (Peacemaker von The Suicide Squad,
   // The Suicide Squad als eigenstaendige Fortsetzung), Supergirl setzt Superman fort
   dc: mischen(kette(['wonder-woman', 'wonder-woman-1984']), kette(['shazam', 'shazam-2']), kette(['aquaman', 'aquaman-2']), kette(['peacemaker-s1', 'peacemaker-s2']),
-    { 'the-suicide-squad': [['suicide-squad', 'b']], 'peacemaker-s1': [['the-suicide-squad', 'b']], supergirl: [['superman', 'b']] }),
+    { 'the-suicide-squad': [['suicide-squad', 'b']], 'peacemaker-s1': [['the-suicide-squad', 'b']], supergirl: [['superman', 'b']],
+      'joker-2': [['joker', 'f']], 'the-penguin-s1': [['the-batman', 'b']] }),
   monsterverse: mischen(kette(['godzilla-2014', 'godzilla-kotm']), kette(['godzilla-vs-kong', 'godzilla-x-kong']), kette(['monarch-s1', 'monarch-s2']),
     { 'godzilla-vs-kong': [['kong-skull-island', 'b'], ['godzilla-kotm', 'b']], 'skull-island-s1': [['kong-skull-island', 'b']], 'monarch-s1': [['godzilla-2014', 'b']] }),
   conjuring: mischen(kette(['conjuring-1', 'conjuring-2', 'conjuring-3', 'conjuring-4']), kette(['the-nun', 'the-nun-2']),
@@ -544,12 +711,25 @@ const ABH = {
   'vampire-diaries': mischen(kette(['tvd-s1', 'tvd-s2', 'tvd-s3', 'tvd-s4', 'tvd-s5', 'tvd-s6', 'tvd-s7', 'tvd-s8']), kette(['to-s1', 'to-s2', 'to-s3', 'to-s4', 'to-s5']),
     kette(['lg-s1', 'lg-s2', 'lg-s3', 'lg-s4']), { 'to-s1': [['tvd-s4', 'b']], 'to-s3': [['tvd-s7', 'a']], 'lg-s1': [['to-s5', 'b']] }),
   // Bond: nur die Craig-Filme haengen zusammen (en: "sequel to" bei Quantum, Spectre, Keine Zeit; de: durchgehende Geschichte -> Skyfall baut auf)
-  'james-bond': mischen(kette(['casino-royale', 'quantum']), kette(['skyfall', 'spectre', 'keine-zeit']), { skyfall: [['quantum', 'b']] })
+  'james-bond': mischen(kette(['casino-royale', 'quantum']), kette(['skyfall', 'spectre', 'keine-zeit']), { skyfall: [['quantum', 'b']] }),
+  // Star Trek: Staffeln je Serie; Filme II-IV als Geschichte ueber drei Filme; Kelvin-Fortsetzungen; Ableger laut Einleitung
+  'star-trek': mischen(kette(['ent-s1', 'ent-s2', 'ent-s3', 'ent-s4']), kette(['dis-s1', 'dis-s2', 'dis-s3', 'dis-s4', 'dis-s5']), kette(['snw-s1', 'snw-s2', 'snw-s3', 'snw-s4']),
+    kette(['tos-s1', 'tos-s2', 'tos-s3']), kette(['tas-s1', 'tas-s2']), kette(['tng-s1', 'tng-s2', 'tng-s3', 'tng-s4', 'tng-s5', 'tng-s6', 'tng-s7']),
+    kette(['ds9-s1', 'ds9-s2', 'ds9-s3', 'ds9-s4', 'ds9-s5', 'ds9-s6', 'ds9-s7']), kette(['voy-s1', 'voy-s2', 'voy-s3', 'voy-s4', 'voy-s5', 'voy-s6', 'voy-s7']),
+    kette(['ld-s1', 'ld-s2', 'ld-s3', 'ld-s4', 'ld-s5']), kette(['prodigy-s1', 'prodigy-s2']), kette(['picard-s1', 'picard-s2', 'picard-s3']),
+    kette(['khan', 'spock', 'heimkehr']), kette(['st-2009', 'into-darkness', 'beyond']),
+    { 'snw-s1': [['dis-s2', 'b']], khan: [['tos-s1', 'b']], generations: [['tng-s7', 'b']], 'picard-s1': [['nemesis', 'b']] }),
+  // Jurassic: Filmtrilogie nach Nummer, World-Filme "sequel to", Chaos Theory als direkte Fortsetzung von Camp Cretaceous
+  jurassic: mischen(kette(['jp-1', 'jp-2', 'jp-3']), kette(['jw-1', 'jw-2', 'jw-3']), kette(['cc-s1', 'cc-s2', 'cc-s3', 'cc-s4', 'cc-s5', 'ct-s1', 'ct-s2', 'ct-s3', 'ct-s4']),
+    { 'jw-4': [['jw-3', 'b']], 'cc-s1': [['jw-1', 'b']] }),
+  // Alien & Predator: Fortsetzungen laut Einzelartikeln; Predator 2 als eigenstaendige Fortsetzung
+  'alien-predator': mischen(kette(['alien-1', 'aliens', 'alien-3', 'resurrection']), kette(['prometheus', 'covenant']), kette(['avp', 'avp-2']),
+    { 'predator-2': [['predator-1', 'b']] })
 };
 const ART = { f: 'fortsetzung', b: 'baut_auf', a: 'anschluss' };
 
 // ------------------------------------------------------------------------------------------------ Ausgabe
-const REIHEN = [mcu, dc, starwars, xmen, hp, hdr, monsterverse, conjuring, fastfurious, transformers, tvd, bond];
+const REIHEN = [mcu, dc, starwars, xmen, hp, hdr, monsterverse, conjuring, fastfurious, transformers, tvd, bond, startrek, jurassic, alien];
 const KEYS = ['id', 'titel', 'original', 'typ', 'staffel', 'unterreihe', 'aera', 'erschienen', 'spielt', 'spielt_jahr', 'optional', 'chrono', 'laufzeit_min', 'grund', 'quelle'];
 fs.mkdirSync(ZIEL, { recursive: true });
 const index = [];

@@ -101,7 +101,7 @@ try {
   pruefe(await p.locator('#tabWl[aria-selected=true]').count() === 1, 'Reiter Watchlist aktiv per ?ansicht=watchlist');
   pruefe(await p.locator('#out').isHidden(), 'ohne Anmeldung: Watchlist statt Anmeldeformular');
   await p.click('.wl-top [data-w=add]');
-  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 12, 'Popup "Reihe hinzufügen" zeigt 12 Reihen');
+  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 15, 'Popup "Reihe hinzufügen" zeigt 15 Reihen');
   // Popup schliesst NICHT, wenn nur Loslassen auf dem Hintergrund war (Text markieren und ausserhalb loslassen)
   const box = await dlg(p).locator('.wl-dlg-in').boundingBox();
   await p.mouse.move(box.x + 30, box.y + 30); await p.mouse.down(); await p.mouse.move(5, 5); await p.mouse.up();
@@ -221,13 +221,14 @@ try {
   await p.locator('.wl-top [data-w=add]').click();
   await dlg(p).locator('[data-add=dc]').click();
   await p.waitForSelector('.wl-detail .wl-row');
-  pruefe(await p.locator('.wl-row').count() === 23, 'DC: 23 Titel');
+  pruefe(await p.locator('.wl-row').count() === 27, 'DC: 27 Titel (mit Elseworlds)');
+  pruefe(await p.locator('.wl-sec h3', { hasText: 'Elseworlds' }).count() === 1, 'DC: Elseworlds als eigener Abschnitt');
   pruefe(await p.locator('.wl-sec h3', { hasText: 'DCEU' }).count() === 1 && await p.locator('.wl-sec h3', { hasText: 'DCU: Gods and Monsters' }).count() === 1, 'DC: DCEU und DCU als getrennte Abschnitte');
   pruefe(/Wonder Woman/.test((await zeilenText(p))[0]), 'DC chronologisch: Wonder Woman (1918) zuerst');
   await warte(2800);
   await bild(p, 'pc-dc-detail');
   await p.click('[data-w=modus][data-v=straenge]');
-  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 23 && await p.locator('.wl-ghead').count() === 9, 'DC Zeitstraenge: 23 Knoten, 9 Straenge');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 27 && await p.locator('.wl-ghead').count() === 11, 'DC Zeitstraenge: 27 Knoten, 11 Straenge');
   await bild(p, 'pc-dc-straenge'); await bild(p, 'pc-dc-straenge-ganz', true);
   await p.click('[data-w=modus][data-v=chrono]');
   for (const [id, n] of [['monsterverse', 8], ['conjuring', 9], ['fast-furious', 11]]) {
@@ -264,8 +265,28 @@ try {
   pruefe(await p.locator('.wl-ghead').count() === 6, 'James Bond Zeitstraenge: 6 Darsteller-Straenge');
   await bild(p, 'pc-bond-straenge-ganz', true);
   await p.click('[data-w=modus][data-v=chrono]');
+  // Letzte Runde: Star Trek, Jurassic, Alien & Predator
+  await neueReihe('star-trek', 64);
+  const st = await zeilenText(p);
+  pruefe(/Enterprise/.test(st[0]) && /Kelvin|Beyond/.test(st[63]) && await p.locator('.wl-sec h3', { hasText: 'Kelvin' }).count() === 1, 'Star Trek: beginnt mit Enterprise (22. Jh.), Kelvin-Filme am Ende');
+  await warte(2800); await bild(p, 'pc-star-trek-detail');
+  await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 64 && await p.locator('.wl-ghead').count() === 13, 'Star Trek Zeitstraenge: 64 Knoten, 13 Straenge');
+  await warte(1200); await bild(p, 'pc-star-trek-straenge'); await bild(p, 'pc-star-trek-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
+  await neueReihe('jurassic', 16);
+  const jp = await zeilenText(p);
+  pruefe(/^\d*Jurassic Park$/.test(jp[0].trim()) && /Rebirth/.test(jp[15]), 'Jurassic: Jurassic Park zuerst, Rebirth zuletzt');
+  await warte(2800); await bild(p, 'pc-jurassic-detail');
+  await neueReihe('alien-predator', 17);
+  const ap = await zeilenText(p);
+  pruefe(/Killer of Killers/.test(ap[0]) && /Prometheus/.test(ap[8]) && /Badlands/.test(ap[16]), 'Alien & Predator: Predator-Filme zuerst, dann Alien ab Prometheus, Badlands ohne Einordnung');
+  await warte(2800); await bild(p, 'pc-alien-predator-detail');
+  await p.click('[data-w=modus][data-v=straenge]');
+  await warte(1200); await bild(p, 'pc-alien-predator-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
   await p.locator('[data-w=home]').click(); await p.waitForSelector('.wl-stats');
-  pruefe(await p.locator('.wl-tile').count() === 9, 'Dashboard: 9 Reihen');
+  pruefe(await p.locator('.wl-tile').count() === 12, 'Dashboard: 12 Reihen');
   await bild(p, 'pc-dashboard-neue-reihen', true);
   // Kalender-Reiter im Grau der Hauptseite
   await p.click('#tabKal'); await p.waitForSelector('.kal'); await warte(800);
@@ -295,11 +316,11 @@ try {
   pruefe(/Zurücksetzen\?/.test(await dlg(p).innerText()), 'Zuruecksetzen fragt nach');
   await bild(p, 'pc-popup-zuruecksetzen');
   await dlg(p).locator('[data-w-close]').last().click();
-  pruefe(zeilen('eric') === 16, 'Abbrechen laesst alles stehen (9 + 7 Merker der neuen Reihen)');
+  pruefe(zeilen('eric') === 19, 'Abbrechen laesst alles stehen (9 + 10 Merker der neuen Reihen)');
   await p.click('[data-w=reset]');
   await dlg(p).locator('[data-ok]').click();
   await warte(600);
-  pruefe(zeilen('eric') === 12 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
+  pruefe(zeilen('eric') === 15 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
 
   // ------------------------------------------------ Handy 390 px
   const h = await seite(HANDY);
