@@ -1,0 +1,75 @@
+{
+ "stand": "2026-12-09",
+ "reihen": [
+  {
+   "id": "mcu",
+   "titel": "Marvel Cinematic Universe",
+   "kurz": "MCU",
+   "kuerzel": "MCU",
+   "beschreibung": "Alle Filme und Disney+-Serien von Marvel Studios, von Iron Man (2008) bis heute.",
+   "theme": {
+    "akzent": "#e62429",
+    "akzent2": "#f5b301",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(230,36,41,.30), transparent 70%), radial-gradient(700px 360px at 0% 0%, rgba(245,179,1,.14), transparent 70%), #0d0708",
+    "muster": "linien"
+   },
+   "anzahl": 65
+  },
+  {
+   "id": "star-wars",
+   "titel": "Star Wars",
+   "kurz": "Star Wars",
+   "kuerzel": "SW",
+   "beschreibung": "Die Skywalker-Saga, die Anthology-Filme und die Serien von Lucasfilm.",
+   "theme": {
+    "akzent": "#ffe81f",
+    "akzent2": "#7fb2ff",
+    "hinter": "radial-gradient(1200px 500px at 50% -20%, rgba(127,178,255,.16), transparent 70%), #05060b",
+    "muster": "sterne"
+   },
+   "anzahl": 49
+  },
+  {
+   "id": "x-men",
+   "titel": "X-Men",
+   "kurz": "X-Men",
+   "kuerzel": "XM",
+   "beschreibung": "Die X-Men-Filme von 20th Century Fox (2000–2020) und Deadpool & Wolverine.",
+   "theme": {
+    "akzent": "#ffcc00",
+    "akzent2": "#2f6bff",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(47,107,255,.32), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(255,204,0,.10), transparent 70%), #05070f",
+    "muster": "x"
+   },
+   "anzahl": 14
+  },
+  {
+   "id": "wizarding-world",
+   "titel": "Harry Potter & Wizarding World",
+   "kurz": "Wizarding World",
+   "kuerzel": "HP",
+   "beschreibung": "Die acht Harry-Potter-Filme und die drei Phantastische-Tierwesen-Filme.",
+   "theme": {
+    "akzent": "#d4a640",
+    "akzent2": "#7a1f2b",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(122,31,43,.55), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(212,166,64,.12), transparent 70%), #0b0507",
+    "muster": "funken"
+   },
+   "anzahl": 11
+  },
+  {
+   "id": "mittelerde",
+   "titel": "Herr der Ringe & Hobbit",
+   "kurz": "Mittelerde",
+   "kuerzel": "HdR",
+   "beschreibung": "Die Herr-der-Ringe- und Hobbit-Trilogien, Die Ringe der Macht und Die Schlacht der Rohirrim.",
+   "theme": {
+    "akzent": "#d9b44a",
+    "akzent2": "#2f6b3a",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(47,107,58,.45), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(217,180,74,.12), transparent 70%), #060a06",
+    "muster": "blatt"
+   },
+   "anzahl": 10
+  }
+ ]
+}
