@@ -2258,7 +2258,11 @@
   // Jeder sieht hier sein eigenes Feedback samt Status und Antwort; Admins bearbeiten alles auf der Admin-Seite.
   var FB_KINDS = [['idee', '💡', 'Idee', 'Was fehlt dir? Was wäre praktisch?'], ['fehler', '🐞', 'Fehler', 'Was ist passiert, und wo? Was hattest du erwartet?'],
     ['lob', '❤️', 'Lob', 'Was gefällt dir besonders?'], ['sonstiges', '💬', 'Sonstiges', 'Alles andere, was du loswerden möchtest.']];
-  var FB_STATUS = { neu: ['📬', 'Angekommen'], geplant: ['🛠', 'Geplant'], erledigt: ['✅', 'Umgesetzt'], abgelehnt: ['🚫', 'Nicht geplant'] };
+  var FB_STATUS = { neu: ['📬', 'Neu'], geplant: ['🛠', 'Geplant'], erledigt: ['✅', 'Bearbeitet'], abgelehnt: ['🚫', 'Abgelehnt'] };
+  // erledigt/abgelehnt: erledigt_am (supabase/1_feedback_bearbeitet.sql) + 7 Tage, dann loescht der naechtliche Job den Eintrag
+  var FB_TAG = 864e5;
+  function fbGone(x) { return x.erledigt_am && new Date(x.erledigt_am).getTime() + 7 * FB_TAG <= Date.now(); }
+  function fbDelDay(x) { return new Date(new Date(x.erledigt_am).getTime() + 7 * FB_TAG).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); }
   var PAGE_NAMES = { kalender: 'Kalender', home: 'Übersicht', liste: 'Liste', freunde: 'Freunde', freund: 'Freundesprofil', geschenke: 'Meine Geschenke', profil: 'Profil', admin: 'Admin', anlass: 'Anlass', angebote: 'Angebote' };
   function fbKind(k) { return FB_KINDS.filter(function (x) { return x[0] === k; })[0] || FB_KINDS[3]; }
   function fbWhen(t) { return new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
@@ -2268,10 +2272,14 @@
       '<span class="fb-status">' + stt[0] + ' ' + stt[1] + '</span><small>' + (admin ? esc(x.user_name || 'gelöschtes Konto') + ' · ' : '') + fbWhen(x.created_at) +
       (admin && x.page ? ' · Seite: ' + esc(PAGE_NAMES[x.page] || x.page) : '') + '</small></div>' +
       '<p class="fb-text">' + esc(x.message) + '</p>' +
+      ((x.status === 'erledigt' || x.status === 'abgelehnt') && x.erledigt_am ? '<small class="muted fb-del-hint">' + (fbGone(x) ? 'wird beim nächsten Aufräumen gelöscht' : 'wird am ' + fbDelDay(x) + ' gelöscht') + '</small>' : '') +
       (admin ? '<small class="muted fb-device">' + esc(x.device) + '</small><div class="fb-admin"><select name="status" aria-label="Status">' + Object.keys(FB_STATUS).map(function (s) {
         return '<option value="' + s + '"' + (x.status === s ? ' selected' : '') + '>' + FB_STATUS[s][0] + ' ' + FB_STATUS[s][1] + '</option>'; }).join('') + '</select>' +
         '<input name="reply" maxlength="1000" value="' + esc(x.reply) + '" placeholder="Antwort (optional, sieht nur die Person)" aria-label="Antwort"><button type="button" class="btn small" data-act="fb-save">Speichern</button>' +
-        '<button type="button" class="icon-btn" data-act="fb-del" aria-label="Feedback löschen" title="Löschen">🗑</button></div>'
+        '<button type="button" class="icon-btn" data-act="fb-del" aria-label="Feedback löschen" title="Löschen">🗑</button></div>' +
+        '<div class="fb-quick"><button type="button" class="btn small fb-q-done" data-act="fb-set" data-st="erledigt"' + (x.status === 'erledigt' ? ' disabled' : '') + '>✓ Bearbeitet</button>' +
+        '<button type="button" class="btn small ghost" data-act="fb-set" data-st="geplant"' + (x.status === 'geplant' ? ' disabled' : '') + '>🛠 Geplant</button>' +
+        '<button type="button" class="btn small ghost" data-act="fb-set" data-st="abgelehnt"' + (x.status === 'abgelehnt' ? ' disabled' : '') + '>🚫 Ablehnen</button></div>'
         : (x.reply ? '<p class="fb-reply"><b>Antwort von Skeison:</b> ' + esc(x.reply) + '</p>' : '') +
           (x.status === 'neu' ? '<button type="button" class="link-btn" data-act="fb-del">Zurückziehen</button>' : '')) + '</li>';
   }
@@ -2279,6 +2287,7 @@
     setTheme(me.theme);
     var from = prevPage && prevPage !== 'feedback' ? prevPage : '';
     var rows = await Api.get('wl_feedback', 'user_id=eq.' + me.id + '&order=created_at.desc&limit=50').catch(function () { return null; });
+    if (rows) rows = rows.filter(function (x) { return !fbGone(x); });
     if (!view(ctx,
       '<header class="page-head"><p class="eyebrow">Deine Meinung zählt</p><h1>Feedback</h1><p class="lead">Dir fehlt etwas, etwas hakt oder gefällt dir besonders gut? Schreib es hier auf. Alles landet direkt bei Skeison und fließt in die nächsten Verbesserungen ein.</p></header>' +
       (rows === null ? emptyBox('🛠', 'Feedback ist noch nicht eingerichtet', 'Schreib bis dahin gern im <a href="' + DISCORD + '" target="_blank" rel="noopener">Discord</a>.')
@@ -2288,7 +2297,7 @@
         '<label>Deine Nachricht<textarea name="message" rows="6" maxlength="2000" required placeholder="' + esc(FB_KINDS[0][3]) + '"></textarea></label>' +
         '<p class="muted small">Mitgeschickt werden dein Anzeigename' + (from ? ', die zuletzt besuchte Seite (' + esc(PAGE_NAMES[from] || from) + ')' : '') + ' und dein Gerät/Browser, damit sich Fehler nachstellen lassen. Sonst nichts.</p>' +
         '<p class="msg" role="status"></p><div class="dlg-actions"><button type="submit" class="btn">Feedback senden</button></div></form>' +
-        '<section class="fb-mine"><h2>Dein bisheriges Feedback</h2>' + (rows.length ? '<ul class="fb-list">' + rows.map(function (x) { return fbItem(x, false); }).join('') + '</ul>'
+        '<section class="fb-mine"><h2>Deine Feedbacks</h2>' + (rows.length ? '<ul class="fb-list">' + rows.map(function (x) { return fbItem(x, false); }).join('') + '</ul>'
           : '<p class="muted">Noch nichts gesendet. Jede Rückmeldung hilft, auch eine kurze.</p>') + '</section></div>'))) return;
     var f = $('#fbForm'); if (!f) return;
     app.onchange = function (e) { if (e.target.name === 'kind') f.message.placeholder = fbKind(e.target.value)[3]; };
@@ -2348,7 +2357,8 @@
       var fi = b.closest('[data-fid]');
       if (fi) {   // Feedback: Status/Antwort speichern oder loeschen
         try {
-          if (b.dataset.act === 'fb-save') { await busy(b, function () { return Api.rpc('wl_feedback_update', { p_id: fi.dataset.fid, p_status: $('[name=status]', fi).value, p_reply: $('[name=reply]', fi).value.trim() }); }); FX.toast('Gespeichert'); }
+          if (b.dataset.act === 'fb-set') { await busy(b, function () { return Api.rpc('wl_feedback_update', { p_id: fi.dataset.fid, p_status: b.dataset.st, p_reply: $('[name=reply]', fi).value.trim() || null }); }); FX.toast(FB_STATUS[b.dataset.st][1]); render(); }
+          else if (b.dataset.act === 'fb-save') { await busy(b, function () { return Api.rpc('wl_feedback_update', { p_id: fi.dataset.fid, p_status: $('[name=status]', fi).value, p_reply: $('[name=reply]', fi).value.trim() }); }); FX.toast('Gespeichert'); }
           else if (b.dataset.act === 'fb-del') { if (!(await confirmDlg('Dieses Feedback endgültig löschen?', 'Löschen'))) return; await Api.remove('wl_feedback', 'id=eq.' + fi.dataset.fid); FX.toast('Gelöscht'); render(); }
         } catch (err) { FX.toast(errText(err)); }
         return;

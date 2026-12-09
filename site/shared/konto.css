@@ -209,3 +209,21 @@ html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00
   background: var(--skk-gold); color: var(--skk-on-gold); font: 700 .92rem/1.3 var(--skk-font); box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
 .skk-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ------------------------------------------------ Feedback-Fenster: "Deine Feedbacks" (shared/feedback.js) */
+.skk-fbm { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--skk-gold-line); }
+.skk-fbm .skk-label { margin: 0 !important; }
+.skk-fbm-list { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); overflow: hidden; }
+.skk-fbm-item { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--skk-gold-line); }
+.skk-fbm-item:first-child { border-top: 0; }
+.skk-fbm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.skk-fbm-top small { margin-left: auto; color: var(--skk-muted); font-size: .78rem; }
+.skk-fbm-kind { font-weight: 700; font-size: .86rem; }
+.skk-fbm-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel2); color: var(--skk-muted); font: 800 .7rem/1.5 var(--skk-font); letter-spacing: .04em; text-transform: uppercase; }
+.skk-fbm-chip.is-geplant { border-color: var(--skk-gold-line); color: var(--skk-text); }
+.skk-fbm-chip.is-erledigt { background: #ffcb05; border-color: #ffcb05; color: #1a1500; }
+.skk-fbm-chip.is-abgelehnt { color: var(--skk-bad); border-color: currentColor; background: none; }
+.skk-fbm-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.skk-fbm-reply { padding: 8px 11px; border-radius: 10px; background: var(--skk-gold-soft); border-left: 3px solid var(--skk-gold); font-size: .88rem; overflow-wrap: anywhere; }
+.skk-fbm-del { color: var(--skk-muted); font-size: .78rem; font-style: italic; }
+.skk-fbm-empty { padding: 14px; border-radius: 14px; border: 1px dashed var(--skk-line); color: var(--skk-muted); text-align: center; font-size: .9rem; }

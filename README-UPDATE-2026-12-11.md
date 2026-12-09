@@ -9,6 +9,7 @@ Branch `lokal/update-2026-12-11` (von origin/main 637cfdf). Nur lokal, nicht gep
 |---|---|---|---|
 | `lokal/feedback-2026-12-09` | a10e1f1, 424dd47 (Merge aa0ddfb) | Games-Sammlung: Freundesliste bricht um, Suche zeigt alle Treffer (Mehr laden) und ignoriert Akzente/Bindestrich, gleiche Karten als Stapel ×N, Pokédex-Sortierung; autocomplete-Wert am Anzeigenamen (Wunschliste, Gaming). Details: `FEEDBACK-2026-12-09.md` | nein |
 | (direkt auf `lokal/update-2026-12-11`) | siehe `git log --grep Watchlist` | **Watchlist** auf `/gruppen/` (Reiter neben Kalender): Dashboard, 5 Reihen mit eigenem Theme, Filmabend planen. Details unten | **ja:** `supabase/watchlist.sql` (Rückweg `watchlist_rueckweg.sql`) |
+| (direkt auf `lokal/update-2026-12-11`) | siehe `git log --grep Feedback-Status` | **Feedback „Bearbeitet“**: Feedback-Fenster (alle Seiten) zeigt „Deine Feedbacks“ mit Status-Chip und Antwort; Admin-Verwaltung der Wunschliste mit Knöpfen Bearbeitet/Geplant/Ablehnen. Details unten | **ja:** `supabase/1_feedback_bearbeitet.sql` + `1b_feedback_admin_recht.sql` (vor der Seite), `2_feedback_abhaken_nach_livegang.sql` (erst NACH dem Livegang) |
 
 ## Live-Gang (Reihenfolge)
 
@@ -26,6 +27,15 @@ Im Worktree: `git merge --no-ff lokal/<branch>` (Commit mit `-c user.name=erscho
 - **Code:** `site/shared/watchlist.js`, `watchlist.css`, Daten `site/shared/watchlist-daten/` (Erzeuger `tools/watchlist-daten.mjs`, Quellen `QUELLEN.md`); `site/gruppen/` (Reiter, CSP `connect-src` um 'self' ergänzt für die JSON-Dateien); `site/shared/kalender.js`: `newEvent` nimmt jetzt auch `note` (abwärtskompatibel).
 - **Tests:** `watchlist-tests.sql` alle ok (Transaktion, zurückgerollt), `watchlist-lokal.mjs` 44/44 ok. Screenshots: `.screens/watchlist/` (nicht committet).
 - **Unsichere Daten:** siehe `QUELLEN.md` (u. a. keine BBY/ABY-Jahre, MCU-Jahre teils nur aus Zusammenfassung, X-Men-Chronologie umstritten, keine Kalenderjahre bei Harry Potter/Mittelerde).
+
+## Feedback „Bearbeitet“
+
+- **SQL-Reihenfolge:**
+  1. `supabase/1_feedback_bearbeitet.sql` **vor** der Seite (Spalte `erledigt_am`, `wl_feedback_update` setzt sie bei erledigt/abgelehnt, Leserichtlinie blendet nach 7 Tagen aus, Cron-Job `wl_feedback_aufraeumen` 03:15 UTC löscht). Rückweg: `1_feedback_bearbeitet_rueckweg.sql`.
+  2. `supabase/1b_feedback_admin_recht.sql` direkt danach: `grant execute on private.wl_is_admin() to authenticated`. Ohne das bricht das Lesen mit 403 ab, sobald die Richtlinie die Admin-Prüfung auswerten muss (Admin liest fremde Zeilen; Nutzer hat einen über 7 Tage erledigten Eintrag, bis der Job ihn löscht). Lokal war das Recht nicht vergeben (auch `wunschliste.sql` vergibt es nicht). Vorher prüfen: `select has_function_privilege('authenticated', 'private.wl_is_admin()', 'execute');` – bei `true` ist die Datei unnötig.
+  3. `supabase/2_feedback_abhaken_nach_livegang.sql` erst **NACH** dem Livegang 11.12. (hakt die Fixes vom 09.12. ab, Erwartung steht in der Datei).
+- **Code:** `site/shared/feedback.js` + `konto.css` (Bereich „Deine Feedbacks“ im Feedback-Fenster, liest ohne `erledigt_am`, falls die Spalte noch fehlt); `site/wunschliste/app.js` + `style.css` (Status-Texte Neu/Geplant/Bearbeitet/Abgelehnt, Lösch-Hinweis, Admin-Schnellknöpfe in `?seite=admin` → Abschnitt Feedback).
+- **Test:** `hosting/dev/lokal-db/feedback-bearbeitet-lokal.mjs` 22/22 ok (Server `testlab/serve.mjs` auf 5652). Screenshots: `abholen/feedback-bearbeitet-2026-12-09/`.
 
 ## Offene Punkte
 
