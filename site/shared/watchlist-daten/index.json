@@ -131,6 +131,48 @@
     "muster": "linien"
    },
    "anzahl": 11
+  },
+  {
+   "id": "transformers",
+   "titel": "Transformers",
+   "kurz": "Transformers",
+   "kuerzel": "TF",
+   "motiv": "zahnrad",
+   "beschreibung": "Die Realfilme von Michael Bay bis Aufstieg der Bestien, dazu der Animationsfilm Transformers One.",
+   "theme": {
+    "akzent": "#e8432e",
+    "akzent2": "#ffcf33",
+    "muster": "linien"
+   },
+   "anzahl": 8
+  },
+  {
+   "id": "vampire-diaries",
+   "titel": "Vampire Diaries, The Originals & Legacies",
+   "kurz": "Vampire Diaries",
+   "kuerzel": "VD",
+   "motiv": "mond",
+   "beschreibung": "Die drei Serien aus Mystic Falls und New Orleans, Staffel für Staffel.",
+   "theme": {
+    "akzent": "#b3122e",
+    "akzent2": "#6d5bd0",
+    "muster": "nebel"
+   },
+   "anzahl": 17
+  },
+  {
+   "id": "james-bond",
+   "titel": "James Bond 007",
+   "kurz": "James Bond",
+   "kuerzel": "007",
+   "motiv": "fliege",
+   "beschreibung": "Alle 25 Eon-Filme von Dr. No bis Keine Zeit zu sterben, nach Darstellern.",
+   "theme": {
+    "akzent": "#c9a54a",
+    "akzent2": "#d23c3c",
+    "muster": "linien"
+   },
+   "anzahl": 25
   }
  ]
 }

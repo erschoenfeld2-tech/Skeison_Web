@@ -101,7 +101,7 @@ try {
   pruefe(await p.locator('#tabWl[aria-selected=true]').count() === 1, 'Reiter Watchlist aktiv per ?ansicht=watchlist');
   pruefe(await p.locator('#out').isHidden(), 'ohne Anmeldung: Watchlist statt Anmeldeformular');
   await p.click('.wl-top [data-w=add]');
-  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 9, 'Popup "Reihe hinzufügen" zeigt 9 Reihen');
+  pruefe(await dlg(p).locator('.wl-pickbtn').count() === 12, 'Popup "Reihe hinzufügen" zeigt 12 Reihen');
   // Popup schliesst NICHT, wenn nur Loslassen auf dem Hintergrund war (Text markieren und ausserhalb loslassen)
   const box = await dlg(p).locator('.wl-dlg-in').boundingBox();
   await p.mouse.move(box.x + 30, box.y + 30); await p.mouse.down(); await p.mouse.move(5, 5); await p.mouse.up();
@@ -237,8 +237,35 @@ try {
     pruefe(await p.locator('.wl-row').count() === n, id + ': ' + n + ' Titel');
   }
   pruefe(/Fast & Furious 6/.test((await zeilenText(p))[4]) && /Tokyo Drift/.test((await zeilenText(p))[5]), 'Fast & Furious chronologisch: Tokyo Drift nach Teil 6');
+  // Weitere Reihen (Eric 09.12. spaet): Transformers, Vampire Diaries & Co., James Bond
+  async function neueReihe(id, n) {
+    await p.locator('[data-w=home]').click(); await p.locator('.wl-top [data-w=add]').click();
+    await dlg(p).locator('[data-add=' + id + ']').click();
+    await p.waitForSelector('.wl-detail .wl-row');
+    pruefe(await p.locator('.wl-row').count() === n, id + ': ' + n + ' Titel');
+  }
+  await neueReihe('transformers', 8);
+  const tf = await zeilenText(p);
+  pruefe(/Bumblebee/.test(tf[0]) && /Bestien/.test(tf[1]) && /^\d*Transformers$/.test(tf[2].trim()), 'Transformers chronologisch: Bumblebee (1987), Bestien (1994), dann die Bay-Filme (' + tf.slice(0, 3).join(' / ') + ')');
+  pruefe(await p.locator('.wl-sec h3', { hasText: 'Ohne feste Einordnung' }).count() === 1 && /Transformers One/.test(tf[7]), 'Transformers One am Ende ohne feste Einordnung');
+  await warte(2800); await bild(p, 'pc-transformers-detail');
+  await neueReihe('vampire-diaries', 17);
+  const vd = await zeilenText(p);
+  pruefe(/Vampire Diaries/.test(vd[4]) && /The Originals/.test(vd[5]) && /Legacies/.test(vd[13]), 'Vampire Diaries: nach Ausstrahlung verzahnt (TVD 5, Originals 1, ... Legacies ab Zeile 14)');
+  await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-gsvg .wl-node').count() === 17 && await p.locator('.wl-ghead').count() === 3, 'Vampire Diaries Zeitstraenge: 17 Knoten, 3 Straenge');
+  await warte(1200); await bild(p, 'pc-vampire-diaries-straenge'); await bild(p, 'pc-vampire-diaries-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
+  await neueReihe('james-bond', 25);
+  const jb = await zeilenText(p);
+  pruefe(/Dr\. No/.test(jb[0]) && /Casino Royale/.test(jb[20]) && /Keine Zeit zu sterben/.test(jb[24]), 'James Bond: Erscheinungsreihenfolge, Casino Royale als 21. Film');
+  await warte(2800); await bild(p, 'pc-bond-detail');
+  await p.click('[data-w=modus][data-v=straenge]');
+  pruefe(await p.locator('.wl-ghead').count() === 6, 'James Bond Zeitstraenge: 6 Darsteller-Straenge');
+  await bild(p, 'pc-bond-straenge-ganz', true);
+  await p.click('[data-w=modus][data-v=chrono]');
   await p.locator('[data-w=home]').click(); await p.waitForSelector('.wl-stats');
-  pruefe(await p.locator('.wl-tile').count() === 6, 'Dashboard: 6 Reihen');
+  pruefe(await p.locator('.wl-tile').count() === 9, 'Dashboard: 9 Reihen');
   await bild(p, 'pc-dashboard-neue-reihen', true);
   // Kalender-Reiter im Grau der Hauptseite
   await p.click('#tabKal'); await p.waitForSelector('.kal'); await warte(800);
@@ -268,11 +295,11 @@ try {
   pruefe(/Zurücksetzen\?/.test(await dlg(p).innerText()), 'Zuruecksetzen fragt nach');
   await bild(p, 'pc-popup-zuruecksetzen');
   await dlg(p).locator('[data-w-close]').last().click();
-  pruefe(zeilen('eric') === 13, 'Abbrechen laesst alles stehen (9 + 4 Merker der neuen Reihen)');
+  pruefe(zeilen('eric') === 16, 'Abbrechen laesst alles stehen (9 + 7 Merker der neuen Reihen)');
   await p.click('[data-w=reset]');
   await dlg(p).locator('[data-ok]').click();
   await warte(600);
-  pruefe(zeilen('eric') === 9 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
+  pruefe(zeilen('eric') === 12 && await p.locator('.wl-check[aria-pressed=true]').count() === 0, 'Zuruecksetzen: Star-Wars-Haekchen weg, Reihe bleibt');
 
   // ------------------------------------------------ Handy 390 px
   const h = await seite(HANDY);

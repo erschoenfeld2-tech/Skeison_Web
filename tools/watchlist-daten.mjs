@@ -263,7 +263,7 @@ const hdr = {
 };
 
 // ------------------------------------------------------------------------------------------------ DC
-// Quellen: en.wikipedia DC Extended Universe und DC Universe (franchise). Laufzeiten dort nicht genannt -> leer.
+// Quellen: en.wikipedia DC Extended Universe und DC Universe (franchise); Laufzeiten aus der Infobox der Einzelartikel (Filme).
 // Titel: Originaltitel (deutsche Titel nicht geprueft).
 const DCEU = W('DC_Extended_Universe'), DCU = W('DC_Universe_(franchise)');
 const dc = {
@@ -271,7 +271,7 @@ const dc = {
   beschreibung: 'Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.',
   hinweis: 'Zwei getrennte Welten: das DC Extended Universe (2013–2023) und das neue DC Universe (ab Dezember 2024, Kapitel 1 „Gods and Monsters“), laut Wikipedia ein „Soft Reboot“. ' +
     'The Suicide Squad und Peacemaker Staffel 1 gelten weitgehend auch im neuen DCU. Die DCEU-Filme nennen laut Wikipedia selten genaue Jahre; die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost Kingdom und The Flash ist darum nur ungefähr. ' +
-    'Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten sind noch nicht belegt.',
+    'Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten aus den Infoboxen der englischen Einzelartikel.',
   standard: 'chrono',
   theme: { akzent: '#2f7bff', akzent2: '#f5c518', muster: 'sterne' },
   unterreihen: [
@@ -280,28 +280,28 @@ const dc = {
     ['superman', 'Superman & Supergirl (DCU)', 'SU', '#ff4d4d'], ['monster', 'Creature Commandos & Clayface', 'CC', '#b07cff'], ['lanterns', 'Lanterns', 'LA', '#3ddc84']
   ],
   eintraege: [
-    ['wonder-woman', 'Wonder Woman', 'Wonder Woman', 'film', null, 'wonder', 'DCEU (2013–2023)', '2017-06-02', '1918 (Rahmen in der Gegenwart nach Batman v Superman)', 1918, false, true, null, 'Spielt im Ersten Weltkrieg und ist damit der früheste DCEU-Film, obwohl er erst 2017 erschien.', DCEU],
-    ['wonder-woman-1984', 'Wonder Woman 1984', 'Wonder Woman 1984', 'film', null, 'wonder', 'DCEU (2013–2023)', '2020-12-25', '1984', 1984, false, true, null, 'Spielt 1984, also lange vor Man of Steel.', DCEU],
-    ['man-of-steel', 'Man of Steel', 'Man of Steel', 'film', null, 'justice', 'DCEU (2013–2023)', '2013-06-14', 'nach den beiden Wonder-Woman-Filmen', null, false, true, null, 'Der erste DCEU-Film; laut Wikipedia spielt er nach Wonder Woman und Wonder Woman 1984.', DCEU],
-    ['batman-v-superman', 'Batman v Superman: Dawn of Justice', 'Batman v Superman: Dawn of Justice', 'film', null, 'justice', 'DCEU (2013–2023)', '2016-03-25', '18 Monate nach Man of Steel', null, false, true, null, 'Spielt 18 Monate nach Man of Steel.', DCEU],
-    ['suicide-squad', 'Suicide Squad', 'Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2016-08-05', 'etwa ein Jahr nach Batman v Superman', null, false, true, null, 'Spielt etwa ein Jahr nach Supermans Tod in Batman v Superman.', DCEU],
-    ['justice-league', 'Justice League', 'Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2017-11-17', 'etwa zwei Jahre nach Supermans Tod', null, false, true, null, 'Spielt etwa zwei Jahre nach Supermans Tod in Batman v Superman.', DCEU],
-    ['zack-snyders-justice-league', 'Zack Snyder’s Justice League', 'Zack Snyder’s Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2021-03-18', 'wie Justice League', null, true, true, null, 'Die Fassung von Zack Snyder erzählt die Geschichte von Justice League neu. Wikipedia führt sie als eigenen Eintrag; für die Reihenfolge reicht eine der beiden Fassungen.', DCEU],
-    ['aquaman', 'Aquaman', 'Aquaman', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2018-12-21', 'direkt nach Zack Snyder’s Justice League (laut Jason Momoa)', null, false, true, null, 'Spielt laut Hauptdarsteller Jason Momoa direkt nach Zack Snyder’s Justice League.', DCEU],
-    ['shazam', 'Shazam!', 'Shazam!', 'film', null, 'shazam', 'DCEU (2013–2023)', '2019-04-05', 'Weihnachtszeit 2018', 2018, false, true, null, 'Spielt zur Weihnachtszeit 2018, nach Aquaman.', DCEU],
-    ['birds-of-prey', 'Birds of Prey', 'Birds of Prey', 'film', null, 'squad', 'DCEU (2013–2023)', '2020-02-07', '2020', 2020, false, true, null, 'Harley Quinn nach Suicide Squad; spielt 2020.', DCEU],
-    ['the-suicide-squad', 'The Suicide Squad', 'The Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2021-08-05', '2021', 2021, false, true, null, 'Eigenständige Fortsetzung von Suicide Squad (2016); gilt laut Wikipedia weitgehend auch im neuen DCU.', DCEU],
+    ['wonder-woman', 'Wonder Woman', 'Wonder Woman', 'film', null, 'wonder', 'DCEU (2013–2023)', '2017-06-02', '1918 (Rahmen in der Gegenwart nach Batman v Superman)', 1918, false, true, 141, 'Spielt im Ersten Weltkrieg und ist damit der früheste DCEU-Film, obwohl er erst 2017 erschien.', DCEU],
+    ['wonder-woman-1984', 'Wonder Woman 1984', 'Wonder Woman 1984', 'film', null, 'wonder', 'DCEU (2013–2023)', '2020-12-25', '1984', 1984, false, true, 151, 'Spielt 1984, also lange vor Man of Steel.', DCEU],
+    ['man-of-steel', 'Man of Steel', 'Man of Steel', 'film', null, 'justice', 'DCEU (2013–2023)', '2013-06-14', 'nach den beiden Wonder-Woman-Filmen', null, false, true, 143, 'Der erste DCEU-Film; laut Wikipedia spielt er nach Wonder Woman und Wonder Woman 1984.', DCEU],
+    ['batman-v-superman', 'Batman v Superman: Dawn of Justice', 'Batman v Superman: Dawn of Justice', 'film', null, 'justice', 'DCEU (2013–2023)', '2016-03-25', '18 Monate nach Man of Steel', null, false, true, 151, 'Spielt 18 Monate nach Man of Steel.', DCEU],
+    ['suicide-squad', 'Suicide Squad', 'Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2016-08-05', 'etwa ein Jahr nach Batman v Superman', null, false, true, 123, 'Spielt etwa ein Jahr nach Supermans Tod in Batman v Superman.', DCEU],
+    ['justice-league', 'Justice League', 'Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2017-11-17', 'etwa zwei Jahre nach Supermans Tod', null, false, true, 120, 'Spielt etwa zwei Jahre nach Supermans Tod in Batman v Superman.', DCEU],
+    ['zack-snyders-justice-league', 'Zack Snyder’s Justice League', 'Zack Snyder’s Justice League', 'film', null, 'justice', 'DCEU (2013–2023)', '2021-03-18', 'wie Justice League', null, true, true, 242, 'Die Fassung von Zack Snyder erzählt die Geschichte von Justice League neu. Wikipedia führt sie als eigenen Eintrag; für die Reihenfolge reicht eine der beiden Fassungen.', DCEU],
+    ['aquaman', 'Aquaman', 'Aquaman', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2018-12-21', 'direkt nach Zack Snyder’s Justice League (laut Jason Momoa)', null, false, true, 143, 'Spielt laut Hauptdarsteller Jason Momoa direkt nach Zack Snyder’s Justice League.', DCEU],
+    ['shazam', 'Shazam!', 'Shazam!', 'film', null, 'shazam', 'DCEU (2013–2023)', '2019-04-05', 'Weihnachtszeit 2018', 2018, false, true, 132, 'Spielt zur Weihnachtszeit 2018, nach Aquaman.', DCEU],
+    ['birds-of-prey', 'Birds of Prey', 'Birds of Prey', 'film', null, 'squad', 'DCEU (2013–2023)', '2020-02-07', '2020', 2020, false, true, 109, 'Harley Quinn nach Suicide Squad; spielt 2020.', DCEU],
+    ['the-suicide-squad', 'The Suicide Squad', 'The Suicide Squad', 'film', null, 'squad', 'DCEU (2013–2023)', '2021-08-05', '2021', 2021, false, true, 132, 'Eigenständige Fortsetzung von Suicide Squad (2016); gilt laut Wikipedia weitgehend auch im neuen DCU.', DCEU],
     ['peacemaker-s1', 'Peacemaker', 'Peacemaker', 'serie', 1, 'squad', 'DCEU (2013–2023)', '2022', 'fünf Monate nach The Suicide Squad', null, false, true, null, 'Ableger von The Suicide Squad. Laut Wikipedia auch im neuen DCU gültig, bis auf den Auftritt der alten Justice League.', DCEU],
-    ['black-adam', 'Black Adam', 'Black Adam', 'film', null, 'einzel', 'DCEU (2013–2023)', '2022-10-21', 'kurz nach Peacemaker (Hinweis in einer Zeitung)', null, false, true, null, 'Spielt laut einem Zeitungs-Hinweis im Film kurz nach Peacemaker.', DCEU],
-    ['shazam-2', 'Shazam! Fury of the Gods', 'Shazam! Fury of the Gods', 'film', null, 'shazam', 'DCEU (2013–2023)', '2023-03-17', 'etwa zwei Jahre nach Shazam!', null, false, true, null, 'Spielt etwa zwei Jahre nach Shazam!.', DCEU],
-    ['aquaman-2', 'Aquaman and the Lost Kingdom', 'Aquaman and the Lost Kingdom', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2023-12-22', 'vier Jahre nach Aquaman', null, false, true, null, 'Spielt vier Jahre nach Aquaman. Wo genau er zwischen den letzten DCEU-Filmen liegt, sagt die Quelle nicht.', DCEU],
-    ['the-flash', 'The Flash', 'The Flash', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-06-16', '2023 (und 2013 in einer anderen Zeitlinie)', 2023, false, true, null, 'Spielt 2023 und in einer anderen Zeitlinie 2013; setzt die Zeitlinie zurück.', DCEU],
-    ['blue-beetle', 'Blue Beetle', 'Blue Beetle', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-08-18', null, null, false, true, null, 'Laut Wikipedia der letzte Film der DCEU-Zeitleiste; Jaime Reyes kommt im neuen DCU wieder.', DCEU],
-    ['clayface', 'Clayface', 'Clayface', 'film', null, 'monster', 'DCU: Gods and Monsters', '2026-10-23', 'vor Creature Commandos und Superman', null, false, true, null, 'Laut Wikipedia der erste DCU-Film, der nicht in Erscheinungsreihenfolge spielt: vor Creature Commandos und Superman.', DCU],
+    ['black-adam', 'Black Adam', 'Black Adam', 'film', null, 'einzel', 'DCEU (2013–2023)', '2022-10-21', 'kurz nach Peacemaker (Hinweis in einer Zeitung)', null, false, true, 125, 'Spielt laut einem Zeitungs-Hinweis im Film kurz nach Peacemaker.', DCEU],
+    ['shazam-2', 'Shazam! Fury of the Gods', 'Shazam! Fury of the Gods', 'film', null, 'shazam', 'DCEU (2013–2023)', '2023-03-17', 'etwa zwei Jahre nach Shazam!', null, false, true, 130, 'Spielt etwa zwei Jahre nach Shazam!.', DCEU],
+    ['aquaman-2', 'Aquaman and the Lost Kingdom', 'Aquaman and the Lost Kingdom', 'film', null, 'aquaman', 'DCEU (2013–2023)', '2023-12-22', 'vier Jahre nach Aquaman', null, false, true, 124, 'Spielt vier Jahre nach Aquaman. Wo genau er zwischen den letzten DCEU-Filmen liegt, sagt die Quelle nicht.', DCEU],
+    ['the-flash', 'The Flash', 'The Flash', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-06-16', '2023 (und 2013 in einer anderen Zeitlinie)', 2023, false, true, 144, 'Spielt 2023 und in einer anderen Zeitlinie 2013; setzt die Zeitlinie zurück.', DCEU],
+    ['blue-beetle', 'Blue Beetle', 'Blue Beetle', 'film', null, 'einzel', 'DCEU (2013–2023)', '2023-08-18', null, null, false, true, 127, 'Laut Wikipedia der letzte Film der DCEU-Zeitleiste; Jaime Reyes kommt im neuen DCU wieder.', DCEU],
+    ['clayface', 'Clayface', 'Clayface', 'film', null, 'monster', 'DCU: Gods and Monsters', '2026-10-23', 'vor Creature Commandos und Superman', null, false, true, 108, 'Laut Wikipedia der erste DCU-Film, der nicht in Erscheinungsreihenfolge spielt: vor Creature Commandos und Superman.', DCU],
     ['creature-commandos-s1', 'Creature Commandos', 'Creature Commandos', 'serie', 1, 'monster', 'DCU: Gods and Monsters', '2024-12-05', 'vor Superman', null, false, true, null, 'Animierte Serie und erster Teil von Kapitel 1 „Gods and Monsters“; spielt vor Superman.', DCU],
-    ['superman', 'Superman', 'Superman', 'film', null, 'superman', 'DCU: Gods and Monsters', '2025-07-11', 'Mitte 2025', 2025, false, true, null, 'Der eigentliche Start des neuen DCU; Superman ist zu dem Zeitpunkt seit drei Jahren bekannt.', DCU],
+    ['superman', 'Superman', 'Superman', 'film', null, 'superman', 'DCU: Gods and Monsters', '2025-07-11', 'Mitte 2025', 2025, false, true, 129, 'Der eigentliche Start des neuen DCU; Superman ist zu dem Zeitpunkt seit drei Jahren bekannt.', DCU],
     ['peacemaker-s2', 'Peacemaker', 'Peacemaker', 'serie', 2, 'squad', 'DCU: Gods and Monsters', '2025-08-21', 'einen Monat nach Superman', null, false, true, null, 'Spielt einen Monat nach Superman und schon in der neuen Welt.', DCU],
-    ['supergirl', 'Supergirl', 'Supergirl', 'film', null, 'superman', 'DCU: Gods and Monsters', '2026-06-26', 'zwischen Superman und Man of Tomorrow', null, false, true, null, 'Spielt zwischen Superman und dem kommenden Man of Tomorrow.', DCU],
+    ['supergirl', 'Supergirl', 'Supergirl', 'film', null, 'superman', 'DCU: Gods and Monsters', '2026-06-26', 'zwischen Superman und Man of Tomorrow', null, false, true, 108, 'Spielt zwischen Superman und dem kommenden Man of Tomorrow.', DCU],
     ['lanterns-s1', 'Lanterns', 'Lanterns', 'serie', 1, 'lanterns', 'DCU: Gods and Monsters', '2026-08-16', '2016 und 2026', 2026, false, true, null, 'Spielt in zwei Zeitebenen, 2016 und 2026; dazwischen liegen die Ereignisse von Superman.', DCU]
   ]
 };
@@ -330,26 +330,26 @@ const monsterverse = {
 
 // ------------------------------------------------------------------------------------------------ Conjuring-Universum
 // Quellen: en.wikipedia The Conjuring Universe (Zeitleisten-Tabelle), de.wikipedia Conjuring-Universum (deutsche Titel).
-// Laufzeiten nur aus einer Zusammenfassung gelesen, nicht woertlich belegt -> leer.
+// Laufzeiten aus der Infobox der englischen Einzelartikel.
 const CJ = W('The_Conjuring_Universe');
 const conjuring = {
   id: 'conjuring', titel: 'Conjuring-Universum', kurz: 'Conjuring', kuerzel: 'CJ',
   beschreibung: 'Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.',
   hinweis: 'Alle neun Filme spielen laut englischer Wikipedia zwischen 1952 und 1986; die Reihenfolge folgt deren Zeitleisten-Tabelle. Die deutsche Wikipedia nennt für einzelne Filme abweichende Jahre. ' +
-    'Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten sind noch nicht belegt.',
+    'Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten aus den Infoboxen der englischen Einzelartikel.',
   standard: 'chrono',
   theme: { akzent: '#d8b26e', akzent2: '#9b2f3c', muster: 'nebel' },
   unterreihen: [['nonne', 'The Nun', 'TN', '#a78bfa'], ['annabelle', 'Annabelle', 'AN', '#ff8fb1'], ['conjuring', 'Die Warrens (Hauptreihe)', 'CJ', '#e8d5a3']],
   eintraege: [
-    ['the-nun', 'The Nun', 'The Nun', 'film', null, 'nonne', 'Vor den Warrens', '2018-09-07', '1952', 1952, false, true, null, 'Spielt 1952 und ist damit der früheste Film; Ableger von Conjuring 2 (der Dämon Valak).', CJ],
-    ['the-nun-2', 'The Nun II', 'The Nun II', 'film', null, 'nonne', 'Vor den Warrens', '2023-09-08', '1956', 1956, false, true, null, 'Fortsetzung von The Nun; spielt 1956.', CJ],
-    ['annabelle-2', 'Annabelle 2', 'Annabelle: Creation', 'film', null, 'annabelle', 'Vor den Warrens', '2017-08-11', '1958', 1958, false, true, null, 'Vorgeschichte zu Annabelle; spielt 1958.', CJ],
-    ['annabelle', 'Annabelle', 'Annabelle', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2014-10-03', '1970', 1970, false, true, null, 'Ableger von Conjuring, spielt laut Zeitleiste 1970 und damit vor dem ersten Conjuring-Fall.', CJ],
-    ['conjuring-1', 'Conjuring – Die Heimsuchung', 'The Conjuring', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2013-07-19', '1971', 1971, false, true, null, 'Der erste Film der Reihe; spielt 1971.', CJ],
-    ['annabelle-3', 'Annabelle 3', 'Annabelle Comes Home', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2019-06-26', '1972', 1972, false, true, null, 'Dritter Annabelle-Film; spielt nach Annabelle und Conjuring.', CJ],
-    ['conjuring-2', 'Conjuring 2', 'The Conjuring 2', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2016-06-10', '1977 (London, Enfield)', 1977, false, true, null, 'Fortsetzung von Conjuring; der Fall in Enfield bei London.', CJ],
-    ['conjuring-3', 'Conjuring 3: Im Bann des Teufels', 'The Conjuring: The Devil Made Me Do It', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2021-06-04', '1981', 1981, false, true, null, 'Dritter Film der Hauptreihe; spielt 1981 rund um einen Gerichtsprozess.', CJ],
-    ['conjuring-4', 'Conjuring 4: Das letzte Kapitel', 'The Conjuring: Last Rites', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2025-09-05', '1986', 1986, false, true, null, 'Vierter Film der Hauptreihe; spielt 1986.', CJ]
+    ['the-nun', 'The Nun', 'The Nun', 'film', null, 'nonne', 'Vor den Warrens', '2018-09-07', '1952', 1952, false, true, 96, 'Spielt 1952 und ist damit der früheste Film; Ableger von Conjuring 2 (der Dämon Valak).', CJ],
+    ['the-nun-2', 'The Nun II', 'The Nun II', 'film', null, 'nonne', 'Vor den Warrens', '2023-09-08', '1956', 1956, false, true, 110, 'Fortsetzung von The Nun; spielt 1956.', CJ],
+    ['annabelle-2', 'Annabelle 2', 'Annabelle: Creation', 'film', null, 'annabelle', 'Vor den Warrens', '2017-08-11', '1958', 1958, false, true, 110, 'Vorgeschichte zu Annabelle; spielt 1958.', CJ],
+    ['annabelle', 'Annabelle', 'Annabelle', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2014-10-03', '1970', 1970, false, true, 99, 'Ableger von Conjuring, spielt laut Zeitleiste 1970 und damit vor dem ersten Conjuring-Fall.', CJ],
+    ['conjuring-1', 'Conjuring – Die Heimsuchung', 'The Conjuring', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2013-07-19', '1971', 1971, false, true, 112, 'Der erste Film der Reihe; spielt 1971.', CJ],
+    ['annabelle-3', 'Annabelle 3', 'Annabelle Comes Home', 'film', null, 'annabelle', 'Die Fälle der Warrens', '2019-06-26', '1972', 1972, false, true, 106, 'Dritter Annabelle-Film; spielt nach Annabelle und Conjuring.', CJ],
+    ['conjuring-2', 'Conjuring 2', 'The Conjuring 2', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2016-06-10', '1977 (London, Enfield)', 1977, false, true, 134, 'Fortsetzung von Conjuring; der Fall in Enfield bei London.', CJ],
+    ['conjuring-3', 'Conjuring 3: Im Bann des Teufels', 'The Conjuring: The Devil Made Me Do It', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2021-06-04', '1981', 1981, false, true, 112, 'Dritter Film der Hauptreihe; spielt 1981 rund um einen Gerichtsprozess.', CJ],
+    ['conjuring-4', 'Conjuring 4: Das letzte Kapitel', 'The Conjuring: Last Rites', 'film', null, 'conjuring', 'Die Fälle der Warrens', '2025-09-05', '1986', 1986, false, true, 135, 'Vierter Film der Hauptreihe; spielt 1986.', CJ]
   ]
 };
 
@@ -379,6 +379,110 @@ const fastfurious = {
   ]
 };
 
+// ------------------------------------------------------------------------------------------------ Transformers
+// Quellen: en.wikipedia Transformers (film series) (Starts, Laufzeiten-Summe der Infobox), Einzelartikel (Infobox-Laufzeit,
+// "Set in 1987/1994", "sequel to ..."), de.wikipedia Transformers (Filmreihe) (deutsche Titel).
+const TFS = W('Transformers_(film_series)');
+const transformers = {
+  id: 'transformers', titel: 'Transformers', kurz: 'Transformers', kuerzel: 'TF',
+  beschreibung: 'Die Realfilme von Michael Bay bis Aufstieg der Bestien, dazu der Animationsfilm Transformers One.',
+  hinweis: 'Bumblebee spielt laut Wikipedia 1987, Aufstieg der Bestien 1994 und ist die Fortsetzung von Bumblebee; beide stehen darum vor den Bay-Filmen ab 2007. ' +
+    'Ära des Untergangs spielt vier Jahre nach Transformers 3. In welchen Jahren die Bay-Filme sonst spielen, nennen die Artikel nicht. ' +
+    'Transformers One (2024, animiert) erzählt die Herkunft von Optimus Prime und Megatron auf Cybertron; ob er zur selben Filmwelt gehört, ist nicht eindeutig belegt, darum optional und ohne feste Einordnung. Kurzfilme fehlen.',
+  standard: 'chrono',
+  theme: { akzent: '#e8432e', akzent2: '#ffcf33', muster: 'linien' },
+  unterreihen: [['bumblebee', 'Bumblebee & Bestien', 'BB', '#ffcf33'], ['bay', 'Bay-Filme', 'TF', '#e8432e'], ['one', 'Transformers One', 'T1', '#8fb4ff']],
+  eintraege: [
+    ['bumblebee', 'Bumblebee', 'Bumblebee', 'film', null, 'bumblebee', 'Vor 2007', '2018-12-21', '1987', 1987, false, true, 114, 'Spielt 1987: Bumblebee landet auf der Erde und freundet sich mit Charlie an.', W('Bumblebee_(film)')],
+    ['bestien', 'Transformers: Aufstieg der Bestien', 'Transformers: Rise of the Beasts', 'film', null, 'bumblebee', 'Vor 2007', '2023-06-09', '1994', 1994, false, true, 127, 'Fortsetzung von Bumblebee; spielt 1994 in Brooklyn.', W('Transformers:_Rise_of_the_Beasts')],
+    ['tf-1', 'Transformers', 'Transformers', 'film', null, 'bay', 'Bay-Filme', '2007-07-03', null, null, false, true, 143, 'Der erste Film von Michael Bay.', W('Transformers_(film)')],
+    ['tf-2', 'Transformers – Die Rache', 'Transformers: Revenge of the Fallen', 'film', null, 'bay', 'Bay-Filme', '2009-06-24', null, null, false, true, 150, 'Fortsetzung von Transformers (2007).', W('Transformers:_Revenge_of_the_Fallen')],
+    ['tf-3', 'Transformers 3', 'Transformers: Dark of the Moon', 'film', null, 'bay', 'Bay-Filme', '2011-06-29', null, null, false, true, 154, 'Fortsetzung von Die Rache.', W('Transformers:_Dark_of_the_Moon')],
+    ['tf-4', 'Transformers: Ära des Untergangs', 'Transformers: Age of Extinction', 'film', null, 'bay', 'Bay-Filme', '2014-06-27', 'vier Jahre nach Transformers 3', null, false, true, 165, 'Fortsetzung von Transformers 3, spielt vier Jahre später; neue Hauptfigur Cade Yeager.', W('Transformers:_Age_of_Extinction')],
+    ['tf-5', 'Transformers: The Last Knight', 'Transformers: The Last Knight', 'film', null, 'bay', 'Bay-Filme', '2017-06-21', null, null, false, true, 149, 'Fortsetzung von Ära des Untergangs.', W('Transformers:_The_Last_Knight')],
+    ['tf-one', 'Transformers One', 'Transformers One', 'film', null, 'one', 'Animationsfilm', '2024-09-20', 'auf Cybertron', null, true, false, 104, 'Animierte Herkunftsgeschichte von Optimus Prime und Megatron; Verbindung zu den Realfilmen nicht eindeutig belegt.', W('Transformers_One')]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ Vampire Diaries, The Originals, Legacies
+// Quellen: en.wikipedia List of ... episodes (Staffeln, Folgen, Ausstrahlung), The Originals (TV series) und Legacies (TV series)
+// (Ableger, Backdoor-Pilot, "two years after"), Staffelartikel TVD 4/7 und Originals 3 (Crossover-Folgen), de.wikipedia (deutsche Titel).
+// Reihenfolge = Erstausstrahlung in den USA (die Serien liefen parallel).
+const TVDL = W('List_of_The_Vampire_Diaries_episodes'), TOL = W('List_of_The_Originals_episodes'), LGL = W('List_of_Legacies_episodes');
+const tvd = {
+  id: 'vampire-diaries', titel: 'Vampire Diaries, The Originals & Legacies', kurz: 'Vampire Diaries', kuerzel: 'VD',
+  beschreibung: 'Die drei Serien aus Mystic Falls und New Orleans, Staffel für Staffel.',
+  hinweis: 'Die Serien liefen teils gleichzeitig; die Reihenfolge folgt der Erstausstrahlung in den USA. ' +
+    'Backdoor-Pilot von The Originals: Vampire Diaries Staffel 4, Folge 20 „The Originals“ (25.04.2013). ' +
+    'Crossover: beginnt in Vampire Diaries Staffel 7, Folge 14 „Moonlight on the Bayou“ und endet in The Originals Staffel 3, Folge 14 „A Streetcar Named Desire“ (beide 26.02.2016). ' +
+    'The Originals Staffel 5 dient laut Wikipedia als weicher Backdoor-Pilot für Legacies; Legacies spielt zwei Jahre nach The Originals. Staffelweise eingetragen, Laufzeiten gibt es für Serien nicht.',
+  standard: 'chrono',
+  theme: { akzent: '#b3122e', akzent2: '#6d5bd0', muster: 'nebel' },
+  unterreihen: [['tvd', 'Vampire Diaries', 'VD', '#d64545'], ['originals', 'The Originals', 'TO', '#c9a24b'], ['legacies', 'Legacies', 'LG', '#7f8cff']],
+  eintraege: [
+    ['tvd-s1', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 1, 'tvd', 'Mystic Falls', '2009-09-10', null, null, false, true, null, '22 Folgen.', TVDL],
+    ['tvd-s2', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 2, 'tvd', 'Mystic Falls', '2010-09-09', null, null, false, true, null, '22 Folgen.', TVDL],
+    ['tvd-s3', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 3, 'tvd', 'Mystic Falls', '2011-09-15', null, null, false, true, null, '22 Folgen.', TVDL],
+    ['tvd-s4', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 4, 'tvd', 'Mystic Falls', '2012-10-11', null, null, false, true, null, '23 Folgen; Folge 20 „The Originals“ ist der Backdoor-Pilot von The Originals.', W('The_Vampire_Diaries_season_4')],
+    ['tvd-s5', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 5, 'tvd', 'Parallel zu The Originals', '2013-10-03', null, null, false, true, null, '22 Folgen; startete am selben Tag wie The Originals.', TVDL],
+    ['to-s1', 'The Originals', 'The Originals', 'serie', 1, 'originals', 'Parallel zu The Originals', '2013-10-03', null, null, false, true, null, '22 Folgen; Ableger von Vampire Diaries um die Mikaelsons in New Orleans.', TOL],
+    ['tvd-s6', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 6, 'tvd', 'Parallel zu The Originals', '2014-10-02', null, null, false, true, null, '22 Folgen.', TVDL],
+    ['to-s2', 'The Originals', 'The Originals', 'serie', 2, 'originals', 'Parallel zu The Originals', '2014-10-06', null, null, false, true, null, '22 Folgen.', TOL],
+    ['tvd-s7', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 7, 'tvd', 'Parallel zu The Originals', '2015-10-08', null, null, false, true, null, '22 Folgen; Folge 14 beginnt das Crossover mit The Originals.', W('The_Vampire_Diaries_season_7')],
+    ['to-s3', 'The Originals', 'The Originals', 'serie', 3, 'originals', 'Parallel zu The Originals', '2015-10-08', null, null, false, true, null, '22 Folgen; Folge 14 beendet das Crossover mit Vampire Diaries.', W('The_Originals_season_3')],
+    ['tvd-s8', 'Vampire Diaries', 'The Vampire Diaries', 'serie', 8, 'tvd', 'Parallel zu The Originals', '2016-10-21', null, null, false, true, null, '16 Folgen; letzte Staffel.', TVDL],
+    ['to-s4', 'The Originals', 'The Originals', 'serie', 4, 'originals', 'Nach Vampire Diaries', '2017-03-17', 'fünf Jahre nach Staffel 3', null, false, true, null, '13 Folgen; spielt fünf Jahre nach Staffel 3.', W('The_Originals_(TV_series)')],
+    ['to-s5', 'The Originals', 'The Originals', 'serie', 5, 'originals', 'Nach Vampire Diaries', '2018-04-18', 'sieben Jahre nach Staffel 4', null, false, true, null, '13 Folgen; spielt sieben Jahre nach Staffel 4 und bereitet Legacies vor.', W('The_Originals_(TV_series)')],
+    ['lg-s1', 'Legacies', 'Legacies', 'serie', 1, 'legacies', 'Nach Vampire Diaries', '2018-10-25', 'zwei Jahre nach The Originals', null, false, true, null, '16 Folgen; Hope Mikaelson an der Salvatore-Schule, zwei Jahre nach The Originals.', W('Legacies_(TV_series)')],
+    ['lg-s2', 'Legacies', 'Legacies', 'serie', 2, 'legacies', 'Nach Vampire Diaries', '2019-10-10', null, null, false, true, null, '16 Folgen.', LGL],
+    ['lg-s3', 'Legacies', 'Legacies', 'serie', 3, 'legacies', 'Nach Vampire Diaries', '2021-01-21', null, null, false, true, null, '16 Folgen.', LGL],
+    ['lg-s4', 'Legacies', 'Legacies', 'serie', 4, 'legacies', 'Nach Vampire Diaries', '2021-10-14', null, null, false, true, null, '20 Folgen; letzte Staffel.', LGL]
+  ]
+};
+
+// ------------------------------------------------------------------------------------------------ James Bond
+// Quellen: en.wikipedia James Bond in film (Eon-Filme, Darsteller), Einzelartikel (Infobox: erstes Datum und Laufzeit, "sequel to"),
+// de.wikipedia James Bond (deutsche Titel; Craig-Filme erzaehlen eine uebergreifende Geschichte, aeltere Filme kaum Bezuege).
+const JBF = W('James_Bond_in_film'), JBD = D('James_Bond');
+const bond = {
+  id: 'james-bond', titel: 'James Bond 007', kurz: 'James Bond', kuerzel: '007',
+  beschreibung: 'Alle 25 Eon-Filme von Dr. No bis Keine Zeit zu sterben, nach Darstellern.',
+  hinweis: 'Die Bond-Filme schaut man in Erscheinungsreihenfolge; die älteren Filme haben laut deutscher Wikipedia kaum Bezüge untereinander, Verbindungen sind darum nur bei Daniel Craig eingezeichnet. ' +
+    'Casino Royale (2006) startet die Reihe neu; die fünf Craig-Filme erzählen eine durchgehende Geschichte. Erscheinungsdatum = erstes Datum der englischen Infobox (teils Premiere). ' +
+    'Nicht enthalten: die Filme außerhalb von Eon (Casino Royale 1967, Sag niemals nie 1983). Ein 26. Eon-Film ist bis zum 9.12.2026 nicht erschienen.',
+  standard: 'release',
+  theme: { akzent: '#c9a54a', akzent2: '#d23c3c', muster: 'linien' },
+  unterreihen: [['connery', 'Sean Connery', 'SC', '#5fa8d3'], ['lazenby', 'George Lazenby', 'GL', '#8ac926'], ['moore', 'Roger Moore', 'RM', '#ffb84d'],
+    ['dalton', 'Timothy Dalton', 'TD', '#ff6b6b'], ['brosnan', 'Pierce Brosnan', 'PB', '#b28dff'], ['craig', 'Daniel Craig (Neustart)', 'DC', '#e0c068']],
+  eintraege: [
+    ['dr-no', 'James Bond – 007 jagt Dr. No', 'Dr. No', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1962-10-05', null, null, false, true, 110, 'Der erste Eon-Film.', W('Dr._No_(film)')],
+    ['liebesgruesse', 'Liebesgrüße aus Moskau', 'From Russia with Love', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1963-10-10', null, null, false, true, 115, 'Zweiter Connery-Film.', W('From_Russia_with_Love_(film)')],
+    ['goldfinger', 'Goldfinger', 'Goldfinger', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1964-09-17', null, null, false, true, 110, 'Dritter Connery-Film.', W('Goldfinger_(film)')],
+    ['feuerball', 'Feuerball', 'Thunderball', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1965-12-09', null, null, false, true, 130, 'Vierter Connery-Film.', W('Thunderball_(film)')],
+    ['zweimal', 'Man lebt nur zweimal', 'You Only Live Twice', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1967-06-12', null, null, false, true, 117, 'Fünfter Connery-Film.', W('You_Only_Live_Twice_(film)')],
+    ['majestaet', 'Im Geheimdienst Ihrer Majestät', "On Her Majesty's Secret Service", 'film', null, 'lazenby', 'Klassische Reihe (1962–2002)', '1969-12-18', null, null, false, true, 142, 'Einziger Film mit George Lazenby.', W("On_Her_Majesty's_Secret_Service_(film)")],
+    ['diamantenfieber', 'Diamantenfieber', 'Diamonds Are Forever', 'film', null, 'connery', 'Klassische Reihe (1962–2002)', '1971-12-14', null, null, false, true, 120, 'Connerys letzter Eon-Film.', W('Diamonds_Are_Forever_(film)')],
+    ['leben-sterben', 'Leben und sterben lassen', 'Live and Let Die', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1973-06-27', null, null, false, true, 121, 'Erster Film mit Roger Moore.', W('Live_and_Let_Die_(film)')],
+    ['goldener-colt', 'Der Mann mit dem goldenen Colt', 'The Man with the Golden Gun', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1974-12-18', null, null, false, true, 125, 'Zweiter Moore-Film.', W('The_Man_with_the_Golden_Gun_(film)')],
+    ['spion', 'Der Spion, der mich liebte', 'The Spy Who Loved Me', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1977-07-07', null, null, false, true, 125, 'Dritter Moore-Film.', W('The_Spy_Who_Loved_Me_(film)')],
+    ['moonraker', 'Moonraker – Streng geheim', 'Moonraker', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1979-06-26', null, null, false, true, 126, 'Vierter Moore-Film.', W('Moonraker_(film)')],
+    ['toedliche-mission', 'In tödlicher Mission', 'For Your Eyes Only', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1981-06-24', null, null, false, true, 127, 'Fünfter Moore-Film.', W('For_Your_Eyes_Only_(film)')],
+    ['octopussy', 'Octopussy', 'Octopussy', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1983-06-06', null, null, false, true, 131, 'Sechster Moore-Film.', W('Octopussy')],
+    ['angesicht', 'Im Angesicht des Todes', 'A View to a Kill', 'film', null, 'moore', 'Klassische Reihe (1962–2002)', '1985-05-15', null, null, false, true, 131, 'Moores letzter Bond-Film.', W('A_View_to_a_Kill')],
+    ['hauch', 'Der Hauch des Todes', 'The Living Daylights', 'film', null, 'dalton', 'Klassische Reihe (1962–2002)', '1987-06-29', null, null, false, true, 131, 'Erster Film mit Timothy Dalton.', W('The_Living_Daylights')],
+    ['lizenz', 'Lizenz zum Töten', 'Licence to Kill', 'film', null, 'dalton', 'Klassische Reihe (1962–2002)', '1989-06-13', null, null, false, true, 133, 'Daltons zweiter und letzter Bond-Film.', W('Licence_to_Kill')],
+    ['goldeneye', 'GoldenEye', 'GoldenEye', 'film', null, 'brosnan', 'Klassische Reihe (1962–2002)', '1995-11-13', null, null, false, true, 130, 'Erster Film mit Pierce Brosnan.', W('GoldenEye')],
+    ['morgen', 'Der Morgen stirbt nie', 'Tomorrow Never Dies', 'film', null, 'brosnan', 'Klassische Reihe (1962–2002)', '1997-12-09', null, null, false, true, 119, 'Zweiter Brosnan-Film.', W('Tomorrow_Never_Dies')],
+    ['welt', 'Die Welt ist nicht genug', 'The World Is Not Enough', 'film', null, 'brosnan', 'Klassische Reihe (1962–2002)', '1999-11-08', null, null, false, true, 128, 'Dritter Brosnan-Film.', W('The_World_Is_Not_Enough')],
+    ['anderer-tag', 'Stirb an einem anderen Tag', 'Die Another Day', 'film', null, 'brosnan', 'Klassische Reihe (1962–2002)', '2002-11-20', null, null, false, true, 133, 'Brosnans letzter Bond-Film.', W('Die_Another_Day')],
+    ['casino-royale', 'Casino Royale', 'Casino Royale', 'film', null, 'craig', 'Neustart mit Daniel Craig (2006–2021)', '2006-11-14', null, null, false, true, 144, 'Neustart der Reihe: Bond wird 00-Agent.', W('Casino_Royale_(2006_film)')],
+    ['quantum', 'Ein Quantum Trost', 'Quantum of Solace', 'film', null, 'craig', 'Neustart mit Daniel Craig (2006–2021)', '2008-10-29', null, null, false, true, 106, 'Fortsetzung von Casino Royale.', W('Quantum_of_Solace')],
+    ['skyfall', 'Skyfall', 'Skyfall', 'film', null, 'craig', 'Neustart mit Daniel Craig (2006–2021)', '2012-10-23', null, null, false, true, 143, 'Dritter Craig-Film; Teil der durchgehenden Craig-Geschichte.', JBD],
+    ['spectre', 'Spectre', 'Spectre', 'film', null, 'craig', 'Neustart mit Daniel Craig (2006–2021)', '2015-10-26', null, null, false, true, 148, 'Fortsetzung von Skyfall.', W('Spectre_(2015_film)')],
+    ['keine-zeit', 'Keine Zeit zu sterben', 'No Time to Die', 'film', null, 'craig', 'Neustart mit Daniel Craig (2006–2021)', '2021-09-28', 'fünf Jahre nach Spectre', null, false, true, 163, 'Fortsetzung von Spectre und Craigs letzter Bond-Film.', W('No_Time_to_Die')]
+  ]
+};
+
 // ------------------------------------------------------------------------------------------------ Motive und Abhaengigkeiten
 // Motive: eigene einfache Zeichnungen (site/shared/watchlist.js, MOTIVE), keine Logos oder Marken-Nachzeichnungen.
 const MOTIV = {
@@ -391,7 +495,10 @@ const MOTIV = {
   dc: { reihe: 'raute', justice: 'raute', wonder: 'krone', aquaman: 'dreizack', shazam: 'blitz', squad: 'zielscheibe', einzel: 'spot', superman: 'umhang', monster: 'flicken', lanterns: 'laterne' },
   monsterverse: { reihe: 'zacken', kong: 'insel', godzilla: 'zacken', monarch: 'radar', titanen: 'faust' },
   conjuring: { reihe: 'kerze', nonne: 'kerze', annabelle: 'puppe', conjuring: 'haus' },
-  'fast-furious': { reihe: 'lenkrad', haupt: 'lenkrad', tokio: 'drift', hobbs: 'faust' }
+  'fast-furious': { reihe: 'lenkrad', haupt: 'lenkrad', tokio: 'drift', hobbs: 'faust' },
+  transformers: { reihe: 'zahnrad', bay: 'zahnrad', bumblebee: 'wabe', one: 'funke' },
+  'vampire-diaries': { reihe: 'mond', tvd: 'mond', originals: 'lilie', legacies: 'schule' },
+  'james-bond': { reihe: 'fliege', connery: 'fliege', lazenby: 'ring', moore: 'martini', dalton: 'uhr', brosnan: 'satellit', craig: 'karte' }
 };
 // Abhaengigkeiten fuer die Ansicht "Zeitstraenge": ziel: [[quelle, art], ...]
 //   f = Fortsetzung (Teil 2 nach Teil 1, naechste Staffel, "setzt ... fort")
@@ -429,12 +536,20 @@ const ABH = {
     { 'godzilla-vs-kong': [['kong-skull-island', 'b'], ['godzilla-kotm', 'b']], 'skull-island-s1': [['kong-skull-island', 'b']], 'monarch-s1': [['godzilla-2014', 'b']] }),
   conjuring: mischen(kette(['conjuring-1', 'conjuring-2', 'conjuring-3', 'conjuring-4']), kette(['the-nun', 'the-nun-2']),
     { annabelle: [['conjuring-1', 'b']], 'annabelle-2': [['annabelle', 'b']], 'annabelle-3': [['annabelle-2', 'f']], 'the-nun': [['conjuring-2', 'b']] }),
-  'fast-furious': mischen(kette(['ff-1', 'ff-2', 'ff-4', 'ff-5', 'ff-6', 'ff-7', 'ff-8', 'ff-9', 'ff-10']), { 'ff-7': [['tokyo-drift', 'a']] })
+  'fast-furious': mischen(kette(['ff-1', 'ff-2', 'ff-4', 'ff-5', 'ff-6', 'ff-7', 'ff-8', 'ff-9', 'ff-10']), { 'ff-7': [['tokyo-drift', 'a']] }),
+  // Transformers: "sequel to" laut Einzelartikeln; Bumblebee -> Aufstieg der Bestien ebenso
+  transformers: mischen(kette(['tf-1', 'tf-2', 'tf-3', 'tf-4', 'tf-5']), kette(['bumblebee', 'bestien'])),
+  // Vampire Diaries: Staffeln je Serie; The Originals aus dem Backdoor-Pilot in TVD 4; Crossover TVD 7 -> Originals 3 (Anschluss);
+  // Legacies als Ableger von The Originals (Staffel 5 als weicher Backdoor-Pilot)
+  'vampire-diaries': mischen(kette(['tvd-s1', 'tvd-s2', 'tvd-s3', 'tvd-s4', 'tvd-s5', 'tvd-s6', 'tvd-s7', 'tvd-s8']), kette(['to-s1', 'to-s2', 'to-s3', 'to-s4', 'to-s5']),
+    kette(['lg-s1', 'lg-s2', 'lg-s3', 'lg-s4']), { 'to-s1': [['tvd-s4', 'b']], 'to-s3': [['tvd-s7', 'a']], 'lg-s1': [['to-s5', 'b']] }),
+  // Bond: nur die Craig-Filme haengen zusammen (en: "sequel to" bei Quantum, Spectre, Keine Zeit; de: durchgehende Geschichte -> Skyfall baut auf)
+  'james-bond': mischen(kette(['casino-royale', 'quantum']), kette(['skyfall', 'spectre', 'keine-zeit']), { skyfall: [['quantum', 'b']] })
 };
 const ART = { f: 'fortsetzung', b: 'baut_auf', a: 'anschluss' };
 
 // ------------------------------------------------------------------------------------------------ Ausgabe
-const REIHEN = [mcu, dc, starwars, xmen, hp, hdr, monsterverse, conjuring, fastfurious];
+const REIHEN = [mcu, dc, starwars, xmen, hp, hdr, monsterverse, conjuring, fastfurious, transformers, tvd, bond];
 const KEYS = ['id', 'titel', 'original', 'typ', 'staffel', 'unterreihe', 'aera', 'erschienen', 'spielt', 'spielt_jahr', 'optional', 'chrono', 'laufzeit_min', 'grund', 'quelle'];
 fs.mkdirSync(ZIEL, { recursive: true });
 const index = [];

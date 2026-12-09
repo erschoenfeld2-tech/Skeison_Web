@@ -173,6 +173,17 @@
     kerze: '<path fill="G" stroke="none" d="M16 2.5c2.6 3 3.4 5.4 2.6 7.3-.5 1.3-1.5 2-2.6 2s-2.1-.7-2.6-2c-.8-1.9 0-4.3 2.6-7.3z"/><rect x="11.5" y="14" width="9" height="13" rx="1.5"/><path d="M8 28.5h16M16 12v2"/>',
     lenkrad: '<circle cx="16" cy="16" r="12.5" stroke-width="3"/><circle cx="16" cy="16" r="3.4" fill="G" stroke="none"/><path d="M4 14.5c4-1 8-1.5 12-1.5s8 .5 12 1.5M16 19.4v9.1" stroke-width="2.6"/>',
     drift: '<path d="M3 27c8 0 10-8 14-12s8-6 12-6" stroke-width="3"/><path d="M3 21c6 0 8-6 11-9s6-5 9-5" stroke-width="1.6" stroke-dasharray="2 3"/><circle cx="25" cy="23" r="4" fill="G" stroke="none"/>',
+    zahnrad: '<path d="M14 3h4l.7 3.4 2.6 1.1 2.9-1.9 2.8 2.8-1.9 2.9 1.1 2.6L29.6 14v4l-3.4.7-1.1 2.6 1.9 2.9-2.8 2.8-2.9-1.9-2.6 1.1L18 29.6h-4l-.7-3.4-2.6-1.1-2.9 1.9-2.8-2.8 1.9-2.9-1.1-2.6L2.4 18v-4l3.4-.7 1.1-2.6-1.9-2.9 2.8-2.8 2.9 1.9 2.6-1.1z"/><circle cx="16" cy="16" r="4.5" fill="G" stroke="none"/>',
+    wabe: '<path d="M10 4l6 3.5v7L10 18l-6-3.5v-7zM22 4l6 3.5v7L22 18l-6-3.5"/><path fill="G" stroke="none" d="M16 15l6 3.5v7L16 29l-6-3.5v-7z"/>',
+    funke: '<path fill="G" stroke="none" d="M16 2l2.6 10.4L29 16l-10.4 2.6L16 30l-2.6-11.4L3 16l10.4-3.6z"/><path d="M25 4l1 2.6L28.5 7l-2.5 1-1 2.5-1-2.5L21.5 7l2.5-.4z" stroke-width="1.4"/>',
+    mond: '<path fill="G" stroke="none" d="M20 3.5a12.5 12.5 0 1 0 8.6 19.9A10.5 10.5 0 0 1 20 3.5z"/><path d="M7 26c2-1.5 3-3.5 3-6M24 8l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" stroke-width="1.4"/>',
+    lilie: '<path fill="G" stroke="none" d="M16 3c3.5 3.5 3.8 8.5 0 14-3.8-5.5-3.5-10.5 0-14z"/><path d="M15 17c-2-4-7.5-5-9.5-2s1 6 4.5 4.5M17 17c2-4 7.5-5 9.5-2s-1 6-4.5 4.5M10.5 19.5h11M16 19.5V29M12.5 29h7"/>',
+    schule: '<path d="M4 13L16 5l12 8M6 13v14h20V13M3 27h26"/><path fill="G" stroke="none" d="M13 27v-7a3 3 0 0 1 6 0v7z"/><circle cx="16" cy="12.5" r="2"/>',
+    fliege: '<path fill="G" stroke="none" d="M3 9.5l10 4.5v4L3 22.5zM29 9.5L19 14v4l10 4.5z"/><rect x="12.5" y="12.5" width="7" height="7" rx="2"/>',
+    martini: '<path d="M4 6h24L16 18zM16 18v10M10 28.5h12"/><path fill="G" stroke="none" d="M8.5 9h15L16 16.5z"/><circle cx="21" cy="5" r="2.4" fill="G" stroke="none"/>',
+    uhr: '<rect x="11" y="2.5" width="10" height="6" rx="1.5"/><rect x="11" y="23.5" width="10" height="6" rx="1.5"/><circle cx="16" cy="16" r="8.5" stroke-width="2.6"/><path d="M16 11v5l3.5 2.2" stroke="G"/><circle cx="16" cy="16" r="1.4" fill="G" stroke="none"/>',
+    satellit: '<path d="M12 12l8 8M6.5 17.5l8-8M8.5 6.5l-4 4 3 3 4-4zM23.5 21.5l-4 4 3 3 4-4z"/><circle cx="16" cy="16" r="3" fill="G" stroke="none"/><path d="M22 4.5a6 6 0 0 1 5.5 5.5M21 8a3 3 0 0 1 3 3" stroke-width="1.6"/>',
+    karte: '<rect x="6" y="3" width="17" height="24" rx="2.5" transform="rotate(-8 14 15)"/><path fill="G" stroke="none" d="M15.5 9.5c2.5 3 5.5 4.5 5.5 7a2.6 2.6 0 0 1-4.6 1.7l.8 3.3h-3.4l.8-3.3a2.6 2.6 0 0 1-4.6-1.7c0-2.5 3-4 5.5-7z"/>',
     tuer: '<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="8.5" stroke-width="1.4"/><path d="M16 3.5v25" stroke-width="1.4"/><circle cx="16" cy="16" r="2.4" fill="G" stroke="none"/>'
   };
   var symN = 0;
@@ -261,7 +272,7 @@
         '<button type="button" class="wl-btn" data-w="add">+ Reihe hinzufügen</button></div>';
       if (!rs.length) {
         h += '<div class="wl-empty"><span class="wl-empty-ico" aria-hidden="true">🎬</span><div><b>Noch keine Reihe ausgewählt</b>' +
-          '<p class="wl-muted">MCU, DC, Star Wars, X-Men, Harry Potter, Mittelerde, MonsterVerse, Conjuring oder Fast & Furious: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
+          '<p class="wl-muted">MCU, DC, Star Wars, X-Men, Harry Potter, Mittelerde, MonsterVerse, Conjuring, Fast & Furious, Transformers, Vampire Diaries oder James Bond: Wähle eine Reihe und sieh, in welcher Reihenfolge du schauen kannst.</p></div>' +
           '<button type="button" class="wl-btn" data-w="add">Reihe auswählen</button></div></div>';
         return h;
       }

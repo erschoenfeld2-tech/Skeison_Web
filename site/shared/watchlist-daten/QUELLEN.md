@@ -145,3 +145,48 @@ nicht offiziell dazu und fehlt.
 **Unsicher:** Die Stelle von Hobbs & Shaw (zwischen Teil 8 und 9) ergibt sich nur aus der Reihenfolge der deutschen
 Chronologie-Liste, nicht aus einem ausdrücklichen Satz. Kurzfilme und Spy Racers nicht enthalten. Fortsetzungs-Pfeile
 der Hauptreihe folgen der Nummerierung.
+
+## Nachtrag 9.12.2026 (spät): Laufzeiten DC und Conjuring
+
+Laufzeiten der Filme jetzt aus der Infobox der englischen Einzelartikel (z. B. https://en.wikipedia.org/wiki/Man_of_Steel_(film),
+https://en.wikipedia.org/wiki/The_Conjuring), abgerufen als Wikitext. Serien bleiben ohne Laufzeit.
+
+## Transformers (`transformers.json`)
+
+- https://en.wikipedia.org/wiki/Transformers_(film_series) (US-Starts der sieben Realfilme, Laufzeiten in der Infobox)
+- Einzelartikel: Bumblebee (film) („Set in 1987“), Transformers: Rise of the Beasts („Set in 1994“, „sequel to Bumblebee“),
+  Revenge of the Fallen / Dark of the Moon / Age of Extinction („four years later“) / The Last Knight („sequel to …“), Transformers One
+- https://de.wikipedia.org/wiki/Transformers_(Filmreihe) (deutsche Titel)
+
+**Unsicher:** Handlungsjahre der Bay-Filme nennen die Artikel nicht. Ob Transformers One zur selben Filmwelt gehört, steht nur als
+Meldung von 2017 im Artikel → optional, ohne feste Einordnung. Kurzfilme fehlen.
+
+## Vampire Diaries, The Originals, Legacies (`vampire-diaries.json`)
+
+- https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes, …/List_of_The_Originals_episodes, …/List_of_Legacies_episodes
+  (Staffeln, Folgenzahl, Erstausstrahlung USA)
+- https://en.wikipedia.org/wiki/The_Originals_(TV_series) (Ableger, Backdoor-Pilot, Staffel 4 fünf / Staffel 5 sieben Jahre später,
+  Staffel 5 als weicher Backdoor-Pilot für Legacies), https://en.wikipedia.org/wiki/Legacies_(TV_series) („Two years after … The Originals“)
+- Staffelartikel: The Vampire Diaries season 4 (Folge 20 „The Originals“, 25.4.2013), season 7 und The Originals season 3
+  (Crossover: TVD 7×14 „Moonlight on the Bayou“ → TO 3×14 „A Streetcar Named Desire“, beide 26.2.2016)
+- de.wikipedia Vampire Diaries, The Originals (Fernsehserie), Legacies (deutsche Titel)
+
+**Unsicher:** Die Reihenfolge der parallel laufenden Staffeln folgt nur der US-Erstausstrahlung (Staffelstart), keine offizielle
+Sehreihenfolge. Handlungsjahre nicht angegeben.
+
+## James Bond 007 (`james-bond.json`)
+
+- https://en.wikipedia.org/wiki/James_Bond_in_film (Tabelle der 25 Eon-Filme mit Darsteller)
+- Einzelartikel je Film: Infobox (erstes Datum, Laufzeit); „sequel to“ bei Quantum of Solace, Spectre, No Time to Die
+- https://de.wikipedia.org/wiki/James_Bond (deutsche Titel; „Craig-Filme erzählen eine übergreifende Geschichte“, ältere Filme
+  mit kaum Bezügen)
+
+**Unsicher:** Erscheinungsdatum ist das erste Datum der Infobox, teils eine Premiere (z. B. Feuerball: Tokio). Skyfall baut nur laut
+der deutschen Zusammenfassung auf Ein Quantum Trost auf (kein „sequel to“). Nicht-Eon-Filme fehlen bewusst.
+
+## Abruf
+
+Alle Seiten am 9.12.2026 als Wikitext (`index.php?action=raw`) abgerufen. Die API (`api.php`) antwortete nach einigen Abrufen
+mit **HTTP 429 (Too Many Requests, Ratenbegrenzung von Wikimedia)**; mit Pausen und über `action=raw` ging es danach.
+`de.wikipedia.org/wiki/The_Originals` ist eine Begriffsklärung (richtig: „The Originals (Fernsehserie)“),
+„Liste der James-Bond-Filme“ gibt es auf de.wikipedia nicht (HTTP 404).

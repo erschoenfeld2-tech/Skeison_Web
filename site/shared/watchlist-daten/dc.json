@@ -5,7 +5,7 @@
  "kuerzel": "DC",
  "motiv": "raute",
  "beschreibung": "Das DC Extended Universe (2013–2023) und das neue DC Universe von James Gunn ab 2024.",
- "hinweis": "Zwei getrennte Welten: das DC Extended Universe (2013–2023) und das neue DC Universe (ab Dezember 2024, Kapitel 1 „Gods and Monsters“), laut Wikipedia ein „Soft Reboot“. The Suicide Squad und Peacemaker Staffel 1 gelten weitgehend auch im neuen DCU. Die DCEU-Filme nennen laut Wikipedia selten genaue Jahre; die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost Kingdom und The Flash ist darum nur ungefähr. Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten sind noch nicht belegt.",
+ "hinweis": "Zwei getrennte Welten: das DC Extended Universe (2013–2023) und das neue DC Universe (ab Dezember 2024, Kapitel 1 „Gods and Monsters“), laut Wikipedia ein „Soft Reboot“. The Suicide Squad und Peacemaker Staffel 1 gelten weitgehend auch im neuen DCU. Die DCEU-Filme nennen laut Wikipedia selten genaue Jahre; die Reihenfolge von Shazam! Fury of the Gods, Aquaman and the Lost Kingdom und The Flash ist darum nur ungefähr. Im DCU spielt Clayface (2026) als erster Film nicht in Erscheinungsreihenfolge. Joker, The Batman und The Penguin gehören zu „DC Elseworlds“ und sind nicht enthalten. Laufzeiten aus den Infoboxen der englischen Einzelartikel.",
  "standard": "chrono",
  "stand": "2026-12-09",
  "theme": {
@@ -94,7 +94,7 @@
    "optional": false,
    "chrono_pos": 1,
    "release_pos": 4,
-   "laufzeit_min": null,
+   "laufzeit_min": 141,
    "grund": "Spielt im Ersten Weltkrieg und ist damit der früheste DCEU-Film, obwohl er erst 2017 erschien.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -113,7 +113,7 @@
    "optional": false,
    "chrono_pos": 2,
    "release_pos": 9,
-   "laufzeit_min": null,
+   "laufzeit_min": 151,
    "grund": "Spielt 1984, also lange vor Man of Steel.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe",
    "voraussetzungen": [
@@ -138,7 +138,7 @@
    "optional": false,
    "chrono_pos": 3,
    "release_pos": 1,
-   "laufzeit_min": null,
+   "laufzeit_min": 143,
    "grund": "Der erste DCEU-Film; laut Wikipedia spielt er nach Wonder Woman und Wonder Woman 1984.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -157,7 +157,7 @@
    "optional": false,
    "chrono_pos": 4,
    "release_pos": 2,
-   "laufzeit_min": null,
+   "laufzeit_min": 151,
    "grund": "Spielt 18 Monate nach Man of Steel.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -176,7 +176,7 @@
    "optional": false,
    "chrono_pos": 5,
    "release_pos": 3,
-   "laufzeit_min": null,
+   "laufzeit_min": 123,
    "grund": "Spielt etwa ein Jahr nach Supermans Tod in Batman v Superman.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -195,7 +195,7 @@
    "optional": false,
    "chrono_pos": 6,
    "release_pos": 5,
-   "laufzeit_min": null,
+   "laufzeit_min": 120,
    "grund": "Spielt etwa zwei Jahre nach Supermans Tod in Batman v Superman.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -214,7 +214,7 @@
    "optional": true,
    "chrono_pos": 7,
    "release_pos": 10,
-   "laufzeit_min": null,
+   "laufzeit_min": 242,
    "grund": "Die Fassung von Zack Snyder erzählt die Geschichte von Justice League neu. Wikipedia führt sie als eigenen Eintrag; für die Reihenfolge reicht eine der beiden Fassungen.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -233,7 +233,7 @@
    "optional": false,
    "chrono_pos": 8,
    "release_pos": 6,
-   "laufzeit_min": null,
+   "laufzeit_min": 143,
    "grund": "Spielt laut Hauptdarsteller Jason Momoa direkt nach Zack Snyder’s Justice League.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -252,7 +252,7 @@
    "optional": false,
    "chrono_pos": 9,
    "release_pos": 7,
-   "laufzeit_min": null,
+   "laufzeit_min": 132,
    "grund": "Spielt zur Weihnachtszeit 2018, nach Aquaman.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -271,7 +271,7 @@
    "optional": false,
    "chrono_pos": 10,
    "release_pos": 8,
-   "laufzeit_min": null,
+   "laufzeit_min": 109,
    "grund": "Harley Quinn nach Suicide Squad; spielt 2020.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -290,7 +290,7 @@
    "optional": false,
    "chrono_pos": 11,
    "release_pos": 11,
-   "laufzeit_min": null,
+   "laufzeit_min": 132,
    "grund": "Eigenständige Fortsetzung von Suicide Squad (2016); gilt laut Wikipedia weitgehend auch im neuen DCU.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe",
    "voraussetzungen": [
@@ -340,7 +340,7 @@
    "optional": false,
    "chrono_pos": 13,
    "release_pos": 13,
-   "laufzeit_min": null,
+   "laufzeit_min": 125,
    "grund": "Spielt laut einem Zeitungs-Hinweis im Film kurz nach Peacemaker.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -359,7 +359,7 @@
    "optional": false,
    "chrono_pos": 14,
    "release_pos": 14,
-   "laufzeit_min": null,
+   "laufzeit_min": 130,
    "grund": "Spielt etwa zwei Jahre nach Shazam!.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe",
    "voraussetzungen": [
@@ -384,7 +384,7 @@
    "optional": false,
    "chrono_pos": 15,
    "release_pos": 17,
-   "laufzeit_min": null,
+   "laufzeit_min": 124,
    "grund": "Spielt vier Jahre nach Aquaman. Wo genau er zwischen den letzten DCEU-Filmen liegt, sagt die Quelle nicht.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe",
    "voraussetzungen": [
@@ -409,7 +409,7 @@
    "optional": false,
    "chrono_pos": 16,
    "release_pos": 15,
-   "laufzeit_min": null,
+   "laufzeit_min": 144,
    "grund": "Spielt 2023 und in einer anderen Zeitlinie 2013; setzt die Zeitlinie zurück.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -428,7 +428,7 @@
    "optional": false,
    "chrono_pos": 17,
    "release_pos": 16,
-   "laufzeit_min": null,
+   "laufzeit_min": 127,
    "grund": "Laut Wikipedia der letzte Film der DCEU-Zeitleiste; Jaime Reyes kommt im neuen DCU wieder.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Extended_Universe"
   },
@@ -447,7 +447,7 @@
    "optional": false,
    "chrono_pos": 18,
    "release_pos": 23,
-   "laufzeit_min": null,
+   "laufzeit_min": 108,
    "grund": "Laut Wikipedia der erste DCU-Film, der nicht in Erscheinungsreihenfolge spielt: vor Creature Commandos und Superman.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Universe_(franchise)"
   },
@@ -485,7 +485,7 @@
    "optional": false,
    "chrono_pos": 20,
    "release_pos": 19,
-   "laufzeit_min": null,
+   "laufzeit_min": 129,
    "grund": "Der eigentliche Start des neuen DCU; Superman ist zu dem Zeitpunkt seit drei Jahren bekannt.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Universe_(franchise)"
   },
@@ -529,7 +529,7 @@
    "optional": false,
    "chrono_pos": 22,
    "release_pos": 21,
-   "laufzeit_min": null,
+   "laufzeit_min": 108,
    "grund": "Spielt zwischen Superman und dem kommenden Man of Tomorrow.",
    "quelle": "https://en.wikipedia.org/wiki/DC_Universe_(franchise)",
    "voraussetzungen": [

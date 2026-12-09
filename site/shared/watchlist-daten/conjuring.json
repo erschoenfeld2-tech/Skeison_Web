@@ -5,7 +5,7 @@
  "kuerzel": "CJ",
  "motiv": "kerze",
  "beschreibung": "Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.",
- "hinweis": "Alle neun Filme spielen laut englischer Wikipedia zwischen 1952 und 1986; die Reihenfolge folgt deren Zeitleisten-Tabelle. Die deutsche Wikipedia nennt für einzelne Filme abweichende Jahre. Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten sind noch nicht belegt.",
+ "hinweis": "Alle neun Filme spielen laut englischer Wikipedia zwischen 1952 und 1986; die Reihenfolge folgt deren Zeitleisten-Tabelle. Die deutsche Wikipedia nennt für einzelne Filme abweichende Jahre. Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten aus den Infoboxen der englischen Einzelartikel.",
  "standard": "chrono",
  "stand": "2026-12-09",
  "theme": {
@@ -52,7 +52,7 @@
    "optional": false,
    "chrono_pos": 1,
    "release_pos": 5,
-   "laufzeit_min": null,
+   "laufzeit_min": 96,
    "grund": "Spielt 1952 und ist damit der früheste Film; Ableger von Conjuring 2 (der Dämon Valak).",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -77,7 +77,7 @@
    "optional": false,
    "chrono_pos": 2,
    "release_pos": 8,
-   "laufzeit_min": null,
+   "laufzeit_min": 110,
    "grund": "Fortsetzung von The Nun; spielt 1956.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -103,7 +103,7 @@
    "optional": false,
    "chrono_pos": 3,
    "release_pos": 4,
-   "laufzeit_min": null,
+   "laufzeit_min": 110,
    "grund": "Vorgeschichte zu Annabelle; spielt 1958.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -128,7 +128,7 @@
    "optional": false,
    "chrono_pos": 4,
    "release_pos": 2,
-   "laufzeit_min": null,
+   "laufzeit_min": 99,
    "grund": "Ableger von Conjuring, spielt laut Zeitleiste 1970 und damit vor dem ersten Conjuring-Fall.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -154,7 +154,7 @@
    "optional": false,
    "chrono_pos": 5,
    "release_pos": 1,
-   "laufzeit_min": null,
+   "laufzeit_min": 112,
    "grund": "Der erste Film der Reihe; spielt 1971.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe"
   },
@@ -174,7 +174,7 @@
    "optional": false,
    "chrono_pos": 6,
    "release_pos": 6,
-   "laufzeit_min": null,
+   "laufzeit_min": 106,
    "grund": "Dritter Annabelle-Film; spielt nach Annabelle und Conjuring.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -200,7 +200,7 @@
    "optional": false,
    "chrono_pos": 7,
    "release_pos": 3,
-   "laufzeit_min": null,
+   "laufzeit_min": 134,
    "grund": "Fortsetzung von Conjuring; der Fall in Enfield bei London.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -226,7 +226,7 @@
    "optional": false,
    "chrono_pos": 8,
    "release_pos": 7,
-   "laufzeit_min": null,
+   "laufzeit_min": 112,
    "grund": "Dritter Film der Hauptreihe; spielt 1981 rund um einen Gerichtsprozess.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
@@ -252,7 +252,7 @@
    "optional": false,
    "chrono_pos": 9,
    "release_pos": 9,
-   "laufzeit_min": null,
+   "laufzeit_min": 135,
    "grund": "Vierter Film der Hauptreihe; spielt 1986.",
    "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
    "voraussetzungen": [
