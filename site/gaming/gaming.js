@@ -935,7 +935,9 @@
     var outfit = sk && sk.groups ? (sk.groups.filter(function (g) { return g.kind === 'outfit'; })[0] || {}).items : null, o1 = outfit && outfit[0];
     var fig = $('figFn'), box = fig.closest('.fig'), big = o1 && o1.id ? 'https://fortnite-api.com/images/cosmetics/br/' + String(o1.id).toLowerCase() + '/featured.png' : '';
     $('figFnName').querySelector('b').textContent = o1 ? o1.name : f && f.name ? f.name : 'Fortnite';
-    $('figFnName').querySelector('span').textContent = o1 ? 'Outfit' : 'Battle Royale';
+    $('figFnName').querySelector('span').textContent = o1 ? ['Outfit', o1.rarity].filter(Boolean).join(' · ') : 'Battle Royale';
+    // Hintergrund der Figur: Verlauf in der Farbe der Seltenheit bzw. Reihe
+    if (o1 && o1.color) box.style.setProperty('--fr', o1.color); else box.style.removeProperty('--fr');
     if (!big) { fig.hidden = true; box.classList.remove('has-img'); fig.removeAttribute('src'); fig.removeAttribute('data-want'); return; }
     if (fig.getAttribute('data-want') === big) return;
     fig.setAttribute('data-want', big);
