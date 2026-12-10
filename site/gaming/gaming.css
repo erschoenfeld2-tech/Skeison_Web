@@ -1,5 +1,10 @@
 /* Gaming-Profil: kurzer Einstieg, darunter die "Buehne" (ein Spiel pro Ansicht mit Hauptfigur und Zahlen), Discord */
-:root { --val: #ff4655; --fn: #a259ff; --steam: #66c0f4; --mc: #5d9c32; --sat: #fa9549; }
+:root { --val: #ff4655; --fn: #a259ff; --steam: #66c0f4; --mc: #5d9c32; --sat: #fa9549;
+  /* Grau wie die Hauptseite (home.css) statt Nachtblau, nie Schwarz; dieselben Toene wie das Einstellungs-Fenster (editor.css) */
+  --gp-grund: #161615; --gp-karte: #1e1e1c; --gp-hoch: #272725; --gp-linie: #34332f;
+  --bg: var(--gp-grund); --panel: var(--gp-karte); --panel2: var(--gp-hoch); --line: var(--gp-linie); --text: #ecebe6; --muted: #a09e96; --shadow: rgba(0,0,0,.5); }
+/* Hintergrund-Schimmer oben (fx.css) ohne Blau, passend zum Grau */
+html:not([data-mode="light"]) .fx-bg i:nth-child(1) { --c: rgba(236, 235, 230, .05); }
 html[data-mode="light"] { --fn: #7a32d6; --steam: #1b78b8; --mc: #3f7a1d; --val: #e02f40; --sat: #c96a1c; }
 .crumbs { margin: 4px 0 14px; font-size: .88rem; color: var(--muted); display: flex; gap: 8px; } .crumbs a { color: var(--muted); text-decoration: none; } .crumbs a:hover { color: var(--text); }
 
