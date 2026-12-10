@@ -3,8 +3,8 @@
    (am Handy als Blatt von unten). Hell ueber html[data-mode="light"] (assets/mode.js). Eigene Variablen,
    damit alles in Wunschliste (Designs), Haushalt, Games und Cobblemon gleich aussieht. */
 .skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast {
-  /* Grau statt Schwarz (Wunsch Eric: Hintergrund nie schwarz, weicherer Kontrast) */
-  --skk-bg: #2b2c30; --skk-panel: #35363b; --skk-panel2: #3f4046; --skk-line: #4c4d54; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
+  /* Grau der Hauptseite statt Schwarz (Wunsch Eric: Hintergrund nie schwarz), gleiche Toene wie Gaming */
+  --skk-bg: #161615; --skk-panel: #1e1e1c; --skk-panel2: #272725; --skk-line: #34332f; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
   --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #eeede8; --skk-muted: #bab8b0; --skk-bad: #ff6b6b;
   --skk-font: system-ui, "Segoe UI", Roboto, sans-serif;
 }
