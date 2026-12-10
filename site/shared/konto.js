@@ -77,12 +77,17 @@
       });
     }).catch(function () { return prof; });
   }
+  // Symbole der Wunschliste koennen eine Farbe tragen: "★|#ff4d6d"
+  function glyphOf(v) {
+    v = String(v || '🙂'); var i = v.indexOf('|');
+    return i > 0 && /^#[0-9a-fA-F]{6}$/.test(v.slice(i + 1)) ? '<i style="font-style:normal;color:' + v.slice(i + 1) + '">' + esc(v.slice(0, i)) + '</i>' : esc(v);
+  }
   function avatar(p, cls) {
     cls = 'skk-av' + (cls ? ' ' + cls : '');
     if (!p) return '<span class="' + cls + ' skk-av-anon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></span>';
     var pic = p.avatar_url && /\/storage\/v1\/object\/public\/avatars\//.test(p.avatar_url);
     return '<span class="' + cls + '" style="--skk-c:' + esc(p.color || '#ffcb05') + '" aria-hidden="true">' +
-      (pic ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : esc(p.avatar || '🙂')) + '</span>';
+      (pic ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : glyphOf(p.avatar)) + '</span>';
   }
 
   // ---------------------------------------------------------------- Fenster (ein <dialog> fuer alles)
@@ -136,40 +141,114 @@
 
   // ---------------------------------------------------------------- Konto-Fenster
   var logoutFn = null;   // Seiten mit eigener Abmeldung (Haushalt, Games: App-Bruecke, Warteschlange) haengen sich hier ein
-  function profileHref() { return AREA_KEY === 'wunschliste' ? './?seite=profil' : ROOT + 'wunschliste/?seite=profil'; }
-  function modeSeg() {
+  function modeSeg(bare) {
     if (!window.WLMode) return '';
     var cur = WLMode.get();
-    return '<div class="skk-sec"><p class="skk-label">Darstellung</p><div class="skk-seg" role="radiogroup" aria-label="Darstellung">' +
+    return (bare ? '' : '<div class="skk-sec"><p class="skk-label">Darstellung</p>') + '<div class="skk-seg" role="radiogroup" aria-label="Darstellung">' +
       [['auto', 'Wie Gerät'], ['light', '☀️ Hell'], ['dark', '🌙 Dunkel']].map(function (o) {
         var on = cur === o[0];
         return '<button type="button" role="radio" aria-checked="' + on + '" data-mode="' + o[0] + '"' + (on ? ' class="on"' : '') + '>' + o[1] + '</button>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' + (bare ? '' : '</div>');
   }
   function row(ic, t, sub, attr) {
     return '<' + (attr.indexOf('href=') === 0 ? 'a ' : 'button type="button" ') + attr + ' class="skk-row"><span class="skk-ic" aria-hidden="true">' + ic + '</span>' +
       '<span class="skk-rt"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="skk-chev" aria-hidden="true">›</span>' +
       (attr.indexOf('href=') === 0 ? '</a>' : '</button>');
   }
+  // ---------------------------------------------------------------- Profil-Fenster ("Dein Profil")
+  // Ein Fenster fuer alle Bereiche: Konto, Personen, "In diesem Bereich" (setArea), Allgemein und fuer Admins das Admin-Panel.
+  // Die Unterfenster (Profil bearbeiten, Ueber mich, Passwort, Sichtbarkeit, Admin) stehen in shared/konto-profil.js und
+  // werden erst beim ersten Oeffnen geladen; Personen kommt aus shared/meine-leute.js.
+  // Seiten, die vor diesem Skript laden, legen ihre Zeilen in window.SkKontoArea ab (siehe setArea)
+  var area = window.SkKontoArea || null, extra = { code: null, admin: null, req: 0 };
+  function loadScript(file, test) {
+    if (test()) return Promise.resolve();
+    var src = ROOT + file + (me && me.src && me.src.indexOf('?') > 0 ? me.src.slice(me.src.indexOf('?')) : '');
+    var tag = Array.prototype.filter.call(document.scripts, function (s) { return s.src.indexOf(ROOT + file) === 0; })[0];
+    return new Promise(function (ok, fail) {
+      if (!tag) { tag = document.createElement('script'); tag.src = src; document.head.appendChild(tag); }
+      tag.addEventListener('load', function () { test() ? ok() : fail(new Error('load')); });
+      tag.addEventListener('error', function () { fail(new Error('load')); });
+    });
+  }
+  function sub(name, opt) {
+    return api().then(function () { return loadScript('shared/konto-profil.js', function () { return !!window.SkProfil; }); })
+      .then(function () { return SkProfil.open(name, opt || {}); })
+      .catch(function () { toast('Konnte gerade nicht geladen werden. Bitte nochmal.'); });
+  }
+  function people(tab) {
+    close();
+    return api().then(function () { return loadScript('shared/meine-leute.js', function () { return !!window.MeineLeute; }); })
+      .then(function () { MeineLeute.open({ tab: tab, href: function (p) { return ROOT + 'wunschliste/?seite=freund&id=' + p.id; }, onChange: function () { extraLoad(); } }); })
+      .catch(function () { toast('Konnte gerade nicht geladen werden. Bitte nochmal.'); });
+  }
+  // Code, Admin und offene Anfragen nachladen (zeigt das Fenster sofort und ergaenzt, sobald die Antworten da sind)
+  function extraLoad() {
+    return api().then(function (A) {
+      if (!A.user) return;
+      var uid = A.user.id;
+      return Promise.all([
+        A.rpc('wl_my_code').catch(function () { return null; }),
+        A.get('wl_admins', 'select=user_id&user_id=eq.' + uid).then(function (r) { return r.length > 0; }, function () { return false; }),
+        A.rpc('wl_my_people').then(function (rows) {
+          return (rows || []).filter(function (x) { return (x.status === 'pending' && !x.out) || (x.status === 'accepted' && x.upgrade === 'received'); }).length;
+        }, function () { return 0; })
+      ]).then(function (r) { extra = { code: r[0], admin: r[1], req: r[2], uid: uid }; paintExtra(); return extra; });
+    }).catch(function () {});
+  }
+  function paintExtra() {
+    if (!dlg || !dlg.open) return;
+    var c = $('#skkCode', dlg); if (c) { c.textContent = extra.code ? '#' + extra.code : ''; c.hidden = !extra.code; }
+    var r = $('#skkReq', dlg); if (r) { r.textContent = extra.req === 1 ? '1 Anfrage' : extra.req + ' Anfragen'; r.hidden = !extra.req; }
+    var a = $('#skkAdmin', dlg); if (a) a.hidden = !extra.admin;
+    paintDot();
+  }
+  // Gelber Punkt am Profil-Symbol, solange Anfragen offen sind
+  function paintDot() {
+    var b = slot && $('.skk-me-btn', slot); if (!b) return;
+    var d = $('.skk-dot', b);
+    if (!extra.req) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('b'); d.className = 'skk-dot'; b.appendChild(d); }
+    d.textContent = extra.req; b.title = 'Dein Profil · ' + (extra.req === 1 ? 'eine offene Anfrage' : extra.req + ' offene Anfragen');
+  }
+  function sec(label, rows, cls) {
+    return '<div class="skk-sec' + (cls ? ' ' + cls : '') + '"><p class="skk-label">' + label + '</p>' + (rows ? '<div class="skk-list">' + rows + '</div>' : '') + '</div>';
+  }
   function accountDialog() {
     var u = sessionUser(); if (!u) return loginDialog();
     var p = prof || { name: '', avatar: '🙂', color: '#ffcb05' };
-    var here = AREA_KEY;
-    open({ eyebrow: 'Ein Konto für alles', title: 'Dein Skeison-Konto', cls: 'skk-acc',
-      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName">' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small></span></div>' +
-        '<p class="skk-lead">Ein Konto für Wunschliste, Haushalt, Games, Gaming und Gruppen – du meldest dich nur einmal an.</p>' +
-        '<nav class="skk-areas" aria-label="Deine Bereiche">' + [['wunschliste/', '🎁', 'Wunschliste'], ['haushalt/', '🏠', 'Haushalt'], ['games/', '🃏', 'Games'],
-          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Gruppen']].map(function (a) {
-          var on = a[0] === here + '/';
-          return '<a href="' + ROOT + a[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + a[1] + '</span>' + a[2] + '</a>';
-        }).join('') + '</nav>' +
-        '<div class="skk-list">' +
-          row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Passwort', 'href="' + profileHref() + '"') +
+    var mine = extra.uid === u.id;
+    var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
+    open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
+      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName">' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
+          '<i class="skk-code" id="skkCode"' + (mine && extra.code ? '' : ' hidden') + '>' + (mine && extra.code ? '#' + esc(extra.code) : '') + '</i></span>' +
+          '<button type="button" class="skk-edit" data-skk="profil">✎ Bearbeiten</button></div>' +
+        sec('Konto',
+          row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Design', 'data-skk="profil"') +
+          row('🎂', 'Über mich', 'Geburtstag, Größen, Mag ich / Lieber nicht', 'data-skk="about"') +
+          row('🔒', 'Passwort &amp; Sicherheit', 'Passwort ändern, E-Mail', 'data-skk="security"')) +
+        sec('Personen',
+          row('🤝', 'Freunde &amp; Bekannte', 'Anfragen, Code teilen, Stufe ändern', 'data-skk="people"').replace('<span class="skk-chev"', '<b class="skk-badge" id="skkReq"' + (mine && extra.req ? '' : ' hidden') + '>' + (mine ? extra.req : 0) + ' Anfragen</b><span class="skk-chev"') +
+          row('👁', 'Sichtbarkeit', 'Bei Freunden von Freunden zeigen', 'data-skk="visible"')) +
+        (areaRows ? sec(esc(area.title || AREA) + ' <i>nur hier</i>', areaRows) : '') +
+        '<div class="skk-sec"><p class="skk-label">Allgemein</p>' + modeSeg(true) +
+          '<div class="skk-list">' +
+          (window.FX && FX.setStill ? '<label class="skk-row skk-check"><span class="skk-ic" aria-hidden="true">❄</span><span class="skk-rt"><b>Animationen pausieren</b><small>Schnee, Blätter und Lichter stehen still</small></span>' +
+            '<input type="checkbox" data-skk-still' + (FX.still ? ' checked' : '') + '></label>' : '') +
           row('📱', 'Meine Apps', 'Wunschliste, Haushalt und Games fürs Handy', 'data-skk="apps"') +
           (window.SkFeedback ? row('💡', 'Feedback geben', 'Idee, Fehler oder Lob – landet direkt bei Skeison', 'data-skk="feedback"') : '') +
-        '</div>' + modeSeg() +
+          row('💬', 'Hilfe im Discord', '', 'href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener"') +
+          '</div></div>' +
+        '<div class="skk-sec skk-admin" id="skkAdmin"' + (mine && extra.admin ? '' : ' hidden') + '><p class="skk-label">Admin</p><div class="skk-list">' +
+          row('🛠', 'Admin-Panel', 'Konten, Passwort-Reset, Feedback', 'data-skk="admin"') + '</div></div>' +
+        '<nav class="skk-areas" aria-label="Deine Bereiche">' + [['wunschliste/', '🎁', 'Wunschliste'], ['haushalt/', '🏠', 'Haushalt'], ['games/', '🃏', 'Games'],
+          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Gruppen']].map(function (a) {
+          var on = a[0] === AREA_KEY + '/';
+          return '<a href="' + ROOT + a[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + a[1] + '</span>' + a[2] + '</a>';
+        }).join('') + '</nav>' +
         '<div class="skk-foot"><button type="button" class="skk-btn skk-danger" data-skk="logout">Abmelden</button><button type="button" class="skk-btn" data-skk-close>Schließen</button></div>',
       init: function (b) {
+        b.onchange = function (e) { if (e.target.hasAttribute('data-skk-still') && window.FX && FX.setStill) FX.setStill(e.target.checked); };
         b.onclick = function (e) {
           var m = e.target.closest('.skk-seg [data-mode]');
           if (m && window.WLMode) {
@@ -177,10 +256,15 @@
             Array.prototype.forEach.call(m.parentNode.children, function (x) { var on = x === m; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
             return;
           }
+          var ar = e.target.closest('[data-skk-area]');
+          if (ar && area) { var r = area.rows[+ar.getAttribute('data-skk-area')]; if (r && r.run) { if (!r.keep) close(); r.run(); } return; }
           var k = e.target.closest('[data-skk]'); if (!k) return;
-          if (k.dataset.skk === 'apps') appsDialog();
-          else if (k.dataset.skk === 'feedback' && window.SkFeedback) SkFeedback.open();
-          else if (k.dataset.skk === 'logout') logout();
+          var w = k.dataset.skk;
+          if (w === 'apps') appsDialog();
+          else if (w === 'feedback' && window.SkFeedback) SkFeedback.open();
+          else if (w === 'logout') logout();
+          else if (w === 'people') people(extra.req ? 'anfragen' : undefined);
+          else sub(w);
         };
       } });
     // Frisches Profil nachziehen (Name/Bild koennen sich in einem anderen Bereich geaendert haben)
@@ -189,6 +273,7 @@
       $('#skkMeName', dlg).textContent = np.name || 'Dein Konto';
       var av = $('.skk-me .skk-av', dlg); if (av) av.outerHTML = avatar(np, 'lg');
     });
+    extraLoad();
   }
   function logout() {
     close();
@@ -250,10 +335,11 @@
     var u = sessionUser();
     if (slot) {
       slot.innerHTML = u
-        ? '<button type="button" class="skk-me-btn" aria-haspopup="dialog" title="Dein Skeison-Konto">' + avatar(prof || { avatar: '🙂', color: '#ffcb05' }) +
+        ? '<button type="button" class="skk-me-btn" aria-haspopup="dialog" title="Dein Profil">' + avatar(prof || { avatar: '🙂', color: '#ffcb05' }) +
           '<span class="skk-me-n">' + esc(prof && prof.name || 'Konto') + '</span></button>'
         : '<button type="button" class="skk-in-btn" aria-haspopup="dialog" title="Ein Skeison-Konto für alles">' + avatar(null) + '<span class="skk-in-t">Anmelden</span></button>';
     }
+    paintDot();
     // Wunschliste: der Profil-Link oben bekommt das Konto-Fenster (die Profilseite bleibt dort verlinkt)
     try { document.dispatchEvent(new CustomEvent('sk:konto', { detail: u ? prof : null })); } catch (e) {}
   }
@@ -275,7 +361,9 @@
       var b = e.target.closest('[data-skk-open]'); if (!b) return;
       e.preventDefault();
       var w = b.dataset.skkOpen;
-      if (w === 'apps') appsDialog(); else if (w === 'login') loginDialog(); else sessionUser() ? accountDialog() : loginDialog();
+      if (w === 'apps') appsDialog(); else if (w === 'login') loginDialog();
+      else if (!sessionUser()) loginDialog();
+      else if (w === 'people') people(); else if (w && w !== 'konto') sub(w); else accountDialog();
     });
     render();
     appHint();
@@ -304,10 +392,11 @@
     var u = sessionUser(), id = u ? u.id : null;
     if (id === uid) return;
     uid = id;
-    if (!id) { prof = null; store(CACHE, null); render(); return; }
+    if (!id) { prof = null; extra = { code: null, admin: null, req: 0 }; store(CACHE, null); render(); return; }
     var c = stored(CACHE); prof = c && c.id === id ? c : null;
     render();
     loadProfile(!prof).then(render);
+    extraLoad();
   }
   window.addEventListener('storage', function (e) { if (e.key === SESSION || e.key === null) setTimeout(check, 30); });
   setInterval(check, 1500);
@@ -318,6 +407,10 @@
     root: ROOT, area: AREA, areaKey: AREA_KEY, path: PATH, native: NATIVE,
     api: api, user: sessionUser, profile: function () { return prof; }, avatar: avatar, esc: esc,
     open: accountDialog, login: loginDialog, apps: appsDialog,
+    // Unterfenster: 'profil' | 'about' | 'security' | 'visible' | 'admin'; Personen: people(tab)
+    sub: sub, people: people, refresh: function () { extraLoad(); return loadProfile(true).then(function (p) { render(); return p; }); },
+    // Zeilen fuer "In diesem Bereich": { title, rows: [{ ic, t, sub, run() | href, keep }] } (null entfernt sie)
+    setArea: function (a) { area = a; }, extra: function () { return extra; },
     dialog: open, close: close, toast: toast,
     setLogout: function (fn) { logoutFn = fn; }
   };

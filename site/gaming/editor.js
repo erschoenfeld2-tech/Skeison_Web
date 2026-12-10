@@ -26,13 +26,14 @@
   // Bereiche: [Schluessel, Symbol, Name, Gruppe in der Navigation, Erklaerung oben im Bereich, Zaehler]
   var TABS = [
     ['profil', '👤', 'Profil & Sichtbarkeit', 'Profil', 'Spruch, Lieblingsagent und wer dein Gaming-Profil sehen darf.'],
-    ['oeffentlich', '🌐', 'Öffentlich & Bekannte', 'Profil', 'Dein öffentliches Profil für die Ausstellung, Gaming-Bekannte, Kreise und wer welchen Bereich sieht.'],
+    ['oeffentlich', '🌐', 'Öffentlich & Kreise', 'Profil', 'Dein öffentliches Profil für die Ausstellung, Kreise und wer welchen Bereich sieht.'],
     ['konten', '🔗', 'Konten', 'Inhalte', 'Spiele, Launcher und Kanäle verknüpfen. Konten mit ✓ werden geprüft und liefern Live-Daten.', function (p) { return (p.accounts || []).length; }],
     ['reiter', '🗂️', 'Reiter & Statistik', 'Inhalte', 'Reihenfolge der Bühne, Statistik-Kacheln und eigene Reiter für Spiele und Launcher.', function (p) { return (p.custom || []).length; }],
     ['valorant', '🎯', 'Valorant-Skins', 'Spiele', 'Skins, Bundles und Battlepässe auswählen, die du besitzt. Speichert sich selbst.', function (p) { return (p.val_items || []).length; }],
     ['minecraft', '⛏️', 'Minecraft', 'Spiele', 'Eigene Skins hochladen und deinen Lieblingsserver zeigen.', function (p) { return (p.mc_skins || []).length; }],
-    ['steam', '🎮', 'Steam', 'Spiele', 'Bis zu 24 Lieblingsspiele aus deiner Bibliothek oder dem Steam-Shop. Speichert sich selbst.', function (p) { return (p.steam_favs || []).length; }],
-    ['account', '🪪', 'Skeison Account', 'Konto', 'Name, Avatar, Farbe und Passwort. Gilt auch für die Wunschliste.']];
+    ['steam', '🎮', 'Steam', 'Spiele', 'Bis zu 24 Lieblingsspiele aus deiner Bibliothek oder dem Steam-Shop. Speichert sich selbst.', function (p) { return (p.steam_favs || []).length; }]];
+  // Name, Bild, Farbe und Passwort stehen jetzt im gemeinsamen Profil (shared/konto.js, "Dein Profil"); der Reiter
+  // "Skeison Account" entfaellt. EditorExtra.account bleibt fuer den Rueckweg in editor-extra.js stehen.
 
   // ---------------------------------------------------------------- Publikum ("Wer sieht das?") je Konto, Reiter und Bereich
   // Werte wie in der Datenbank (private.gp_aud): public, known, friends, circle:<id>, me. Kreise laedt circles() einmal je Editor.
