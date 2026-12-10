@@ -246,7 +246,9 @@ section.first { margin-top: 30px; }
 .fn-tools { flex-wrap: wrap; gap: 8px; }
 .fn-body { display: grid; gap: 12px; }
 .fn-bp b { font-size: 1.2rem; }
+#p-fn .stats div { background: color-mix(in srgb, var(--panel2) 85%, transparent); }   /* Kacheln grau statt Seitengrund */
+.fn-bp { background: linear-gradient(100deg, color-mix(in srgb, var(--g) 16%, var(--panel2)), var(--panel)); }
 .fn-card .im { height: 118px; padding: 8px 8px 0; overflow: hidden; }
 .fn-card .im img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
-.fn-card { background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 30%, var(--bg)), var(--bg) 75%); }
+.fn-card { background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 30%, var(--panel2)), var(--panel) 75%); }   /* kein Schwarz: Grund aus den Flaechen-Farben */
 .fig[data-fig="fn"] img { object-fit: contain; }
