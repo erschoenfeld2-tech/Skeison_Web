@@ -662,6 +662,13 @@
     fn.appendChild(el('span', '', pick && pick.name && pick.name !== view.mcName ? 'Skin: ' + pick.name : 'Minecraft-Name'));
   }
 
+  // Minecraft-Konten: Umschalter setzt Namen und den Skin dieses Kontos (sonst bleibt der gewaehlte Skin)
+  function paintMc(v) {
+    var list = v.mcList || [], i = Math.max(0, Math.min(v.mcSel || 0, list.length - 1)), c = list[i];
+    if (c && list.length > 1) { view.mcName = c.name; setMcSkins(v.mcSkins, (v.mcSel ? c.skin : '') || v.mcActive); }
+    else setMcSkins(v.mcSkins, v.mcActive);
+    accSwitch('mcAccs', list, i, function (n) { v.mcSel = n; paintMc(v); });
+  }
   // ---------- Steam: Live-Daten (gp-sync bzw. steam.json) und selbst gewaehlte Lieblingsspiele ----------
   function fmtH(h) { return (Math.round(h * 10) / 10).toLocaleString('de-DE') + ' Std'; }
   var header = function (id) { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/header.jpg'; };
@@ -777,19 +784,31 @@
     $('pkMc').textContent = d.online ? d.players + ' / ' + d.max + ' online' : srv.address;
   }
 
-  // ---------- Mehrere Konten eines Anbieters: Umschalter ueber den Unterseiten (Valorant, Steam) ----------
+  // ---------- Mehrere Konten eines Anbieters: Umschalter auf jeder Karte (Valorant, Fortnite, Steam, Minecraft); erstes Konto = Hauptkonto ----------
   // list: [{ label, ... }], sel: Index, onPick(i)
   function accSwitch(boxId, list, sel, onPick) {
     var box = $(boxId); box.textContent = ''; box.hidden = !list || list.length < 2;
     if (box.hidden) return;
     list.forEach(function (a, i) {
-      var b = el('button', 'chip' + (i === sel ? ' on' : ''), a.label); b.type = 'button'; b.setAttribute('aria-pressed', String(i === sel));
+      var b = el('button', 'chip' + (i === sel ? ' on' : ''), (i === 0 ? '★ ' : '') + a.label); b.type = 'button'; b.setAttribute('aria-pressed', String(i === sel));
+      if (i === 0) b.title = 'Hauptkonto';
       b.addEventListener('click', function () { if (i !== sel) onPick(i); });
       box.appendChild(b);
     });
   }
+  // Playercard ueber dem Agenten: selbst gewaehlt (layout.g.val.card), sonst die im Spiel ausgeruestete des gezeigten Kontos
+  function setValCard(v, acc) {
+    var box = $('figValCard'); if (!box) return;
+    var eq = acc && acc.card ? acc.card.id || (String(acc.card.wide || acc.card.small || '').match(/playercards\/([0-9a-f-]{36})\//i) || [])[1] : '';
+    var id = v.valCard || eq || '', src = id && window.ValCat ? ValCat.cardImg(id, 'wide') : '';
+    box.hidden = !src; box.title = v.valCard ? 'Ausgewählte Playercard' : 'Im Spiel ausgerüstete Playercard';
+    var im = box.querySelector('img');
+    if (!src) { im.removeAttribute('src'); return; }
+    if (im.getAttribute('src') !== src) { im.onerror = function () { box.hidden = true; }; im.src = src; }
+  }
   function paintVal(v) {
     var list = v.valList || [], i = Math.max(0, Math.min(v.valSel || 0, list.length - 1)), c = list[i];
+    setValCard(v, c ? c.state === 'ok' && c.val : v.valState === 'ok' && v.val);
     if (c) renderValorant(c.val, c.state, v.valSkins); else renderValorant(v.val, v.valState, v.valSkins);
     accSwitch('valAccs', list, i, function (n) { v.valSel = n; paintVal(v); });
   }
@@ -849,6 +868,17 @@
     box.appendChild(el('p', 'muted val-note', (win === 'season' ? 'Aktuelle Saison' : 'Alle Saisons') + ' · ' + (FN_MODES.filter(function (m) { return m[0] === mode; })[0] || [0, ''])[1] + '. Daten: Fortnite-API (fortnite-api.com, inoffiziell, nicht von Epic Games).'));
     return box;
   }
+  // Wert der gewaehlten Kosmetik (fncat.js): grobe Schaetzung in V-Bucks und Euro
+  function fnWorth(sk) {
+    var w = sk && sk.value; if (!w || !(w.vb > 0)) return null;
+    var rows = w.rows.map(function (r) { return [r.count + ' × ' + (r.count === 1 ? r.one : r.name), nf.format(r.vb) + ' V-Bucks']; });
+    if (w.pass) rows.push([w.pass + ' aus dem Battle Pass', 'nicht gezählt']);
+    if (w.packs) rows.push([w.packs + ' aus Paketen oder Crew', 'nicht gezählt']);
+    if (w.free) rows.push([w.free + ' gratis (Events, Quests, Aktionen)', 'nicht gezählt']);
+    return valueBox(w.eur, '≈ ' + nf.format(w.vb) + ' V-Bucks für ' + w.shop + (w.shop === 1 ? ' Shop-Gegenstand' : ' Shop-Gegenstände') + ' · grobe Schätzung', rows,
+      'Grobe Schätzung: übliche Shop-Preise je Art und Seltenheit (z. B. Outfits 800 bis 2.000 V-Bucks), weil die Fortnite-API keine alten Preise liefert. Bundles waren oft günstiger, Battle-Pass-, Crew- und Gratis-Gegenstände zählen nicht mit. Umgerechnet mit rund ' +
+      String(w.eurPer100Vb).replace('.', ',') + ' € je 100 V-Bucks (4.500 V-Bucks für 36,99 €). Das ist kein Verkaufswert; Fortnite-Konten lassen sich nicht verkaufen.');
+  }
   var FN_ICON = { outfit: '🧍', pickaxe: '⛏️', backpack: '🎒', glider: '🪂', emote: '💃', wrap: '🎨' };
   // sk: FnCat.resolve(...) -> { groups:[{ kind, name, items:[{ name, rarity, color, set, image }] }], count }
   function fnSkins(sk) {
@@ -864,7 +894,7 @@
           var c = el('figure', 'skin-card fn-card'); c.style.setProperty('--i', Math.min(n++, 14));
           if (/^#[0-9a-f]{6}$/i.test(x.color || '')) c.style.setProperty('--tier', x.color);
           var im = el('div', 'im'); if (safe(x.image)) im.appendChild(img(x.image, '', '')); else im.appendChild(el('span', 'noimg', FN_ICON[g.kind] || '★')); c.appendChild(im);
-          var cap = el('figcaption'); cap.appendChild(el('b', '', x.name)); cap.appendChild(el('span', '', [x.rarity, x.set].filter(Boolean).join(' · '))); c.appendChild(cap);
+          var cap = el('figcaption'); cap.appendChild(el('b', '', x.name)); cap.appendChild(el('span', '', [x.rarity, x.set, x.src === 'b' ? 'Battle Pass' : x.src === 'f' ? 'Gratis' : x.src === 'p' ? 'Paket' : ''].filter(Boolean).join(' · '))); c.appendChild(cap);
           gr.appendChild(c);
         });
         sec.appendChild(gr); grid.appendChild(sec);
@@ -894,6 +924,8 @@
       loading: ['', 'Fortnite-Daten werden geladen …']
     }[ok ? 'x' : state] || ['', ''];
     var pages = [{ id: 'over', title: 'Überblick', node: ok ? fnOverview(f) : emptyPage(empty[0], empty[1], empty[2]) }];
+    var worth = sk && sk !== 'loading' && view.showValue !== false ? fnWorth(sk) : null;   // Wert nur, wenn freigegeben
+    if (worth) pages[0].node.appendChild(worth);
     if (!skins && view.mine && !view.demo) skins = emptyPage('Noch keine Skins ausgewählt', 'Wähle im Editor Outfits, Spitzhacken, Rücken-Accessoires, Hängegleiter, Emotes und Lackierungen aus, die du besitzt.', editLink('Skins auswählen', 'g:fortnite/skins'));
     pages.push({ id: 'skins', title: 'Skins', node: skins, count: n || null });
     setPages('fnTabs', 'fnPages', pages);
@@ -944,13 +976,16 @@
     barList.textContent = ''; empty.textContent = '';
     list = (list || []).filter(function (a) { return GA && GA.kindOf(a) && a.in_sidebar !== false; });
     // nach Anbieter (Reihenfolge wie im Editor) und Konto-Nummer: Zweitkonten stehen direkt unter ihrem Hauptkonto
-    var pos = function (a) { return GA.KINDS.indexOf(GA.kindOf(a)) * 10 + GA.slot(a.kind); };
-    list = list.slice().sort(function (a, b) { return pos(a) - pos(b); });
+    var pos = function (a) { return GA.KINDS.indexOf(GA.kindOf(a)); };   // Reihenfolge innerhalb einer Art: profile.js (Hauptkonto zuerst)
+    list = list.map(function (a, i) { return [a, i]; }).sort(function (a, b) { return (pos(a[0]) - pos(b[0])) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+    var nr = 0;
     list.forEach(function (a, i) {
       var k = GA.kindOf(a), link = GA.link(a, a.data), sum = GA.summary(a, a.data), lab = GA.label(a);
+      if (/^\d\. Konto$/.test(lab)) lab = '';   // Nummer ergibt sich aus der Reihenfolge
       var sub = i > 0 && GA.base(list[i - 1].kind) === GA.base(a.kind);   // weiteres Konto desselben Anbieters: eingerueckt, ohne Namen
+      nr = sub ? nr + 1 : 1;
       var li = el('li', 'acc-row' + (sub ? ' acc-sub' : '')); li.style.setProperty('--c', k.color); li.appendChild(accBadge(k));
-      var t = el('span', 'acc-t'), nm = el('b', '', sub ? lab || GA.slot(a.kind) + '. Konto' : k.name);
+      var t = el('span', 'acc-t'), nm = el('b', '', sub ? lab || nr + '. Konto' : k.name);
       // eigener Name bzw. Spiel (HoYoverse) des Hauptkontos in der zweiten Zeile, damit der Anbieter nicht abgeschnitten wird
       t.appendChild(nm); t.appendChild(el('span', '', lab && !sub ? a.handle + ' · ' + lab : a.handle));
       var more = sum && sum !== a.handle ? sum : GA.base(a.kind) === 'discord' && a.data && a.data.name ? a.data.name : '';
@@ -1166,7 +1201,7 @@
     paintSteam(v);
     pioneer.options(v.heroGames || []);
     pioneer.select(v.pioneer || VOID[0]);
-    setMcSkins(v.mcSkins, v.mcActive);
+    paintMc(v);
     renderServer(v.server);
     renderAccounts(v.accounts);
     renderTeam();

@@ -257,3 +257,9 @@ section.first { margin-top: 30px; }
 .fn-card .im img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
 .fn-card { background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 30%, var(--panel2)), var(--panel) 75%); }   /* kein Schwarz: Grund aus den Flaechen-Farben */
 .fig[data-fig="fn"] img { object-fit: contain; }
+
+/* Valorant-Playercard ueber dem Agenten (Banner 452x128) */
+.fig-card { position: absolute; z-index: 2; top: clamp(14px, 3vw, 26px); left: clamp(14px, 3vw, 26px); right: clamp(14px, 3vw, 26px); margin: 0; max-width: 452px; aspect-ratio: 452 / 128;
+  overflow: hidden; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--g) 45%, var(--line)); background: var(--panel2); box-shadow: 0 18px 40px -22px rgba(0,0,0,.7); }
+.fig-card img { display: block; width: 100%; height: 100%; object-fit: cover; transform: none; filter: none; max-height: none; }
+@media (max-width: 700px) { .fig-card { top: 10px; left: 10px; right: auto; width: 52%; border-radius: 9px; } }

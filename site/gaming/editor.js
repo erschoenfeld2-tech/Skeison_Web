@@ -456,7 +456,13 @@
       if (/^circle:/.test(v)) { var c = (st.circles || []).filter(function (x) { return 'circle:' + x.id === v; })[0]; return c ? c.emoji + ' ' + c.name : 'Kreis'; }
       var a = AUD.filter(function (x) { return x[0] === v; })[0]; return a ? a[1] : 'Freunde';
     }
-    function mine(key) { return (st.p.accounts || []).filter(function (a) { return GA.base(a.kind) === key; }).sort(function (a, b) { return GA.slot(a.kind) - GA.slot(b.kind); }); }
+    function mine(key) { return GA.order((st.p.accounts || []).filter(function (a) { return GA.base(a.kind) === key; }), layout()); }
+    // Hauptkonto und Reihenfolge (layout.acc); das erste Konto ist das Hauptkonto und steht auf der Karte vorn
+    function move(key, kind, to) {
+      var l = mine(key).map(function (a) { return a.kind; }), i = l.indexOf(kind); if (i < 0) return;
+      l.splice(i, 1); l.splice(Math.max(0, Math.min(l.length, to)), 0, kind);
+      var lay = layout(); lay.acc = lay.acc || {}; lay.acc[key] = l; saveLayout(); paint(); changed();
+    }
     function freeKind(key) { extra[key] = extra[key] || []; for (var i = 1; i <= GA.MAX_PER_KIND; i++) { var kk = i === 1 ? key : key + '-' + i; if (!(st.p.accounts || []).some(function (a) { return a.kind === kk; }) && extra[key].indexOf(kk) < 0) return kk; } return ''; }
     function add(key) {
       var kk = freeKind(key); if (!kk) return '';
@@ -475,7 +481,22 @@
         var sec = document.createElement('section'); sec.className = 'acc-group'; sec.style.setProperty('--c', k.color);
         sec.innerHTML = '<div class="acc-edit-head"><span class="acc-badge" style="--c:' + k.color + '">' + esc(k.short) + '</span><b>' + esc(k.game && !opt.game ? k.game + ' (' + k.name + ')' : k.name) + '</b>' + (k.live ? '<span class="live" title="wird geprüft, mit Live-Daten">✓</span>' : '') +
           (rows.length < GA.MAX_PER_KIND ? '<button type="button" class="link-btn" data-more>+ weiteres Konto</button>' : '') + '</div>' + (k.hint ? '<p class="muted small">' + esc(k.hint) + '</p>' : '');
-        rows.forEach(function (r) { sec.appendChild(accRow(k, ki, r.kind, r.a)); });
+        rows.forEach(function (r, i) {
+          var row = accRow(k, ki, r.kind, r.a);
+          // mehrere gespeicherte Konten: Hauptkonto markieren und Reihenfolge aendern (wie der Umschalter auf der Karte)
+          if (r.a && have.length > 1) {
+            var bar = document.createElement('div'); bar.className = 'acc-order';
+            bar.innerHTML = (i === 0 ? '<span class="acc-main">★ Hauptkonto</span>' : '<span class="muted small">' + (i + 1) + '. Konto</span><button type="button" class="link-btn" data-main>Als Hauptkonto</button>') +
+              '<span class="acc-arrows"><button type="button" class="icon-btn" data-up aria-label="Nach oben"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button type="button" class="icon-btn" data-down aria-label="Nach unten"' + (i >= have.length - 1 ? ' disabled' : '') + '>↓</button></span>';
+            bar.addEventListener('click', function (e) {
+              var b = e.target.closest('button'); if (!b || b.disabled) return;
+              move(k.key, r.kind, b.hasAttribute('data-main') ? 0 : b.hasAttribute('data-up') ? i - 1 : i + 1);
+            });
+            row.insertBefore(bar, row.firstChild);
+          }
+          sec.appendChild(row);
+        });
         var more = $('[data-more]', sec);
         if (more) more.addEventListener('click', function () { add(k.key); });
         box.appendChild(sec);
@@ -698,7 +719,11 @@
     var S = st, cur = (S.p.profile && S.p.profile.val_agent) || '';
     c.innerHTML = '<section class="ecard agent-card"><h3>Lieblingsagent</h3><p class="muted">Steht als Figur auf der Valorant-Bühne. Speichert sich selbst.</p>' +
       '<select class="agent-sel" aria-label="Lieblingsagent"><option value="">KAY/O (Standard)</option>' + (cur ? '<option value="' + esc(cur) + '" selected>…</option>' : '') + '</select></section>' +
+      '<section class="ecard pc-card"><h3>Playercard</h3><p class="muted">Steht als Banner über deinem Agenten. Ohne eigene Wahl die Karte, die du im Spiel ausgerüstet hast.</p>' +
+      '<div class="pc-now"></div><div class="pc-tools"><input type="search" class="pc-q" placeholder="Playercard suchen, z. B. Kuronami" aria-label="Playercard suchen"></div>' +
+      '<div class="pc-grid" role="list"></div><p class="muted pc-more" hidden></p></section>' +
       '<section class="ecard val-card"><h3>Skins, Bundles und Battlepässe</h3><div class="val-pick"></div></section>';
+    playercard($('.pc-card', c));
     var sel = $('.agent-sel', c);
     window.ValCat.load().then(function (cat) {
       sel.length = 1;
@@ -709,6 +734,51 @@
       saveProfileOf(S, { val_agent: sel.value || null }).then(function () { status('saved'); }, function (e) { status('error', 'Nicht gespeichert: ' + errText(e)); });
     });
     tabValorant($('.val-pick', c));
+  }
+
+  // Playercard waehlen (layout.g.val.card); ohne Wahl zeigt die Buehne die im Spiel ausgeruestete Karte (gp-sync, card.id)
+  function playercard(box) {
+    var S = st, VC = window.ValCat, list = [], q = '', limit = 48;
+    var equipped = function () {
+      var c = (S.p.cache || {}), id = '';
+      (S.p.accounts || []).forEach(function (a) {
+        var d = !id && /^valorant/.test(a.kind) && c[a.kind] && c[a.kind].data, cd = d && d.card;
+        if (cd) id = cd.id || (String(cd.wide || cd.small || '').match(/playercards\/([0-9a-f-]{36})\//i) || [])[1] || '';
+      });
+      return id;
+    };
+    var chosen = function () { var v = layout().g.val; return v && v.card ? v.card : ''; };
+    var name = function (id) { var x = list.filter(function (y) { return y.id === id; })[0]; return x ? x.n : ''; };
+    function paintNow() {
+      var cur = chosen(), eq = equipped(), id = cur || eq, now = $('.pc-now', box);
+      now.innerHTML = id ? '<img class="pc-wide" alt="" src="' + esc(VC.cardImg(id, 'wide')) + '"><span><b>' + esc(name(id) || 'Playercard') + '</b><small class="muted">' + (cur ? 'Eigene Wahl' : 'Im Spiel ausgerüstet') + '</small>' +
+        (cur ? '<button type="button" class="btn ghost small" data-reset>' + (eq ? 'Zurück zur ausgerüsteten' : 'Keine Playercard') + '</button>' : '') + '</span>'
+        : '<span class="muted">Noch keine Playercard. Mit verknüpfter Riot-ID erscheint die ausgerüstete, oder wähle unten eine aus.</span>';
+      var r = $('[data-reset]', now);
+      if (r) r.addEventListener('click', function () { var lay = layout(); lay.g.val = lay.g.val || {}; delete lay.g.val.card; saveLayout(); paintNow(); paintGrid(); });
+    }
+    function paintGrid() {
+      var g = $('.pc-grid', box), cur = chosen() || equipped(), nq = VC.norm(q);
+      var hits = list.filter(function (x) { return !nq || VC.norm(x.n).indexOf(nq) >= 0; });
+      g.innerHTML = hits.slice(0, limit).map(function (x) {
+        return '<button type="button" role="listitem" class="pc-tile' + (x.id === cur ? ' on' : '') + '" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '" title="' + esc(x.n) + '">' +
+          '<img loading="lazy" alt="" src="' + esc(VC.cardImg(x.id, 'small')) + '"><span>' + esc(x.n) + '</span></button>';
+      }).join('');
+      var more = $('.pc-more', box); more.hidden = hits.length <= limit;
+      more.innerHTML = hits.length > limit ? hits.length + ' Treffer, ' + limit + ' gezeigt. <button type="button" class="link-btn" data-more>Mehr zeigen</button>' : '';
+      var m = $('[data-more]', more); if (m) m.addEventListener('click', function () { limit += 96; paintGrid(); });
+    }
+    $('.pc-grid', box).addEventListener('click', function (e) {
+      var b = e.target.closest('[data-id]'); if (!b) return;
+      var lay = layout(); lay.g.val = lay.g.val || {};
+      if (b.dataset.id === equipped()) { if (!chosen()) return; delete lay.g.val.card; }   // ausgeruestete gewaehlt: keine eigene Wahl
+      else lay.g.val.card = b.dataset.id;
+      saveLayout(); paintNow(); paintGrid();
+    });
+    var t = 0; $('.pc-q', box).addEventListener('input', function (e) { clearTimeout(t); t = setTimeout(function () { q = e.target.value; limit = 48; paintGrid(); }, 200); });
+    paintNow();
+    $('.pc-grid', box).innerHTML = '<p class="muted">Playercards werden geladen …</p>';
+    VC.cards().then(function (l) { list = l.slice().reverse(); paintNow(); paintGrid(); }, function () { $('.pc-grid', box).innerHTML = '<p class="msg err">Die Playercards von valorant-api.com sind gerade nicht erreichbar.</p>'; });
   }
 
   // ---------------------------------------------------------------- Fortnite: Skins (Outfits, Spitzhacken ... aus fncat.js)
@@ -747,7 +817,10 @@
       function summary() {
         var total = 0;
         $$('[data-kind]', body).forEach(function (b) { var n = Object.keys(sel[b.dataset.kind]).length; total += n; b.querySelector('i').textContent = n || ''; b.classList.toggle('on', b.dataset.kind === kind); b.setAttribute('aria-selected', String(b.dataset.kind === kind)); });
-        $('.vp-sum', body).innerHTML = '<b>' + nf.format(total) + ' Teile</b> in deinem Profil';
+        var rows = []; FC.KINDS.forEach(function (k) { Object.keys(sel[k[0]]).forEach(function (id) { rows.push({ kind: k[0], item: id }); }); });
+        var w = FC.resolve(c, rows).value;
+        $('.vp-sum', body).innerHTML = '<b>' + nf.format(total) + ' Teile</b> in deinem Profil' +
+          (w.vb ? ' · Wert grob <b>' + nf.format(w.vb) + ' V-Bucks ≈ ' + nf.format(w.eur) + ' €</b> <span class="muted">(Schätzung nach Art und Seltenheit' + (w.pass ? ', ' + w.pass + ' aus dem Battle Pass nicht gezählt' : '') + ')</span>' : '');
       }
       function tile(x) {
         var b = document.createElement('button'), on = !!sel[kind][x.id];
@@ -755,7 +828,7 @@
         b.title = x.n + ' · ' + x.rn + (x.s ? ' · Set: ' + x.s : '');
         b.setAttribute('aria-pressed', String(on));
         b.innerHTML = '<span class="im">' + (x.i ? '<img loading="lazy" alt="" src="' + esc(x.i) + '">' : '<span class="noimg">🪂</span>') + '</span>' +
-          '<span class="tx"><b>' + esc(x.n) + '</b><small>' + esc([x.rn, x.s].filter(Boolean).join(' · ')) + '</small></span>';
+          '<span class="tx"><b>' + esc(x.n) + '</b><small>' + esc([x.rn, x.s, x.o === 'b' ? 'Battle Pass' : x.o === 'f' ? 'Gratis' : x.o === 'p' ? 'Paket' : ''].filter(Boolean).join(' · ')) + '</small></span>';
         var im = b.querySelector('img'); if (im) im.onerror = function () { im.replaceWith(Object.assign(document.createElement('span'), { className: 'noimg', textContent: '🪂' })); };
         return b;
       }

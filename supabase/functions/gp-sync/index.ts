@@ -75,7 +75,7 @@ function normAccount(d: any) {
   if (!d) return {} as Record<string, unknown>;
   const card = typeof d.card === 'string' ? d.card : (d.card && d.card.id) || '';
   return { name: d.name || '', tag: d.tag || '', level: d.account_level != null ? num(d.account_level) : null,
-    card: uuid(card) ? { small: `${MEDIA}/playercards/${uuid(card)}/smallart.png`, wide: `${MEDIA}/playercards/${uuid(card)}/wideart.png` } : null };
+    card: uuid(card) ? { id: uuid(card), small: `${MEDIA}/playercards/${uuid(card)}/smallart.png`, wide: `${MEDIA}/playercards/${uuid(card)}/wideart.png` } : null };
 }
 // deno-lint-ignore no-explicit-any
 function normMatches(list: any) {

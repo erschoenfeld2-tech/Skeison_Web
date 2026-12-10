@@ -275,8 +275,9 @@
     var c = p.cache || {}, acc = p.accounts || [], pr = p.profile || {}, GA = window.GAccounts, sec = p.sections || {};
     var data = function (k) { return c[k] && c[k].data ? Object.assign({}, c[k].data, { updated: c[k].fetched_at }) : null; };
     var err = function (k) { return c[k] && c[k].error; };
-    var of = function (b) { return acc.filter(function (a) { return GA.base(a.kind) === b; }); };
-    var lab = function (a, i, n) { return GA.label(a) || (n > 1 ? (i ? (i + 1) + '. Konto' : 'Hauptkonto') : ''); };
+    var of = function (b) { return GA.order(acc.filter(function (a) { return GA.base(a.kind) === b; }), pr.layout); };   // Hauptkonto zuerst
+    // eigener Name des Kontos, sonst nach Position (Reihenfolge aus den Einstellungen): Hauptkonto, 2. Konto ...
+    var lab = function (a, i, n) { var l = GA.label(a); if (/^\d\. Konto$/.test(l)) l = ''; return l || (n > 1 ? (i ? (i + 1) + '. Konto' : 'Hauptkonto') : ''); };
     // Valorant und Steam: ein Eintrag je Konto (Umschalter auf der Buehne)
     var vals = of('valorant'), valList = vals.map(function (a, i) {
       var d = data(a.kind), e = err(a.kind);
@@ -306,14 +307,18 @@
       agent: null, valList: valList, val: null, valState: vals.length ? 'loading' : 'none', valSel: 0,
       valSkins: (p.val_items || []).length ? 'loading' : null,
       fnList: fnList, fnState: fns.length ? 'loading' : 'none', fnSel: 0, fnSkins: (p.fn_items || []).length ? 'loading' : null,
+      valCard: (gl.val && /^[0-9a-f-]{36}$/i.test(gl.val.card || '')) ? gl.val.card : '',
       fnCfg: gl.fn || {}, tiles: { val: (gl.val || {}).tiles || null, fn: (gl.fn || {}).tiles || null },
       steamList: steamList, steam: null, steamState: sts.length ? 'loading' : 'none', steamSel: 0, favs: p.steam_favs || [],
       heroGames: (p.steam_favs || []).concat((s0 && s0.top) || []),
       pioneer: pr.pioneer, mcSkins: skins, mcActive: pr.mc_active_skin || (md && md.skin ? 'account' : null),
       mcName: md ? md.name || '' : first && !first.masked ? first.handle : '',
+      // Minecraft: Umschalter je Konto (Name und Konto-Skin), wie bei Valorant, Fortnite und Steam
+      mcList: mcs.map(function (a, i) { var d = data(a.kind); return { label: lab(a, i, mcs.length) || (d && d.name) || a.handle, name: d && d.name ? d.name : a.masked ? '' : a.handle,
+        skin: d && d.skin ? (a.kind === 'minecraft' ? 'account' : 'account-' + a.kind) : '' }; }), mcSel: 0,
       mcNames: mcs.map(function (a) { var d = data(a.kind); return d && d.name ? d.name : a.masked ? '' : a.handle; }),
       server: pr.mc_server ? { kind: 'fav', address: pr.mc_server, data: data('mcserver'), error: err('mcserver'), fetched: c.mcserver && c.mcserver.fetched_at } : null,
-      accounts: acc.map(function (a) { return Object.assign({}, a, { data: data(a.kind) }); }),
+      accounts: GA.order(acc, pr.layout).map(function (a) { return Object.assign({}, a, { data: data(a.kind) }); }),
       discord: dd, custom: p.custom || [], ach: ach, libHours: libHours,
       showValue: p.mine || sec.value !== false, statsPick: (pr.layout && pr.layout.stats) || null,
       tabs: tabsOf(p)

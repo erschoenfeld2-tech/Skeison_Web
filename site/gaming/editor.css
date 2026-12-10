@@ -235,3 +235,24 @@
 .ml-ged .armed { color: var(--bad); text-decoration-color: var(--bad); }
 .gdlg.ml-ged:focus-visible { outline: none; }   /* beim Oeffnen hat das Fenster selbst den Fokus (Liste laedt noch) */
 .ged-gp .ged-nav button.nav-add .tl { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+
+/* Valorant-Playercard (Editor, Valorant -> Skins) */
+.ged-gp .pc-now { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ged-gp .pc-now > span { display: grid; gap: 4px; justify-items: start; }
+.ged-gp .pc-wide { width: min(100%, 340px); aspect-ratio: 452 / 128; object-fit: cover; border-radius: 10px; border: 1px solid var(--gold-line); background: var(--panel2); }
+.ged-gp .pc-tools input { width: 100%; }
+.ged-gp .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px; }
+.ged-gp .pc-tile { display: grid; gap: 4px; padding: 6px; font: inherit; font-size: .74rem; line-height: 1.25; color: var(--muted); text-align: left; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.ged-gp .pc-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--panel2); }
+.ged-gp .pc-tile span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ged-gp .pc-tile:hover { color: var(--text); border-color: var(--gold-line); }
+.ged-gp .pc-tile.on { color: var(--text); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: var(--gold-soft); }
+
+/* Mehrere Konten einer Art: Hauptkonto und Reihenfolge */
+.ged-gp .acc-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.ged-gp .acc-order .acc-main { font-size: .8rem; font-weight: 700; color: var(--gold); }
+.ged-gp .acc-order .acc-arrows { margin-left: auto; display: inline-flex; gap: 4px; }
+.ged-gp .acc-order .icon-btn { width: 30px; height: 30px; display: grid; place-items: center; font: inherit; font-weight: 700; color: var(--text); cursor: pointer;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.ged-gp .acc-order .icon-btn:disabled { opacity: .35; cursor: default; }

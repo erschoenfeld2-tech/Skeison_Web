@@ -147,7 +147,13 @@
     return LAUNCHERS.filter(function (l) { return l.name.toLowerCase() === n; })[0] || { name: name || 'Launcher', kind: '', short: String(name || 'LA').slice(0, 2).toUpperCase(), color: '#8395a7' };
   }
 
-  window.GAccounts = { KINDS: KINDS, BY: BY, summary: summary, base: base, slot: slot, kindOf: kindOf, label: label, hours: hours, MAX_PER_KIND: MAX_PER_KIND,
+  // Reihenfolge mehrerer Konten einer Art: layout.acc[<art>] = ['valorant-2', 'valorant'] (erstes = Hauptkonto), sonst nach Nummer
+  function order(list, lay) {
+    var o = (lay && lay.acc) || {};
+    var pos = function (a) { var l = o[base(a.kind)] || [], i = l.indexOf(a.kind); return i < 0 ? 10 + slot(a.kind) : i; };
+    return (list || []).slice().sort(function (a, b) { return (KINDS.indexOf(kindOf(a)) - KINDS.indexOf(kindOf(b))) || (pos(a) - pos(b)); });
+  }
+  window.GAccounts = { order: order, KINDS: KINDS, BY: BY, summary: summary, base: base, slot: slot, kindOf: kindOf, label: label, hours: hours, MAX_PER_KIND: MAX_PER_KIND,
     LAUNCHERS: LAUNCHERS, launcher: launcher,
     // gekuerzte Namen (oeffentliches Profil) bekommen keinen Link
     link: function (acc, data) { var k = kindOf(acc); if (!k || acc.masked) return ''; try { return k.url(acc.handle, acc.extra || {}, data) || ''; } catch (e) { return ''; } } };
