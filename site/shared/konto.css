@@ -3,8 +3,9 @@
    (am Handy als Blatt von unten). Hell ueber html[data-mode="light"] (assets/mode.js). Eigene Variablen,
    damit alles in Wunschliste (Designs), Haushalt, Games und Cobblemon gleich aussieht. */
 .skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast {
-  --skk-bg: #050505; --skk-panel: #111110; --skk-panel2: #1a1a18; --skk-line: #2a2a27; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
-  --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #f2f1ec; --skk-muted: #a3a19a; --skk-bad: #ff6b6b;
+  /* Grau statt Schwarz (Wunsch Eric: Hintergrund nie schwarz, weicherer Kontrast) */
+  --skk-bg: #2b2c30; --skk-panel: #35363b; --skk-panel2: #3f4046; --skk-line: #4c4d54; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
+  --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #eeede8; --skk-muted: #bab8b0; --skk-bad: #ff6b6b;
   --skk-font: system-ui, "Segoe UI", Roboto, sans-serif;
 }
 html[data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast) {
@@ -109,8 +110,8 @@ button.skk-pill:active { transform: scale(.96); }
 /* ------------------------------------------------ Fenster */
 html.skk-lock { overflow: hidden; }
 .skk-dlg { width: min(460px, calc(100vw - 24px)); max-height: min(88vh, 760px); padding: 0; border: 1px solid var(--skk-gold-line); border-radius: 18px;
-  background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 80px rgba(0, 0, 0, .55); overflow: auto; }
-.skk-dlg::backdrop { background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: auto; }
+.skk-dlg::backdrop { background: rgba(20, 21, 24, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .skk-dlg[open] { animation: skk-pop .28s cubic-bezier(.22, 1, .36, 1); }
 @keyframes skk-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
 .skk-card { padding: 18px 20px 20px; }
