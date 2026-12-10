@@ -23,10 +23,10 @@
   var VOID = ['void', 'Void (3D-Modell)', '#5b85ff'];
   // Reiter der Buehne; eigene Reiter heissen "c-<id>" (extra.js). Reihenfolge und Auswahl setzt Gaming.setTabs.
   var GAMES = ['val', 'steam', 'mc', 'stats', 'team'];
-  var WORDS = { val: 'VALORANT', steam: 'STEAM', mc: 'MINECRAFT', stats: 'STATISTIK', team: 'ZUSAMMEN' };
-  var TITLES = { val: ['Valorant', 'Taktik-Shooter', 'pkVal'], steam: ['Steam', 'Spiele', 'pkSteam'], mc: ['Minecraft', 'Minecraft', 'pkMc'],
+  var WORDS = { val: 'VALORANT', fn: 'FORTNITE', steam: 'STEAM', mc: 'MINECRAFT', stats: 'STATISTIK', team: 'ZUSAMMEN' };
+  var TITLES = { val: ['Valorant', 'Taktik-Shooter', 'pkVal'], fn: ['Fortnite', 'Battle Royale', 'pkFn'], steam: ['Steam', 'Spiele', 'pkSteam'], mc: ['Minecraft', 'Minecraft', 'pkMc'],
     stats: ['Statistik', 'Alle Spiele', 'pkStats'], team: ['Zusammen', 'Gemeinsame Spiele', 'pkTeam'] };
-  var HASH = { valorant: 'val', steam: 'steam', minecraft: 'mc', server: 'mc', statistik: 'stats', zusammen: 'team' };
+  var HASH = { valorant: 'val', fortnite: 'fn', steam: 'steam', minecraft: 'mc', server: 'mc', statistik: 'stats', zusammen: 'team' };
   var tabColor = {};   // eigene Reiter: Farbe je Schluessel
 
   var $ = function (id) { return document.getElementById(id); };
@@ -154,10 +154,13 @@
     else if (link && link[1]) box.appendChild(ext(el('a', 'btn ghost small', link[0]), link[1]));
     return box;
   }
-  function editLink(text) { return view.mine && Gaming.onEdit ? [text, function () { Gaming.onEdit(); }] : null; }
+  // tab: Bereich des Editors (z. B. 'g:fortnite/skins'), ohne Angabe der Anfang
+  function editLink(text, tab) { return view.mine && !view.demo && Gaming.onEdit ? [text, function () { Gaming.onEdit(tab); }] : null; }
+  // Kacheln einer Ansicht: im Editor abwaehlbar (layout.g.<spiel>.tiles); ohne Angabe alle
+  function tileOn(game, key) { var t = view.tiles && view.tiles[game]; return !t || t.indexOf(key) >= 0; }
 
   // ---------- Buehne: Spiel wechseln (Reiter, Tasten 1-4 und Pfeile, Wischen, #valorant/#steam/#minecraft/#zusammen) ----------
-  var stage = $('stage'), cur = 'val', busy = 0, onShow = {};
+  var stage = $('stage'), cur = 'val', busy = 0, onShow = {}, hashWant = null;
   var word = stage.querySelector('.stage-word');
   function setWord(g) { Array.prototype.forEach.call(word.children, function (s) { s.textContent = ((WORDS[g] || 'GAMING') + ' · ').repeat(6); }); }
   setWord(cur);
@@ -220,10 +223,11 @@
     Object.keys(TITLES).forEach(function (k) { var id = TITLES[k][2]; if (!$(id)) { var s = el('small', '', keep[id] || TITLES[k][1]); s.id = id; store.appendChild(s); } });
     Array.prototype.forEach.call(stage.querySelectorAll('.panel'), function (p) { if (GAMES.indexOf(p.getAttribute('data-game')) < 0) { p.hidden = true; p.classList.remove('on'); } });
     var want = GAMES.indexOf(cur) >= 0 ? cur : GAMES[0];
+    if (hashWant && GAMES.indexOf(hashWant) >= 0) { want = hashWant; hashWant = null; }
     cur = null; show(want, true);
   }
   // Kurzzeichen der festen Reiter (eigene Reiter bringen ihres mit: Launcher-Kuerzel bzw. Anfangsbuchstaben)
-  var TAB_SHORT = { val: 'VAL', steam: 'ST', mc: 'MC', stats: '∑', team: '⇄' };
+  var TAB_SHORT = { val: 'VAL', fn: 'FN', steam: 'ST', mc: 'MC', stats: '∑', team: '⇄' };
   // Pfeile links/rechts, sobald die Reiter nicht alle in die Leiste passen; Rand blendet weich aus
   var pickWrap = (function () {
     var pick = stage.querySelector('.picker'), wrap = el('div', 'picker-wrap');
@@ -271,6 +275,7 @@
   // Sprungmarken: #valorant, #steam, #minecraft, #zusammen waehlen das Spiel und holen die Buehne ins Bild
   function fromHash(scroll) {
     var g = HASH[location.hash.slice(1)]; if (!g) return false;
+    if (GAMES.indexOf(g) < 0) hashWant = g;   // Reiter kommt erst mit dem Profil (z. B. Fortnite): setTabs waehlt ihn dann
     show(g, true);
     if (scroll) stage.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
     return true;
@@ -319,23 +324,23 @@
     }
     // Spielzeit: eigene Angabe (z. B. von tracker.gg) oder Schaetzung aus den bei HenrikDev gespeicherten Spielen
     // Die Schaetzung kennt nur die bei HenrikDev gespeicherten Spiele und ist deshalb ein Mindestwert
-    var ph = v.playHours, timeTile = ph ? stat(ph.own ? 'Spielzeit' : 'Spielzeit (mind.)', Math.round(ph.hours), ph.own ? 'eigene Angabe' : '≈ aus ' + nf.format(ph.matches || 0) + ' gespeicherten Spielen', 0, ' Std') : null;
+    var ph = v.playHours, timeTile = ph && tileOn('val', 'time') ? stat(ph.own ? 'Spielzeit' : 'Spielzeit (mind.)', Math.round(ph.hours), ph.own ? 'eigene Angabe' : '≈ aus ' + nf.format(ph.matches || 0) + ' gespeicherten Spielen', 0, ' Std') : null;
     if (timeTile && !s) { var pt = el('dl', 'stats'); pt.appendChild(timeTile); box.appendChild(pt); }
     if (s) {
       var dl = el('dl', 'stats');
       if (timeTile) dl.appendChild(timeTile);
-      dl.appendChild(stat('K/D', s.kd, s.kda ? 'KDA ' + num(s.kda, 2) : '', 2));
-      dl.appendChild(stat('Siegquote', s.winrate, s.wins + ' von ' + s.matches, 0, ' %'));
-      if (s.hs != null) dl.appendChild(stat('Kopftreffer', s.hs, '', 0, ' %'));
-      if (s.adr != null) dl.appendChild(stat('Schaden / Runde', s.adr));
-      box.appendChild(dl);
+      if (tileOn('val', 'kd')) dl.appendChild(stat('K/D', s.kd, s.kda ? 'KDA ' + num(s.kda, 2) : '', 2));
+      if (tileOn('val', 'win')) dl.appendChild(stat('Siegquote', s.winrate, s.wins + ' von ' + s.matches, 0, ' %'));
+      if (s.hs != null && tileOn('val', 'hs')) dl.appendChild(stat('Kopftreffer', s.hs, '', 0, ' %'));
+      if (s.adr != null && tileOn('val', 'adr')) dl.appendChild(stat('Schaden / Runde', s.adr));
+      if (dl.children.length) box.appendChild(dl);
       box.appendChild(el('p', 'muted val-note', 'Aus den letzten ' + s.matches + ' gewerteten Spielen.'));
     }
     if (!r && !s && !ph) box.appendChild(el('p', 'muted', 'Noch keine gewerteten Spiele in dieser Saison.'));
     // eigenes Profil ohne eigene Angabe: Weg zum Eintragen der genauen Spielzeit (z. B. "Total Playtime" von tracker.gg)
     if (view.mine && !view.demo && !(ph && ph.own) && Gaming.onEdit) {
       var hint = el('p', 'muted val-note val-time-hint', 'Riot gibt die Gesamtspielzeit nicht heraus. Die genaue Zahl (z. B. „Total Playtime“ von tracker.gg) kannst du beim Konto eintragen. ');
-      var go = el('button', 'link-btn', 'Genaue Spielzeit eintragen'); go.type = 'button'; go.addEventListener('click', function () { Gaming.onEdit('konten', 'valorant'); });
+      var go = el('button', 'link-btn', 'Genaue Spielzeit eintragen'); go.type = 'button'; go.addEventListener('click', function () { Gaming.onEdit('g:valorant/konto', 'valorant'); });
       hint.appendChild(go); box.appendChild(hint);
     }
     return box;
@@ -476,7 +481,7 @@
     var worth = sk && sk !== 'loading' && view.showValue !== false ? valWorth(sk) : null;   // Wert nur, wenn freigegeben
     var link = $('valLink'); link.hidden = true; if (ok && safe(v.url)) { link.href = v.url; link.hidden = false; }
     var empty = {
-      none: ['Kein Valorant-Konto verknüpft', view.mine ? 'Verknüpfe deine Riot-ID, dann erscheinen Rang, K/D und die letzten Spiele.' : 'Hier ist noch kein Valorant-Konto hinterlegt.', editLink('Riot-ID verknüpfen')],
+      none: ['Kein Valorant-Konto verknüpft', view.mine ? 'Verknüpfe deine Riot-ID, dann erscheinen Rang, K/D und die letzten Spiele.' : 'Hier ist noch kein Valorant-Konto hinterlegt.', editLink('Riot-ID verknüpfen', 'g:valorant/konto')],
       setup: ['Valorant-Statistik folgt', 'Die Live-Daten für Valorant sind noch nicht eingerichtet. Skins und Lieblingsagent funktionieren schon.'],
       error: ['Valorant-Daten sind gerade nicht verfügbar', v && v.message ? v.message : 'Bitte später noch einmal vorbeischauen.'],
       loading: ['', 'Valorant-Daten werden geladen …']
@@ -484,7 +489,7 @@
     var pages = ok ? [{ id: 'over', title: 'Überblick', node: valOverview(v) }, { id: 'agents', title: 'Agenten', node: valAgents(v) }, { id: 'matches', title: 'Letzte Spiele', node: valMatches(v) }]
       : [{ id: 'over', title: 'Überblick', node: emptyPage(empty[0], empty[1], empty[2]) }];
     if (worth) pages[0].node.appendChild(worth);
-    if (!skins && view.mine && !view.demo) skins = emptyPage('Noch keine Skins ausgewählt', 'Wähle im Editor aus allen Skins und Bundles die aus, die du besitzt.', editLink('Skins auswählen'));
+    if (!skins && view.mine && !view.demo) skins = emptyPage('Noch keine Skins ausgewählt', 'Wähle im Editor aus allen Skins und Bundles die aus, die du besitzt.', editLink('Skins auswählen', 'g:valorant/skins'));
     pages.push({ id: 'skins', title: 'Skins', node: skins, count: n || null });
     setPages('valTabs', 'valPages', pages);
     var r = ok && v.rank;
@@ -788,6 +793,132 @@
     if (c) renderValorant(c.val, c.state, v.valSkins); else renderValorant(v.val, v.valState, v.valSkins);
     accSwitch('valAccs', list, i, function (n) { v.valSel = n; paintVal(v); });
   }
+  // ---------- Fortnite: Statistik (gp-sync ueber fortnite-api.com, inoffiziell) und ausgewaehlte Kosmetik ----------
+  // f: { name, url, battlePass{level,progress}, lifetime{overall,solo,duo,squad}, season{...}|null, updated }
+  // Modus und Zeitraum schaltet man auf der Buehne um; Start wie im Editor gewaehlt (layout.g.fn.mode/win)
+  var FN_MODES = [['overall', 'Gesamt'], ['solo', 'Solo'], ['duo', 'Duo'], ['squad', 'Squad']];
+  var fnPick = { mode: null, win: null };
+  function fnOverview(f) {
+    var box = el('div', 'val-over fn-over'), cfg = view.fnCfg || {};
+    var mode = fnPick.mode || cfg.mode || 'overall', win = fnPick.win || cfg.win || 'lifetime';
+    if (win === 'season' && !f.season) win = 'lifetime';
+    var head = el('div', 'val-who'), info = el('div', 'pinfo');
+    info.appendChild(el('h3', '', f.name || 'Fortnite'));
+    info.appendChild(el('p', 'muted', [f.battlePass && f.battlePass.level != null && tileOn('fn', 'bp') ? 'Battle-Pass-Stufe ' + f.battlePass.level : '', f.updated && !isNaN(new Date(f.updated)) ? 'Stand: ' + when(f.updated) : ''].filter(Boolean).join(' · ')));
+    head.appendChild(info); box.appendChild(head);
+    // Umschalter: Zeitraum (nur mit Saison-Daten) und Modus (nur Modi mit Spielen)
+    var tools = el('div', 'skin-tools fn-tools'), body = el('div', 'fn-body');
+    var segOf = function (label, opts, val, set) {
+      var seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', label);
+      opts.forEach(function (o) {
+        var b = el('button', o[0] === val ? 'on' : '', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0] === val));
+        b.addEventListener('click', function () { set(o[0]); var pg = box.parentNode; var n = fnOverview(f); box.replaceWith(n); if (pg) countUp(n); });
+        seg.appendChild(b);
+      });
+      return seg;
+    };
+    if (f.season) tools.appendChild(segOf('Zeitraum', [['season', 'Saison'], ['lifetime', 'Gesamt']], win, function (x) { fnPick.win = x; }));
+    var src = f[win] || {}, modes = FN_MODES.filter(function (m) { return src[m[0]]; });
+    if (!src[mode]) mode = modes.length ? modes[0][0] : 'overall';
+    if (modes.length > 1) tools.appendChild(segOf('Modus', modes, mode, function (x) { fnPick.mode = x; }));
+    if (tools.children.length) box.appendChild(tools);
+    var s = src[mode];
+    if (s) {
+      var dl = el('dl', 'stats');
+      if (tileOn('fn', 'wins')) dl.appendChild(stat('Siege', s.wins, s.matches ? 'in ' + nf.format(s.matches) + ' Matches' : ''));
+      if (tileOn('fn', 'winrate')) dl.appendChild(stat('Siegquote', s.winRate, '', 1, ' %'));
+      if (tileOn('fn', 'kd')) dl.appendChild(stat('K/D', s.kd, s.killsPerMatch ? num(s.killsPerMatch, 2) + ' Kills / Match' : '', 2));
+      if (tileOn('fn', 'kills')) dl.appendChild(stat('Kills', s.kills));
+      if (tileOn('fn', 'matches')) dl.appendChild(stat('Matches', s.matches));
+      // Top 10 / Top 25 zaehlt Fortnite je Modus verschieden (Solo: Top 10/25, Duo: Top 5/12, Squad: Top 3/6)
+      if (tileOn('fn', 'top')) {
+        var tp = mode === 'duo' ? [['Top 5', s.top5], ['Top 12', s.top12]] : mode === 'squad' ? [['Top 3', s.top3], ['Top 6', s.top6]] : [['Top 10', s.top10], ['Top 25', s.top25]];
+        if (tp[0][1] || tp[1][1]) dl.appendChild(stat(tp[0][0], tp[0][1] || 0, tp[1][0] + ': ' + nf.format(tp[1][1] || 0)));
+      }
+      if (tileOn('fn', 'time') && s.minutes) dl.appendChild(stat('Spielzeit', Math.round(s.minutes / 60), nf.format(Math.round(s.minutes / 60 / 24)) + ' Tage', 0, ' Std'));
+      if (dl.children.length) body.appendChild(dl);
+    } else body.appendChild(el('p', 'muted', win === 'season' ? 'In dieser Saison noch keine Matches.' : 'Noch keine Matches gefunden.'));
+    if (f.battlePass && f.battlePass.level != null && tileOn('fn', 'bp')) {
+      var bp = el('div', 'val-rank fn-bp'), bt = el('div');
+      bt.appendChild(el('b', '', 'Stufe ' + f.battlePass.level)); bt.appendChild(el('span', 'muted', 'Battle Pass der aktuellen Saison'));
+      var bar = el('div', 'rr-bar'), fill = el('i'); fill.style.setProperty('--w', Math.max(0, Math.min(100, f.battlePass.progress || 0)) + '%'); bar.appendChild(fill);
+      bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', (f.battlePass.progress || 0) + ' Prozent bis zur nächsten Stufe'); bt.appendChild(bar);
+      bp.appendChild(bt); body.appendChild(bp);
+    }
+    box.appendChild(body);
+    box.appendChild(el('p', 'muted val-note', (win === 'season' ? 'Aktuelle Saison' : 'Alle Saisons') + ' · ' + (FN_MODES.filter(function (m) { return m[0] === mode; })[0] || [0, ''])[1] + '. Daten: Fortnite-API (fortnite-api.com, inoffiziell, nicht von Epic Games).'));
+    return box;
+  }
+  var FN_ICON = { outfit: '🧍', pickaxe: '⛏️', backpack: '🎒', glider: '🪂', emote: '💃', wrap: '🎨' };
+  // sk: FnCat.resolve(...) -> { groups:[{ kind, name, items:[{ name, rarity, color, set, image }] }], count }
+  function fnSkins(sk) {
+    if (!sk || !sk.groups || !sk.groups.length) return null;
+    var wrap = el('div', 'skins-wrap'), bar = el('div', 'skin-filter hscroll'), grid = el('div', 'skin-groups'), curK = '';
+    function paint() {
+      grid.textContent = ''; var n = 0;
+      sk.groups.filter(function (g) { return !curK || g.kind === curK; }).forEach(function (g) {
+        var sec = el('section', 'skin-group'), h = el('header', 'sg-head');
+        h.appendChild(el('h4', '', g.name)); h.appendChild(el('span', 'sg-count', String(g.items.length))); sec.appendChild(h);
+        var gr = el('div', 'skins fn-skins');
+        g.items.forEach(function (x) {
+          var c = el('figure', 'skin-card fn-card'); c.style.setProperty('--i', Math.min(n++, 14));
+          if (/^#[0-9a-f]{6}$/i.test(x.color || '')) c.style.setProperty('--tier', x.color);
+          var im = el('div', 'im'); if (safe(x.image)) im.appendChild(img(x.image, '', '')); else im.appendChild(el('span', 'noimg', FN_ICON[g.kind] || '★')); c.appendChild(im);
+          var cap = el('figcaption'); cap.appendChild(el('b', '', x.name)); cap.appendChild(el('span', '', [x.rarity, x.set].filter(Boolean).join(' · '))); c.appendChild(cap);
+          gr.appendChild(c);
+        });
+        sec.appendChild(gr); grid.appendChild(sec);
+      });
+    }
+    if (sk.groups.length > 1) {
+      [['', 'Alles']].concat(sk.groups.map(function (g) { return [g.kind, g.name]; })).forEach(function (k) {
+        var b = el('button', 'chip' + (k[0] ? '' : ' on'), k[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(!k[0]));
+        b.addEventListener('click', function () { curK = k[0]; Array.prototype.forEach.call(bar.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); paint(); });
+        bar.appendChild(b);
+      });
+      wrap.appendChild(bar);
+    }
+    paint(); wrap.appendChild(grid);
+    wrap.appendChild(el('p', 'muted val-note', 'Bilder und Namen: Fortnite-API (fortnite-api.com). Fortnite ist eine Marke von Epic Games.'));
+    return wrap;
+  }
+  // state: ok | none | setup | private | error | loading
+  function renderFortnite(f, state, sk) {
+    var ok = state === 'ok' && f, skins = sk === 'loading' ? emptyPage('', 'Skins werden geladen …') : fnSkins(sk), n = sk && sk.count ? sk.count : 0;
+    var link = $('fnLink'); link.hidden = true; if (f && safe(f.url)) { link.href = f.url; link.hidden = false; }
+    var empty = {
+      none: ['Kein Epic-Konto verknüpft', view.mine ? 'Verknüpfe deinen Epic-Anzeigenamen, dann erscheinen Siege, K/D und Spielzeit aus Fortnite.' : 'Hier ist noch kein Fortnite-Konto hinterlegt.', editLink('Epic-Konto verknüpfen', 'g:fortnite/konto')],
+      setup: ['Fortnite-Statistik folgt', 'Die Live-Daten für Fortnite sind noch nicht eingerichtet. Skins funktionieren schon.'],
+      'private': ['Statistik ist privat', view.mine ? 'Fortnite zeigt deine Statistik nur, wenn sie öffentlich ist: im Spiel Einstellungen (Zahnrad) → „Konto und Privatsphäre“ → „Auf der Karriere-Bestenliste anzeigen“ auf „An“ stellen. Danach im Editor „Jetzt aktualisieren“.' : 'Die Fortnite-Statistik dieses Kontos ist nicht öffentlich.', editLink('Konto & Stats öffnen', 'g:fortnite/konto')],
+      error: ['Fortnite-Daten sind gerade nicht verfügbar', f && f.message ? f.message : 'Bitte später noch einmal vorbeischauen.'],
+      loading: ['', 'Fortnite-Daten werden geladen …']
+    }[ok ? 'x' : state] || ['', ''];
+    var pages = [{ id: 'over', title: 'Überblick', node: ok ? fnOverview(f) : emptyPage(empty[0], empty[1], empty[2]) }];
+    if (!skins && view.mine && !view.demo) skins = emptyPage('Noch keine Skins ausgewählt', 'Wähle im Editor Outfits, Spitzhacken, Rücken-Accessoires, Hängegleiter, Emotes und Lackierungen aus, die du besitzt.', editLink('Skins auswählen', 'g:fortnite/skins'));
+    pages.push({ id: 'skins', title: 'Skins', node: skins, count: n || null });
+    setPages('fnTabs', 'fnPages', pages);
+    var o = ok && (f.lifetime || {}).overall;
+    $('pkFn').textContent = o ? nf.format(o.wins) + ' Siege · K/D ' + num(o.kd, 2) : n ? n + ' Skins' : 'Battle Royale';
+    // Figur: erstes gewaehltes Outfit (grosses Bild), sonst das Symbol
+    var outfit = sk && sk.groups ? (sk.groups.filter(function (g) { return g.kind === 'outfit'; })[0] || {}).items : null, o1 = outfit && outfit[0];
+    var fig = $('figFn'), box = fig.closest('.fig'), big = o1 && o1.id ? 'https://fortnite-api.com/images/cosmetics/br/' + String(o1.id).toLowerCase() + '/featured.png' : '';
+    $('figFnName').querySelector('b').textContent = o1 ? o1.name : f && f.name ? f.name : 'Fortnite';
+    $('figFnName').querySelector('span').textContent = o1 ? 'Outfit' : 'Battle Royale';
+    if (!big) { fig.hidden = true; box.classList.remove('has-img'); fig.removeAttribute('src'); fig.removeAttribute('data-want'); return; }
+    if (fig.getAttribute('data-want') === big) return;
+    fig.setAttribute('data-want', big);
+    // nicht jedes Outfit hat ein "featured"-Bild: dann das grosse, zuletzt das kleine Symbolbild
+    var tries = [big, big.replace(/featured\.png$/, 'icon.png'), safe(o1.image)].filter(Boolean);
+    fig.onload = function () { fig.hidden = false; box.classList.add('has-img'); };
+    fig.onerror = function () { var nx = tries[tries.indexOf(fig.getAttribute('src')) + 1]; if (nx) { fig.src = nx; return; } fig.hidden = true; box.classList.remove('has-img'); };
+    fig.src = big;
+  }
+  function paintFn(v) {
+    if (!$('p-fn')) return;
+    var list = v.fnList || [], i = Math.max(0, Math.min(v.fnSel || 0, list.length - 1)), c = list[i];
+    if (c) renderFortnite(c.fn, c.state, v.fnSkins); else renderFortnite(null, v.fnState || 'none', v.fnSkins);
+    accSwitch('fnAccs', list, i, function (n) { v.fnSel = n; paintFn(v); });
+  }
   function paintSteam(v) {
     var list = v.steamList || [], i = Math.max(0, Math.min(v.steamSel || 0, list.length - 1)), c = list[i];
     if (c) renderSteam(c.steam, c.state, v.favs); else renderSteam(v.steam, v.steamState, v.favs);
@@ -1015,7 +1146,8 @@
   //      pioneer, mcSkins[{id,name,src,model}], mcActive, mcName, server, accounts, discord }
   //      dazu (profile.js): valList/steamList [{ label, val|steam, state }] fuer Zweitkonten, heroGames fuer die Steam-Figur,
   //      showValue (Wert der Konten freigegeben), tabs [{ key, title, sub, color }], badge (Hinweis oben auf der Buehne),
-  //      custom (eigene Reiter), statsPick, sections, tier (Statistik und eigene Reiter zeichnet extra.js)
+  //      custom (eigene Reiter), statsPick, sections, tier (Statistik und eigene Reiter zeichnet extra.js),
+  //      fnList [{ label, fn, state }], fnSkins (FnCat.resolve), fnCfg { mode, win }, tiles { val: [...], fn: [...] } (layout.g)
   function defaultTabs() { return ['val', 'steam', 'mc', 'stats', 'team'].map(function (k) { return { key: k, title: TITLES[k][0], sub: TITLES[k][1] }; }); }
   function render(v) {
     view = v;
@@ -1030,6 +1162,7 @@
     var badge = $('viewBadge'); badge.hidden = !v.badge; badge.textContent = v.badge || '';
     setAgent(v.agent);
     paintVal(v);
+    paintFn(v);
     paintSteam(v);
     pioneer.options(v.heroGames || []);
     pioneer.select(v.pioneer || VOID[0]);

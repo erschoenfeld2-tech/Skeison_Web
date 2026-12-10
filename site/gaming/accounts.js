@@ -38,8 +38,10 @@
       },
       invite: function (h) { return /^discord\.gg\//.test(h); },
       url: function (h) { return /^discord\.gg\//.test(h) ? 'https://' + h : ''; } },
-    { key: 'epic', name: 'Epic Games', short: 'EG', color: '#d8d8d8', label: 'Epic-Anzeigename', placeholder: 'Anzeigename', hint: 'Auch für Fortnite: der Link führt zum Fortnite-Tracker.',
-      check: plain(/^.{3,32}$/), url: function (h) { return 'https://fortnitetracker.com/profile/all/' + enc(h); } },
+    // Epic: Fortnite-Statistik live ueber gp-sync (fortnite-api.com); game: Name des Spiels fuer den Spiele-Reiter im Editor
+    { key: 'epic', name: 'Epic Games', game: 'Fortnite', short: 'EG', color: '#d8d8d8', live: true, label: 'Epic-Anzeigename', placeholder: 'Anzeigename',
+      hint: 'Dein Epic-Anzeigename. Damit kommen Siege, K/D und Spielzeit aus Fortnite; dafür müssen deine Statistiken in Fortnite öffentlich sein.',
+      check: plain(/^.{3,32}$/), url: function (h, x, d) { return 'https://fortnitetracker.com/profile/all/' + enc((d && d.name) || h); } },
     { key: 'xbox', name: 'Xbox', short: 'XB', color: '#107c10', label: 'Gamertag', placeholder: 'Gamertag',
       check: plain(/^[A-Za-z0-9 ]{1,16}(#\d{1,4})?$/), url: function (h) { return 'https://www.xbox.com/de-DE/play/user/' + enc(h); } },
     { key: 'playstation', name: 'PlayStation', short: 'PS', color: '#0070d1', label: 'PSN-ID', placeholder: 'Online-ID',
@@ -118,6 +120,8 @@
       if (b === 'steam' && data.totalHours) return Math.round(data.totalHours).toLocaleString('de-DE') + ' Std · ' + (data.gameCount || 0) + ' Spiele';
       if (b === 'discord' && data.members) return data.online + ' online · ' + data.members + ' Mitglieder';
       if (b === 'minecraft' && data.name) return data.name;
+      var fo = b === 'epic' && data.lifetime && data.lifetime.overall;
+      if (fo) return fo.wins.toLocaleString('de-DE') + ' Siege · K/D ' + String(fo.kd).replace('.', ',');
     }
     return acc.handle;
   }

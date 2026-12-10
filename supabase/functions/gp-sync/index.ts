@@ -8,7 +8,9 @@
 //   { action: 'check', kind, handle, extra? }  Beim Verknuepfen pruefen, ob es das Konto/den Server gibt.
 //   { action: 'steam-search', q }         Spiele im Steam-Shop suchen (fuer die Lieblingsspiele).
 // Quellen: HenrikDev (Valorant, Secret HENRIK_API_KEY), Steam Web API (Secret STEAM_API_KEY; ohne Schluessel die XML-Profilseite),
-// Mojang (Minecraft-Name, Skin), api.mcsrvstat.us (Serverstatus), Discord-Einladungen. Geschrieben wird nur gp_cache (Service-Role).
+// Mojang (Minecraft-Name, Skin), api.mcsrvstat.us (Serverstatus), Discord-Einladungen, fortnite-api.com (Fortnite-Statistik am
+// Epic-Konto, Secret FORTNITE_API_KEY). Geschrieben wird nur gp_cache (Service-Role). Die Epic-Account-ID steht dort als "uuid"
+// (gp_view entfernt sie im oeffentlichen Profil wie die Minecraft-UUID) und wird fuer spaetere Abrufe statt des Namens genutzt.
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -22,9 +24,10 @@ const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? SERVICE;
 const HENRIK = Deno.env.get('HENRIK_API_KEY') ?? '';
 const STEAM_KEY = Deno.env.get('STEAM_API_KEY') ?? '';
+const FORTNITE_KEY = Deno.env.get('FORTNITE_API_KEY') ?? '';
 const TTL = 6 * 3600e3, FORCE_GAP = 5 * 60e3, RETRY_GAP = 30 * 60e3;
 const MEDIA = 'https://media.valorant-api.com', TIER_SET = '03621f52-342b-cf4e-4f86-9350a49c6d04';
-const LIVE = ['valorant', 'steam', 'minecraft', 'discord'];
+const LIVE = ['valorant', 'steam', 'minecraft', 'discord', 'epic'];
 // Zweitkonten heissen <art>-2 bis <art>-5
 const baseKind = (k: string) => String(k || '').replace(/-[2-5]$/, '');
 
@@ -304,6 +307,54 @@ async function mcserver(address: string) {
     icon: typeof s.icon === 'string' && s.icon.startsWith('data:image/png;base64,') && s.icon.length < 20000 ? s.icon : null };
 }
 
+// ---------------------------------------------------------------- Fortnite (fortnite-api.com, inoffiziell; Epic-Konto)
+// Statistik fuer Saison und gesamt, je Modus (gesamt, solo, duo, squad; Trios liefert die Schnittstelle nicht).
+// 403: Statistik im Spiel nicht oeffentlich (fn_private), 404: Name unbekannt. Mit gespeicherter Account-ID ueber die ID.
+// deno-lint-ignore no-explicit-any
+function fnMode(m: any) {
+  if (!m || !num(m.matches)) return null;
+  return { matches: num(m.matches), wins: num(m.wins), winRate: round(num(m.winRate), 1), kills: num(m.kills), kd: round(num(m.kd), 2),
+    deaths: num(m.deaths), minutes: num(m.minutesPlayed), top3: num(m.top3), top5: num(m.top5), top6: num(m.top6), top10: num(m.top10),
+    top12: num(m.top12), top25: num(m.top25), score: num(m.score), killsPerMatch: round(num(m.killsPerMatch), 2), outlived: num(m.playersOutlived) };
+}
+// deno-lint-ignore no-explicit-any
+function fnModes(st: any) {
+  const all = (st && st.all) || {};
+  return { overall: fnMode(all.overall), solo: fnMode(all.solo), duo: fnMode(all.duo), squad: fnMode(all.squad) };
+}
+async function fnGet(path: string) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch('https://fortnite-api.com' + path, { signal: ctl.signal, headers: { Authorization: FORTNITE_KEY, 'user-agent': 'skeison-gaming/1.0' } });
+    if (r.status === 403) throw new Fail('fn_private');
+    if (r.status === 404) throw new Fail('not_found');
+    if (r.status === 429) throw new Fail('rate_limited');
+    if (r.status === 401) throw new Fail('upstream_denied');
+    if (r.status === 400) throw new Fail('bad_handle');
+    if (!r.ok) throw new Fail('upstream_' + r.status);
+    const j = await r.json();
+    return j && j.data;
+  } catch (e) {
+    if (e instanceof Fail) throw e;
+    throw new Fail((e as Error).name === 'AbortError' ? 'timeout' : 'network');
+  } finally { clearTimeout(t); }
+}
+// deno-lint-ignore no-explicit-any
+async function fortnite(handle: string, extra: any, full = false) {
+  const name = handle.trim();
+  if (name.length < 3 || name.length > 32) throw new Fail('bad_handle');
+  if (!FORTNITE_KEY) throw new Fail('not_configured');
+  const id = extra && extra.fnName === name && /^[0-9a-f]{32}$/i.test(String(extra.fnId || '')) ? String(extra.fnId) : '';
+  const q = (tw: string) => fnGet(id ? `/v2/stats/br/v2/${id}?timeWindow=${tw}` : `/v2/stats/br/v2?name=${encodeURIComponent(name)}&timeWindow=${tw}`);
+  const life = await q('lifetime');
+  // beim Verknuepfen reicht ein Abruf; fuers Profil zusaetzlich die laufende Saison (scheitert sie, bleibt nur gesamt)
+  const season = full ? await q('season').catch(() => null) : null;
+  const acc = (life && life.account) || {}, bp = (life && life.battlePass) || null;
+  const epicId = /^[0-9a-f]{32}$/i.test(String(acc.id || '')) ? String(acc.id).toLowerCase() : '';
+  return { name: acc.name || name, uuid: epicId, url: 'https://fortnitetracker.com/profile/all/' + encodeURIComponent(acc.name || name),
+    battlePass: bp && bp.level != null ? { level: num(bp.level), progress: num(bp.progress) } : null,
+    lifetime: fnModes(life && life.stats), season: season ? fnModes(season.stats) : null, source: 'fortnite-api.com' };
+}
 // ---------------------------------------------------------------- Discord (Einladung)
 async function discord(handle: string) {
   const code = (handle.trim().match(/(?:discord(?:app)?\.(?:gg|com)\/(?:invite\/)?)?([A-Za-z0-9-]{2,32})\/?$/) || [])[1];
@@ -324,6 +375,7 @@ function load(kind: string, handle: string, extra: any, full = false) {
   if (kind === 'minecraft') return minecraft(handle);
   if (kind === 'mcserver') return mcserver(handle);
   if (kind === 'discord') return discord(handle);
+  if (kind === 'epic' || kind === 'fortnite') return fortnite(handle, extra, full);
   throw new Fail('bad_kind');
 }
 
@@ -367,6 +419,8 @@ Deno.serve(async (req: Request) => {
         const code = e instanceof Fail ? e.code : 'failed';
         // Ohne Schluessel laesst sich Valorant nicht pruefen: Format ok -> trotzdem speichern lassen
         if (code === 'not_configured') return json({ ok: true, unchecked: true });
+        // Fortnite: Konto gefunden, aber Statistik nicht oeffentlich -> speichern lassen, Hinweis zeigen
+        if (code === 'fn_private') return json({ ok: true, private: true });
         return json({ ok: false, error: code });
       }
     }
@@ -409,6 +463,7 @@ Deno.serve(async (req: Request) => {
         if ((c.data?._key ?? '') !== keyOf(j)) return true;                         // Konto oder Region geaendert
         if (baseKind(j.kind) === 'steam' && c.data && !('value' in c.data) && !(c.error && now - ts(c.tried_at) < RETRY_GAP)) return true;   // Stand von vor der Wertberechnung
         if (baseKind(j.kind) === 'valorant' && c.data && !('playtime' in c.data) && !(c.error && now - ts(c.tried_at) < RETRY_GAP)) return true;   // Stand von vor der Spielzeit-Schaetzung
+        if (baseKind(j.kind) === 'epic' && !FORTNITE_KEY) return false;   // ohne Schluessel nichts abfragen (Fehler waere immer not_configured)
         const fetched = ts(c.fetched_at), tried = ts(c.tried_at ?? c.fetched_at);
         if (force && now - Math.max(ts(c.forced_at), 0) > FORCE_GAP) return true;
         if (c.error && now - tried < RETRY_GAP) return false;
@@ -418,7 +473,10 @@ Deno.serve(async (req: Request) => {
       await Promise.allSettled(due.map(async (j) => {
         try {
           // deno-lint-ignore no-explicit-any
-          const data: any = { ...(await load(j.kind, j.handle, j.extra, true)), _key: keyOf(j) };
+          // Fortnite: bekannte Epic-Account-ID aus dem letzten Abruf (gleicher Name) mitgeben
+          const before = cache[j.kind]?.data, x = baseKind(j.kind) === 'epic' && before?.uuid && before._key === keyOf(j) ? { ...(j.extra || {}), fnId: before.uuid, fnName: j.handle.trim() } : j.extra;
+          // deno-lint-ignore no-explicit-any
+          const data: any = { ...(await load(j.kind, j.handle, x, true)), _key: keyOf(j) };
           // Steam-Preise nicht abrufbar: den letzten berechneten Wert behalten (gleiches Konto)
           const prev = cache[j.kind]?.data;
           if (baseKind(j.kind) === 'steam' && !data.value && prev?.value && prev._key === data._key) data.value = prev.value;
@@ -429,7 +487,7 @@ Deno.serve(async (req: Request) => {
       }));
       // deno-lint-ignore no-explicit-any
       const fresh: any = await view().then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      return json({ cache: fresh?.cache || {}, updated: due.map((j) => j.kind), configured: { valorant: !!HENRIK, steam: !!STEAM_KEY } });
+      return json({ cache: fresh?.cache || {}, updated: due.map((j) => j.kind), configured: { valorant: !!HENRIK, steam: !!STEAM_KEY, fortnite: !!FORTNITE_KEY } });
     }
     return json({ error: 'bad_action' }, 400);
   } catch (e) {
