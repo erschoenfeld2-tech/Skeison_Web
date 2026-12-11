@@ -1,0 +1,19 @@
+/* Scrollleisten im Skeison-Design fuer alle Seiten: schmal, ohne Schiene, Griff in gedecktem Gelb.
+   Ruhig blass, unter dem Mauszeiger etwas kraeftiger. Leisten, die eine Seite bewusst ausblendet
+   (scrollbar-width: none, z. B. Reiter- und Profil-Leisten), bleiben ausgeblendet: die Regeln hier haben keine Spezifitaet. */
+:root { --sk-scroll: rgba(255, 203, 5, .28); --sk-scroll-hover: rgba(255, 203, 5, .55); }
+html[data-mode="light"] { --sk-scroll: rgba(140, 105, 0, .3); --sk-scroll-hover: rgba(140, 105, 0, .55); }
+
+/* scrollbar-color erbt sich: einmal an der Wurzel reicht fuer jede scrollbare Flaeche (Seite, Fenster, Listen) */
+html { scrollbar-color: var(--sk-scroll) transparent; }
+:where(*) { scrollbar-width: thin; }
+:where(*):hover { scrollbar-color: var(--sk-scroll-hover) transparent; }
+
+/* Browser ohne scrollbar-color (aeltere Safari-Versionen): gleiche Optik ueber die WebKit-Pseudo-Elemente */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border-radius: 8px; background: var(--sk-scroll); border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--sk-scroll-hover); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}

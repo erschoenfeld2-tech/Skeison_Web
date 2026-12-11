@@ -1058,7 +1058,17 @@
       } });
   }
 
+  // Profil-Knopf: das gemeinsame Profil-Fenster (shared/konto.js) mit den Haushalt-Punkten unter "In diesem Bereich".
+  // Abmelden dort meldet auch die App ab. Ohne konto.js bleibt das alte Fenster (meDialogAlt).
   function meDialog() {
+    if (!window.SkKonto || !SkKonto.setArea) return meDialogAlt();
+    SkKonto.setArea({ title: 'Haushalt', rows: [
+      { ic: '⏰', t: 'Erinnerungen und App', sub: 'Morgens erinnern, Widget', run: settingsDialog },
+      { ic: '🏘️', t: 'Meine Haushalte', sub: 'Wechseln, neu anlegen, beitreten', run: housesDialog }] });
+    SkKonto.setLogout(function () { native({ t: 'logout' }); Api.signOut(); });
+    SkKonto.open();
+  }
+  function meDialogAlt() {
     var p = S.profile || {};
     openDlg({ eyebrow: 'Skeison-Konto', title: p.name || 'Konto',
       body: '<div class="row"><span class="av lg" style="--c:' + esc(p.color || '#ffcb05') + '">' + esc(p.avatar || '🙂') + '</span><div class="grow"><b>' + esc(p.name || '') + '</b><small>' + esc(Api.user ? Api.user.email : '') + '</small></div></div>' +

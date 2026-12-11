@@ -554,12 +554,10 @@
         applyMyExtras(got[3]);
       }
       if (ctx.stale()) return;
-      $('#adminLink').hidden = !isAdmin;
       document.body.classList.toggle('is-locked', me.must_change_password);
       if (me.must_change_password || recovering) return forcePassword(ctx);
       $('#meLink').innerHTML = avatar(me, 'xs') + '<span>' + esc(me.name) + '</span>';
       $('#tabAv').innerHTML = avatar(me, 'xs');
-      $('#adminTop').hidden = !isAdmin;
       refreshBadge();
       await (VIEWS[r.page] || VIEWS.home)(ctx, r, pre);
       if (!ctx.stale()) syncTabbar(r);
@@ -2115,6 +2113,26 @@
   }
 
   // ---------- Profil ----------
+  // Profil und Admin-Panel sind jetzt Fenster im gemeinsamen Profil (shared/konto.js, konto-profil.js). Alte Links
+  // (?seite=profil, ?seite=admin) fuehren zur Uebersicht und oeffnen dort das passende Fenster.
+  // profilePage und adminPage bleiben vorerst als Rueckfall stehen, falls das gemeinsame Fenster nicht geladen wurde.
+  function popupInstead(name, fallback) {
+    return async function (ctx, r, pre) {
+      if (!window.SkKonto || !SkKonto.sub) return fallback(ctx, r, pre);
+      history.replaceState(history.state, '', './');
+      await home(ctx, r, pre);
+      if (!ctx.stale()) SkKonto.sub(name);
+    };
+  }
+  var profilePopup = popupInstead('profil', function (ctx) { return profilePage(ctx); });
+  var adminPopup = popupInstead('admin', function (ctx) { return adminPage(ctx); });
+  // Nach dem Speichern im Profil-Fenster: eigenes Profil neu laden (Name, Design, Geburtstag ...)
+  document.addEventListener('sk:profil', function () { if (me) { me = null; render(); } });
+  // "In diesem Bereich" im Profil-Fenster
+  window.SkKontoArea = { title: 'Wunschliste', rows: [
+    { ic: '👥', t: 'Personen & Gruppen', sub: 'Gruppen für Listen-Freigaben, Kennzeichnungen', href: './?seite=freunde' },
+    { ic: '🎓', t: 'Tutorial ansehen', sub: '', href: './?tutorial' },
+    { ic: '📱', t: 'Wunschliste als App', sub: 'Anleitung mit Bildern', href: 'app.html' }] };
   async function profilePage(ctx) {
     setTheme(me.theme);
     view(ctx,
@@ -2795,7 +2813,7 @@
       (lists.length ? '' : emptyBox('🗓️', 'Keine Listen an diesem Tag', 'Für dieses Datum ist gerade keine Liste für dich sichtbar.', '<a class="btn" href="./">Zur Übersicht</a>')));
   }
 
-  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePage, admin: adminPage, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage, kalender: giftsPage };
+  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePopup, admin: adminPopup, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage, kalender: giftsPage };
 
   // ---------- Startseite fuer Abgemeldete ----------
   var DEMO = [

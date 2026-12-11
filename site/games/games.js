@@ -899,7 +899,20 @@
     var b = e.target.closest('[data-v]'); if (!b) return;
     view = b.dataset.v; render(); window.scrollTo(0, 0);
   });
-  $('meBtn').addEventListener('click', function () { if (S) accountDialog(); });
+  // Profil-Knopf: das gemeinsame Profil-Fenster (shared/konto.js); Speicherstand und Abmelden mit Warteschlange
+  // haengen sich dort ein. Ohne konto.js bleibt das alte Fenster.
+  $('meBtn').addEventListener('click', function () {
+    if (!S) return;
+    if (!window.SkKonto || !SkKonto.setArea) return accountDialog();
+    SkKonto.setArea({ title: 'Games', rows: [
+      { ic: Q.length ? '⏳' : '✓', t: 'Speicherstand', sub: Q.length ? Q.length + ' Änderungen warten aufs Senden' + (offline ? ' (offline)' : '') + ' · antippen zum Senden' : 'Alles gespeichert',
+        run: function () { if (Q.length) { offline = false; flush(); } } }] });
+    SkKonto.setLogout(function () {
+      if (Q.length && !confirm('Es warten noch ' + Q.length + ' Änderungen aufs Senden. Beim Abmelden gehen sie verloren. Trotzdem abmelden?')) return;
+      native({ t: 'logout' }); Api.signOut();
+    });
+    SkKonto.open();
+  });
   $('sync').addEventListener('click', function () { offline = false; flush(); if (!Q.length) load().then(render, function () {}); });
 
   // Bildschirm waehrend eines Treffens anlassen (Web: Wake Lock, App: GamesNative)

@@ -43,7 +43,9 @@
         return '<label class="aud-row"><span><b>' + esc(s[1]) + '</b><small class="muted">' + esc(s[2]) + '</small></span>' + E.audSel('a_' + s[0], aud[s[0]] || 'friends', 'Wer sieht ' + s[1] + '?') + '</label>'; }).join('') + '</div>' +
       '<p class="msg warn" data-warn hidden>Empfehlung: Den Wert deiner Konten nicht öffentlich zeigen, sondern höchstens Bekannten oder einem Kreis.</p>' +
       '<p class="msg" data-m hidden></p><div class="dlg-actions start"><button class="btn" type="submit">Speichern</button></div></form>' +
-      '<section class="ecard"><h3>Bekannte</h3><p class="muted">Bekannte sind keine Freunde in der Wunschliste. Sie sehen, was du für Bekannte freigibst (z. B. den Wert deiner Konten oder mehr Statistiken). Anfragen schickst du auf einem öffentlichen Profil in der Ausstellung („Als Bekannte anfragen“).</p><div class="known-list"><p class="muted">Lädt …</p></div></section>' +
+      // Bekannte verwaltet man jetzt im gemeinsamen Profil ("Dein Profil" > Personen); hier nur noch der Weg dorthin
+      '<section class="ecard"><h3>Freunde &amp; Bekannte</h3><p class="muted">Anfragen annehmen, Stufen ändern oder Verbindungen beenden geht jetzt an einem Ort für alle Bereiche: in deinem Profil unter „Personen“.</p>' +
+      '<div class="dlg-actions start"><button type="button" class="btn ghost small" data-open-people>Freunde &amp; Bekannte öffnen</button></div></section>' +
       '<section class="ecard"><h3>Kreise</h3><p class="muted">Eigene Gruppen nur fürs Gaming-Profil, aus Freunden und Bekannten. Damit teilst du einzelne Konten, Bereiche oder Reiter nur mit dieser Gruppe.</p><div class="circle-list"><p class="muted">Lädt …</p></div>' +
       '<div class="dlg-actions start"><button type="button" class="btn ghost small" data-new-circle>+ Neuer Kreis</button></div><div class="circle-form"></div></section>';
 
@@ -81,6 +83,7 @@
     // Bekannte und Kreise
     var kl = $('.known-list', body), cl = $('.circle-list', body), cf = $('.circle-form', body), data = null;
     function paintKnown() {
+      if (!kl) return;
       var k = data.known, rows = k.map(function (x) {
         var act = x.state === 'received' ? '<button type="button" class="btn small" data-acc="' + x.id + '">Annehmen</button><button type="button" class="link-btn" data-dec="' + x.id + '">Ablehnen</button>'
           : x.state === 'sent' ? '<span class="muted small">Anfrage gesendet</span><button type="button" class="link-btn" data-rm="' + x.id + '">Zurückziehen</button>'
@@ -89,7 +92,9 @@
       });
       kl.innerHTML = rows.length ? '<ul class="people-list">' + rows.join('') + '</ul>' : '<p class="muted">Noch keine Bekannten und keine offenen Anfragen.</p>';
     }
-    kl.addEventListener('click', async function (e) {
+    var pb = $('[data-open-people]', body);
+    if (pb) pb.addEventListener('click', function () { if (window.SkKonto && SkKonto.people) SkKonto.people(); });
+    if (kl) kl.addEventListener('click', async function (e) {
       var b = e.target.closest('button'); if (!b) return;
       try {
         if (b.dataset.acc) await busy(b, function () { return Api.rpc('gp_known_answer', { p_user: b.dataset.acc, p_accept: true }); });

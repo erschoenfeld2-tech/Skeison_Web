@@ -107,11 +107,8 @@
     loadTeam(true);
     // ?u= darf auch ein oeffentliches Profil aus der Ausstellung sein; gp_view entscheidet
     open(wanted && wanted !== me ? wanted : me);
-    if (window.MeineLeute && !mlBtn) {
-      // "Personen": Freunde, Bekannte und Anfragen (shared/meine-leute.js), gleich wie in der Wunschliste
-      mlBtn = MeineLeute.navButton($('btnKnown').parentNode, mlOpts());
-      $('btnKnown').parentNode.insertBefore(mlBtn, $('btnKnown'));
-    }
+    // Freunde und Bekannte verwaltet man jetzt im gemeinsamen Profil (Profil-Symbol oben rechts, "Personen"),
+    // hier gibt es keinen eigenen Knopf "Personen" mehr
     checkRequests();
   }
   var mlBtn = null, links = {};
@@ -125,7 +122,7 @@
     if (!window.MeineLeute) return;
     MeineLeute.load(true).then(function (l) {
       var n = l.filter(function (x) { var s = MeineLeute.state(x); return s === 'in' || s === 'known-in'; }).length;
-      if (n && current === me) note(n === 1 ? 'Eine offene Anfrage.' : n + ' offene Anfragen.', ['Ansehen', function () { MeineLeute.open(mlOpts('anfragen')); }]);
+      if (n && current === me) note(n === 1 ? 'Eine offene Anfrage.' : n + ' offene Anfragen.', ['Ansehen', function () { if (window.SkKonto && SkKonto.people) SkKonto.people('anfragen'); else MeineLeute.open(mlOpts('anfragen')); }]);
     }).catch(function () {});
   }
   // Eigenes Profil oben rechts: Profilbild (sonst Emoji) und Name
@@ -232,11 +229,9 @@
         relBox.appendChild(q);
         return;
       }
-      relBox.innerHTML = MeineLeute.badge(who) + MeineLeute.buttons(who);
-      relBox.onclick = async function (e) {
-        var a = e.target.closest('[data-ml-act]'); if (!a) return;
-        if (await MeineLeute.act(a, [who])) { await loadPeople(); open(p.owner.id); }
-      };
+      // Nur anzeigen; Stufe aendern, annehmen oder beenden geht im gemeinsamen Profil unter "Personen"
+      relBox.innerHTML = MeineLeute.badge(who) + (window.SkKonto && SkKonto.people ? ' <button type="button" class="link-btn" data-rel-manage>Verwalten</button>' : '');
+      relBox.onclick = function (e) { if (e.target.closest('[data-rel-manage]')) SkKonto.people(); };
       return;
     }
     b.hidden = p.tier === 'friend';
@@ -438,7 +433,7 @@
     var b = e.target.closest('[data-me]'); if (!b || !Api.user) return;
     var a = b.dataset.me;
     if (a === 'edit') edit();
-    else if (a === 'pic') edit('account');
+    else if (a === 'pic') { if (window.SkKonto && SkKonto.sub) SkKonto.sub('profil'); else edit('account'); }
     else if (a === 'share') Editor.share();
     else if (a === 'view') { asView = ''; $('asSel').value = ''; open(me).then(function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }); }
   });
@@ -454,6 +449,10 @@
   $('asSel').addEventListener('change', function (e) { asView = e.target.value; open(me); });
   $('btnRefresh').addEventListener('click', function () { refresh(current === me && !(shown && shown.preview)); });
   $('btnLogout').addEventListener('click', function () { Api.signOut(); });
+  // "In diesem Bereich" im gemeinsamen Profil-Fenster
+  window.SkKontoArea = { title: 'Gaming', rows: [
+    { ic: '🎮', t: 'Gaming-Profil bearbeiten', sub: 'Konten, Reiter, Skins, Kreise, Sichtbarkeit', run: function () { if (Api.user) edit(); } },
+    { ic: '↗', t: 'Gaming-Profil teilen', sub: 'Link und QR-Code', run: function () { if (Api.user) Editor.share(); } }] };
   window.GProfile = { edit: edit, reload: function () { return open(current || me); } };
 
   if (Api.user) app(); else gate();
