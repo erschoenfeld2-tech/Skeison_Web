@@ -335,6 +335,11 @@
         if (pfade.length) Api.removeFiles(BUCKET, pfade).catch(function () {});
         var body = e && e.body ? e.body : e;   // Api wirft bei Fehlern { status, body/message }
         if (body && body.scans && d.scans) { d.scans.genutzt = body.scans.genutzt; }
+        if (body && body.scans) {   // Zaehler im Popup nachziehen; bei vollem Limit bleibt Auslesen aus
+          sc.genutzt = body.scans.genutzt; frei = Math.max(0, sc.limit - sc.genutzt);
+          var zb = w.body.querySelector('.rb-scans b'); if (zb) zb.textContent = sc.genutzt + ' von ' + sc.limit;
+          paint();
+        }
         say(errText(body && body.error ? body : e));
       }
     });

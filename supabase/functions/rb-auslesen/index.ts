@@ -95,6 +95,30 @@ async function bild(pfad: string): Promise<{ data: string; media: Medien }> {
   return { data: encodeBase64(buf), media };
 }
 
+// Liegengebliebene Uploads aufraeumen (Tab mitten im Scan geschlossen): Ordner der Person,
+// deren Dateien alle aelter als 24 Stunden sind und zu keiner Zeile in rb_bild gehoeren.
+// Laeuft nebenher bei jedem Scan, hoechstens 20 Ordner pro Aufruf; Fehler werden ignoriert.
+async function aufraeumen(me: string, aktuell: string[]) {
+  const H = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' };
+  const liste = async (prefix: string) => {
+    const r = await fetch(`${SUPA}/storage/v1/object/list/rb-bilder`, { method: 'POST', headers: H,
+      body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' } }) });
+    return r.ok ? (await r.json()) as { name: string; id: string | null; created_at?: string }[] : [];
+  };
+  const r = await fetch(`${SUPA}/rest/v1/rb_bild?select=pfad&user_id=eq.${me}`, { headers: H });
+  if (!r.ok) return;
+  const belegt = new Set(((await r.json()) as { pfad: string }[]).map((x) => x.pfad.split('/')[1]));
+  aktuell.forEach((p) => belegt.add(p.split('/')[1]));
+  const grenze = Date.now() - 24 * 3600 * 1000;
+  const ordner = (await liste(`${me}/`)).filter((o) => o.id === null && /^[0-9a-f-]{36}$/.test(o.name) && !belegt.has(o.name)).slice(0, 20);
+  const weg: string[] = [];
+  for (const o of ordner) {
+    const dateien = (await liste(`${me}/${o.name}/`)).filter((d) => d.id !== null);
+    if (dateien.length && dateien.every((d) => d.created_at && Date.parse(d.created_at) < grenze)) dateien.forEach((d) => weg.push(`${me}/${o.name}/${d.name}`));
+  }
+  if (weg.length) await fetch(`${SUPA}/storage/v1/object/rb-bilder`, { method: 'DELETE', headers: H, body: JSON.stringify({ prefixes: weg }) });
+}
+
 // Ergebnis von Claude -> Vorschlag fuer die Seite (Werte begrenzt wie in rb_rueckblicke.sql)
 // deno-lint-ignore no-explicit-any
 function vorschlag(x: any) {
@@ -153,6 +177,11 @@ Deno.serve(async (req: Request) => {
   if (!pfade.length || pfade.length > MAX_BILDER || new Set(pfade).size !== pfade.length) return json({ error: 'bad_input' }, 400);
   // nur Bilder im eigenen Ordner
   if (pfade.some((p) => { const m = p.match(PFAD); return !m || m[1] !== me; })) return json({ error: 'bad_input' }, 400);
+
+  // nebenher aufraeumen, ohne die Antwort aufzuhalten
+  const putzen = aufraeumen(me, pfade).catch(() => null);
+  // deno-lint-ignore no-explicit-any
+  (globalThis as any).EdgeRuntime?.waitUntil?.(putzen);
 
   if (!client) return json({ ok: true, test: true, vorschlag: beispiel(), scans: { genutzt: await scansGenutzt(me).catch(() => 0), limit: LIMIT } });
 
