@@ -255,7 +255,7 @@
     var lay = (p.profile && p.profile.layout) || {}, hidden = lay.hidden || [], sec = p.sections || {};
     // Fortnite nur mit Epic-Konto oder ausgewaehlter Kosmetik
     var hasFn = (p.accounts || []).some(function (a) { return /^epic(-\d+)?$/.test(a.kind); }) || (p.fn_items || []).length > 0;
-    var all = ['val'].concat(hasFn ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
+    var all = ['val'].concat(hasFn ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['rb', 'team']);
     var order = (lay.tabs || []).filter(function (k) { return all.indexOf(k) >= 0; });
     all.forEach(function (k) {
       if (order.indexOf(k) >= 0) return;

@@ -59,13 +59,14 @@
     tab = { oeffentlich: 'profil', account: 'profil', reiter: 'buehne', valorant: 'g:valorant/skins', minecraft: 'g:minecraft/skins', steam: 'g:steam/skins', fortnite: 'g:fortnite/skins' }[tab] || tab;
     var m = tab.match(/^g:([a-z]+)(?:\/([a-z]+))?$/);
     if (m) { var g = gameBy(m[1]); if (!g) return 'konten'; var s = segsOf(g); return 'g:' + g.key + '/' + (s.indexOf(m[2]) >= 0 ? m[2] : s[0]); }
-    return ['profil', 'buehne', 'konten', 'add'].indexOf(tab) >= 0 ? tab : 'profil';
+    return ['profil', 'buehne', 'rb', 'konten', 'add'].indexOf(tab) >= 0 ? tab : 'profil';
   }
   // Eintraege der Navigation: [Bereich, Symbol (HTML), Name, Gruppe, Erklaerung, Zaehler]
   function navItems() {
     var out = [
       ['profil', '👤', 'Profil & Sichtbarkeit', 'Profil', 'Spruch, wer dein Gaming-Profil sehen darf, dein öffentliches Profil und Kreise.'],
-      ['buehne', '🗂️', 'Bühne & Reihenfolge', 'Profil', 'Reihenfolge der Reiter, Statistik-Kacheln und eigene Reiter für Spiele und Launcher.', (st.p.custom || []).length]];
+      ['buehne', '🗂️', 'Bühne & Reihenfolge', 'Profil', 'Reihenfolge der Reiter, Statistik-Kacheln und eigene Reiter für Spiele und Launcher.', (st.p.custom || []).length],
+      ['rb', '📼', 'Rückblicke', 'Profil', 'Wrapped und Jahresrückblicke: wer sie sieht und ob Discord-Sidekicks sichtbar sind.']];
     var cur = /^g:/.test(st.tab || '') ? st.tab.slice(2).split('/')[0] : '';
     GAMES.forEach(function (g) {
       if (!linked(g) && g.key !== cur) return;
@@ -342,6 +343,7 @@
     var X = window.EditorExtra || {}, c = $('.ed-content', body);
     if (tab === 'profil') tabProfil(c);
     else if (tab === 'buehne') X.reiter(c);
+    else if (tab === 'rb' && window.Rueckblicke) Rueckblicke.einstellungen(c);
     else tabKonten(c, opt && opt.pick);
   }
 
