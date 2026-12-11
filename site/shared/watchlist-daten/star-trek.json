@@ -1,0 +1,1603 @@
+{
+ "id": "star-trek",
+ "titel": "Star Trek",
+ "kurz": "Star Trek",
+ "kuerzel": "ST",
+ "motiv": "warp",
+ "beschreibung": "Alle Serien (je Staffel) und Kinofilme, in der Prime-Zeitlinie vom 22. bis ins 32. Jahrhundert, dazu die Kelvin-Filme.",
+ "hinweis": "Geordnet nach Jahrhunderten laut Wikipedia: Enterprise im 22., Discovery (Staffel 1–2), Strange New Worlds, die Originalserie, die Zeichentrickserie und die Filme I–VI im 23., Section 31 im frühen 24., The Next Generation, Deep Space Nine, Voyager, Lower Decks, Prodigy (2383) und Picard (ab 2399) im 24. Jahrhundert, Discovery ab Staffel 3 und Starfleet Academy im 32. Innerhalb eines Jahrhunderts nennen die Artikel kaum genaue Jahre; dort entscheidet das Erscheinen (so laufen TNG, DS9 und Voyager verzahnt). Die drei Filme ab 2009 spielen in einer anderen Zeitlinie (Kelvin) und stehen am Ende. Short Treks fehlt; Strange New Worlds Staffel 5 erscheint erst 2027.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#f2c14e",
+  "akzent2": "#3d7fff",
+  "muster": "sterne"
+ },
+ "unterreihen": [
+  {
+   "id": "enterprise",
+   "name": "Enterprise",
+   "kuerzel": "ENT",
+   "farbe": "#9bb0c9",
+   "motiv": "raumschiff"
+  },
+  {
+   "id": "discovery",
+   "name": "Discovery",
+   "kuerzel": "DIS",
+   "farbe": "#4da3ff",
+   "motiv": "spirale"
+  },
+  {
+   "id": "snw",
+   "name": "Strange New Worlds",
+   "kuerzel": "SNW",
+   "farbe": "#7bd6ff",
+   "motiv": "planet"
+  },
+  {
+   "id": "tos",
+   "name": "Originalserie & Filme I–VI",
+   "kuerzel": "TOS",
+   "farbe": "#f2c14e",
+   "motiv": "warp"
+  },
+  {
+   "id": "sektion31",
+   "name": "Section 31",
+   "kuerzel": "S31",
+   "farbe": "#8a8f98",
+   "motiv": "maske"
+  },
+  {
+   "id": "tng",
+   "name": "The Next Generation",
+   "kuerzel": "TNG",
+   "farbe": "#e05252",
+   "motiv": "stern"
+  },
+  {
+   "id": "ds9",
+   "name": "Deep Space Nine",
+   "kuerzel": "DS9",
+   "farbe": "#c49a6c",
+   "motiv": "station"
+  },
+  {
+   "id": "voyager",
+   "name": "Voyager",
+   "kuerzel": "VOY",
+   "farbe": "#5ec4a8",
+   "motiv": "kompass"
+  },
+  {
+   "id": "lowerdecks",
+   "name": "Lower Decks",
+   "kuerzel": "LD",
+   "farbe": "#ff8c42",
+   "motiv": "werkzeug"
+  },
+  {
+   "id": "prodigy",
+   "name": "Prodigy",
+   "kuerzel": "PRO",
+   "farbe": "#b48cff",
+   "motiv": "funke"
+  },
+  {
+   "id": "picard",
+   "name": "Picard",
+   "kuerzel": "PIC",
+   "farbe": "#a7c957",
+   "motiv": "traube"
+  },
+  {
+   "id": "academy",
+   "name": "Starfleet Academy",
+   "kuerzel": "SFA",
+   "farbe": "#ff6fa5",
+   "motiv": "schule"
+  },
+  {
+   "id": "kelvin",
+   "name": "Kelvin-Zeitlinie",
+   "kuerzel": "KEL",
+   "farbe": "#ffd60a",
+   "motiv": "zweige"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "ent-s1",
+   "titel": "Star Trek: Enterprise",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "enterprise",
+   "aera": "Prime: 22. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2001-09-26",
+   "erscheinungsjahr": 2001,
+   "spielt": "22. Jahrhundert, rund 100 Jahre vor der Originalserie",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 36,
+   "laufzeit_min": null,
+   "grund": "Das früheste Kapitel: das erste Warp-Raumschiff der Erde.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Enterprise"
+  },
+  {
+   "id": "ent-s2",
+   "titel": "Star Trek: Enterprise",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "enterprise",
+   "aera": "Prime: 22. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2002-09-18",
+   "erscheinungsjahr": 2002,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 37,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Enterprise_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ent-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ent-s3",
+   "titel": "Star Trek: Enterprise",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "enterprise",
+   "aera": "Prime: 22. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2003-09-10",
+   "erscheinungsjahr": 2003,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 39,
+   "laufzeit_min": null,
+   "grund": "24 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Enterprise_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ent-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ent-s4",
+   "titel": "Star Trek: Enterprise",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "enterprise",
+   "aera": "Prime: 22. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2004-10-08",
+   "erscheinungsjahr": 2004,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 40,
+   "laufzeit_min": null,
+   "grund": "22 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Enterprise_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ent-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "dis-s1",
+   "titel": "Star Trek: Discovery",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "discovery",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-09-24",
+   "erscheinungsjahr": 2017,
+   "spielt": "etwa zehn Jahre vor der Originalserie",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 44,
+   "laufzeit_min": null,
+   "grund": "Beginnt etwa zehn Jahre vor der Originalserie.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Discovery"
+  },
+  {
+   "id": "dis-s2",
+   "titel": "Star Trek: Discovery",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "discovery",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-01-17",
+   "erscheinungsjahr": 2019,
+   "spielt": "23. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 45,
+   "laufzeit_min": null,
+   "grund": "Am Ende der Staffel springt die Discovery ins 32. Jahrhundert.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Discovery",
+   "voraussetzungen": [
+    {
+     "id": "dis-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "snw-s1",
+   "titel": "Star Trek: Strange New Worlds",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "snw",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-05-05",
+   "erscheinungsjahr": 2022,
+   "spielt": "23. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 53,
+   "laufzeit_min": null,
+   "grund": "Ableger von Discovery mit Captain Pike auf der Enterprise.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Strange_New_Worlds",
+   "voraussetzungen": [
+    {
+     "id": "dis-s2",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "snw-s2",
+   "titel": "Star Trek: Strange New Worlds",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "snw",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-06-15",
+   "erscheinungsjahr": 2023,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 56,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Strange_New_Worlds",
+   "voraussetzungen": [
+    {
+     "id": "snw-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "snw-s3",
+   "titel": "Star Trek: Strange New Worlds",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "snw",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-07-17",
+   "erscheinungsjahr": 2025,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 9,
+   "release_pos": 62,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Strange_New_Worlds",
+   "voraussetzungen": [
+    {
+     "id": "snw-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "snw-s4",
+   "titel": "Star Trek: Strange New Worlds",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "snw",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2026-07-23",
+   "erscheinungsjahr": 2026,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 10,
+   "release_pos": 64,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Strange_New_Worlds",
+   "voraussetzungen": [
+    {
+     "id": "snw-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tos-s1",
+   "titel": "Star Trek",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1966-09-08",
+   "erscheinungsjahr": 1966,
+   "spielt": "23. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 11,
+   "release_pos": 1,
+   "laufzeit_min": null,
+   "grund": "Die Originalserie mit Kirk und Spock.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Original_Series_episodes"
+  },
+  {
+   "id": "tos-s2",
+   "titel": "Star Trek",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1967-09-15",
+   "erscheinungsjahr": 1967,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 12,
+   "release_pos": 2,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Original_Series_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tos-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tos-s3",
+   "titel": "Star Trek",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1968-09-20",
+   "erscheinungsjahr": 1968,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 13,
+   "release_pos": 3,
+   "laufzeit_min": null,
+   "grund": "24 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Original_Series_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tos-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tas-s1",
+   "titel": "Star Trek: The Animated Series",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1973-09-08",
+   "erscheinungsjahr": 1973,
+   "spielt": "23. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 14,
+   "release_pos": 4,
+   "laufzeit_min": null,
+   "grund": "Zeichentrickserie mit der Crew der Originalserie.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_The_Animated_Series"
+  },
+  {
+   "id": "tas-s2",
+   "titel": "Star Trek: The Animated Series",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1974-09-07",
+   "erscheinungsjahr": 1974,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 15,
+   "release_pos": 5,
+   "laufzeit_min": null,
+   "grund": "6 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_The_Animated_Series",
+   "voraussetzungen": [
+    {
+     "id": "tas-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tmp",
+   "titel": "Star Trek: The Motion Picture",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1979-12-07",
+   "erscheinungsjahr": 1979,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 16,
+   "release_pos": 6,
+   "laufzeit_min": 132,
+   "grund": "Erster Kinofilm mit der Crew der Originalserie.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek_films"
+  },
+  {
+   "id": "khan",
+   "titel": "Star Trek II: The Wrath of Khan",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1982-06-04",
+   "erscheinungsjahr": 1982,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 17,
+   "release_pos": 7,
+   "laufzeit_min": 113,
+   "grund": "Fortsetzung der Folge „Space Seed“ (Staffel 1) und Beginn einer Geschichte über drei Filme.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_II:_The_Wrath_of_Khan",
+   "voraussetzungen": [
+    {
+     "id": "tos-s1",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "spock",
+   "titel": "Star Trek III: The Search for Spock",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1984-06-01",
+   "erscheinungsjahr": 1984,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 18,
+   "release_pos": 8,
+   "laufzeit_min": 105,
+   "grund": "Zweiter Teil der Geschichte, die mit Star Trek II beginnt.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_III:_The_Search_for_Spock",
+   "voraussetzungen": [
+    {
+     "id": "khan",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "heimkehr",
+   "titel": "Star Trek IV: The Voyage Home",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1986-11-26",
+   "erscheinungsjahr": 1986,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 19,
+   "release_pos": 9,
+   "laufzeit_min": 122,
+   "grund": "Schließt die Geschichte aus Star Trek II und III ab.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_IV:_The_Voyage_Home",
+   "voraussetzungen": [
+    {
+     "id": "spock",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "final-frontier",
+   "titel": "Star Trek V: The Final Frontier",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1989-06-09",
+   "erscheinungsjahr": 1989,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 20,
+   "release_pos": 12,
+   "laufzeit_min": 106,
+   "grund": "Fünfter Film der Originalcrew.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek_films"
+  },
+  {
+   "id": "undiscovered",
+   "titel": "Star Trek VI: The Undiscovered Country",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tos",
+   "aera": "Prime: 23. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1991-12-06",
+   "erscheinungsjahr": 1991,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 21,
+   "release_pos": 16,
+   "laufzeit_min": 110,
+   "grund": "Letzter Film nur mit der Originalcrew.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek_films"
+  },
+  {
+   "id": "section-31",
+   "titel": "Star Trek: Section 31",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "sektion31",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-01-24",
+   "erscheinungsjahr": 2025,
+   "spielt": "frühes 24. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 22,
+   "release_pos": 61,
+   "laufzeit_min": 95,
+   "grund": "Fernsehfilm um die geheime Abteilung Section 31.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Section_31"
+  },
+  {
+   "id": "tng-s1",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1987-09-28",
+   "erscheinungsjahr": 1987,
+   "spielt": "letztes Drittel des 24. Jahrhunderts",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 23,
+   "release_pos": 10,
+   "laufzeit_min": null,
+   "grund": "Picard und die Enterprise-D.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_The_Next_Generation"
+  },
+  {
+   "id": "tng-s2",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1988-11-21",
+   "erscheinungsjahr": 1988,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 24,
+   "release_pos": 11,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tng-s3",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1989-09-25",
+   "erscheinungsjahr": 1989,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 25,
+   "release_pos": 13,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tng-s4",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1990-09-24",
+   "erscheinungsjahr": 1990,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 26,
+   "release_pos": 14,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tng-s5",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1991-09-23",
+   "erscheinungsjahr": 1991,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 27,
+   "release_pos": 15,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tng-s6",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 6,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1992-09-21",
+   "erscheinungsjahr": 1992,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 28,
+   "release_pos": 17,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s1",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1993-01-03",
+   "erscheinungsjahr": 1993,
+   "spielt": "24. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 29,
+   "release_pos": 18,
+   "laufzeit_min": null,
+   "grund": "Die Raumstation Deep Space Nine.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Deep_Space_Nine"
+  },
+  {
+   "id": "tng-s7",
+   "titel": "Star Trek: The Next Generation",
+   "typ": "serie",
+   "staffel": 7,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1993-09-20",
+   "erscheinungsjahr": 1993,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 30,
+   "release_pos": 19,
+   "laufzeit_min": null,
+   "grund": "26 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_The_Next_Generation_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tng-s6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s2",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1993-09-25",
+   "erscheinungsjahr": 1993,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 31,
+   "release_pos": 20,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s3",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1994-09-24",
+   "erscheinungsjahr": 1994,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 32,
+   "release_pos": 21,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "generations",
+   "titel": "Star Trek Generations",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1994-11-18",
+   "erscheinungsjahr": 1994,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 33,
+   "release_pos": 22,
+   "laufzeit_min": 118,
+   "grund": "Übergang von der Originalcrew zur Crew von The Next Generation.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek",
+   "voraussetzungen": [
+    {
+     "id": "tng-s7",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "voy-s1",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1995-01-16",
+   "erscheinungsjahr": 1995,
+   "spielt": "24. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 34,
+   "release_pos": 23,
+   "laufzeit_min": null,
+   "grund": "Die Voyager versucht, in den Alpha-Quadranten heimzukehren.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Voyager"
+  },
+  {
+   "id": "voy-s2",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1995-08-28",
+   "erscheinungsjahr": 1995,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 35,
+   "release_pos": 24,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s4",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1995-09-30",
+   "erscheinungsjahr": 1995,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 36,
+   "release_pos": 25,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "voy-s3",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1996-09-04",
+   "erscheinungsjahr": 1996,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 37,
+   "release_pos": 26,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s5",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1996-09-28",
+   "erscheinungsjahr": 1996,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 38,
+   "release_pos": 27,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "first-contact",
+   "titel": "Star Trek: First Contact",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1996-11-22",
+   "erscheinungsjahr": 1996,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 39,
+   "release_pos": 28,
+   "laufzeit_min": 111,
+   "grund": "Zweiter Film der Next-Generation-Crew.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek_films"
+  },
+  {
+   "id": "voy-s4",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1997-09-03",
+   "erscheinungsjahr": 1997,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 40,
+   "release_pos": 29,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s6",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 6,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1997-09-27",
+   "erscheinungsjahr": 1997,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 41,
+   "release_pos": 30,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ds9-s7",
+   "titel": "Star Trek: Deep Space Nine",
+   "typ": "serie",
+   "staffel": 7,
+   "unterreihe": "ds9",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1998-09-30",
+   "erscheinungsjahr": 1998,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 42,
+   "release_pos": 31,
+   "laufzeit_min": null,
+   "grund": "26 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Deep_Space_Nine_episodes",
+   "voraussetzungen": [
+    {
+     "id": "ds9-s6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "voy-s5",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1998-10-14",
+   "erscheinungsjahr": 1998,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 43,
+   "release_pos": 32,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "insurrection",
+   "titel": "Star Trek: Insurrection",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1998-12-11",
+   "erscheinungsjahr": 1998,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 44,
+   "release_pos": 33,
+   "laufzeit_min": 103,
+   "grund": "Dritter Film der Next-Generation-Crew.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek_films"
+  },
+  {
+   "id": "voy-s6",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 6,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "1999-09-22",
+   "erscheinungsjahr": 1999,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 45,
+   "release_pos": 34,
+   "laufzeit_min": null,
+   "grund": "26 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "voy-s7",
+   "titel": "Star Trek: Voyager",
+   "typ": "serie",
+   "staffel": 7,
+   "unterreihe": "voyager",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2000-10-04",
+   "erscheinungsjahr": 2000,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 46,
+   "release_pos": 35,
+   "laufzeit_min": null,
+   "grund": "26 Folgen; die Voyager kehrt zur Erde zurück.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Trek:_Voyager_episodes",
+   "voraussetzungen": [
+    {
+     "id": "voy-s6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "nemesis",
+   "titel": "Star Trek: Nemesis",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tng",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2002-12-13",
+   "erscheinungsjahr": 2002,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 47,
+   "release_pos": 38,
+   "laufzeit_min": 117,
+   "grund": "Vierter und letzter Film der Next-Generation-Crew.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Nemesis"
+  },
+  {
+   "id": "ld-s1",
+   "titel": "Star Trek: Lower Decks",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "lowerdecks",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-08-06",
+   "erscheinungsjahr": 2020,
+   "spielt": "spätes 24. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 48,
+   "release_pos": 47,
+   "laufzeit_min": null,
+   "grund": "Animierte Komödie um die untere Crew der Cerritos.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Lower_Decks"
+  },
+  {
+   "id": "ld-s2",
+   "titel": "Star Trek: Lower Decks",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "lowerdecks",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-08-12",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 49,
+   "release_pos": 49,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Lower_Decks",
+   "voraussetzungen": [
+    {
+     "id": "ld-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "prodigy-s1",
+   "titel": "Star Trek: Prodigy",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "prodigy",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-10-28",
+   "erscheinungsjahr": 2021,
+   "spielt": "2383",
+   "spielt_jahr": 2383,
+   "optional": false,
+   "chrono_pos": 50,
+   "release_pos": 50,
+   "laufzeit_min": null,
+   "grund": "Spielt 2383, fünf Jahre nach der Heimkehr der Voyager.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Prodigy"
+  },
+  {
+   "id": "ld-s3",
+   "titel": "Star Trek: Lower Decks",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "lowerdecks",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-08-25",
+   "erscheinungsjahr": 2022,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 51,
+   "release_pos": 54,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Lower_Decks",
+   "voraussetzungen": [
+    {
+     "id": "ld-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ld-s4",
+   "titel": "Star Trek: Lower Decks",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "lowerdecks",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-09-07",
+   "erscheinungsjahr": 2023,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 52,
+   "release_pos": 57,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Lower_Decks",
+   "voraussetzungen": [
+    {
+     "id": "ld-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "prodigy-s2",
+   "titel": "Star Trek: Prodigy",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "prodigy",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-07-01",
+   "erscheinungsjahr": 2024,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 53,
+   "release_pos": 59,
+   "laufzeit_min": null,
+   "grund": "20 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Prodigy",
+   "voraussetzungen": [
+    {
+     "id": "prodigy-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ld-s5",
+   "titel": "Star Trek: Lower Decks",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "lowerdecks",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-10-24",
+   "erscheinungsjahr": 2024,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 54,
+   "release_pos": 60,
+   "laufzeit_min": null,
+   "grund": "10 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Lower_Decks",
+   "voraussetzungen": [
+    {
+     "id": "ld-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "picard-s1",
+   "titel": "Star Trek: Picard",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "picard",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-01-23",
+   "erscheinungsjahr": 2020,
+   "spielt": "2399",
+   "spielt_jahr": 2399,
+   "optional": false,
+   "chrono_pos": 55,
+   "release_pos": 46,
+   "laufzeit_min": null,
+   "grund": "Beginnt 2399, 20 Jahre nach Picards letztem Auftritt in Nemesis.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Picard",
+   "voraussetzungen": [
+    {
+     "id": "nemesis",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "picard-s2",
+   "titel": "Star Trek: Picard",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "picard",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-03-03",
+   "erscheinungsjahr": 2022,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 56,
+   "release_pos": 52,
+   "laufzeit_min": null,
+   "grund": "10 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Picard",
+   "voraussetzungen": [
+    {
+     "id": "picard-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "picard-s3",
+   "titel": "Star Trek: Picard",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "picard",
+   "aera": "Prime: 24. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-02-16",
+   "erscheinungsjahr": 2023,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 57,
+   "release_pos": 55,
+   "laufzeit_min": null,
+   "grund": "10 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Picard",
+   "voraussetzungen": [
+    {
+     "id": "picard-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "dis-s3",
+   "titel": "Star Trek: Discovery",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "discovery",
+   "aera": "Prime: 32. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-10-15",
+   "erscheinungsjahr": 2020,
+   "spielt": "32. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 58,
+   "release_pos": 48,
+   "laufzeit_min": null,
+   "grund": "Ab hier spielt Discovery im 32. Jahrhundert.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Discovery",
+   "voraussetzungen": [
+    {
+     "id": "dis-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "dis-s4",
+   "titel": "Star Trek: Discovery",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "discovery",
+   "aera": "Prime: 32. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-11-18",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 59,
+   "release_pos": 51,
+   "laufzeit_min": null,
+   "grund": "13 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Discovery",
+   "voraussetzungen": [
+    {
+     "id": "dis-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "dis-s5",
+   "titel": "Star Trek: Discovery",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "discovery",
+   "aera": "Prime: 32. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-04-04",
+   "erscheinungsjahr": 2024,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 60,
+   "release_pos": 58,
+   "laufzeit_min": null,
+   "grund": "10 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Discovery",
+   "voraussetzungen": [
+    {
+     "id": "dis-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "academy-s1",
+   "titel": "Star Trek: Starfleet Academy",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "academy",
+   "aera": "Prime: 32. Jahrhundert",
+   "erscheinung_gruppe": null,
+   "erschienen": "2026-01-15",
+   "erscheinungsjahr": 2026,
+   "spielt": "32. Jahrhundert",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 61,
+   "release_pos": 63,
+   "laufzeit_min": null,
+   "grund": "Der erste neue Kadettenjahrgang seit über hundert Jahren, in der Zeit von Discovery ab Staffel 3.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek:_Starfleet_Academy"
+  },
+  {
+   "id": "st-2009",
+   "titel": "Star Trek (2009)",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "kelvin",
+   "aera": "Kelvin-Zeitlinie",
+   "erscheinung_gruppe": null,
+   "erschienen": "2009-05-08",
+   "erscheinungsjahr": 2009,
+   "spielt": "andere Zeitlinie, ab 2233",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 62,
+   "release_pos": 41,
+   "laufzeit_min": 127,
+   "grund": "Neustart in einer anderen Zeitlinie (Kelvin).",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_(2009_film)"
+  },
+  {
+   "id": "into-darkness",
+   "titel": "Star Trek Into Darkness",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "kelvin",
+   "aera": "Kelvin-Zeitlinie",
+   "erscheinung_gruppe": null,
+   "erschienen": "2013-05-17",
+   "erscheinungsjahr": 2013,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 63,
+   "release_pos": 42,
+   "laufzeit_min": 132,
+   "grund": "Fortsetzung von Star Trek (2009).",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_Into_Darkness",
+   "voraussetzungen": [
+    {
+     "id": "st-2009",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "beyond",
+   "titel": "Star Trek Beyond",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "kelvin",
+   "aera": "Kelvin-Zeitlinie",
+   "erscheinung_gruppe": null,
+   "erschienen": "2016-07-22",
+   "erscheinungsjahr": 2016,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 64,
+   "release_pos": 43,
+   "laufzeit_min": 122,
+   "grund": "Dritter Film der Kelvin-Zeitlinie.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Trek_Beyond",
+   "voraussetzungen": [
+    {
+     "id": "into-darkness",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

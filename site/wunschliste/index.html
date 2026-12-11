@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="tutorial.css">
 <script src="../assets/mode.js"></script>
 <link rel="stylesheet" href="../shared/konto.css">
+<link rel="stylesheet" href="../shared/scroll.css">
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -33,13 +34,12 @@
   <nav class="nav wrap" aria-label="Hauptnavigation">
     <!-- Die Marke fuehrt zur Wunschliste-Uebersicht, nicht zur Hauptseite: niemand faellt versehentlich hinaus -->
     <a class="brand" href="./" aria-label="Wunschliste: zur Übersicht"><span class="brand-mark" aria-hidden="true"></span>Wunschliste</a>
-    <a class="nav-admin" id="adminTop" href="./?seite=admin" hidden>🛠 Admin</a>
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
       <span class="out-only"><a href="./?login">Anmelden</a></span>
       <span class="in-only nav-app">
-        <a href="./" data-nav="home">Übersicht <b class="badge" id="invBadge" hidden></b></a><a href="./?seite=freunde" data-nav="freunde">Freunde <b class="badge" id="reqBadge" hidden></b></a><a href="./?seite=geschenke" data-nav="geschenke">Meine Geschenke</a><a href="./?seite=feedback" data-nav="feedback">Feedback</a><a href="./?seite=admin" data-nav="admin" id="adminLink" hidden>Admin</a><a href="./?seite=profil" data-nav="profil" class="me-link" id="meLink">Profil</a>
+        <a href="./" data-nav="home">Übersicht <b class="badge" id="invBadge" hidden></b></a><a href="./?seite=freunde" data-nav="freunde">Freunde <b class="badge" id="reqBadge" hidden></b></a><a href="./?seite=geschenke" data-nav="geschenke">Meine Geschenke</a><a href="./?seite=feedback" data-nav="feedback">Feedback</a><a href="./?seite=profil" data-nav="profil" class="me-link" id="meLink">Profil</a>
       </span>
       <a class="nav-cta out-only" href="./?registrieren">Konto erstellen <span class="arr">→</span></a>
     </div>
@@ -78,7 +78,7 @@
           </details>
         </form>
         <form id="registerForm" class="form" novalidate hidden>
-          <label>Anzeigename <small class="muted">so finden dich Freunde, dazu kommt dein Code</small><input name="name" required minlength="2" maxlength="24" autocomplete="nickname"></label>
+          <label>Anzeigename <small class="muted">so finden dich Freunde, dazu kommt dein Code</small><input name="name" required minlength="2" maxlength="24" autocomplete="off"></label>
           <label>E-Mail<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
           <label>Passwort <small class="muted">mindestens 8 Zeichen</small><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
           <label>Passwort wiederholen<input name="password2" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
@@ -156,7 +156,7 @@
   <a href="./?seite=freunde" data-tab="freunde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6"/><circle cx="17" cy="8.5" r="2.8"/><path d="M16.5 14c2.7.2 4.6 2.2 5 5"/></svg><span>Freunde</span><b class="tb-badge" id="tabReq" hidden></b></a>
   <button type="button" class="tb-plus" id="tabPlus" aria-label="Neue Liste" title="Neue Liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <a href="./?seite=geschenke" data-tab="geschenke"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Besorgen</span><b class="tb-badge" id="tabBuy" hidden></b></a>
-  <a href="./?seite=profil" data-tab="profil"><span class="tb-av" id="tabAv"></span><span>Profil</span></a>
+  <a href="./?seite=profil" data-tab="profil" data-skk-open="konto"><span class="tb-av" id="tabAv"></span><span>Profil</span></a>
 </nav>
 
 <dialog id="dlg" class="dlg"></dialog>

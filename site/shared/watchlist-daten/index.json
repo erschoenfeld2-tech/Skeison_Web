@@ -1,0 +1,220 @@
+{
+ "stand": "2026-12-09",
+ "reihen": [
+  {
+   "id": "mcu",
+   "titel": "Marvel Cinematic Universe",
+   "kurz": "MCU",
+   "kuerzel": "MCU",
+   "motiv": "comic",
+   "beschreibung": "Alle Filme und Disney+-Serien von Marvel Studios, von Iron Man (2008) bis heute.",
+   "theme": {
+    "akzent": "#e62429",
+    "akzent2": "#f5b301",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(230,36,41,.30), transparent 70%), radial-gradient(700px 360px at 0% 0%, rgba(245,179,1,.14), transparent 70%), #0d0708",
+    "muster": "linien"
+   },
+   "anzahl": 65
+  },
+  {
+   "id": "dc",
+   "titel": "DC: DCEU & DCU",
+   "kurz": "DC",
+   "kuerzel": "DC",
+   "motiv": "raute",
+   "beschreibung": "Das DC Extended Universe (2013–2023), das neue DC Universe von James Gunn ab 2024 und optional die Elseworlds.",
+   "theme": {
+    "akzent": "#2f7bff",
+    "akzent2": "#f5c518",
+    "muster": "sterne"
+   },
+   "anzahl": 27
+  },
+  {
+   "id": "star-wars",
+   "titel": "Star Wars",
+   "kurz": "Star Wars",
+   "kuerzel": "SW",
+   "motiv": "schwert",
+   "beschreibung": "Die Skywalker-Saga, die Anthology-Filme und die Serien von Lucasfilm.",
+   "theme": {
+    "akzent": "#ffe81f",
+    "akzent2": "#7fb2ff",
+    "hinter": "radial-gradient(1200px 500px at 50% -20%, rgba(127,178,255,.16), transparent 70%), #05060b",
+    "muster": "sterne"
+   },
+   "anzahl": 49
+  },
+  {
+   "id": "x-men",
+   "titel": "X-Men",
+   "kurz": "X-Men",
+   "kuerzel": "XM",
+   "motiv": "x",
+   "beschreibung": "Die X-Men-Filme von 20th Century Fox (2000–2020) und Deadpool & Wolverine.",
+   "theme": {
+    "akzent": "#ffcc00",
+    "akzent2": "#2f6bff",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(47,107,255,.32), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(255,204,0,.10), transparent 70%), #05070f",
+    "muster": "x"
+   },
+   "anzahl": 14
+  },
+  {
+   "id": "wizarding-world",
+   "titel": "Harry Potter & Wizarding World",
+   "kurz": "Wizarding World",
+   "kuerzel": "HP",
+   "motiv": "zauberstab",
+   "beschreibung": "Die acht Harry-Potter-Filme und die drei Phantastische-Tierwesen-Filme.",
+   "theme": {
+    "akzent": "#d4a640",
+    "akzent2": "#7a1f2b",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(122,31,43,.55), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(212,166,64,.12), transparent 70%), #0b0507",
+    "muster": "funken"
+   },
+   "anzahl": 11
+  },
+  {
+   "id": "mittelerde",
+   "titel": "Herr der Ringe & Hobbit",
+   "kurz": "Mittelerde",
+   "kuerzel": "HdR",
+   "motiv": "ring",
+   "beschreibung": "Die Herr-der-Ringe- und Hobbit-Trilogien, Die Ringe der Macht und Die Schlacht der Rohirrim.",
+   "theme": {
+    "akzent": "#d9b44a",
+    "akzent2": "#2f6b3a",
+    "hinter": "radial-gradient(900px 420px at 100% -10%, rgba(47,107,58,.45), transparent 70%), radial-gradient(600px 320px at 0% 0%, rgba(217,180,74,.12), transparent 70%), #060a06",
+    "muster": "blatt"
+   },
+   "anzahl": 10
+  },
+  {
+   "id": "monsterverse",
+   "titel": "MonsterVerse: Godzilla & Kong",
+   "kurz": "MonsterVerse",
+   "kuerzel": "MV",
+   "motiv": "zacken",
+   "beschreibung": "Godzilla, Kong und die Monarch-Serie: Filme ab 2014 und die Serien von Apple TV und Netflix.",
+   "theme": {
+    "akzent": "#35d0a0",
+    "akzent2": "#ff7a1a",
+    "muster": "wellen"
+   },
+   "anzahl": 8
+  },
+  {
+   "id": "conjuring",
+   "titel": "Conjuring-Universum",
+   "kurz": "Conjuring",
+   "kuerzel": "CJ",
+   "motiv": "kerze",
+   "beschreibung": "Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.",
+   "theme": {
+    "akzent": "#d8b26e",
+    "akzent2": "#9b2f3c",
+    "muster": "nebel"
+   },
+   "anzahl": 9
+  },
+  {
+   "id": "fast-furious",
+   "titel": "Fast & Furious",
+   "kurz": "Fast & Furious",
+   "kuerzel": "FF",
+   "motiv": "lenkrad",
+   "beschreibung": "Die zehn Filme der Hauptreihe und Hobbs & Shaw.",
+   "theme": {
+    "akzent": "#ff6a00",
+    "akzent2": "#00c2ff",
+    "muster": "linien"
+   },
+   "anzahl": 11
+  },
+  {
+   "id": "transformers",
+   "titel": "Transformers",
+   "kurz": "Transformers",
+   "kuerzel": "TF",
+   "motiv": "zahnrad",
+   "beschreibung": "Die Realfilme von Michael Bay bis Aufstieg der Bestien, dazu der Animationsfilm Transformers One.",
+   "theme": {
+    "akzent": "#e8432e",
+    "akzent2": "#ffcf33",
+    "muster": "linien"
+   },
+   "anzahl": 8
+  },
+  {
+   "id": "vampire-diaries",
+   "titel": "Vampire Diaries, The Originals & Legacies",
+   "kurz": "Vampire Diaries",
+   "kuerzel": "VD",
+   "motiv": "mond",
+   "beschreibung": "Die drei Serien aus Mystic Falls und New Orleans, Staffel für Staffel.",
+   "theme": {
+    "akzent": "#b3122e",
+    "akzent2": "#6d5bd0",
+    "muster": "nebel"
+   },
+   "anzahl": 17
+  },
+  {
+   "id": "james-bond",
+   "titel": "James Bond 007",
+   "kurz": "James Bond",
+   "kuerzel": "007",
+   "motiv": "fliege",
+   "beschreibung": "Alle 25 Eon-Filme von Dr. No bis Keine Zeit zu sterben, nach Darstellern.",
+   "theme": {
+    "akzent": "#c9a54a",
+    "akzent2": "#d23c3c",
+    "muster": "linien"
+   },
+   "anzahl": 25
+  },
+  {
+   "id": "star-trek",
+   "titel": "Star Trek",
+   "kurz": "Star Trek",
+   "kuerzel": "ST",
+   "motiv": "warp",
+   "beschreibung": "Alle Serien (je Staffel) und Kinofilme, in der Prime-Zeitlinie vom 22. bis ins 32. Jahrhundert, dazu die Kelvin-Filme.",
+   "theme": {
+    "akzent": "#f2c14e",
+    "akzent2": "#3d7fff",
+    "muster": "sterne"
+   },
+   "anzahl": 64
+  },
+  {
+   "id": "jurassic",
+   "titel": "Jurassic Park & Jurassic World",
+   "kurz": "Jurassic",
+   "kuerzel": "JP",
+   "motiv": "fussabdruck",
+   "beschreibung": "Die sieben Kinofilme und die Zeichentrickserien Camp Cretaceous und Chaos Theory.",
+   "theme": {
+    "akzent": "#f4a259",
+    "akzent2": "#5b8e3d",
+    "muster": "blatt"
+   },
+   "anzahl": 16
+  },
+  {
+   "id": "alien-predator",
+   "titel": "Alien & Predator",
+   "kurz": "Alien & Predator",
+   "kuerzel": "AP",
+   "motiv": "ei",
+   "beschreibung": "Die Alien-Filme samt Prometheus und Alien: Earth, die Predator-Filme und die beiden Alien-vs.-Predator-Filme.",
+   "theme": {
+    "akzent": "#7fd36b",
+    "akzent2": "#c0392b",
+    "muster": "nebel"
+   },
+   "anzahl": 17
+  }
+ ]
+}

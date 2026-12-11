@@ -3,8 +3,9 @@
    (am Handy als Blatt von unten). Hell ueber html[data-mode="light"] (assets/mode.js). Eigene Variablen,
    damit alles in Wunschliste (Designs), Haushalt, Games und Cobblemon gleich aussieht. */
 .skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast {
-  --skk-bg: #050505; --skk-panel: #111110; --skk-panel2: #1a1a18; --skk-line: #2a2a27; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
-  --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #f2f1ec; --skk-muted: #a3a19a; --skk-bad: #ff6b6b;
+  /* Grau der Hauptseite statt Schwarz (Wunsch Eric: Hintergrund nie schwarz), gleiche Toene wie Gaming */
+  --skk-bg: #161615; --skk-panel: #1e1e1c; --skk-panel2: #272725; --skk-line: #34332f; --skk-gold: #ffcb05; --skk-gold-line: rgba(255, 203, 5, .45);
+  --skk-gold-soft: rgba(255, 203, 5, .1); --skk-on-gold: #1a1500; --skk-text: #eeede8; --skk-muted: #bab8b0; --skk-bad: #ff6b6b;
   --skk-font: system-ui, "Segoe UI", Roboto, sans-serif;
 }
 html[data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast) {
@@ -109,8 +110,8 @@ button.skk-pill:active { transform: scale(.96); }
 /* ------------------------------------------------ Fenster */
 html.skk-lock { overflow: hidden; }
 .skk-dlg { width: min(460px, calc(100vw - 24px)); max-height: min(88vh, 760px); padding: 0; border: 1px solid var(--skk-gold-line); border-radius: 18px;
-  background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 80px rgba(0, 0, 0, .55); overflow: auto; }
-.skk-dlg::backdrop { background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: auto; }
+.skk-dlg::backdrop { background: rgba(20, 21, 24, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .skk-dlg[open] { animation: skk-pop .28s cubic-bezier(.22, 1, .36, 1); }
 @keyframes skk-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
 .skk-card { padding: 18px 20px 20px; }
@@ -209,3 +210,111 @@ html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00
   background: var(--skk-gold); color: var(--skk-on-gold); font: 700 .92rem/1.3 var(--skk-font); box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
 .skk-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ------------------------------------------------ Feedback-Fenster: "Deine Feedbacks" (shared/feedback.js) */
+.skk-fbm { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--skk-gold-line); }
+.skk-fbm .skk-label { margin: 0 !important; }
+.skk-fbm-list { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); overflow: hidden; }
+.skk-fbm-item { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--skk-gold-line); }
+.skk-fbm-item:first-child { border-top: 0; }
+.skk-fbm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.skk-fbm-top small { margin-left: auto; color: var(--skk-muted); font-size: .78rem; }
+.skk-fbm-kind { font-weight: 700; font-size: .86rem; }
+.skk-fbm-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel2); color: var(--skk-muted); font: 800 .7rem/1.5 var(--skk-font); letter-spacing: .04em; text-transform: uppercase; }
+.skk-fbm-chip.is-geplant { border-color: var(--skk-gold-line); color: var(--skk-text); }
+.skk-fbm-chip.is-erledigt { background: #ffcb05; border-color: #ffcb05; color: #1a1500; }
+.skk-fbm-chip.is-abgelehnt { color: var(--skk-bad); border-color: currentColor; background: none; }
+.skk-fbm-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.skk-fbm-reply { padding: 8px 11px; border-radius: 10px; background: var(--skk-gold-soft); border-left: 3px solid var(--skk-gold); font-size: .88rem; overflow-wrap: anywhere; }
+.skk-fbm-del { color: var(--skk-muted); font-size: .78rem; font-style: italic; }
+.skk-fbm-empty { padding: 14px; border-radius: 14px; border: 1px dashed var(--skk-line); color: var(--skk-muted); text-align: center; font-size: .9rem; }
+
+/* ------------------------------------------------ Profil-Fenster: Abschnitte mit gelber Trennlinie (shared/konto.js) */
+.skk-acc .skk-head, .skk-sub .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }
+.skk-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--skk-gold-line); }
+.skk-sec .skk-label { display: flex; justify-content: space-between; gap: 8px; margin: 0 !important; color: var(--skk-gold); font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
+html[data-mode="light"] .skk-sec .skk-label { color: #8a6800; }
+.skk-sec .skk-label i { font-style: normal; color: var(--skk-muted); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.skk-sec[hidden] { display: none; }
+.skk-me .skk-code { justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--skk-gold-line); background: var(--skk-gold-soft);
+  color: var(--skk-gold); font: 800 .74rem/1.4 var(--skk-font); font-style: normal; }
+.skk-me .skk-code[hidden] { display: none; }
+.skk-me > span:nth-child(2) { flex: 1; display: grid; min-width: 0; }
+.skk-edit { flex: none; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--skk-gold-line); background: none; color: var(--skk-gold); font: 700 .84rem/1 var(--skk-font); cursor: pointer; }
+.skk-edit:hover { background: var(--skk-gold-soft); }
+.skk-badge { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--skk-gold); color: var(--skk-on-gold); font: 800 .74rem/1.2 var(--skk-font); }
+.skk-badge[hidden] { display: none; }
+.skk-check { cursor: pointer; }
+.skk-check input { width: 20px; height: 20px; accent-color: var(--skk-gold); }
+.skk-admin .skk-list { border-color: var(--skk-gold-line); background: linear-gradient(180deg, var(--skk-gold-soft), var(--skk-panel)); }
+.skk-me-btn { position: relative; }
+.skk-dot { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 9px;
+  background: var(--skk-gold); color: var(--skk-on-gold); font: 800 .68rem/1 var(--skk-font); box-shadow: 0 0 0 2px var(--skk-bg); }
+
+/* ------------------------------------------------ Unterfenster (shared/konto-profil.js) */
+.skk-dlg.skk-wide-dlg { width: min(640px, calc(100vw - 24px)); }
+.skk-back { justify-self: start; padding: 0; border: 0; background: none; color: var(--skk-gold); font: 700 .88rem/1.4 var(--skk-font); cursor: pointer; }
+html[data-mode="light"] .skk-back { color: #7a5c00; }
+.skk-form fieldset { display: grid; gap: 10px; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--skk-gold-line); min-width: 0; }
+.skk-form legend { padding: 0 0 6px; color: var(--skk-gold); font: 800 .72rem/1.3 var(--skk-font); letter-spacing: .1em; text-transform: uppercase; }
+html[data-mode="light"] .skk-form legend { color: #8a6800; }
+.skk-form legend small { color: var(--skk-muted); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.skk-form input[type=date] { color-scheme: dark; }
+html[data-mode="light"] .skk-form input[type=date] { color-scheme: light; }
+.skk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .skk-row2 { grid-template-columns: 1fr; } }
+.skk-opt { display: flex !important; align-items: flex-start; gap: 10px; font-weight: 500 !important; }
+.skk-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--skk-gold); flex: none; }
+.skk-opt small { display: block; color: var(--skk-muted); font-size: .8rem; }
+.skk-emojis { display: flex; flex-wrap: wrap; gap: 4px; max-height: 132px; overflow: auto; padding: 2px; }
+.skk-emojis button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--skk-line); background: var(--skk-panel); font-size: 1.2rem; cursor: pointer; }
+.skk-emojis button.on { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.skk-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.skk-colors label { display: block !important; cursor: pointer; }
+.skk-colors input { position: absolute; opacity: 0; pointer-events: none; }
+.skk-colors span { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+.skk-colors input:checked + span { box-shadow: 0 0 0 2px var(--skk-bg), 0 0 0 4px var(--skk-gold); }
+.skk-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.skk-themes label { display: block !important; cursor: pointer; }
+.skk-themes input { position: absolute; opacity: 0; pointer-events: none; }
+.skk-themes span { display: grid; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--skk-line); background: var(--skk-panel); font-weight: 700; font-size: .86rem; }
+.skk-themes span small { color: var(--skk-muted); font-weight: 500; font-size: .74rem; line-height: 1.25; }
+.skk-themes input:checked + span { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.skk-pic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.skk-pic .skk-av { width: 64px; height: 64px; font-size: 2rem; }
+.skk-pic .skk-btn { min-height: 38px; padding: 0 14px; }
+.skk-file { position: relative; overflow: hidden; }
+.skk-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.skk-sizes { display: grid; gap: 6px; }
+.skk-size { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 6px; }
+.skk-size button { border-radius: 10px; border: 1px solid var(--skk-line); background: var(--skk-panel); color: var(--skk-muted); cursor: pointer; }
+.skk-small { min-height: 36px !important; padding: 0 13px !important; font-size: .84rem !important; }
+.skk-msg.ok { color: #3ddc84; }
+.skk-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.skk-tabs button { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel); color: var(--skk-muted); font: 700 .86rem/1 var(--skk-font); cursor: pointer; }
+.skk-tabs button.on { border-color: var(--skk-gold); background: var(--skk-gold-soft); color: var(--skk-gold); }
+.skk-tabs em { font-style: normal; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--skk-gold); color: var(--skk-on-gold); font-size: .72rem; }
+.skk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.skk-stats div { display: grid; padding: 8px; border-radius: 12px; border: 1px solid var(--skk-line); background: var(--skk-panel); text-align: center; }
+.skk-stats b { font-size: 1.2rem; } .skk-stats span { color: var(--skk-muted); font-size: .74rem; }
+.skk-search { width: 100%; box-sizing: border-box; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--skk-line); background: var(--skk-panel); color: var(--skk-text); font: 400 .95rem/1.4 var(--skk-font); }
+.skk-search:focus { outline: none; border-color: var(--skk-gold); }
+.skk-users { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); overflow: hidden; }
+.skk-users > li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--skk-line); flex-wrap: wrap; }
+.skk-users > li:first-child { border-top: 0; }
+.skk-users .skk-rt b { overflow-wrap: anywhere; }
+.skk-users .skk-act { display: flex; gap: 6px; margin-left: auto; }
+.skk-tag { margin-left: 5px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--skk-gold); color: var(--skk-gold); font: 800 .66rem/1.5 var(--skk-font); vertical-align: 1px; }
+.skk-tag.warn { border-color: var(--skk-bad); color: var(--skk-bad); }
+.skk-btn.armed { border-color: var(--skk-bad); color: var(--skk-bad) !important; }
+.skk-fb { display: grid; gap: 6px; }
+.skk-fb p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.skk-fb .skk-fb-edit { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; }
+.skk-fb select, .skk-fb input { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--skk-line); background: var(--skk-bg); color: var(--skk-text); font: 400 .88rem/1.3 var(--skk-font); min-width: 0; }
+@media (max-width: 560px) { .skk-fb .skk-fb-edit { grid-template-columns: 1fr 1fr; } .skk-stats { grid-template-columns: repeat(2, 1fr); } }
+.skk-pw { display: inline-flex; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--skk-gold); background: var(--skk-gold-soft); font: 800 1.1rem/1 ui-monospace, monospace; cursor: pointer; color: var(--skk-text); }
+/* Admin-Panel Feedback: Schnellknoepfe Bearbeitet/Geplant/Ablehnen, Loesch-Hinweis (Feedback-Status 11.12.) */
+.skk-fb-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.skk-fb-quick .skk-fb-done { background: #ffcb05; border-color: #ffcb05; color: #1a1500 !important; }
+.skk-fb-quick button:disabled { opacity: .45; cursor: default; }
+.skk-fb-delhint { font-style: italic; }

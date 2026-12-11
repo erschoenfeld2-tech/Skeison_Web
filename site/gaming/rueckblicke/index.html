@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ausstellung · Rückblicke · Skeison</title>
+<meta name="description" content="Die Jahresrückblicke (Wrapped) eines Gaming-Profils, gerahmt wie Bilder an einer Wand. Nur für Freigegebene.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#161615">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script src="../../assets/mode.js"></script>
+<link rel="stylesheet" href="../../assets/fx.css">
+<link rel="stylesheet" href="../../main.css">
+<link rel="stylesheet" href="../gaming.css">
+<link rel="stylesheet" href="../rueckblicke.css">
+<link rel="stylesheet" href="../../shared/konto.css">
+<link rel="stylesheet" href="../../shared/scroll.css">
+</head>
+<body class="gaming">
+<a class="skip" href="#wand">Zur Ausstellung springen</a>
+<div class="nav-bar">
+  <nav class="nav wrap" aria-label="Hauptnavigation">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
+    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    <div class="links" id="navLinks">
+      <span class="nav-ind" aria-hidden="true"></span>
+      <a href="../">Gaming-Profil</a><a href="../../hub/">Hub</a><a href="../../wunschliste/">Wunschliste</a>
+    </div>
+  </nav>
+  <div class="nav-progress"></div>
+</div>
+
+<main class="ax wrap" id="inhalt">
+  <p class="crumbs"><a href="../../">Skeison</a><span aria-hidden="true">/</span><a href="../" id="axBack">Gaming-Profil</a><span aria-hidden="true">/</span><span>Ausstellung</span></p>
+  <!-- ausstellung.js: Kopf, Filter nach Dienst und die Wand mit den gerahmten Wrapped-Bildern, nach Jahr gruppiert -->
+  <div class="ax-head" id="axHead"><h1>Ausstellung</h1></div>
+  <p class="ax-lead" id="axLead">Jahresrückblicke, gerahmt wie Bilder an einer Wand.</p>
+  <div class="rb-filter ax-filter" id="axFilter" role="group" aria-label="Dienst filtern" hidden></div>
+  <section class="ax-wall" id="wand" aria-busy="true"><div class="ax-empty">Lädt …</div></section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-bottom muted">© <span id="year">2026</span> Skeison</div>
+  <div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../../impressum/">Impressum</a> · <a style="color:inherit" href="../../datenschutz/">Datenschutz</a></div>
+</footer>
+<script src="../../assets/fx.js"></script>
+<script src="../../wunschliste/api.js"></script>
+<script src="../rueckblicke.js"></script>
+<script src="ausstellung.js"></script>
+<script src="../../shared/konto.js"></script>
+</body>
+</html>

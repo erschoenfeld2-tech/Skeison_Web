@@ -174,29 +174,119 @@
           : '<button class="btn" type="button" data-sc-manual>＋ Karte eintragen</button>') + '</div>';
     }
     h += '</div>';
-    var fav = cards.filter(function (x) { return x.favorite; });
+    st.groups = {};
+    var fav = stacks(cards).filter(function (g) { return g.items.some(function (x) { return x.favorite; }); });
     if (fav.length) h += '<h2 class="sc-h">★ Lieblingskarten</h2><div class="sc-favs">' + fav.map(tile).join('') + '</div>';
     if (c.k === 'pokemon') h += energyBlock(d);
     if (!cards.length) {
       h += '<div class="empty sc-empty"><span class="em">🗂️</span><b>Noch keine Karten</b>' + (d.mine ? (c.scan ? 'Scanne eine Karte mit der Kamera oder suche sie von Hand.' : 'Trage eine Karte mit Foto und Namen ein.') : 'Hier liegt noch nichts.') + '</div>';
+    } else if (c.k === 'pokemon' && sortMode() === 'dex') {
+      h += sortBar() + dexView(cards);
     } else {
       var groups = {}, order = [];
       cards.forEach(function (x) { var g = x.set_name || (c.k === 'other' ? 'Karten' : 'Ohne Set'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(x); });
-      h += order.map(function (g) {
+      h += (c.k === 'pokemon' ? sortBar() : '') + order.map(function (g) {
         var v = 0, any = false; groups[g].forEach(function (x) { var p = cardPrice(x); if (p != null) { v += p * x.qty; any = true; } });
-        return '<h2 class="sc-h">' + esc(g) + '<small>' + groups[g].length + (any ? ' · ' + eur(v) : '') + '</small></h2><div class="sc-grid">' + groups[g].map(tile).join('') + '</div>';
+        var gs = stacks(groups[g]);
+        return '<h2 class="sc-h">' + esc(g) + '<small>' + gs.length + (any ? ' · ' + eur(v) : '') + '</small></h2><div class="sc-grid">' + gs.map(tile).join('') + '</div>';
       }).join('');
     }
     h += sourceNote(c.k) + '</section>';
     return h;
   }
-  function tile(c) {
-    var u = imgOf(c, false), p = cardPrice(c);
-    return '<button class="sc-card" type="button" data-sc-card="' + c.id + '"><span class="sc-img">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
-      (c.scanned ? '<span class="sc-scanned" title="Per Kamera erfasst und mit dem Datenbankbild abgeglichen">Gescannt</span>' : '') +
-      (c.qty > 1 ? '<span class="sc-qty">×' + c.qty + '</span>' : '') + (c.favorite ? '<span class="sc-fav" aria-label="Lieblingskarte">★</span>' : '') + '</span>' +
-      '<span class="sc-meta"><b>' + esc(c.name) + '</b><small>' + esc([c.number, c.variant !== 'normal' ? VNAME[c.variant] : ''].filter(Boolean).join(' · ')) + '</small>' +
-      '<small class="sc-p">' + eur(p) + '</small></span></button>';
+  // Gleiche Karten (gleiche Quelle, Karte und Variante; eigene Karten: gleicher Name und gleiche Serie) als ein Stapel.
+  // Nur Anzeige: jedes Exemplar bleibt eine eigene Zeile mit Foto, Zustand und Abzeichen und ist im Stapel einzeln erreichbar.
+  function stackKey(c) {
+    return c.category + '|' + (c.source === 'manual' || !c.ref ? 'm|' + SCScan.fold(c.name).trim() + '|' + SCScan.fold(c.set_name || '').trim() : c.source + '|' + c.ref + '|' + c.variant);
+  }
+  function stacks(cards) {
+    var m = {}, out = [];
+    cards.forEach(function (c) {
+      var k = stackKey(c);
+      if (!m[k]) { m[k] = { key: k, items: [] }; out.push(m[k]); }
+      m[k].items.push(c);
+    });
+    out.forEach(function (g) { st.groups[g.key] = g.items; });
+    return out;
+  }
+  function tile(g) {
+    var items = g.items, c = items[0], many = items.length > 1;
+    // Bild: Datenbankbild, sonst das erste eigene Foto im Stapel
+    var u = imgOf(c, false); for (var i = 1; !u && i < items.length; i++) u = imgOf(items[i], false);
+    var qty = items.reduce(function (s, x) { return s + (x.qty || 1); }, 0), p = cardPrice(c);
+    var scanned = items.some(function (x) { return x.scanned; }), fav = items.some(function (x) { return x.favorite; });
+    var dex = g.dex ? '#' + String(g.dex).padStart(3, '0') : '';
+    return '<button class="sc-card" type="button" ' + (many ? 'data-sc-stack="' + esc(g.key) + '" aria-label="' + esc(c.name) + ', ' + items.length + ' Exemplare, ' + qty + ' Stück"' : 'data-sc-card="' + c.id + '"') + '><span class="sc-img">' +
+      (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
+      (scanned ? '<span class="sc-scanned" title="Per Kamera erfasst und mit dem Datenbankbild abgeglichen">Gescannt</span>' : '') +
+      (qty > 1 ? '<span class="sc-qty">×' + qty + '</span>' : '') + (fav ? '<span class="sc-fav" aria-label="Lieblingskarte">★</span>' : '') + '</span>' +
+      '<span class="sc-meta"><b>' + esc(c.name) + '</b><small>' + esc([dex, c.number, c.variant !== 'normal' ? VNAME[c.variant] : ''].filter(Boolean).join(' · ')) + '</small>' +
+      '<small class="sc-p">' + eur(p) + (many ? ' <span class="sc-stk">' + items.length + ' Exemplare</span>' : '') + '</small></span></button>';
+  }
+  // Stapel aufklappen: Popup mit allen Exemplaren, jedes oeffnet die bekannte Kartenansicht
+  function stackDialog(key) {
+    var items = (st.groups || {})[key]; if (!items || !items.length) return;
+    var c0 = items[0], qty = items.reduce(function (s, x) { return s + (x.qty || 1); }, 0);
+    SG.openDlg({
+      eyebrow: catOf(c0.category).n + ' · ' + qty + ' Stück', title: c0.name,
+      body: '<p class="hint">' + esc([c0.set_name, c0.number, VNAME[c0.variant]].filter(Boolean).join(' · ')) + '. Jedes Exemplar behält Foto, Zustand und Abzeichen.</p>' +
+        '<div class="sc-copies">' + items.map(function (x, i) {
+          var u = photoUrl(x) || imgOf(x, false);
+          return '<button type="button" class="sc-copy" data-sc-copy="' + x.id + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
+            '<span><b>Exemplar ' + (i + 1) + (x.qty > 1 ? ' · ×' + x.qty : '') + '</b><small>' + esc([COND[x.condition] || x.condition, x.photo_path ? 'eigenes Foto' : '', x.manual_price != null ? 'eigener Preis ' + eur(+x.manual_price) : ''].filter(Boolean).join(' · ')) + '</small>' +
+            (x.scanned || x.favorite ? '<small>' + (x.scanned ? '<span class="sc-scanned">Gescannt</span> ' : '') + (x.favorite ? '★ Lieblingskarte' : '') + '</small>' : '') + '</span></button>';
+        }).join('') + '</div>',
+      foot: '<button class="btn" type="button" data-close>Schließen</button>',
+      init: function (b) {
+        b.querySelector('.sc-copies').addEventListener('click', function (e) { var x = e.target.closest('[data-sc-copy]'); if (x) detail(x.dataset.scCopy); });
+      }
+    });
+  }
+
+  // Sortierung der Pokemon-Vitrine: nach Set (Standard) oder nach Pokedex-Nummer. Die Nummer steht nicht in sc_cards,
+  // sie kommt einmalig von TCGdex und wird je Karte lokal gemerkt (0 = keine Nummer: Trainer, Energie).
+  function sortMode() { if (!st.sort) st.sort = SG.getLocal('sc-sort', 'set'); return st.sort; }
+  function sortBar() {
+    var m = sortMode(), b = function (k, n) { return '<button type="button" data-sc-sort="' + k + '"' + (m === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + n + '</button>'; };
+    return '<div class="sc-sort" role="group" aria-label="Sortierung"><span>Sortieren</span>' + b('set', 'Nach Set') + b('dex', 'Nach Pokédex-Nr.') + '</div>';
+  }
+  function dexMap() { if (!st.dex) st.dex = SG.getLocal('sc-dex', {}); return st.dex; }
+  function dexView(cards) {
+    var map = dexMap(), gs = stacks(cards), missing = [];
+    gs.forEach(function (g) {
+      var c = g.items[0];
+      g.dex = c.source === 'tcgdex' && c.ref ? map[c.ref] : 0;
+      if (g.dex === undefined) { g.dex = null; if (!(st.dexTried || {})[c.ref]) missing.push(c); }
+    });
+    if (missing.length) loadDex(missing);
+    var num = function (n) { return parseInt(String(n || '').replace(/^\D+/, ''), 10) || 0; };
+    gs.sort(function (a, b) {
+      var da = a.dex || Infinity, db = b.dex || Infinity;
+      if (da !== db) return da - db;
+      var x = a.items[0], y = b.items[0];
+      return da === Infinity ? String(x.name).localeCompare(y.name, 'de') || String(x.set_name || '').localeCompare(y.set_name || '', 'de')
+        : String(x.set_name || '').localeCompare(y.set_name || '', 'de') || num(x.number) - num(y.number);
+    });
+    var withNo = gs.filter(function (g) { return g.dex; }), without = gs.filter(function (g) { return !g.dex; });
+    return (missing.length ? '<p class="loading sc-dexload">Lade Pokédex-Nummern … noch ' + missing.length + '</p>' : '') +
+      (withNo.length ? '<h2 class="sc-h">Nach Pokédex-Nummer<small>' + withNo.length + '</small></h2><div class="sc-grid">' + withNo.map(tile).join('') + '</div>' : '') +
+      (without.length ? '<h2 class="sc-h">Ohne Pokédex-Nummer<small>' + without.length + (missing.length ? ' · noch nicht geladen' : ' · Trainer und andere') + '</small></h2><div class="sc-grid">' + without.map(tile).join('') + '</div>' : '');
+  }
+  async function loadDex(list) {
+    if (st.dexBusy) return; st.dexBusy = true;
+    var map = dexMap(), n = 0, tried = st.dexTried = st.dexTried || {};
+    try {
+      for (var i = 0; i < list.length; i++) {
+        // jede Karte hoechstens einmal je Seitenaufruf versuchen (ohne Netz bleibt sie bis zum naechsten Laden unter "Ohne")
+        var c = list[i]; if (tried[c.ref] || map[c.ref] !== undefined) continue; tried[c.ref] = 1;
+        try { map[c.ref] = await SCScan.dexOf(c.ref, c.lang); } catch (e) { if (e && e.code === 'network') { list.forEach(function (x) { tried[x.ref] = 1; }); break; } continue; }
+        // alle 12 Karten zwischendurch zeigen
+        if (++n % 12 === 0) { SG.setLocal('sc-dex', map); if (SG.view() === 'sammlung' && !SG.dlgOpen()) SG.render(); }
+      }
+    } finally {
+      st.dexBusy = false; SG.setLocal('sc-dex', map);
+      if (SG.view() === 'sammlung' && !SG.dlgOpen() && sortMode() === 'dex') SG.render();
+    }
   }
   function energyBlock(d) {
     var m = {}; (d.energy || []).forEach(function (e) { m[e.etype + '|' + e.rarity] = e.count; });
@@ -227,6 +317,8 @@
     if (d.scCat) { st.cat = d.scCat; SG.render(); return true; }
     if ('scReload' in d) { st.tried = {}; load(st.owner); SG.render(); return true; }
     if (d.scCard) { detail(d.scCard); return true; }
+    if (d.scStack) { stackDialog(d.scStack); return true; }
+    if (d.scSort) { st.sort = d.scSort; SG.setLocal('sc-sort', st.sort); SG.render(); return true; }
     if ('scScan' in d) { scanDialog(); return true; }
     if ('scSearch' in d) { searchDialog(); return true; }
     if ('scManual' in d) { manualDialog(); return true; }
@@ -385,12 +477,56 @@
   // ---------------------------------------------------------------- Scan
   function candList(list) {
     if (!list.length) return '<p class="muted">Keine passende Karte gefunden.</p>';
-    return '<div class="sc-cands">' + list.map(function (c, i) {
+    return '<div class="sc-cands">' + candItems(list, 0) + '</div>';
+  }
+  function candItems(list, from) {
+    return list.map(function (c, i) {
       var u = c.thumb || (c.source === 'ygoprodeck' ? null : c.image_url);
       // data-ref/data-set: welche Karte (fuer Tests und den Scan-Pruefstand)
-      return '<button type="button" class="sc-cand" data-cand="' + i + '" data-ref="' + esc(c.ref) + '" data-set="' + esc((c.set_id || '') + '/' + (c.number || '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
+      return '<button type="button" class="sc-cand" data-cand="' + (i + from) + '" data-ref="' + esc(c.ref) + '" data-set="' + esc((c.set_id || '') + '/' + (c.number || '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
         '<span><b>' + esc(c.name) + '</b><small>' + esc([c.set_name, c.number].filter(Boolean).join(' · ')) + '</small>' + (c.energy ? '<small>Energie → Zähler</small>' : '') + '</span></button>';
-    }).join('') + '</div>';
+    }).join('');
+  }
+  // Suchtreffer seitenweise: zuerst 40, dann "Mehr laden" (oder automatisch beim Scrollen ans Ende).
+  // res.next() holt bei Scryfall/YGOPRODeck die naechste Seite der Quelle; TCGdex liefert alle auf einmal.
+  var PAGE = 40;
+  function pager(out, res, pick, keep) {
+    keep = keep || function () { return true; };
+    var all = res.filter(keep), next = res.next || null, shown = 0, busy = false;
+    if (!all.length && !next) { out.innerHTML = candList([]); return; }
+    out.innerHTML = '<p class="sc-count" aria-live="polite"></p><div class="sc-cands"></div><p class="sc-more"><button class="btn ghost" type="button" data-sc-more>Mehr laden</button></p>';
+    var box = out.querySelector('.sc-cands'), btn = out.querySelector('[data-sc-more]'), cnt = out.querySelector('.sc-count');
+    function update() {
+      var rest = all.length - shown;
+      cnt.textContent = shown < all.length || next ? shown + ' von ' + all.length + (next ? '+' : '') + ' Treffern' : all.length + ' Treffer';
+      btn.hidden = !(rest > 0 || next);
+      btn.disabled = false; btn.textContent = rest > 0 ? 'Mehr laden (' + rest + ' weitere' + (next ? ' und mehr' : '') + ')' : 'Weitere Treffer laden';
+    }
+    async function more() {
+      if (busy || !out.isConnected) return; busy = true;
+      try {
+        while (shown >= all.length && next) {
+          btn.disabled = true; btn.textContent = 'Lädt …';
+          var r = await next(); next = r.next || null; r.filter(keep).forEach(function (x) { all.push(x); });
+        }
+        var end = Math.min(all.length, shown + PAGE);
+        box.insertAdjacentHTML('beforeend', candItems(all.slice(shown, end), shown)); shown = end;
+      } catch (e) { SG.toast(SG.errText(e).replace(/<[^>]+>/g, '')); }
+      finally { busy = false; if (out.isConnected) update(); }
+    }
+    btn.addEventListener('click', more);
+    box.addEventListener('click', function (e) { var x = e.target.closest('[data-cand]'); if (x) pick(all[+x.dataset.cand], x); });
+    if ('IntersectionObserver' in window) {
+      // erster Aufruf kommt sofort beim Beobachten: der zaehlt nicht, nachgeladen wird erst beim Scrollen
+      var first = true, io = new IntersectionObserver(function (es) {
+        if (!out.isConnected) return io.disconnect();
+        if (first) { first = false; return; }
+        if (es[0].isIntersecting && !btn.hidden && !busy) more();
+      },
+        { root: out.closest('.dlg-body'), rootMargin: '120px' });
+      io.observe(btn);
+    }
+    more();
   }
   function scanDialog() {
     var cat = st.cat, stream = null, shot = null, live = false;
@@ -499,8 +635,7 @@
         if (p && (p.number || p.code)) res = await SCScan.match(cat, p);
         if (!res.length) res = await SCScan.search(cat, q);
       } catch (e) { out.innerHTML = '<p class="err">' + SG.errText(e) + '</p>'; return; }
-      out.innerHTML = candList(res);
-      var c2 = out.querySelector('.sc-cands'); if (c2) c2.addEventListener('click', pickFrom(res, false));
+      pager(out, res, function (c) { confirmScan(cat, card, c, false); });
     };
     body.querySelector('#scLook').addEventListener('click', look);
     body.querySelector('#scCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); look(); } });
@@ -599,18 +734,15 @@
             var p = SCScan.parseInput(cat, q); res = [];
             if (p && (p.number || p.code)) res = await SCScan.match(cat, p);
             if (!res.length) res = await SCScan.search(cat, q);
-            res = res.filter(function (x) { return !/r(ü|ue)ckseite|card back/i.test(x.name); });
           } catch (e) { out.innerHTML = '<p class="err">' + SG.errText(e) + '</p>'; return; }
-          out.innerHTML = candList(res);
+          pager(out, res, async function (cand, x) {
+            x.disabled = true;
+            try { var c = await SCScan.full(cand); if (c.source === 'ygoprodeck') await refFor(c); manualConfirm(cat, c); }
+            catch (er) { x.disabled = false; SG.toast(SG.errText(er).replace(/<[^>]+>/g, '')); }
+          }, function (x) { return !/r(ü|ue)ckseite|card back/i.test(x.name); });
         };
         b.querySelector('#scGo').addEventListener('click', go);
         b.querySelector('#scQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-        b.querySelector('#scOut').addEventListener('click', async function (e) {
-          var x = e.target.closest('[data-cand]'); if (!x) return;
-          x.disabled = true;
-          try { var c = await SCScan.full(res[+x.dataset.cand]); if (c.source === 'ygoprodeck') await refFor(c); manualConfirm(cat, c); }
-          catch (er) { x.disabled = false; SG.toast(SG.errText(er).replace(/<[^>]+>/g, '')); }
-        });
       }
     });
   }

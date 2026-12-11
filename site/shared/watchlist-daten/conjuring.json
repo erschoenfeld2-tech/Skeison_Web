@@ -1,0 +1,266 @@
+{
+ "id": "conjuring",
+ "titel": "Conjuring-Universum",
+ "kurz": "Conjuring",
+ "kuerzel": "CJ",
+ "motiv": "kerze",
+ "beschreibung": "Die Conjuring-Filme mit den Warrens, dazu Annabelle und The Nun.",
+ "hinweis": "Alle neun Filme spielen laut englischer Wikipedia zwischen 1952 und 1986; die Reihenfolge folgt deren Zeitleisten-Tabelle. Die deutsche Wikipedia nennt für einzelne Filme abweichende Jahre. Lloronas Fluch zählt laut englischer Wikipedia nicht offiziell dazu und fehlt. Conjuring: First Communion erscheint erst 2027. Laufzeiten aus den Infoboxen der englischen Einzelartikel.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#d8b26e",
+  "akzent2": "#9b2f3c",
+  "muster": "nebel"
+ },
+ "unterreihen": [
+  {
+   "id": "nonne",
+   "name": "The Nun",
+   "kuerzel": "TN",
+   "farbe": "#a78bfa",
+   "motiv": "kerze"
+  },
+  {
+   "id": "annabelle",
+   "name": "Annabelle",
+   "kuerzel": "AN",
+   "farbe": "#ff8fb1",
+   "motiv": "puppe"
+  },
+  {
+   "id": "conjuring",
+   "name": "Die Warrens (Hauptreihe)",
+   "kuerzel": "CJ",
+   "farbe": "#e8d5a3",
+   "motiv": "haus"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "the-nun",
+   "titel": "The Nun",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "nonne",
+   "aera": "Vor den Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-09-07",
+   "erscheinungsjahr": 2018,
+   "spielt": "1952",
+   "spielt_jahr": 1952,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 5,
+   "laufzeit_min": 96,
+   "grund": "Spielt 1952 und ist damit der früheste Film; Ableger von Conjuring 2 (der Dämon Valak).",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "conjuring-2",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "the-nun-2",
+   "titel": "The Nun II",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "nonne",
+   "aera": "Vor den Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-09-08",
+   "erscheinungsjahr": 2023,
+   "spielt": "1956",
+   "spielt_jahr": 1956,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 8,
+   "laufzeit_min": 110,
+   "grund": "Fortsetzung von The Nun; spielt 1956.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "the-nun",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "annabelle-2",
+   "titel": "Annabelle 2",
+   "original": "Annabelle: Creation",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "annabelle",
+   "aera": "Vor den Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-08-11",
+   "erscheinungsjahr": 2017,
+   "spielt": "1958",
+   "spielt_jahr": 1958,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 4,
+   "laufzeit_min": 110,
+   "grund": "Vorgeschichte zu Annabelle; spielt 1958.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "annabelle",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "annabelle",
+   "titel": "Annabelle",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "annabelle",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-10-03",
+   "erscheinungsjahr": 2014,
+   "spielt": "1970",
+   "spielt_jahr": 1970,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 2,
+   "laufzeit_min": 99,
+   "grund": "Ableger von Conjuring, spielt laut Zeitleiste 1970 und damit vor dem ersten Conjuring-Fall.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "conjuring-1",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "conjuring-1",
+   "titel": "Conjuring – Die Heimsuchung",
+   "original": "The Conjuring",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "conjuring",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2013-07-19",
+   "erscheinungsjahr": 2013,
+   "spielt": "1971",
+   "spielt_jahr": 1971,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 1,
+   "laufzeit_min": 112,
+   "grund": "Der erste Film der Reihe; spielt 1971.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe"
+  },
+  {
+   "id": "annabelle-3",
+   "titel": "Annabelle 3",
+   "original": "Annabelle Comes Home",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "annabelle",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-06-26",
+   "erscheinungsjahr": 2019,
+   "spielt": "1972",
+   "spielt_jahr": 1972,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 6,
+   "laufzeit_min": 106,
+   "grund": "Dritter Annabelle-Film; spielt nach Annabelle und Conjuring.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "annabelle-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "conjuring-2",
+   "titel": "Conjuring 2",
+   "original": "The Conjuring 2",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "conjuring",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2016-06-10",
+   "erscheinungsjahr": 2016,
+   "spielt": "1977 (London, Enfield)",
+   "spielt_jahr": 1977,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 3,
+   "laufzeit_min": 134,
+   "grund": "Fortsetzung von Conjuring; der Fall in Enfield bei London.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "conjuring-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "conjuring-3",
+   "titel": "Conjuring 3: Im Bann des Teufels",
+   "original": "The Conjuring: The Devil Made Me Do It",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "conjuring",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-06-04",
+   "erscheinungsjahr": 2021,
+   "spielt": "1981",
+   "spielt_jahr": 1981,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 7,
+   "laufzeit_min": 112,
+   "grund": "Dritter Film der Hauptreihe; spielt 1981 rund um einen Gerichtsprozess.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "conjuring-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "conjuring-4",
+   "titel": "Conjuring 4: Das letzte Kapitel",
+   "original": "The Conjuring: Last Rites",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "conjuring",
+   "aera": "Die Fälle der Warrens",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-09-05",
+   "erscheinungsjahr": 2025,
+   "spielt": "1986",
+   "spielt_jahr": 1986,
+   "optional": false,
+   "chrono_pos": 9,
+   "release_pos": 9,
+   "laufzeit_min": 135,
+   "grund": "Vierter Film der Hauptreihe; spielt 1986.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Conjuring_Universe",
+   "voraussetzungen": [
+    {
+     "id": "conjuring-3",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1224 @@
+{
+ "id": "star-wars",
+ "titel": "Star Wars",
+ "kurz": "Star Wars",
+ "kuerzel": "SW",
+ "motiv": "schwert",
+ "beschreibung": "Die Skywalker-Saga, die Anthology-Filme und die Serien von Lucasfilm.",
+ "hinweis": "Die chronologische Reihenfolge ergibt sich aus den Zeitangaben der Wikipedia-Artikel (z. B. „fünf Jahre nach Die Rückkehr der Jedi-Ritter“). Eine offizielle Liste von starwars.com war nicht abrufbar; genaue BBY/ABY-Jahre stehen deshalb nicht dabei. Wo Serien zur gleichen Zeit spielen, ist die Reihenfolge untereinander nicht festgelegt. Die Ära-Abschnitte sind eine grobe Einteilung zur Orientierung.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#ffe81f",
+  "akzent2": "#7fb2ff",
+  "hinter": "radial-gradient(1200px 500px at 50% -20%, rgba(127,178,255,.16), transparent 70%), #05060b",
+  "muster": "sterne"
+ },
+ "unterreihen": [
+  {
+   "id": "saga",
+   "name": "Skywalker-Saga",
+   "kuerzel": "SK",
+   "farbe": "#ffe81f",
+   "motiv": "schwert"
+  },
+  {
+   "id": "anthology",
+   "name": "Anthology-Filme",
+   "kuerzel": "AN",
+   "farbe": "#ff9f43",
+   "motiv": "planet"
+  },
+  {
+   "id": "klonkriege",
+   "name": "Klonkriege",
+   "kuerzel": "KK",
+   "farbe": "#5fa8ff",
+   "motiv": "gefecht"
+  },
+  {
+   "id": "imperium",
+   "name": "Zeit des Imperiums",
+   "kuerzel": "IM",
+   "farbe": "#ff5c5c",
+   "motiv": "station"
+  },
+  {
+   "id": "mando",
+   "name": "Mandalorian & Neue Republik",
+   "kuerzel": "MN",
+   "farbe": "#b8c4d6",
+   "motiv": "raumschiff"
+  },
+  {
+   "id": "republik",
+   "name": "Hohe Republik",
+   "kuerzel": "HR",
+   "farbe": "#e9d7a3",
+   "motiv": "tempel"
+  },
+  {
+   "id": "erste-ordnung",
+   "name": "Erste Ordnung",
+   "kuerzel": "EO",
+   "farbe": "#ff6ad5",
+   "motiv": "dreieck"
+  },
+  {
+   "id": "geschichten",
+   "name": "Geschichten & Visionen",
+   "kuerzel": "GV",
+   "farbe": "#5ee6c6",
+   "motiv": "buch"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "junge-jedi-s1",
+   "titel": "Die Abenteuer der jungen Jedi",
+   "original": "Young Jedi Adventures",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "republik",
+   "aera": "Hohe Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-05-04",
+   "erscheinungsjahr": 2023,
+   "spielt": "in der Hohen Republik",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 1,
+   "release_pos": 36,
+   "laufzeit_min": null,
+   "grund": "Kinderserie in der Zeit der Hohen Republik, lange vor den Filmen. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+  },
+  {
+   "id": "junge-jedi-s2",
+   "titel": "Die Abenteuer der jungen Jedi",
+   "original": "Young Jedi Adventures",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "republik",
+   "aera": "Hohe Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-08-14",
+   "erscheinungsjahr": 2024,
+   "spielt": "in der Hohen Republik",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 2,
+   "release_pos": 42,
+   "laufzeit_min": null,
+   "grund": "Zweite Staffel der Kinderserie. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "junge-jedi-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "junge-jedi-s3",
+   "titel": "Die Abenteuer der jungen Jedi",
+   "original": "Young Jedi Adventures",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "republik",
+   "aera": "Hohe Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-12-08",
+   "erscheinungsjahr": 2025,
+   "spielt": "in der Hohen Republik",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 3,
+   "release_pos": 47,
+   "laufzeit_min": null,
+   "grund": "Dritte Staffel der Kinderserie. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "junge-jedi-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "acolyte",
+   "titel": "The Acolyte",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "republik",
+   "aera": "Hohe Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-06-04",
+   "erscheinungsjahr": 2024,
+   "spielt": "etwa 100 Jahre vor Episode I",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 41,
+   "laufzeit_min": null,
+   "grund": "Spielt am Ende der Hohen Republik, etwa 100 Jahre vor Die dunkle Bedrohung.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Acolyte"
+  },
+  {
+   "id": "episode-1",
+   "titel": "Episode I – Die dunkle Bedrohung",
+   "original": "Star Wars: Episode I – The Phantom Menace",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "1999-05-19",
+   "erscheinungsjahr": 1999,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 4,
+   "laufzeit_min": 134,
+   "grund": "Beginn der Skywalker-Saga: Anakin als Kind.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_I_%E2%80%93_The_Phantom_Menace"
+  },
+  {
+   "id": "episode-2",
+   "titel": "Episode II – Angriff der Klonkrieger",
+   "original": "Star Wars: Episode II – Attack of the Clones",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2002-05-16",
+   "erscheinungsjahr": 2002,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 5,
+   "laufzeit_min": 142,
+   "grund": "Der Beginn der Klonkriege.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_II_%E2%80%93_Attack_of_the_Clones",
+   "voraussetzungen": [
+    {
+     "id": "episode-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-film",
+   "titel": "Star Wars: The Clone Wars (Film)",
+   "original": "Star Wars: The Clone Wars",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2008-08-15",
+   "erscheinungsjahr": 2008,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 7,
+   "laufzeit_min": 98,
+   "grund": "Kinofilm, mit dem die Clone-Wars-Serie beginnt; spielt zwischen Episode II und III.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(film)"
+  },
+  {
+   "id": "clone-wars-s1",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2008-10-03",
+   "erscheinungsjahr": 2008,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 8,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-film",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s2",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2009",
+   "erscheinungsjahr": 2009,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 9,
+   "release_pos": 9,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s3",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2010",
+   "erscheinungsjahr": 2010,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 10,
+   "release_pos": 10,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s4",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2011",
+   "erscheinungsjahr": 2011,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 11,
+   "release_pos": 11,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s5",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2012",
+   "erscheinungsjahr": 2012,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 12,
+   "release_pos": 12,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s6",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 6,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014",
+   "erscheinungsjahr": 2014,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 13,
+   "release_pos": 13,
+   "laufzeit_min": null,
+   "grund": "Die Klonkriege zwischen Episode II und III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "clone-wars-s7",
+   "titel": "Star Wars: The Clone Wars",
+   "typ": "serie",
+   "staffel": 7,
+   "unterreihe": "klonkriege",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-02-21",
+   "erscheinungsjahr": 2020,
+   "spielt": "zwischen Episode II und III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 14,
+   "release_pos": 26,
+   "laufzeit_min": null,
+   "grund": "Die letzte Staffel endet mit dem Ende der Klonkriege, parallel zu Episode III.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Clone_Wars_(Fernsehserie)",
+   "voraussetzungen": [
+    {
+     "id": "clone-wars-s6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tales-of-the-jedi",
+   "titel": "Star Wars: Tales of the Jedi",
+   "original": "Tales of the Jedi",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "geschichten",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-10-26",
+   "erscheinungsjahr": 2022,
+   "spielt": "zur Zeit der Prequel-Filme",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 15,
+   "release_pos": 33,
+   "laufzeit_min": null,
+   "grund": "Kurze Geschichten aus der Zeit der Prequel-Filme. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Tales_(TV_anthology)"
+  },
+  {
+   "id": "episode-3",
+   "titel": "Episode III – Die Rache der Sith",
+   "original": "Star Wars: Episode III – Revenge of the Sith",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Fall der Jedi",
+   "erscheinung_gruppe": null,
+   "erschienen": "2005-05-19",
+   "erscheinungsjahr": 2005,
+   "spielt": "Ende der Klonkriege",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 16,
+   "release_pos": 6,
+   "laufzeit_min": 140,
+   "grund": "Das Ende der Klonkriege und Anakins Fall.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Episode_III_%E2%80%93_Revenge_of_the_Sith",
+   "voraussetzungen": [
+    {
+     "id": "episode-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "bad-batch-s1",
+   "titel": "Star Wars: The Bad Batch",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "klonkriege",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-05-04",
+   "erscheinungsjahr": 2021,
+   "spielt": "nach Order 66",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 17,
+   "release_pos": 28,
+   "laufzeit_min": null,
+   "grund": "Beginnt kurz nach Order 66 und spielt zwischen The Clone Wars und Rebels.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch"
+  },
+  {
+   "id": "bad-batch-s2",
+   "titel": "Star Wars: The Bad Batch",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "klonkriege",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-01-04",
+   "erscheinungsjahr": 2023,
+   "spielt": "nach Order 66",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 18,
+   "release_pos": 34,
+   "laufzeit_min": null,
+   "grund": "Setzt die vorige Staffel fort.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch",
+   "voraussetzungen": [
+    {
+     "id": "bad-batch-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "bad-batch-s3",
+   "titel": "Star Wars: The Bad Batch",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "klonkriege",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-02-21",
+   "erscheinungsjahr": 2024,
+   "spielt": "nach Order 66",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 19,
+   "release_pos": 39,
+   "laufzeit_min": null,
+   "grund": "Setzt die vorige Staffel fort.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars:_The_Bad_Batch",
+   "voraussetzungen": [
+    {
+     "id": "bad-batch-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tales-of-the-empire",
+   "titel": "Star Wars: Tales of the Empire",
+   "original": "Tales of the Empire",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "geschichten",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-05-04",
+   "erscheinungsjahr": 2024,
+   "spielt": "in verschiedenen Zeiten",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": null,
+   "release_pos": 40,
+   "laufzeit_min": null,
+   "grund": "Die Folgen spielen zu verschiedenen Zeiten, von den Klonkriegen bis nach dem Fall des Imperiums. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Tales_(TV_anthology)"
+  },
+  {
+   "id": "maul-shadow-lord",
+   "titel": "Star Wars: Maul – Shadow Lord",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "klonkriege",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2026-04-06",
+   "erscheinungsjahr": 2026,
+   "spielt": "etwa ein Jahr nach den Klonkriegen",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 20,
+   "release_pos": 48,
+   "laufzeit_min": null,
+   "grund": "Spielt rund ein Jahr nach den Klonkriegen; überschneidet sich zeitlich mit The Bad Batch.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Maul_%E2%80%93_Shadow_Lord"
+  },
+  {
+   "id": "solo",
+   "titel": "Solo: A Star Wars Story",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "anthology",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-05-25",
+   "erscheinungsjahr": 2018,
+   "spielt": "etwa zehn Jahre vor Episode IV",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 21,
+   "release_pos": 21,
+   "laufzeit_min": 135,
+   "grund": "Spielt etwa zehn Jahre vor Eine neue Hoffnung.",
+   "quelle": "https://en.wikipedia.org/wiki/Solo:_A_Star_Wars_Story"
+  },
+  {
+   "id": "obi-wan",
+   "titel": "Obi-Wan Kenobi",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-05-27",
+   "erscheinungsjahr": 2022,
+   "spielt": "zehn Jahre nach Episode III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 22,
+   "release_pos": 31,
+   "laufzeit_min": null,
+   "grund": "Spielt zehn Jahre nach Order 66, also kurz nach Solo.",
+   "quelle": "https://en.wikipedia.org/wiki/Obi-Wan_Kenobi_(miniseries)"
+  },
+  {
+   "id": "tales-of-the-underworld",
+   "titel": "Star Wars: Tales of the Underworld",
+   "original": "Tales of the Underworld",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "geschichten",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-05-04",
+   "erscheinungsjahr": 2025,
+   "spielt": "zur Zeit des Imperiums",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 23,
+   "release_pos": 45,
+   "laufzeit_min": null,
+   "grund": "Geschichten aus der Unterwelt während der Herrschaft des Imperiums. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Tales_(TV_anthology)"
+  },
+  {
+   "id": "andor-s1",
+   "titel": "Andor",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2022-09-21",
+   "erscheinungsjahr": 2022,
+   "spielt": "fünf Jahre vor Rogue One",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 24,
+   "release_pos": 32,
+   "laufzeit_min": null,
+   "grund": "Beginnt fünf Jahre vor Rogue One; die Staffel erzählt ein Jahr.",
+   "quelle": "https://en.wikipedia.org/wiki/Andor"
+  },
+  {
+   "id": "rebels-s1",
+   "titel": "Star Wars Rebels",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-10-03",
+   "erscheinungsjahr": 2014,
+   "spielt": "14 Jahre nach Episode III",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 25,
+   "release_pos": 14,
+   "laufzeit_min": null,
+   "grund": "Beginnt 14 Jahre nach Episode III und fünf Jahre vor Rogue One, also etwa zur Zeit von Andor.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels"
+  },
+  {
+   "id": "rebels-s2",
+   "titel": "Star Wars Rebels",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015",
+   "erscheinungsjahr": 2015,
+   "spielt": "in den Jahren vor Episode IV",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 26,
+   "release_pos": 15,
+   "laufzeit_min": null,
+   "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "rebels-s3",
+   "titel": "Star Wars Rebels",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2016",
+   "erscheinungsjahr": 2016,
+   "spielt": "in den Jahren vor Episode IV",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 27,
+   "release_pos": 17,
+   "laufzeit_min": null,
+   "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "rebels-s4",
+   "titel": "Star Wars Rebels",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017",
+   "erscheinungsjahr": 2017,
+   "spielt": "in den Jahren vor Episode IV",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 28,
+   "release_pos": 19,
+   "laufzeit_min": null,
+   "grund": "Setzt die vorige Staffel fort; die Serie führt bis kurz vor Eine neue Hoffnung.",
+   "quelle": "https://de.wikipedia.org/wiki/Star_Wars_Rebels",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "andor-s2",
+   "titel": "Andor",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "imperium",
+   "aera": "Herrschaft des Imperiums",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-04-22",
+   "erscheinungsjahr": 2025,
+   "spielt": "die vier Jahre bis Rogue One",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 29,
+   "release_pos": 44,
+   "laufzeit_min": null,
+   "grund": "Erzählt die nächsten vier Jahre und endet dort, wo Rogue One beginnt.",
+   "quelle": "https://en.wikipedia.org/wiki/Andor",
+   "voraussetzungen": [
+    {
+     "id": "andor-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "rogue-one",
+   "titel": "Rogue One: A Star Wars Story",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "anthology",
+   "aera": "Zeitalter der Rebellion",
+   "erscheinung_gruppe": null,
+   "erschienen": "2016-12-16",
+   "erscheinungsjahr": 2016,
+   "spielt": "unmittelbar vor Episode IV",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 30,
+   "release_pos": 18,
+   "laufzeit_min": 134,
+   "grund": "Endet unmittelbar vor Eine neue Hoffnung.",
+   "quelle": "https://en.wikipedia.org/wiki/Rogue_One",
+   "voraussetzungen": [
+    {
+     "id": "andor-s2",
+     "art": "anschluss"
+    }
+   ]
+  },
+  {
+   "id": "episode-4",
+   "titel": "Episode IV – Eine neue Hoffnung",
+   "original": "Star Wars (A New Hope)",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Zeitalter der Rebellion",
+   "erscheinung_gruppe": null,
+   "erschienen": "1977-05-25",
+   "erscheinungsjahr": 1977,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 31,
+   "release_pos": 1,
+   "laufzeit_min": 121,
+   "grund": "Der erste Star-Wars-Film (früher „Krieg der Sterne“).",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_(film)",
+   "voraussetzungen": [
+    {
+     "id": "rogue-one",
+     "art": "anschluss"
+    }
+   ]
+  },
+  {
+   "id": "episode-5",
+   "titel": "Episode V – Das Imperium schlägt zurück",
+   "original": "The Empire Strikes Back",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Zeitalter der Rebellion",
+   "erscheinung_gruppe": null,
+   "erschienen": "1980-05-21",
+   "erscheinungsjahr": 1980,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 32,
+   "release_pos": 2,
+   "laufzeit_min": 124,
+   "grund": "Fortsetzung von Episode IV.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Empire_Strikes_Back",
+   "voraussetzungen": [
+    {
+     "id": "episode-4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "episode-6",
+   "titel": "Episode VI – Die Rückkehr der Jedi-Ritter",
+   "original": "Return of the Jedi",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Zeitalter der Rebellion",
+   "erscheinung_gruppe": null,
+   "erschienen": "1983-05-25",
+   "erscheinungsjahr": 1983,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 33,
+   "release_pos": 3,
+   "laufzeit_min": 132,
+   "grund": "Der Fall des Imperiums.",
+   "quelle": "https://en.wikipedia.org/wiki/Return_of_the_Jedi",
+   "voraussetzungen": [
+    {
+     "id": "episode-5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "mandalorian-s1",
+   "titel": "The Mandalorian",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-11-12",
+   "erscheinungsjahr": 2019,
+   "spielt": "fünf Jahre nach Episode VI",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 34,
+   "release_pos": 24,
+   "laufzeit_min": null,
+   "grund": "Beginnt fünf Jahre nach Die Rückkehr der Jedi-Ritter.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian"
+  },
+  {
+   "id": "skeleton-crew",
+   "titel": "Star Wars: Skeleton Crew",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-12-02",
+   "erscheinungsjahr": 2024,
+   "spielt": "etwa fünf Jahre nach dem Fall des Imperiums",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 35,
+   "release_pos": 43,
+   "laufzeit_min": null,
+   "grund": "Spielt etwa fünf Jahre nach dem Fall des Imperiums, ungefähr zur Zeit von The Mandalorian.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Skeleton_Crew"
+  },
+  {
+   "id": "mandalorian-s2",
+   "titel": "The Mandalorian",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2020-10-30",
+   "erscheinungsjahr": 2020,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 36,
+   "release_pos": 27,
+   "laufzeit_min": null,
+   "grund": "Setzt Staffel 1 fort.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "boba-fett",
+   "titel": "Das Buch von Boba Fett",
+   "original": "The Book of Boba Fett",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-12-29",
+   "erscheinungsjahr": 2021,
+   "spielt": "nach Episode VI",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 37,
+   "release_pos": 30,
+   "laufzeit_min": null,
+   "grund": "Spielt nach Die Rückkehr der Jedi-Ritter; Wikipedia beschreibt sie als „Staffel 2,5“ von The Mandalorian, darum vor Staffel 3.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Book_of_Boba_Fett",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "mandalorian-s3",
+   "titel": "The Mandalorian",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-03-01",
+   "erscheinungsjahr": 2023,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 38,
+   "release_pos": 35,
+   "laufzeit_min": null,
+   "grund": "Setzt Staffel 2 und Das Buch von Boba Fett fort.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian",
+   "voraussetzungen": [
+    {
+     "id": "boba-fett",
+     "art": "fortsetzung"
+    },
+    {
+     "id": "mandalorian-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ahsoka",
+   "titel": "Ahsoka",
+   "typ": "serie",
+   "staffel": null,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-08-22",
+   "erscheinungsjahr": 2023,
+   "spielt": "nach dem Fall des Imperiums",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 39,
+   "release_pos": 38,
+   "laufzeit_min": null,
+   "grund": "Spielt nach dem Fall des Imperiums in der Zeit von The Mandalorian; führt Geschichten aus Rebels weiter. Genauer Zeitpunkt nicht belegt.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_Ahsoka",
+   "voraussetzungen": [
+    {
+     "id": "rebels-s4",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "mandalorian-grogu",
+   "titel": "The Mandalorian and Grogu",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "mando",
+   "aera": "Neue Republik",
+   "erscheinung_gruppe": null,
+   "erschienen": "2026-05-22",
+   "erscheinungsjahr": 2026,
+   "spielt": "nach dem Fall des Imperiums",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 40,
+   "release_pos": 49,
+   "laufzeit_min": 132,
+   "grund": "Kinofilm als Fortsetzung der Serie The Mandalorian. Genauer Zeitpunkt nicht belegt, darum nach Staffel 3.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Mandalorian_and_Grogu",
+   "voraussetzungen": [
+    {
+     "id": "mandalorian-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "resistance-s1",
+   "titel": "Star Wars Resistance",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "erste-ordnung",
+   "aera": "Aufstieg der Ersten Ordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-10-07",
+   "erscheinungsjahr": 2018,
+   "spielt": "sechs Monate vor Episode VII",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 41,
+   "release_pos": 22,
+   "laufzeit_min": null,
+   "grund": "Beginnt sechs Monate vor Das Erwachen der Macht und trifft am Ende auf den Film. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Resistance"
+  },
+  {
+   "id": "episode-7",
+   "titel": "Episode VII – Das Erwachen der Macht",
+   "original": "Star Wars: The Force Awakens",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Aufstieg der Ersten Ordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015-12-18",
+   "erscheinungsjahr": 2015,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 42,
+   "release_pos": 16,
+   "laufzeit_min": 138,
+   "grund": "Beginn der Sequel-Trilogie.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Force_Awakens",
+   "voraussetzungen": [
+    {
+     "id": "episode-6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "resistance-s2",
+   "titel": "Star Wars Resistance",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "erste-ordnung",
+   "aera": "Aufstieg der Ersten Ordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-10-06",
+   "erscheinungsjahr": 2019,
+   "spielt": "während Episode VIII",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 43,
+   "release_pos": 23,
+   "laufzeit_min": null,
+   "grund": "Läuft parallel zu Die letzten Jedi. Für die Saga nicht nötig.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars_Resistance",
+   "voraussetzungen": [
+    {
+     "id": "resistance-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "episode-8",
+   "titel": "Episode VIII – Die letzten Jedi",
+   "original": "Star Wars: The Last Jedi",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Aufstieg der Ersten Ordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-12-15",
+   "erscheinungsjahr": 2017,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 44,
+   "release_pos": 20,
+   "laufzeit_min": 152,
+   "grund": "Setzt Episode VII direkt fort.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Last_Jedi",
+   "voraussetzungen": [
+    {
+     "id": "episode-7",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "episode-9",
+   "titel": "Episode IX – Der Aufstieg Skywalkers",
+   "original": "Star Wars: The Rise of Skywalker",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "saga",
+   "aera": "Aufstieg der Ersten Ordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-12-20",
+   "erscheinungsjahr": 2019,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 45,
+   "release_pos": 25,
+   "laufzeit_min": 141,
+   "grund": "Ende der Skywalker-Saga.",
+   "quelle": "https://en.wikipedia.org/wiki/Star_Wars:_The_Rise_of_Skywalker",
+   "voraussetzungen": [
+    {
+     "id": "episode-8",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "visionen-s1",
+   "titel": "Star Wars: Visionen",
+   "original": "Star Wars: Visions",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "geschichten",
+   "aera": "Ohne feste Einordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-09-22",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": null,
+   "release_pos": 29,
+   "laufzeit_min": null,
+   "grund": "Anime-Kurzfilme, die nicht an die offizielle Zeitleiste gebunden sind.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series"
+  },
+  {
+   "id": "visionen-s2",
+   "titel": "Star Wars: Visionen",
+   "original": "Star Wars: Visions",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "geschichten",
+   "aera": "Ohne feste Einordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-05-04",
+   "erscheinungsjahr": 2023,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": null,
+   "release_pos": 37,
+   "laufzeit_min": null,
+   "grund": "Anime-Kurzfilme, die nicht an die offizielle Zeitleiste gebunden sind.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "visionen-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "visionen-s3",
+   "titel": "Star Wars: Visionen",
+   "original": "Star Wars: Visions",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "geschichten",
+   "aera": "Ohne feste Einordnung",
+   "erscheinung_gruppe": null,
+   "erschienen": "2025-10-29",
+   "erscheinungsjahr": 2025,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": null,
+   "release_pos": 46,
+   "laufzeit_min": null,
+   "grund": "Anime-Kurzfilme, die nicht an die offizielle Zeitleiste gebunden sind.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Star_Wars_television_series",
+   "voraussetzungen": [
+    {
+     "id": "visionen-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

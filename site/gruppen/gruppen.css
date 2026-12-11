@@ -1,8 +1,10 @@
-/* Seite /gruppen/: schwarz mit gelben Linien wie die Hauptseite; angemeldet traegt sie das Wunschlisten-Design des Kontos
-   (body[data-theme], gesetzt von gruppen.js nach dem Ereignis kal:theme, Farben aus wunschliste/themes.css).
+/* Seite /gruppen/: immer im Grau der Hauptseite (Werte wie site/home.css) mit gelben Linien, auch mit Konto-Design
+   (gruppen.js ruft Kalender.ohneDesign(true); die Regeln fuer body[data-theme] greifen darum hier nicht mehr).
    Der Kalender selbst steht in shared/kalender.css. */
-html, html[data-mode="light"] { --bg: #000; --panel: #111113; --line: #2a2a30; --text: #f3f3f5; --muted: #a3a3ad; --accent: #ffcb05; --accent2: #ffcb05; }
-body { background: #000; color: var(--text); }
+:root, html[data-mode="light"] { --bg: #0f0f0e; --panel: #161615; --line: #2c2c29; --text: #ecebe6; --muted: #a09e96; --accent: #ffcb05; --accent2: #ffcb05; }
+body { background: #0f0f0e; color: var(--text); }
+/* Kalender ohne Konto-Design ebenfalls im Grau der Hauptseite (nur auf dieser Seite; Konto-Designs ueberschreiben das wie bisher) */
+.kal:not([data-theme]), .kal-dlg:not([data-theme]) { --k-bg: #161615; --k-panel: #1e1e1c; --k-panel2: #262624; --k-line: #2c2c29; --k-text: #ecebe6; --k-muted: #a09e96; }
 body[data-theme] { background-color: var(--bg); font-family: var(--font); }
 body[data-theme] .grp-bar button { color: var(--text); }
 .grp { padding-top: 24px; padding-bottom: 60px; }
@@ -12,21 +14,29 @@ body[data-theme] .grp-bar button { color: var(--text); }
 .grp-hero .eyebrow { margin: 0; color: var(--accent); font: 700 .75rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; }
 .grp-points { display: grid; gap: 10px; margin: 0; padding: 18px 0 0; list-style: none; border-top: 1px solid var(--accent); }
 .grp-points li { display: flex; gap: 12px; align-items: center; color: var(--text); }
-.grp-points span { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: #141416; border: 1px solid var(--line); font-size: 1.2rem; }
-.grp-login { display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: #0a0a0b; border: 1px solid var(--line); border-top: 2px solid var(--accent); }
+.grp-points span { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: #1e1e1c; border: 1px solid var(--line); font-size: 1.2rem; }
+.grp-login { display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: #161615; border: 1px solid var(--line); border-top: 2px solid var(--accent); }
 .grp-login h2 { margin: 0; }
 .grp-login p { margin: 0; }
 .grp-login label { display: grid; gap: 4px; font-weight: 700; font-size: .9rem; }
-.grp-login input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #141416; color: var(--text); font: inherit; color-scheme: dark; }
+.grp-login input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1e1e1c; color: var(--text); font: inherit; color-scheme: dark; }
 .grp-login input:focus { outline: none; border-color: var(--accent); }
 .grp-msg { min-height: 1.2em; color: #ff6b6b; font-weight: 700; }
 .grp .small { font-size: .85rem; }
+/* Reiter Kalender | Watchlist (Watchlist: shared/watchlist.css) */
+.grp-tabs { display: inline-flex; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: 14px; background: #161615; border: 1px solid var(--line); }
+.grp-tabs button { min-height: 40px; padding: 6px 18px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 700 .95rem/1.2 system-ui, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.grp-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent, #1a1500); }
+.grp-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body[data-theme] .grp-tabs { background: var(--panel, #111113); }
+.grp-wl-on .grp-out { display: none; }
 .grp-bar { display: none; }
 @media (max-width: 800px) {
   .grp-out { grid-template-columns: 1fr; gap: 24px; padding: 20px 0; }
 }
 @media (max-width: 640px) {
   .grp { padding-top: 12px; }
+  .grp-tabs { display: flex; } .grp-tabs button { flex: 1; }
   .grp-signed { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .grp-signed .foot { display: none; }
   .grp-signed .grp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;

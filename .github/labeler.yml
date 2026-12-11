@@ -50,6 +50,8 @@
           - supabase/whitelist.sql
           - supabase/gaming*.sql
           - supabase/functions/gp-*/**
+          - supabase/rb_*.sql
+          - supabase/functions/rb-*/**
           - supabase/functions/notify-application/**
 
 "bereich: 3d-druck":

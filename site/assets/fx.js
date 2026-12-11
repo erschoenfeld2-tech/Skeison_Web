@@ -26,6 +26,7 @@
   FX.still = false;
   try { FX.still = localStorage.getItem(STILL_KEY) === '1'; } catch (e) { /* ohne Speicher: Standard "laeuft" */ }
   root.classList.toggle('fx-still', FX.still);
+  FX.setStill = function (on) { setStill(!!on); };   // fuer das Profil-Fenster (shared/konto-profil.js)
   function setStill(on) {
     FX.still = on; root.classList.toggle('fx-still', on);
     try { localStorage.setItem(STILL_KEY, on ? '1' : '0'); } catch (e) { /* Wahl gilt dann nur fuer diese Seite */ }

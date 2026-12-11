@@ -360,11 +360,19 @@ button.badge { cursor: pointer; } button.badge:hover { border-color: var(--accen
 }
 
 /* ---------------------------------------------------------------- Sammlung (sammlung.js) */
-.sc .sc-owners { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+/* Freunde umbrechen statt seitwaerts scrollen: ohne sichtbare Leiste liess sich die Liste am PC (Mausrad) und teils am Handy nicht
+   weiterschieben, hintere Freunde waren unerreichbar (Feedback 09.12.) */
+.sc .sc-owners { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .sc-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 14px 4px 5px; cursor: pointer; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-weight: 600; font-size: .9rem; }
 .sc-chip .av { width: 30px; height: 30px; font-size: .95rem; border-radius: 50%; }
 .sc-chip.on { border-color: var(--accent); background: var(--gold-soft); }
+.sc-chip span { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) {
+  .sc .sc-owners { gap: 6px; }
+  .sc-chip { gap: 6px; padding: 3px 11px 3px 4px; font-size: .84rem; }
+  .sc-chip .av { width: 26px; height: 26px; font-size: .85rem; }
+}
 .sc-off { margin: 0; font: 500 .78rem/1.3 var(--mono); color: var(--warn); }
 .sc-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sc-tab { display: grid; gap: 2px; padding: 12px 14px; text-align: left; cursor: pointer; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
@@ -401,6 +409,22 @@ button.badge { cursor: pointer; } button.badge:hover { border-color: var(--accen
 .sc-meta b { font-size: .86rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-meta small { font: 500 .7rem/1.35 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-meta .sc-p { color: var(--text); }
+/* Stapel gleicher Karten: angedeutete Karten dahinter, aufklappbar per Popup */
+.sc-card[data-sc-stack] .sc-img { box-shadow: 4px 4px 0 -1px var(--stack, var(--panel2)), 4px 4px 0 0 var(--edge, var(--line)), 8px 8px 0 -1px var(--stack, var(--panel2)), 8px 8px 0 0 var(--edge, var(--line)); margin: 0 8px 8px 0; }
+.sc-card[data-sc-stack]:hover .sc-img, .sc-card[data-sc-stack]:focus-visible .sc-img { box-shadow: 4px 4px 0 -1px var(--stack, var(--panel2)), 4px 4px 0 0 var(--edge, var(--line)), 8px 8px 0 -1px var(--stack, var(--panel2)), 8px 8px 0 0 var(--gold-line), 0 10px 22px var(--shadow); }
+.sc-stk { margin-left: 4px; padding: 0 5px; border: 1px solid var(--gold-line, var(--line)); border-radius: 5px; color: var(--muted); font-size: .64rem; }
+.sc-copies { display: grid; gap: 8px; }
+.sc-copy { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; font: inherit; }
+.sc-copy:hover, .sc-copy:focus-visible { border-color: var(--accent); }
+.sc-copy img, .sc-copy .sc-noimg { flex: none; width: 52px; height: 72px; object-fit: cover; border-radius: 5px; font-size: 1.6rem; }
+.sc-copy > span { display: grid; gap: 3px; min-width: 0; }
+.sc-copy small { font: 500 .72rem/1.4 var(--mono); color: var(--muted); }
+/* Sortierung der Pokemon-Vitrine */
+.sc-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 0; }
+.sc-sort > span { margin-right: 4px; font: 600 .66rem/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.sc-sort button { min-height: 44px; padding: 6px 14px; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; font: 600 .86rem/1.2 system-ui, sans-serif; }
+.sc-sort button.on { border-color: var(--accent); background: var(--gold-soft); }
+.sc-dexload { margin: 14px 0 0; }
 .sc-src { margin: 18px 0 0; font-size: .76rem; color: var(--faint); }
 .sc-src + .sc-src { margin-top: 6px; }
 .sc-fan { padding: 4px 4px 10px; font-size: .76rem; color: var(--faint); text-align: center; }
@@ -461,6 +485,9 @@ select.inp { appearance: auto; }
 .sc-one p { margin: 0; color: var(--muted); font-size: .88rem; text-align: center; }
 .sc-q { margin: 0 0 8px; font-weight: 700; }
 .sc-cands { display: grid; gap: 8px; margin-bottom: 16px; }
+.sc-count { margin: 0 0 8px; font: 500 .74rem/1.3 var(--mono); color: var(--muted); }
+.sc-more { margin: 0 0 16px; text-align: center; }
+.sc-more .btn { width: 100%; }
 .sc-cand { display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
 .sc-cand:hover, .sc-cand:focus-visible { border-color: var(--accent); }
 .sc-cand img, .sc-cand .sc-noimg { flex: none; width: 52px; height: 72px; object-fit: cover; border-radius: 5px; font-size: 1.6rem; }

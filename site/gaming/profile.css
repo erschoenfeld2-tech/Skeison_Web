@@ -176,7 +176,7 @@ a.team-game:hover b { color: var(--accent); }
   background: radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--acc) 10%, transparent), transparent 60%), var(--panel); box-shadow: 0 40px 100px -30px #000; overflow: hidden; }
 .gdlg.wide { width: min(1240px, calc(100vw - 32px)); height: calc(100dvh - 40px); }
 .gdlg[open] { display: flex; flex-direction: column; }
-.gdlg::backdrop { background: rgba(5, 8, 16, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.gdlg::backdrop { background: rgba(22, 22, 21, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .gdlg.nudge { animation: gdlg-nudge .32s var(--ease, ease); }
 @keyframes gdlg-nudge { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 @media (prefers-reduced-motion: reduce) { .gdlg.nudge { animation: none; } }

@@ -21,7 +21,7 @@
 //                                  start/end: Date oder ISO-Text, end exklusiv (ganztags: Folgetag 00:00).
 //                                  busy: true = nur "belegt" (gestreift wie private Blocker), sonst normaler Termin.
 //   });
-//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
+//   k.reload(); k.openEvent(id); k.newEvent({ type, title, group, note }); k.openGroups(); k.openBell(); k.openQuellen(); k.destroy();
 //   Kalender.join(token)          Einladungslink einloesen (Vorschau mit "Beitreten")
 //   Kalender.TYPES                Event-Arten mit Symbol, Name, Farbe
 //   Kalender.closeAll()           alle offenen Kalender-Fenster schliessen
@@ -170,7 +170,8 @@
   // wunschliste/themes.css, hell/dunkel ueber assets/mode.js). Ohne Konto oder Design bleibt er schwarz mit gelben Linien.
   // Gemerkt je Konto, damit er beim naechsten Laden nicht erst schwarz aufblitzt. Seiten hoeren auf das Ereignis "kal:theme".
   var THEMES = ['polarlicht', 'geschenkpapier', 'pixel', 'kaufhaus', 'magazin', 'weihnacht', 'ostern', 'herbst', 'winter', 'gold', 'sommer', 'barbie'];
-  var THEME_KEY = 'kal-theme', theme = null;
+  // plain: Seite will kein Konto-Design am Kalender (Kalender.ohneDesign(true), z. B. /gruppen/ im Grau der Hauptseite)
+  var THEME_KEY = 'kal-theme', theme = null, plain = false;
   function uid() { return window.Api && Api.user ? Api.user.id : null; }
   function storedTheme() {
     try { var s = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); return s && s.u === uid() && THEMES.indexOf(s.t) >= 0 ? s.t : null; } catch (e) { return null; }
@@ -180,7 +181,7 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'wunschliste/themes.css';
     document.head.appendChild(l);
   }
-  function paintTheme(el) { if (theme) el.setAttribute('data-theme', theme); else el.removeAttribute('data-theme'); }
+  function paintTheme(el) { if (theme && !plain) el.setAttribute('data-theme', theme); else el.removeAttribute('data-theme'); }
   function setTheme(t) {
     t = THEMES.indexOf(t) >= 0 && uid() ? t : null;
     try { if (uid()) localStorage.setItem(THEME_KEY, JSON.stringify({ u: uid(), t: t })); } catch (e) {}
@@ -871,7 +872,7 @@
         (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ im Event wird daraus ein fester Termin.</p>' : '') +
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200" placeholder="z. B. bei Anna, Discord, Stadtpark" value="' + esc(ev ? ev.place : '') + '"></label>' +
         '<label>Link <small>(optional, z. B. Discord)</small><input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(ev ? ev.link : '') + '"></label>' +
-        '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : '') + '</textarea></label>' +
+        '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : pre.note || '') + '</textarea></label>' +
         '<div class="kal-field"><span class="kal-lbl">@ Leute erwähnen <small>– sie bekommen eine Anfrage; frei/belegt laut Kalender</small></span><div class="kal-mwrap"></div></div>' +
         '<p class="kal-msg" role="status"></p>' +
         '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">' + (ev ? 'Speichern' : 'Event anlegen') + '</button></div></form>', { form: true });
@@ -1409,5 +1410,5 @@
     }, function () { askOpen = false; return 0; });
   }
 
-  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, setTheme: setTheme, offeneZusagen: offeneZusagen, termine: occurrences, get theme() { return theme; }, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
+  window.Kalender = { mount: mount, join: join, TYPES: TYPES, ics: ics, setTheme: setTheme, ohneDesign: function (b) { plain = !!b; $$('.kal, .kal-dlg').forEach(paintTheme); }, offeneZusagen: offeneZusagen, termine: occurrences, get theme() { return theme; }, closeAll: function () { openDlgs.slice().forEach(function (d) { d.close(); }); } };
 })();

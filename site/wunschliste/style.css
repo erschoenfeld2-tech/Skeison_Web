@@ -762,3 +762,11 @@ html[data-mode="light"] { --sale: #d6164a; }
 .banner.steam { flex-wrap: wrap; }
 .banner.steam b { flex: 1 1 260px; min-width: 0; } .banner.steam small { display: block; font-weight: 400; color: var(--muted); }
 .banner.steam .err-text { color: var(--bad); }
+/* Feedback: Bearbeitet (gelb), Abgelehnt, Schnellknoepfe fuer Admins, Loesch-Hinweis */
+.fb-item.fb-abgelehnt { border-left-color: var(--danger, #e05555); }
+.fb-item.fb-erledigt { border-left-color: #ffcb05; }
+.fb-item.fb-erledigt .fb-status { padding: 1px 9px; border-radius: 999px; background: #ffcb05; color: #1a1500; }
+.fb-del-hint { font-style: italic; }
+.fb-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-quick .fb-q-done { background: #ffcb05; border-color: #ffcb05; color: #1a1500; }
+.fb-quick button:disabled { opacity: .45; cursor: default; }

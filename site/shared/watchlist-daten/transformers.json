@@ -1,0 +1,227 @@
+{
+ "id": "transformers",
+ "titel": "Transformers",
+ "kurz": "Transformers",
+ "kuerzel": "TF",
+ "motiv": "zahnrad",
+ "beschreibung": "Die Realfilme von Michael Bay bis Aufstieg der Bestien, dazu der Animationsfilm Transformers One.",
+ "hinweis": "Bumblebee spielt laut Wikipedia 1987, Aufstieg der Bestien 1994 und ist die Fortsetzung von Bumblebee; beide stehen darum vor den Bay-Filmen ab 2007. Ära des Untergangs spielt vier Jahre nach Transformers 3. In welchen Jahren die Bay-Filme sonst spielen, nennen die Artikel nicht. Transformers One (2024, animiert) erzählt die Herkunft von Optimus Prime und Megatron auf Cybertron; ob er zur selben Filmwelt gehört, ist nicht eindeutig belegt, darum optional und ohne feste Einordnung. Kurzfilme fehlen.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#e8432e",
+  "akzent2": "#ffcf33",
+  "muster": "linien"
+ },
+ "unterreihen": [
+  {
+   "id": "bumblebee",
+   "name": "Bumblebee & Bestien",
+   "kuerzel": "BB",
+   "farbe": "#ffcf33",
+   "motiv": "wabe"
+  },
+  {
+   "id": "bay",
+   "name": "Bay-Filme",
+   "kuerzel": "TF",
+   "farbe": "#e8432e",
+   "motiv": "zahnrad"
+  },
+  {
+   "id": "one",
+   "name": "Transformers One",
+   "kuerzel": "T1",
+   "farbe": "#8fb4ff",
+   "motiv": "funke"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "bumblebee",
+   "titel": "Bumblebee",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bumblebee",
+   "aera": "Vor 2007",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-12-21",
+   "erscheinungsjahr": 2018,
+   "spielt": "1987",
+   "spielt_jahr": 1987,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 6,
+   "laufzeit_min": 114,
+   "grund": "Spielt 1987: Bumblebee landet auf der Erde und freundet sich mit Charlie an.",
+   "quelle": "https://en.wikipedia.org/wiki/Bumblebee_(film)"
+  },
+  {
+   "id": "bestien",
+   "titel": "Transformers: Aufstieg der Bestien",
+   "original": "Transformers: Rise of the Beasts",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bumblebee",
+   "aera": "Vor 2007",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-06-09",
+   "erscheinungsjahr": 2023,
+   "spielt": "1994",
+   "spielt_jahr": 1994,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 7,
+   "laufzeit_min": 127,
+   "grund": "Fortsetzung von Bumblebee; spielt 1994 in Brooklyn.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers:_Rise_of_the_Beasts",
+   "voraussetzungen": [
+    {
+     "id": "bumblebee",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tf-1",
+   "titel": "Transformers",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bay",
+   "aera": "Bay-Filme",
+   "erscheinung_gruppe": null,
+   "erschienen": "2007-07-03",
+   "erscheinungsjahr": 2007,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 1,
+   "laufzeit_min": 143,
+   "grund": "Der erste Film von Michael Bay.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers_(film)"
+  },
+  {
+   "id": "tf-2",
+   "titel": "Transformers – Die Rache",
+   "original": "Transformers: Revenge of the Fallen",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bay",
+   "aera": "Bay-Filme",
+   "erscheinung_gruppe": null,
+   "erschienen": "2009-06-24",
+   "erscheinungsjahr": 2009,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 2,
+   "laufzeit_min": 150,
+   "grund": "Fortsetzung von Transformers (2007).",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers:_Revenge_of_the_Fallen",
+   "voraussetzungen": [
+    {
+     "id": "tf-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tf-3",
+   "titel": "Transformers 3",
+   "original": "Transformers: Dark of the Moon",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bay",
+   "aera": "Bay-Filme",
+   "erscheinung_gruppe": null,
+   "erschienen": "2011-06-29",
+   "erscheinungsjahr": 2011,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 3,
+   "laufzeit_min": 154,
+   "grund": "Fortsetzung von Die Rache.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers:_Dark_of_the_Moon",
+   "voraussetzungen": [
+    {
+     "id": "tf-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tf-4",
+   "titel": "Transformers: Ära des Untergangs",
+   "original": "Transformers: Age of Extinction",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bay",
+   "aera": "Bay-Filme",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-06-27",
+   "erscheinungsjahr": 2014,
+   "spielt": "vier Jahre nach Transformers 3",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 4,
+   "laufzeit_min": 165,
+   "grund": "Fortsetzung von Transformers 3, spielt vier Jahre später; neue Hauptfigur Cade Yeager.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers:_Age_of_Extinction",
+   "voraussetzungen": [
+    {
+     "id": "tf-3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tf-5",
+   "titel": "Transformers: The Last Knight",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "bay",
+   "aera": "Bay-Filme",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-06-21",
+   "erscheinungsjahr": 2017,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 5,
+   "laufzeit_min": 149,
+   "grund": "Fortsetzung von Ära des Untergangs.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers:_The_Last_Knight",
+   "voraussetzungen": [
+    {
+     "id": "tf-4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tf-one",
+   "titel": "Transformers One",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "one",
+   "aera": "Animationsfilm",
+   "erscheinung_gruppe": null,
+   "erschienen": "2024-09-20",
+   "erscheinungsjahr": 2024,
+   "spielt": "auf Cybertron",
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": null,
+   "release_pos": 8,
+   "laufzeit_min": 104,
+   "grund": "Animierte Herkunftsgeschichte von Optimus Prime und Megatron; Verbindung zu den Realfilmen nicht eindeutig belegt.",
+   "quelle": "https://en.wikipedia.org/wiki/Transformers_One"
+  }
+ ]
+}

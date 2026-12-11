@@ -1,0 +1,309 @@
+{
+ "id": "fast-furious",
+ "titel": "Fast & Furious",
+ "kurz": "Fast & Furious",
+ "kuerzel": "FF",
+ "motiv": "lenkrad",
+ "beschreibung": "Die zehn Filme der Hauptreihe und Hobbs & Shaw.",
+ "hinweis": "Tokyo Drift erschien 2006 als dritter Film, spielt aber laut Wikipedia erst nach Fast & Furious 6; Teil 7 knüpft an sein Ende an. Darum ist die chronologische Reihenfolge Standard. Die Kurzfilme (Turbo-Charged Prelude, Los Bandoleros) und die Zeichentrickserie Spy Racers sind nicht enthalten. Der letzte Film, Fast Forever, erscheint erst 2028.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#ff6a00",
+  "akzent2": "#00c2ff",
+  "muster": "linien"
+ },
+ "unterreihen": [
+  {
+   "id": "haupt",
+   "name": "Hauptreihe (Toretto)",
+   "kuerzel": "FF",
+   "farbe": "#ff8a2e",
+   "motiv": "lenkrad"
+  },
+  {
+   "id": "tokio",
+   "name": "Tokyo Drift",
+   "kuerzel": "TD",
+   "farbe": "#ff3d7f",
+   "motiv": "drift"
+  },
+  {
+   "id": "hobbs",
+   "name": "Hobbs & Shaw",
+   "kuerzel": "HS",
+   "farbe": "#7bd389",
+   "motiv": "faust"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "ff-1",
+   "titel": "The Fast and the Furious",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Vor Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2001-06-22",
+   "erscheinungsjahr": 2001,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 1,
+   "laufzeit_min": 103,
+   "grund": "Der Anfang der Reihe.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)"
+  },
+  {
+   "id": "ff-2",
+   "titel": "2 Fast 2 Furious",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Vor Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2003-06-06",
+   "erscheinungsjahr": 2003,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 2,
+   "laufzeit_min": 103,
+   "grund": "Fortsetzung; laut Wikipedia der einzige Film der Hauptreihe ohne Vin Diesel.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ff-4",
+   "titel": "Fast & Furious – Neues Modell. Originalteile.",
+   "original": "Fast & Furious",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Vor Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2009-04-03",
+   "erscheinungsjahr": 2009,
+   "spielt": "fünf Jahre nach Teil 1, vor Tokyo Drift",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 4,
+   "laufzeit_min": 102,
+   "grund": "Spielt fünf Jahre nach dem ersten Film und noch vor Tokyo Drift.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ff-5",
+   "titel": "Fast & Furious Five",
+   "original": "Fast Five",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Vor Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2011-04-29",
+   "erscheinungsjahr": 2011,
+   "spielt": "vor Tokyo Drift",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 5,
+   "laufzeit_min": 130,
+   "grund": "Spielt ebenfalls vor Tokyo Drift.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ff-6",
+   "titel": "Fast & Furious 6",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Vor Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2013-05-24",
+   "erscheinungsjahr": 2013,
+   "spielt": "vor Tokyo Drift",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 6,
+   "laufzeit_min": 131,
+   "grund": "Laut Wikipedia der letzte Film, der vor Tokyo Drift spielt.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tokyo-drift",
+   "titel": "The Fast and the Furious: Tokyo Drift",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "tokio",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2006-06-16",
+   "erscheinungsjahr": 2006,
+   "spielt": "nach Fast & Furious 6",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 3,
+   "laufzeit_min": 104,
+   "grund": "Erschien als dritter Film, spielt aber erst nach Fast & Furious 6.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)"
+  },
+  {
+   "id": "ff-7",
+   "titel": "Fast & Furious 7",
+   "original": "Furious 7",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015-04-03",
+   "erscheinungsjahr": 2015,
+   "spielt": "anfangs parallel zum Ende von Tokyo Drift",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 7,
+   "laufzeit_min": 137,
+   "grund": "Knüpft an das Ende von Tokyo Drift an.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-6",
+     "art": "fortsetzung"
+    },
+    {
+     "id": "tokyo-drift",
+     "art": "anschluss"
+    }
+   ]
+  },
+  {
+   "id": "ff-8",
+   "titel": "Fast & Furious 8",
+   "original": "The Fate of the Furious",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-04-14",
+   "erscheinungsjahr": 2017,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 8,
+   "laufzeit_min": 136,
+   "grund": "Setzt Teil 7 fort.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-7",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "hobbs-shaw",
+   "titel": "Fast & Furious: Hobbs & Shaw",
+   "original": "Fast & Furious Presents: Hobbs & Shaw",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "hobbs",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-08-02",
+   "erscheinungsjahr": 2019,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": true,
+   "chrono_pos": 9,
+   "release_pos": 9,
+   "laufzeit_min": 137,
+   "grund": "Ableger mit Hobbs und Shaw; die deutsche Wikipedia ordnet ihn zwischen Teil 8 und 9 ein. Die Hauptreihe geht ohne ihn weiter.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)"
+  },
+  {
+   "id": "ff-9",
+   "titel": "Fast & Furious 9",
+   "original": "F9",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-06-25",
+   "erscheinungsjahr": 2021,
+   "spielt": "zwei Jahre nach Teil 8",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 10,
+   "release_pos": 10,
+   "laufzeit_min": 145,
+   "grund": "Spielt zwei Jahre nach Fast & Furious 8.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-8",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "ff-10",
+   "titel": "Fast & Furious 10",
+   "original": "Fast X",
+   "typ": "film",
+   "staffel": null,
+   "unterreihe": "haupt",
+   "aera": "Ab Tokyo Drift",
+   "erscheinung_gruppe": null,
+   "erschienen": "2023-05-19",
+   "erscheinungsjahr": 2023,
+   "spielt": "zwei Jahre nach Teil 9",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 11,
+   "release_pos": 11,
+   "laufzeit_min": 141,
+   "grund": "Spielt zwei Jahre nach Teil 9 und zehn Jahre nach Fast Five.",
+   "quelle": "https://de.wikipedia.org/wiki/Fast_%26_Furious_(Filmreihe)",
+   "voraussetzungen": [
+    {
+     "id": "ff-9",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

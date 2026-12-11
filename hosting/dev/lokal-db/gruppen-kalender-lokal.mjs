@@ -324,11 +324,13 @@ try {
   pruefe(sql(`select gift_hints::text from grp_notify_settings where user_id='${ID('Eric')}'`) === 'false', 'Eric: Geschenk-Hinweise abgeschaltet (Datenbank)');
   await schliessen(w);
   // Profil: "In Profilen meiner Freunde als Freund sichtbar" (bestehende Einstellung discoverable)
-  await w.goto(SEITE + '/wunschliste/?seite=profil');
-  await w.waitForSelector('#pform [name=discoverable]', { timeout: 15000 });
-  pruefe(/In Profilen meiner Freunde als Freund sichtbar/.test(await w.textContent('#pform .priv-sec:has([name=discoverable])')), 'Profil: Schalter "In Profilen meiner Freunde als Freund sichtbar"');
-  await w.locator('#pform .priv-sec:has([name=discoverable])').scrollIntoViewIfNeeded();
-  await w.locator('#pform .priv-sec:has([name=discoverable])').screenshot({ path: BILDER ? path.join(BILDER, '26-handy-profil-sichtbarkeit.png') : path.join(os.tmpdir(), 'y.png') });
+  // seit der Profil-Buendelung (shared/konto-profil.js) im gemeinsamen Profil-Fenster, Unterfenster "Sichtbarkeit"
+  await w.goto(SEITE + '/wunschliste/');
+  await w.waitForFunction(() => window.SkKonto && window.SkKonto.sub, null, { timeout: 15000 });
+  await w.evaluate(() => window.SkKonto.sub('visible'));
+  await w.waitForSelector('dialog.skk-dlg [name=disc]', { timeout: 15000 });
+  pruefe(/In Profilen meiner Freunde als Freund sichtbar/.test(await w.textContent('dialog.skk-dlg .skk-opt:has([name=disc])')), 'Profil: Schalter "In Profilen meiner Freunde als Freund sichtbar"');
+  await w.locator('dialog.skk-dlg .skk-opt:has([name=disc])').screenshot({ path: BILDER ? path.join(BILDER, '26-handy-profil-sichtbarkeit.png') : path.join(os.tmpdir(), 'y.png') });
 
   // ------------------------------------------------ 7b) Hugo: Einladung als Karte auf der Wunschliste-Uebersicht (Handy + PC)
   const hugoId = ID('Hugo');

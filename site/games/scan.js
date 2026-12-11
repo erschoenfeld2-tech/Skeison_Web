@@ -29,7 +29,8 @@
     catch (e) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('sc-api:') === 0) localStorage.removeItem(k); }); } catch (x) {} }
   }
   // maxAge: wie lange eine Antwort gilt (Kartendaten 7 Tage, Preise 20 Stunden); 404 -> null
-  function getJSON(url, maxAge) {
+  // noStore: Antwort nicht in localStorage ablegen (z. B. viele Einzelkarten nur fuer die Pokedex-Nummer)
+  function getJSON(url, maxAge, noStore) {
     maxAge = maxAge == null ? 7 * 864e5 : maxAge;
     var hit = cacheGet(url, maxAge); if (hit !== undefined) return Promise.resolve(hit);
     var host = new URL(url).host, gap = GAP[host] || 100;
@@ -38,10 +39,10 @@
       last[host] = Date.now();
       var r;
       try { r = await fetch(url, { headers: { Accept: 'application/json' } }); } catch (e) { var n = new Error('network'); n.code = 'network'; throw n; }
-      if (r.status === 404 || r.status === 400) { cachePut(url, null); return null; }
+      if (r.status === 404 || r.status === 400) { if (!noStore) cachePut(url, null); return null; }
       if (r.status === 429) { await wait(1000); r = await fetch(url, { headers: { Accept: 'application/json' } }); }
       if (!r.ok) { var e2 = new Error('source_' + r.status); e2.code = 'source'; throw e2; }
-      var d = await r.json(); cachePut(url, d); return d;
+      var d = await r.json(); if (!noStore) cachePut(url, d); return d;
     });
     chain[host] = run.catch(function () {});
     return run;
@@ -463,9 +464,33 @@
     for (var i = 0; i < out.length && i < 12; i++) { var c = await withImage(await getJSON(TCG + out[i].lang + '/cards/' + out[i].id)); if (c) cards.push(Object.assign(fromTcg(c, out[i].lang), { total: String((out[i].s.cardCount || {}).official || '') || null })); }
     return cards;
   }
+  // Namenssuche tolerant: Akzente egal (Pokemon = Pokémon), Bindestrich/Leerzeichen egal (Ho Oh = Ho-Oh).
+  // TCGdex sucht nur Teilstrings mit genauen Zeichen, daher mehrere Abfragen und hier fein filtern.
+  function fold(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss'); }
+  function squash(s) { return fold(s).replace(/[\s\-‐–_'’.:]+/g, ''); }
+  function nameHit(name, q) { return squash(name).indexOf(squash(q)) >= 0; }
+  // Reihenfolge: gleicher Name, dann Name beginnt so, dann Rest (sonst wie die Quelle)
+  function byRelevance(list, q, nameOf) {
+    var k = squash(q);
+    var w = function (c) { var n = squash(nameOf(c)); return n === k ? 0 : n.indexOf(k) === 0 ? 1 : 2; };
+    return list.map(function (c, i) { return [w(c), i, c]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
+  }
+  function queryVariants(q) {
+    var t = String(q).trim().replace(/\s+/g, ' ');
+    var out = [t, t.replace(/[\s_]+/g, '-'), t.replace(/[-_]+/g, ' '), fold(t) === t.toLowerCase() ? '' : fold(t)];
+    // ohne Akzent getippt: Wortanfang bis vor den ersten Vokal ab dem 4. Zeichen ("Flabebe" -> "Flab", "Pokemon" -> "Pok"),
+    // der Teilstring findet die Fassung mit Akzent, nameHit filtert danach genau
+    var w = fold(t).split(/[\s\-_]/)[0], m = /^.{3}[^aeiouy]*/.exec(w);
+    if (m && m[0].length < w.length) out.push(m[0]);
+    return out.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  }
   async function tcgSearch(q) {
-    var list = await getJSON(TCG + 'de/cards?name=like:' + encodeURIComponent(q)) || [];
-    list = list.filter(function (c) { return realSet(tcgSetOf(c.id)); }).slice(0, 30);
+    var seen = {}, list = [], vs = queryVariants(q);
+    for (var i = 0; i < vs.length; i++) {
+      var part = await getJSON(TCG + 'de/cards?name=like:' + encodeURIComponent(vs[i])) || [];
+      part.forEach(function (c) { if (!seen[c.id] && nameHit(c.name, q)) { seen[c.id] = 1; list.push(c); } });
+    }
+    list = byRelevance(list.filter(function (c) { return realSet(tcgSetOf(c.id)); }), q, function (c) { return c.name; });
     var sets = await tcgSets('de');
     return list.map(function (c) {
       var s = sets[tcgSetOf(c.id)] || {};
@@ -496,9 +521,12 @@
     }
     return out;
   }
-  async function scrySearch(q) {
-    var r = await getJSON(SCRY + 'cards/search?unique=prints&order=released&q=' + encodeURIComponent(q + ' (lang:de or lang:en)'));
-    return ((r && r.data) || []).slice(0, 30).map(fromScry);
+  // Scryfall liefert 175 Treffer je Seite; weitere Seiten ueber .next() (Scryfall faltet Akzente selbst)
+  async function scrySearch(q, url) {
+    var r = await getJSON(url || SCRY + 'cards/search?unique=prints&order=released&q=' + encodeURIComponent(q.replace(/[-_]+/g, ' ') + ' (lang:de or lang:en)'));
+    var out = ((r && r.data) || []).map(fromScry);
+    if (r && r.has_more && r.next_page) out.next = function () { return scrySearch(q, r.next_page); };
+    return out;
   }
 
   function ygoEn(code) { var m = /^([A-Z0-9]{2,5})-([A-Z]{0,2})(\d{3})$/.exec(code); return m ? m[1] + '-EN' + m[3] : code; }
@@ -513,9 +541,21 @@
     return [{ source: 'ygoprodeck', ref: String(info.id), lang: c ? 'de' : 'en', name: c ? c.name : info.name, set_id: p.code.split('-')[0], set_name: info.set_name,
       number: p.code, rarity: info.set_rarity || null, image_url: null, thumb: null, ygoPrice: c && c.card_prices && c.card_prices[0] && c.card_prices[0].cardmarket_price }];
   }
-  async function ygoSearch(q) {
-    var d = await getJSON(YGO + 'cardinfo.php?language=de&num=30&offset=0&fname=' + encodeURIComponent(q));
-    return ((d && d.data) || []).map(function (c) {
+  // YGOPRODeck: Seiten zu 60 ueber offset; ohne Treffer die Schreibvarianten (Bindestrich/Leerzeichen/Akzente) probieren
+  var YGO_N = 60;
+  async function ygoSearch(q, v, offset) {
+    var d = null, vs = v != null ? [v] : queryVariants(q);
+    for (var i = 0; i < vs.length; i++) {
+      d = await getJSON(YGO + 'cardinfo.php?language=de&num=' + YGO_N + '&offset=' + (offset || 0) + '&fname=' + encodeURIComponent(vs[i]));
+      if (d && d.data && d.data.length) { v = vs[i]; break; }
+    }
+    var rows = ((d && d.data) || []).filter(function (c) { return nameHit(c.name, q); });
+    var out = ygoRows(rows);
+    if (d && d.meta && d.meta.rows_remaining > 0) out.next = function () { return ygoSearch(q, v, d.meta.next_page_offset); };
+    return out;
+  }
+  function ygoRows(list) {
+    return list.map(function (c) {
       var s = (c.card_sets || [])[0] || {};
       return { source: 'ygoprodeck', ref: String(c.id), lang: 'de', name: c.name, set_id: s.set_code ? s.set_code.split('-')[0] : null, set_name: s.set_name || null,
         number: s.set_code || null, rarity: s.set_rarity || null, image_url: null, thumb: null, ygoPrice: c.card_prices && c.card_prices[0] && c.card_prices[0].cardmarket_price };
@@ -556,6 +596,12 @@
     return cat === 'pokemon' ? tcgByNumber(p) : cat === 'magic' ? scryByCode(p) : cat === 'yugioh' ? ygoByCode(p) : Promise.resolve([]);
   }
   function search(cat, q) { return cat === 'pokemon' ? tcgSearch(q) : cat === 'magic' ? scrySearch(q) : cat === 'yugioh' ? ygoSearch(q) : Promise.resolve([]); }
+  // Pokedex-Nummer einer TCGdex-Karte (0 = keine, z. B. Trainer); sammlung.js merkt sich das Ergebnis selbst
+  async function dexOf(ref, lang) {
+    var d = await getJSON(TCG + (lang || 'de') + '/cards/' + encodeURIComponent(ref), null, true);
+    if (!d && lang !== 'en') d = await getJSON(TCG + 'en/cards/' + encodeURIComponent(ref), null, true);
+    return d && d.dexId && d.dexId.length ? +d.dexId[0] || 0 : 0;
+  }
   function full(c) { return c.source === 'tcgdex' && c.partial ? tcgFull(c) : Promise.resolve(c); }
 
   // ---------------------------------------------------------------- Energie (eigene Typen, keine Original-Symbole)
@@ -610,6 +656,6 @@
   // nur was sammlung.js braucht
   window.SCScan = {
     SCAN_MIN: SCAN_MIN, openCamera: openCamera, stopCamera: stopCamera, guide: guide, capture: capture, fromImage: fromImage, ocrReady: ocrReady,
-    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, compare: compare
+    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, dexOf: dexOf, fold: fold, compare: compare
   };
 })();

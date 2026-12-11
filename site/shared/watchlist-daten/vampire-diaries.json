@@ -1,0 +1,472 @@
+{
+ "id": "vampire-diaries",
+ "titel": "Vampire Diaries, The Originals & Legacies",
+ "kurz": "Vampire Diaries",
+ "kuerzel": "VD",
+ "motiv": "mond",
+ "beschreibung": "Die drei Serien aus Mystic Falls und New Orleans, Staffel für Staffel.",
+ "hinweis": "Die Serien liefen teils gleichzeitig; die Reihenfolge folgt der Erstausstrahlung in den USA. Backdoor-Pilot von The Originals: Vampire Diaries Staffel 4, Folge 20 „The Originals“ (25.04.2013). Crossover: beginnt in Vampire Diaries Staffel 7, Folge 14 „Moonlight on the Bayou“ und endet in The Originals Staffel 3, Folge 14 „A Streetcar Named Desire“ (beide 26.02.2016). The Originals Staffel 5 dient laut Wikipedia als weicher Backdoor-Pilot für Legacies; Legacies spielt zwei Jahre nach The Originals. Staffelweise eingetragen, Laufzeiten gibt es für Serien nicht.",
+ "standard": "chrono",
+ "stand": "2026-12-09",
+ "theme": {
+  "akzent": "#b3122e",
+  "akzent2": "#6d5bd0",
+  "muster": "nebel"
+ },
+ "unterreihen": [
+  {
+   "id": "tvd",
+   "name": "Vampire Diaries",
+   "kuerzel": "VD",
+   "farbe": "#d64545",
+   "motiv": "mond"
+  },
+  {
+   "id": "originals",
+   "name": "The Originals",
+   "kuerzel": "TO",
+   "farbe": "#c9a24b",
+   "motiv": "lilie"
+  },
+  {
+   "id": "legacies",
+   "name": "Legacies",
+   "kuerzel": "LG",
+   "farbe": "#7f8cff",
+   "motiv": "schule"
+  }
+ ],
+ "eintraege": [
+  {
+   "id": "tvd-s1",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "tvd",
+   "aera": "Mystic Falls",
+   "erscheinung_gruppe": null,
+   "erschienen": "2009-09-10",
+   "erscheinungsjahr": 2009,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 1,
+   "release_pos": 1,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes"
+  },
+  {
+   "id": "tvd-s2",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "tvd",
+   "aera": "Mystic Falls",
+   "erscheinung_gruppe": null,
+   "erschienen": "2010-09-09",
+   "erscheinungsjahr": 2010,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 2,
+   "release_pos": 2,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s3",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "tvd",
+   "aera": "Mystic Falls",
+   "erscheinung_gruppe": null,
+   "erschienen": "2011-09-15",
+   "erscheinungsjahr": 2011,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 3,
+   "release_pos": 3,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s4",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "tvd",
+   "aera": "Mystic Falls",
+   "erscheinung_gruppe": null,
+   "erschienen": "2012-10-11",
+   "erscheinungsjahr": 2012,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 4,
+   "release_pos": 4,
+   "laufzeit_min": null,
+   "grund": "23 Folgen; Folge 20 „The Originals“ ist der Backdoor-Pilot von The Originals.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Vampire_Diaries_season_4",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s5",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "tvd",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2013-10-03",
+   "erscheinungsjahr": 2013,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 5,
+   "release_pos": 6,
+   "laufzeit_min": null,
+   "grund": "22 Folgen; startete am selben Tag wie The Originals.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "to-s1",
+   "titel": "The Originals",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "originals",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2013-10-03",
+   "erscheinungsjahr": 2013,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 6,
+   "release_pos": 5,
+   "laufzeit_min": null,
+   "grund": "22 Folgen; Ableger von Vampire Diaries um die Mikaelsons in New Orleans.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Originals_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s4",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s6",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 6,
+   "unterreihe": "tvd",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-10-02",
+   "erscheinungsjahr": 2014,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 7,
+   "release_pos": 7,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s5",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "to-s2",
+   "titel": "The Originals",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "originals",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2014-10-06",
+   "erscheinungsjahr": 2014,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 8,
+   "release_pos": 8,
+   "laufzeit_min": null,
+   "grund": "22 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Originals_episodes",
+   "voraussetzungen": [
+    {
+     "id": "to-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s7",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 7,
+   "unterreihe": "tvd",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015-10-08",
+   "erscheinungsjahr": 2015,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 9,
+   "release_pos": 10,
+   "laufzeit_min": null,
+   "grund": "22 Folgen; Folge 14 beginnt das Crossover mit The Originals.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Vampire_Diaries_season_7",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s6",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "to-s3",
+   "titel": "The Originals",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "originals",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2015-10-08",
+   "erscheinungsjahr": 2015,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 10,
+   "release_pos": 9,
+   "laufzeit_min": null,
+   "grund": "22 Folgen; Folge 14 beendet das Crossover mit Vampire Diaries.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Originals_season_3",
+   "voraussetzungen": [
+    {
+     "id": "to-s2",
+     "art": "fortsetzung"
+    },
+    {
+     "id": "tvd-s7",
+     "art": "anschluss"
+    }
+   ]
+  },
+  {
+   "id": "tvd-s8",
+   "titel": "Vampire Diaries",
+   "original": "The Vampire Diaries",
+   "typ": "serie",
+   "staffel": 8,
+   "unterreihe": "tvd",
+   "aera": "Parallel zu The Originals",
+   "erscheinung_gruppe": null,
+   "erschienen": "2016-10-21",
+   "erscheinungsjahr": 2016,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 11,
+   "release_pos": 11,
+   "laufzeit_min": null,
+   "grund": "16 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_The_Vampire_Diaries_episodes",
+   "voraussetzungen": [
+    {
+     "id": "tvd-s7",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "to-s4",
+   "titel": "The Originals",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "originals",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2017-03-17",
+   "erscheinungsjahr": 2017,
+   "spielt": "fünf Jahre nach Staffel 3",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 12,
+   "release_pos": 12,
+   "laufzeit_min": null,
+   "grund": "13 Folgen; spielt fünf Jahre nach Staffel 3.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Originals_(TV_series)",
+   "voraussetzungen": [
+    {
+     "id": "to-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "to-s5",
+   "titel": "The Originals",
+   "typ": "serie",
+   "staffel": 5,
+   "unterreihe": "originals",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-04-18",
+   "erscheinungsjahr": 2018,
+   "spielt": "sieben Jahre nach Staffel 4",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 13,
+   "release_pos": 13,
+   "laufzeit_min": null,
+   "grund": "13 Folgen; spielt sieben Jahre nach Staffel 4 und bereitet Legacies vor.",
+   "quelle": "https://en.wikipedia.org/wiki/The_Originals_(TV_series)",
+   "voraussetzungen": [
+    {
+     "id": "to-s4",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "lg-s1",
+   "titel": "Legacies",
+   "typ": "serie",
+   "staffel": 1,
+   "unterreihe": "legacies",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2018-10-25",
+   "erscheinungsjahr": 2018,
+   "spielt": "zwei Jahre nach The Originals",
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 14,
+   "release_pos": 14,
+   "laufzeit_min": null,
+   "grund": "16 Folgen; Hope Mikaelson an der Salvatore-Schule, zwei Jahre nach The Originals.",
+   "quelle": "https://en.wikipedia.org/wiki/Legacies_(TV_series)",
+   "voraussetzungen": [
+    {
+     "id": "to-s5",
+     "art": "baut_auf"
+    }
+   ]
+  },
+  {
+   "id": "lg-s2",
+   "titel": "Legacies",
+   "typ": "serie",
+   "staffel": 2,
+   "unterreihe": "legacies",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2019-10-10",
+   "erscheinungsjahr": 2019,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 15,
+   "release_pos": 15,
+   "laufzeit_min": null,
+   "grund": "16 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Legacies_episodes",
+   "voraussetzungen": [
+    {
+     "id": "lg-s1",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "lg-s3",
+   "titel": "Legacies",
+   "typ": "serie",
+   "staffel": 3,
+   "unterreihe": "legacies",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-01-21",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 16,
+   "release_pos": 16,
+   "laufzeit_min": null,
+   "grund": "16 Folgen.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Legacies_episodes",
+   "voraussetzungen": [
+    {
+     "id": "lg-s2",
+     "art": "fortsetzung"
+    }
+   ]
+  },
+  {
+   "id": "lg-s4",
+   "titel": "Legacies",
+   "typ": "serie",
+   "staffel": 4,
+   "unterreihe": "legacies",
+   "aera": "Nach Vampire Diaries",
+   "erscheinung_gruppe": null,
+   "erschienen": "2021-10-14",
+   "erscheinungsjahr": 2021,
+   "spielt": null,
+   "spielt_jahr": null,
+   "optional": false,
+   "chrono_pos": 17,
+   "release_pos": 17,
+   "laufzeit_min": null,
+   "grund": "20 Folgen; letzte Staffel.",
+   "quelle": "https://en.wikipedia.org/wiki/List_of_Legacies_episodes",
+   "voraussetzungen": [
+    {
+     "id": "lg-s3",
+     "art": "fortsetzung"
+    }
+   ]
+  }
+ ]
+}

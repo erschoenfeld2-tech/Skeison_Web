@@ -13,9 +13,10 @@
     ['steam_hours', 'Steam-Spielzeit'], ['steam_games', 'Steam-Bibliothek'], ['steam_level', 'Steam-Level'],
     ['mc_hours', 'Minecraft (Cobblemon Server)'], ['custom_hours', 'Spiele aus Launchern'],
     ['val_hours', 'Valorant-Spielzeit'], ['val_rank', 'Bester Valorant-Rang'], ['val_kd', 'Valorant K/D'], ['val_win', 'Valorant-Siegquote'],
+    ['fn_wins', 'Fortnite-Siege'], ['fn_kd', 'Fortnite K/D'],
     ['value', 'Wert aller Konten'], ['top', 'Meistgespielt über alle Spiele'], ['platforms', 'Spielzeit nach Quelle']
   ];
-  var ACC_GAMES = ['valorant', 'lol', 'minecraft', 'hoyoverse', 'roblox'];
+  var ACC_GAMES = ['valorant', 'epic', 'lol', 'minecraft', 'hoyoverse', 'roblox'];
 
   // Minecraft-Spielzeit vom Cobblemon Server (stats.json im Branch "data"; play_time in Ticks, 72.000 je Stunde)
   var mcStats = null;
@@ -55,8 +56,12 @@
       var e = acc[b] = acc[b] || { name: k.name, hours: 0, own: true, some: false, kind: b };
       e.hours += h.hours; if (!h.own) e.own = false; else e.some = true;
     });
+    // Fortnite: Spielzeit aller Modi aus der Fortnite-API (alle Saisons), je Epic-Konto
+    var fns = (v.fnList || []).map(function (x) { return x.state === 'ok' && x.fn && x.fn.lifetime && x.fn.lifetime.overall; }).filter(Boolean);
+    fns.forEach(function (o) { if (!o.minutes) return; var e = acc.epic = acc.epic || { name: 'Fortnite', hours: 0, own: true, some: true, kind: 'epic', how: 'Fortnite-API' }; e.hours += o.minutes / 60; });
+    r.fnMain = fns[0] || null;
     // Hinweis je Spiel: eigene Angabe, geschaetzt oder (bei mehreren Konten gemischt) teils geschaetzt
-    Object.keys(acc).forEach(function (b) { var e = acc[b]; e.how = e.own ? 'eigene Angabe' : e.some ? 'teils geschätzt' : 'geschätzt, mind.'; });
+    Object.keys(acc).forEach(function (b) { var e = acc[b]; if (b === 'epic') return; e.how = e.own ? 'eigene Angabe' : e.some ? 'teils geschätzt' : 'geschätzt, mind.'; });
     r.accGames = Object.keys(acc).map(function (b) { return acc[b]; });
     r.accHours = r.accGames.reduce(function (s, e) { return s + e.hours; }, 0);
     r.valHours = acc.valorant || null;
@@ -130,6 +135,7 @@
     if (r.valBest) tile('val_rank', 'Bester Valorant-Rang', r.valBest.name, r.vals.length > 1 ? 'über ' + r.vals.length + ' Konten' : (r.valBest.rr + ' RR'));
     if (r.valHours) tile('val_hours', 'Valorant-Spielzeit', Math.round(r.valHours.hours), r.valHours.own ? 'eigene Angabe' : '≈ ' + r.valHours.how, 0, ' Std');
     if (r.valMain && r.valMain.stats) { tile('val_kd', 'Valorant K/D', r.valMain.stats.kd, r.valMain.stats.matches + ' Spiele', 2); tile('val_win', 'Valorant-Siegquote', r.valMain.stats.winrate, '', 0, ' %'); }
+    if (r.fnMain) { tile('fn_wins', 'Fortnite-Siege', r.fnMain.wins, U.nf.format(r.fnMain.matches) + ' Matches'); tile('fn_kd', 'Fortnite K/D', r.fnMain.kd, '', 2); }
     if (r.value != null) tile('value', 'Wert aller Konten', Math.round(r.value), 'grobe Schätzung', 0, ' €');
     if (dl.children.length) box.appendChild(dl);
 
