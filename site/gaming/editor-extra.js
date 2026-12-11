@@ -155,12 +155,12 @@
   }
 
   // ---------------------------------------------------------------- Reiter & Statistik
-  var BUILTIN = { val: 'Valorant', fn: 'Fortnite', steam: 'Steam', mc: 'Minecraft', stats: 'Statistik', team: 'Zusammen spielen' };
+  var BUILTIN = { val: 'Valorant', fn: 'Fortnite', steam: 'Steam', mc: 'Minecraft', stats: 'Statistik', rb: 'Rückblicke', team: 'Zusammen spielen' };
   var PLATFORMS = ['Epic Games', 'Battle.net', 'EA App', 'Ubisoft Connect', 'Riot Client', 'HoYoPlay', 'GOG Galaxy', 'Rockstar Launcher', 'Xbox', 'PlayStation', 'Nintendo Switch', 'Mobil', 'Steam', 'Sonstiges'];
   // Fortnite-Reiter nur mit Epic-Konto oder gewaehlten Fortnite-Skins (wie auf der Buehne, profile.js tabsOf)
   function hasFn(p) { return (p.accounts || []).some(function (a) { return /^epic(-[2-5])?$/.test(a.kind); }) || (p.fn_items || []).length > 0; }
   function orderOf(S, lay) {
-    var all = ['val'].concat(hasFn(S.p) ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((S.p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
+    var all = ['val'].concat(hasFn(S.p) ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((S.p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['rb', 'team']);
     var order = lay.tabs.filter(function (k) { return all.indexOf(k) >= 0; });
     all.forEach(function (k) { if (order.indexOf(k) >= 0) return; var t = order.indexOf('team'); if (k !== 'team' && t >= 0) order.splice(t, 0, k); else order.push(k); });
     return order;

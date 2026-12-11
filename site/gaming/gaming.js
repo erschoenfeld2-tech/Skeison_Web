@@ -26,7 +26,7 @@
   var WORDS = { val: 'VALORANT', fn: 'FORTNITE', steam: 'STEAM', mc: 'MINECRAFT', stats: 'STATISTIK', team: 'ZUSAMMEN' };
   var TITLES = { val: ['Valorant', 'Taktik-Shooter', 'pkVal'], fn: ['Fortnite', 'Battle Royale', 'pkFn'], steam: ['Steam', 'Spiele', 'pkSteam'], mc: ['Minecraft', 'Minecraft', 'pkMc'],
     stats: ['Statistik', 'Alle Spiele', 'pkStats'], team: ['Zusammen', 'Gemeinsame Spiele', 'pkTeam'] };
-  var HASH = { valorant: 'val', fortnite: 'fn', steam: 'steam', minecraft: 'mc', server: 'mc', statistik: 'stats', zusammen: 'team' };
+  var HASH = { valorant: 'val', fortnite: 'fn', steam: 'steam', minecraft: 'mc', server: 'mc', statistik: 'stats', rueckblicke: 'rb', zusammen: 'team' };
   var tabColor = {};   // eigene Reiter: Farbe je Schluessel
 
   var $ = function (id) { return document.getElementById(id); };

@@ -108,6 +108,7 @@
       : Api.user ? '<p class="hint">Das ganze Profil siehst du, sobald du selbst ein öffentliches Profil hast.</p><a class="btn" href="../gaming/">Zum Gaming-Editor</a>'
       : '<p class="hint">Das ganze Profil siehst du nach dem Anmelden.</p><a class="btn" href="../gaming/#anmelden">Anmelden</a>';
     open($('pfDlg'));
+    if (window.HubRueckblicke) HubRueckblicke(p, $('pfBody'));   // Rueckblicke, nur mit Freigabe (hub-rueckblicke.js)
   }
 
   $('profile').addEventListener('click', function (e) {
