@@ -105,8 +105,16 @@ grant select, insert, update, delete on public.rb_rueckblick, public.rb_eintrag,
 grant select on public.rb_scan to authenticated;
 
 create policy "Rueckblicke: eigene lesen" on public.rb_rueckblick for select to authenticated using (user_id = (select auth.uid()));
+-- Zaehlen ueber security-definer-Funktionen: eine Policy, die ihre eigene Tabelle abfragt, endet in
+-- "infinite recursion detected in policy"
+create function private.rb_anzahl(p_user uuid) returns bigint language sql stable security definer set search_path = '' as $$
+  select count(*) from public.rb_rueckblick where user_id = p_user;
+$$;
+create function private.rb_bilder_anzahl(p_id uuid) returns bigint language sql stable security definer set search_path = '' as $$
+  select count(*) from public.rb_bild where rueckblick_id = p_id;
+$$;
 create policy "Rueckblicke: eigene anlegen (max. 120)" on public.rb_rueckblick for insert to authenticated
-  with check (user_id = (select auth.uid()) and (select count(*) from public.rb_rueckblick r where r.user_id = (select auth.uid())) < 120);
+  with check (user_id = (select auth.uid()) and private.rb_anzahl((select auth.uid())) < 120);
 create policy "Rueckblicke: eigene aendern" on public.rb_rueckblick for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "Rueckblicke: eigene loeschen" on public.rb_rueckblick for delete to authenticated using (user_id = (select auth.uid()));
@@ -123,7 +131,7 @@ create policy "Rueckblick-Listen: eigene loeschen" on public.rb_eintrag for dele
 create policy "Rueckblick-Bilder: eigene lesen" on public.rb_bild for select to authenticated using (user_id = (select auth.uid()));
 create policy "Rueckblick-Bilder: eigene anlegen (max. 12 je Rueckblick)" on public.rb_bild for insert to authenticated
   with check (user_id = (select auth.uid()) and private.rb_mein(rueckblick_id)
-    and (select count(*) from public.rb_bild b where b.rueckblick_id = rb_bild.rueckblick_id) < 12);
+    and private.rb_bilder_anzahl(rueckblick_id) < 12);
 create policy "Rueckblick-Bilder: eigene aendern" on public.rb_bild for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and private.rb_mein(rueckblick_id));
 create policy "Rueckblick-Bilder: eigene loeschen" on public.rb_bild for delete to authenticated using (user_id = (select auth.uid()));
@@ -218,8 +226,10 @@ create function public.rb_scan_zurueck(p_id bigint) returns void language sql se
   delete from public.rb_scan where id = p_id and zeitpunkt > now() - interval '15 minutes';
 $$;
 
-revoke all on function private.rb_darf(uuid, uuid), private.rb_namen(uuid, uuid), private.rb_bild_sichtbar(text), private.rb_jahr(), private.rb_mein(uuid) from public, anon;
-grant execute on function private.rb_darf(uuid, uuid), private.rb_namen(uuid, uuid), private.rb_bild_sichtbar(text), private.rb_jahr(), private.rb_mein(uuid) to authenticated;
+revoke all on function private.rb_darf(uuid, uuid), private.rb_namen(uuid, uuid), private.rb_bild_sichtbar(text), private.rb_jahr(), private.rb_mein(uuid),
+  private.rb_anzahl(uuid), private.rb_bilder_anzahl(uuid) from public, anon;
+grant execute on function private.rb_darf(uuid, uuid), private.rb_namen(uuid, uuid), private.rb_bild_sichtbar(text), private.rb_jahr(), private.rb_mein(uuid),
+  private.rb_anzahl(uuid), private.rb_bilder_anzahl(uuid) to authenticated;
 revoke all on function public.rb_view(uuid), public.rb_speichern(jsonb), public.rb_freigabe(text, boolean) from public, anon;
 grant execute on function public.rb_view(uuid), public.rb_speichern(jsonb), public.rb_freigabe(text, boolean) to authenticated;
 revoke all on function public.rb_scan_buchen(uuid), public.rb_scan_zurueck(bigint) from public, anon, authenticated;

@@ -20,6 +20,8 @@ drop table if exists public.rb_eintrag;
 drop table if exists public.rb_rueckblick;
 
 drop function if exists private.rb_mein(uuid);
+drop function if exists private.rb_anzahl(uuid);
+drop function if exists private.rb_bilder_anzahl(uuid);
 drop function if exists private.rb_bild_sichtbar(text);
 drop function if exists private.rb_namen(uuid, uuid);
 drop function if exists private.rb_darf(uuid, uuid);
