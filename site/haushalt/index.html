@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Haushalt">
 <link rel="stylesheet" href="haushalt.css">
+<link rel="stylesheet" href="essen.css">
 <link rel="stylesheet" href="../shared/konto.css">
 </head>
 <body>
@@ -25,6 +26,7 @@
     <nav class="tabs" id="tabs" aria-label="Bereiche" hidden>
       <button type="button" data-v="heute" class="on" aria-current="page"><span class="ti" aria-hidden="true">☀️</span>Heute<span class="badge" id="badge" hidden></span></button>
       <button type="button" data-v="aufgaben"><span class="ti" aria-hidden="true">📋</span>Aufgaben</button>
+      <button type="button" data-v="essen"><span class="ti" aria-hidden="true">🍲</span>Essen</button>
       <button type="button" data-v="haushalt"><span class="ti" aria-hidden="true">🏠</span>Haushalt</button>
     </nav>
     <button class="me-btn" id="meBtn" type="button" hidden aria-label="Konto und Einstellungen"></button>
@@ -47,6 +49,7 @@
 <script src="grundriss.js"></script>
 <script src="../wunschliste/qrcode.js"></script>
 <script src="haushalt.js"></script>
+<script src="essen.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

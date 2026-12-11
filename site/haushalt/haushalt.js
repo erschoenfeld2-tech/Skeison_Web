@@ -94,7 +94,8 @@
     var map = { network: 'Keine Verbindung. Bitte gleich noch einmal versuchen.', invalid_code: 'Der Code stimmt nicht oder ist abgelaufen.', too_many: 'Das Limit ist erreicht.',
       full: 'Der Haushalt ist voll (20 Personen).', forbidden: 'Dafür fehlen die Rechte.', no_profile: 'Bitte zuerst einmal die Wunschliste öffnen, damit dein Profil angelegt wird.',
       invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.',
-      too_many_devices: 'Es sind schon 10 Geräte gekoppelt. Bitte zuerst eines entkoppeln.' };
+      too_many_devices: 'Es sind schon 10 Geräte gekoppelt. Bitte zuerst eines entkoppeln.', bad_name: 'Bitte einen Namen eintragen.', bad_ingredients: 'Eine Zutat ist zu lang (Name bis 40, Menge bis 20 Zeichen).',
+      bad_meal: 'Dieses Gericht gibt es nicht mehr. Bitte neu laden.', bad_day: 'Vergangene Tage lassen sich nicht mehr ändern.' };
     for (var k in map) if (c.indexOf(k) >= 0) return map[k];
     return 'Das hat nicht geklappt (' + esc(c || 'Fehler') + ').';
   }
@@ -236,6 +237,7 @@
   function render() {
     header();
     if (!S.household) return renderWelcome();
+    if (view === 'essen' && window.HHEssen) return window.HHEssen.render(main);
     if (view === 'aufgaben') renderTasks(); else if (view === 'haushalt') renderHouse(); else renderToday();
   }
 
@@ -1996,6 +1998,11 @@
         toast('Etagenplan gespeichert' + (made ? ' · ' + made + (made === 1 ? ' Aufgabe' : ' Aufgaben') + ' angelegt' : ''));
       } });
   }
+
+  // ---------------------------------------------------------------- Essensplaner (essen.js)
+  // essen.js bekommt die Fenster und Helfer dieser Seite; der Reiter "Essen" laedt seine Daten selbst (hh_meal_state).
+  window.HH = { esc: esc, openDlg: openDlg, closeDlg: closeDlg, ask: ask, toast: toast, errText: errText, userErr: userErr, confirmDlg: confirmDlg,
+    state: function () { return S; }, isOpen: function () { return dlgOpen; } };
 
   // ---------------------------------------------------------------- Klicks
   document.addEventListener('click', function (e) {
