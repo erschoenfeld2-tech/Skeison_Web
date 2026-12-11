@@ -29,7 +29,8 @@
   var LIMIT = 10, MAX_BILDER = 6, BUCKET = 'rb-bilder';
   var ERR = { scan_limit: 'Du hast dieses Jahr schon alle 10 Scans genutzt. Von Hand eintragen geht weiterhin.', refusal: 'Diese Bilder konnten nicht ausgelesen werden. Trag den Rückblick bitte von Hand ein.',
     not_found: 'Ein Bild fehlt. Bitte nochmal hochladen.', too_big: 'Ein Bild ist zu groß.', bad_input: 'Bitte 1 bis 6 Bilder wählen.', rate_limited: 'Gerade zu viele Anfragen. Bitte in einer Minute nochmal.',
-    upstream: 'Das Auslesen hat gerade nicht geklappt. Der Scan wurde nicht gezählt.', exists: 'Für diesen Dienst und dieses Jahr gibt es schon einen Rückblick.',
+    upstream: 'Das Auslesen hat gerade nicht geklappt. Der Scan wurde nicht gezählt.', timeout: 'Das Auslesen hat zu lange gedauert. Der Scan wurde nicht gezählt.',
+    offline: 'Das Auslesen ist gerade nicht verfügbar, weil der Skeison-Server aus ist. Der Scan wurde nicht gezählt. Von Hand eintragen geht.', exists: 'Für diesen Dienst und dieses Jahr gibt es schon einen Rückblick.',
     no_access: 'Diese Rückblicke sind nicht für dich freigegeben.', not_authenticated: 'Bitte neu anmelden.', unauthorized: 'Bitte neu anmelden.', network: 'Keine Verbindung. Bitte später nochmal.', too_many: 'Das sind zu viele Einträge.' };
   function errText(e) { var c = (e && (e.error || e.code || e.message)) || String(e || ''); var k = Object.keys(ERR).filter(function (x) { return String(c).indexOf(x) >= 0; })[0]; return k ? ERR[k] : 'Das hat nicht geklappt (' + c + ').'; }
   function hours(min) { return Math.round((Number(min) || 0) / 60); }
@@ -320,16 +321,17 @@
         for (var i = 0; i < files.length; i++) blobs.push(await shrink(files[i].file));
         go.textContent = 'Hochladen …';
         for (var j = 0; j < blobs.length; j++) { var p = me + '/' + ordner + '/' + (j + 1) + '-' + rand(8) + '.jpg'; await Api.upload(BUCKET, p, blobs[j]); pfade.push(p); }
-        go.textContent = 'Claude liest aus …';
+        go.textContent = 'Auftrag wird angelegt …';
         var res = await Api.fn('rb-auslesen', { pfade: pfade });
         if (!res || !res.ok) throw res || { error: 'upstream' };
+        if (res.auftrag) res = await abwarten(res.auftrag, go);   // der Server-PC liest aus (Warteschlange)
         if (d.scans && res.scans) d.scans.genutzt = res.scans.genutzt;
         running = false;
         var v = res.vorschlag;
         if (!v.erkannt) { Api.removeFiles(BUCKET, pfade).catch(function () {}); pfade = []; say('Auf den Bildern war kein Jahresrückblick zu erkennen. Der Scan wurde gezählt.'); go.disabled = false; paint(); return; }
         closeDlg(true);
         formular({ dienst: v.dienst, jahr: v.jahr, minuten: v.minuten, titel: v.titel, werte: v.werte, eintraege: v.eintraege },
-          { scan: { ordner: ordner, pfade: pfade, files: blobs }, onSaved: onSaved, hinweis: (res.test ? 'Testmodus ohne Schlüssel: Beispieldaten. ' : '') + (v.hinweis || '') });
+          { scan: { ordner: ordner, pfade: pfade, files: blobs }, onSaved: onSaved, hinweis: (res.test ? 'Testmodus: Beispieldaten. ' : '') + (v.hinweis || '') });
       } catch (e) {
         running = false; paint();
         if (pfade.length) Api.removeFiles(BUCKET, pfade).catch(function () {});
@@ -344,6 +346,22 @@
       }
     });
     paint();
+  }
+
+  // Auf den Worker warten: alle 3 Sekunden rb_auftrag_status, hoechstens 16 Minuten (die Datenbank bricht nach 15 ab)
+  async function abwarten(id, knopf) {
+    var bis = Date.now() + 16 * 60000, fehlerInFolge = 0;
+    while (Date.now() < bis) {
+      await new Promise(function (r) { setTimeout(r, 3000); });
+      var st;
+      try { st = await Api.rpc('rb_auftrag_status', { p_id: id }); fehlerInFolge = 0; }
+      catch (e) { if (++fehlerInFolge >= 5) throw { error: 'network' }; continue; }
+      if (!st) continue;
+      if (st.status === 'fertig' && st.vorschlag) return { ok: true, vorschlag: st.vorschlag, scans: st.scans };
+      if (st.status === 'fehler') throw { error: st.fehler || 'upstream', scans: st.scans };
+      knopf.textContent = st.status === 'laeuft' ? 'Claude liest aus …' : (st.platz > 1 ? 'Wartet, Platz ' + st.platz + ' …' : 'Wartet auf den Server …');
+    }
+    throw { error: 'timeout' };
   }
 
   // ---------------------------------------------------------------- Freigabe
