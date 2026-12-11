@@ -129,26 +129,30 @@ try {
   pruefe(await p.locator('.skk-fbm-empty').innerText().then(t => /Noch nichts gesendet/.test(t)), 'Leerzustand freundlich');
   await bild(p, '4-leerzustand', 'dialog.skk-dlg');
 
-  // ------------------------------------------------ Admin hakt ab (Wunschliste, Verwaltung)
+  // ------------------------------------------------ Admin hakt ab (gemeinsames Admin-Panel, shared/konto-profil.js; ?seite=admin oeffnet es)
   await p.goto(SEITE + '/wunschliste/?seite=admin');
-  await p.waitForSelector('#fbAdmin .fb-item');
-  const it = id => p.locator(`#fbAdmin [data-fid="${id}"]`);
-  pruefe(await it(F.neu).locator('[data-act=fb-set]').count() === 3, 'Admin: drei Knoepfe Bearbeitet/Geplant/Ablehnen');
-  await bild(p, '5-admin-vorher', '#fbAdmin');
+  await p.waitForSelector('dialog.skk-dlg [data-tab=feedback]');
+  await p.click('dialog.skk-dlg [data-tab=feedback]');
+  await p.waitForSelector('dialog.skk-dlg [data-fid]');
+  const it = id => p.locator(`dialog.skk-dlg [data-fid="${id}"]`);
+  const steht = (id, st) => p.waitForFunction(([i, s]) => document.querySelector(`dialog.skk-dlg [data-fid="${i}"] [data-fbset="${s}"][disabled]`), [id, st]);
+  pruefe(await it(F.neu).locator('[data-fbset]').count() === 3, 'Admin: drei Knoepfe Bearbeitet/Geplant/Ablehnen');
+  await bild(p, '5-admin-vorher', 'dialog.skk-dlg');
   await it(F.neu).locator('[name=reply]').fill('Danke! Der Knopf ist jetzt groesser.');
-  await it(F.neu).locator('[data-st=erledigt]').click();
-  await p.waitForFunction(id => document.querySelector(`#fbAdmin [data-fid="${id}"].fb-erledigt`), F.neu);
+  await it(F.neu).locator('[data-fbset=erledigt]').click();
+  await steht(F.neu, 'erledigt');
   let z = zeile(F.neu).split('|');
   pruefe(z[0] === 'erledigt' && z[1] !== '-' && z[2] === 'Danke! Der Knopf ist jetzt groesser.', 'Bearbeitet: Status erledigt, erledigt_am gesetzt, Antwort gespeichert');
-  await it(F.abgelehnt).locator('[data-st=geplant]').click();
-  await p.waitForFunction(id => document.querySelector(`#fbAdmin [data-fid="${id}"].fb-geplant`), F.abgelehnt);
+  pruefe(await it(F.neu).locator('.skk-fb-delhint').innerText() === 'wird am ' + tag(7) + ' gelöscht', 'Admin: Loesch-Hinweis nach Bearbeitet');
+  await it(F.abgelehnt).locator('[data-fbset=geplant]').click();
+  await steht(F.abgelehnt, 'geplant');
   z = zeile(F.abgelehnt).split('|');
   pruefe(z[0] === 'geplant' && z[1] === '-', 'Geplant: erledigt_am wieder leer');
-  await it(F.abgelehnt).locator('[data-st=abgelehnt]').click();
-  await p.waitForFunction(id => document.querySelector(`#fbAdmin [data-fid="${id}"].fb-abgelehnt`), F.abgelehnt);
+  await it(F.abgelehnt).locator('[data-fbset=abgelehnt]').click();
+  await steht(F.abgelehnt, 'abgelehnt');
   pruefe(zeile(F.abgelehnt).split('|')[1] !== '-', 'Ablehnen: erledigt_am gesetzt');
   pruefe(await it(F.alt).count() === 1, 'Admin sieht auch alte erledigte Eintraege (bis der Job sie loescht)');
-  await bild(p, '6-admin-nachher', '#fbAdmin');
+  await bild(p, '6-admin-nachher', 'dialog.skk-dlg');
   await p.setViewportSize({ width: 390, height: 844 });
   await it(F.neu).scrollIntoViewIfNeeded();
   await bild(p, '7-admin-handy', null);

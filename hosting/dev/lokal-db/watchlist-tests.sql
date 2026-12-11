@@ -26,7 +26,7 @@ begin execute q; return ''; exception when others then return sqlerrm; end $$;
 create function t.alle() returns bigint language sql security definer as $$ select count(*) from public.watchlist_gesehen $$;
 grant usage on schema t to authenticated, anon;
 grant execute on all functions in schema t to authenticated, anon;
-o /dev/null
+\o /dev/null
 
 -- Freundschaft Anna-Ben sicherstellen: auch Freunde sehen nichts
 insert into public.wl_friendships (requester, addressee, status, level) values (t.id('Anna'), t.id('Ben'), 'accepted', 'friend') on conflict do nothing;

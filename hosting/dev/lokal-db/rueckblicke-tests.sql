@@ -25,6 +25,9 @@ create table t.merk (k text primary key, v text);
 grant usage on schema t to authenticated, anon, service_role;
 grant all on t.merk to authenticated, service_role;
 
+-- Verbindungen fuer den Test festlegen (andere lokale Tests aendern sie; wird mit der Transaktion zurueckgerollt)
+delete from public.wl_friendships where (requester, addressee) in ((t.id('Eric'), t.id('Anna')), (t.id('Anna'), t.id('Eric')), (t.id('Eric'), t.id('Ben')), (t.id('Ben'), t.id('Eric')), (t.id('Eric'), t.id('Hugo')), (t.id('Hugo'), t.id('Eric')));
+insert into public.wl_friendships (requester, addressee, status, level) values (t.id('Eric'), t.id('Anna'), 'accepted', 'friend'), (t.id('Eric'), t.id('Ben'), 'accepted', 'known');
 select t.ok(t.id('Eric') is not null and t.id('Anna') is not null and t.id('Ben') is not null and t.id('Hugo') is not null, 'Testkonten vorhanden');
 select t.ok(private.wl_is_friend_level(t.id('Eric'), t.id('Anna')), 'Anna ist Freundin von Eric');
 select t.ok(not private.wl_is_friend_level(t.id('Eric'), t.id('Ben')) and private.wl_are_friends(t.id('Eric'), t.id('Ben')), 'Ben ist Bekannter von Eric');
