@@ -165,7 +165,25 @@
         tiers: Object.keys(byTier).map(function (k) { return byTier[k]; }).sort(function (a, b) { return b.vp - a.vp; }) }
     };
   }
+  // Playercards (alle Designs, fuer die Auswahl im Editor): [{ id, n }], je Sprache eine Woche im Browser.
+  // Bilder ergeben sich aus der UUID (cardImg), deshalb speichert die Liste nur Namen.
+  var cardsP = {}, CARDS = 'gp-valcards-v1-', MEDIA = 'https://media.valorant-api.com/playercards/';
+  function cards(l) {
+    l = LANGS[l] ? l : lang;
+    if (cardsP[l]) return cardsP[l];
+    try { var c = JSON.parse(localStorage.getItem(CARDS + l)); if (c && c.list && Date.now() - c.at < AGE) return (cardsP[l] = Promise.resolve(c.list)); } catch (e) { /* neu laden */ }
+    cardsP[l] = get('/playercards?language=' + LANGS[l]).then(function (r) {
+      var list = (r || []).filter(function (x) { return x && /^[0-9a-f-]{36}$/i.test(x.uuid || '') && x.displayName; })
+        .map(function (x) { return { id: x.uuid.toLowerCase(), n: String(x.displayName).replace(/^(Karte|Banner|Card)\s+/i, '').replace(/^[„"]|[“"]$/g, '') }; });
+      try { localStorage.setItem(CARDS + l, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { /* nur jetzt */ }
+      return list;
+    }).catch(function (e) { cardsP[l] = null; throw e; });
+    return cardsP[l];
+  }
+  // Art: small (Quadrat), wide (Banner 452x128), large (hochkant)
+  function cardImg(id, art) { return /^[0-9a-f-]{36}$/i.test(id || '') ? MEDIA + String(id).toLowerCase() + '/' + (art || 'wide') + 'art.png' : ''; }
   window.ValCat = {
+    cards: cards, cardImg: cardImg,
     load: load, resolve: resolve, bundleSkins: bundleSkins, norm: norm, addAlt: addAlt, price: price, PASS_VP: PASS_VP, EUR_JE_100_VP: EUR_JE_100_VP,
     get lang() { return lang; },
     setLang: function (l) { if (!LANGS[l]) return; lang = l; try { localStorage.setItem('gp-val-lang', l); } catch (e) { /* nur fuer diese Sitzung */ } }

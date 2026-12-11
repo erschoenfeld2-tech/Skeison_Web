@@ -1,7 +1,8 @@
 // Weitere Bereiche des Gaming-Editors (editor.js ruft sie ueber window.EditorExtra auf):
-//   oeffentlich  Oeffentliches Profil (eigener Spruch, Empfehlungen), wer welchen Bereich sieht, Bekannte (Anfragen) und Kreise
-//   reiter       Reihenfolge und Sichtbarkeit der Reiter, Statistik-Kacheln, eigene Reiter (Spiele aus Launchern, Steam-Spiele)
-//                mit eigenen Zahlen und Errungenschaften
+//   oeffentlich  Teil von "Profil & Sichtbarkeit": oeffentliches Profil (eigener Spruch, Empfehlungen), wer welchen Bereich
+//                sieht, Weg zu Freunde & Bekannte und Kreise
+//   reiter       "Buehne & Reihenfolge": Reihenfolge und Sichtbarkeit der Reiter, Statistik-Kacheln, eigene Reiter (Spiele aus
+//                Launchern, Steam-Spiele) mit eigenen Zahlen und Errungenschaften
 //   account      Skeison Account: Name, Avatar, Farbe, Passwort (gilt auch fuer die Wunschliste)
 (function () {
   'use strict';
@@ -10,7 +11,7 @@
   function st() { return E.st; }
 
   // ---------------------------------------------------------------- Oeffentlich & Bekannte
-  var SECTIONS = [['val', 'Valorant', 'Rang, Statistik, Skins und Lieblingsagent'], ['steam', 'Steam', 'Spielzeiten, Bibliothek und Lieblingsspiele'],
+  var SECTIONS = [['val', 'Valorant', 'Rang, Statistik, Skins und Lieblingsagent'], ['fn', 'Fortnite', 'Siege, K/D, Spielzeit und Skins'], ['steam', 'Steam', 'Spielzeiten, Bibliothek und Lieblingsspiele'],
     ['mc', 'Minecraft', 'Skins und Lieblingsserver'], ['stats', 'Statistik', 'Gesamtspielzeit und Zahlen über alle Spiele'],
     ['value', 'Wert der Konten', 'geschätzter Wert von Skins und Spielen in Euro']];
   async function friendsAndKnown() {
@@ -28,9 +29,9 @@
   function av(p) { var G = window.Gaming && window.Gaming.u; return G ? G.avatar(p).outerHTML : '<i class="av" style="--c:' + esc(p.color) + '">' + esc(p.avatar) + '</i>'; }
 
   function oeffentlich(body) {
-    var S = st(), pub = S.p.public || { enabled: false, tagline: '' }, aud = (S.p.profile && S.p.profile.audience) || {};
+    var S = st(), pub = S.p.public || { enabled: false, tagline: '' }, aud = E.audience();
     body.innerHTML =
-      '<form class="gform ecard" id="fPub" novalidate><h3>Öffentliches Profil</h3>' +
+      '<form class="gform ecard" id="fPub" novalidate data-auto><h3>Öffentliches Profil</h3>' +
       '<p class="muted">Ein eigenes, abgespecktes Profil für alle mit Skeison Account, die selbst ein öffentliches Profil haben. Nur sie sehen dich in der <b>Ausstellung</b>, und du siehst nur dann die Ausstellung. Dein Freundes-Profil bleibt davon unberührt.</p>' +
       '<label class="pick"><input type="checkbox" name="enabled"' + (pub.enabled ? ' checked' : '') + '><span>Öffentliches Profil zeigen</span></label>' +
       '<label class="pick"><input type="checkbox" name="hub"' + (pub.enabled ? '' : ' disabled') + '><span>Im Hub zeigen <small class="muted">auf <a href="../hub/" target="_blank" rel="noopener">skeison.de/hub</a>, auch für Besucher ohne Anmeldung: Name, Emoji, Spruch, Kontoarten, Lieblingsspiele und Stunden, soweit hier öffentlich</small></span></label>' +
@@ -38,11 +39,11 @@
       '<ul class="recs"><li>✓ Spielernamen erscheinen gekürzt (Sk•••#•••). Ungekürzt nur, wenn du es je Konto einschaltest.</li><li>✓ Kein Gesamtwert von Skins und Spielen in Euro.</li><li>✓ Links zu Profilen und IDs fallen weg.</li></ul>' +
       '<p class="msg" hidden></p><div class="dlg-actions start"><button class="btn" type="submit">Speichern</button></div></form>' +
       '<form class="gform ecard" id="fAud" novalidate><h3>Wer sieht welchen Bereich?</h3>' +
-      '<p class="muted small">Öffentlich: alle mit öffentlichem Profil, dazu Bekannte und Freunde. Bekannte: Gaming-Bekannte (keine Freunde in der Wunschliste) und Freunde. Kreise legst du unten an. Konten stellst du einzeln unter „Konten“ ein, eigene Reiter unter „Reiter & Statistik“.</p>' +
+      '<p class="muted small">Öffentlich: alle mit öffentlichem Profil, dazu Bekannte und Freunde. Bekannte: Gaming-Bekannte (keine Freunde in der Wunschliste) und Freunde. Kreise legst du unten an. Konten stellst du einzeln beim Spiel unter „Konto & Stats“ ein, eigene Reiter unter „Bühne & Reihenfolge“. Speichert sich selbst.</p>' +
       '<div class="aud-list">' + SECTIONS.map(function (s) {
         return '<label class="aud-row"><span><b>' + esc(s[1]) + '</b><small class="muted">' + esc(s[2]) + '</small></span>' + E.audSel('a_' + s[0], aud[s[0]] || 'friends', 'Wer sieht ' + s[1] + '?') + '</label>'; }).join('') + '</div>' +
       '<p class="msg warn" data-warn hidden>Empfehlung: Den Wert deiner Konten nicht öffentlich zeigen, sondern höchstens Bekannten oder einem Kreis.</p>' +
-      '<p class="msg" data-m hidden></p><div class="dlg-actions start"><button class="btn" type="submit">Speichern</button></div></form>' +
+      '</form>' +
       // Bekannte verwaltet man jetzt im gemeinsamen Profil ("Dein Profil" > Personen); hier nur noch der Weg dorthin
       '<section class="ecard"><h3>Freunde &amp; Bekannte</h3><p class="muted">Anfragen annehmen, Stufen ändern oder Verbindungen beenden geht jetzt an einem Ort für alle Bereiche: in deinem Profil unter „Personen“.</p>' +
       '<div class="dlg-actions start"><button type="button" class="btn ghost small" data-open-people>Freunde &amp; Bekannte öffnen</button></div></section>' +
@@ -50,7 +51,7 @@
       '<div class="dlg-actions start"><button type="button" class="btn ghost small" data-new-circle>+ Neuer Kreis</button></div><div class="circle-form"></div></section>';
 
     // Oeffentliches Profil
-    var fp = $('#fPub', body), dp = E.keepDraft(fp, 'pub', function () { E.show('oeffentlich'); });
+    var fp = $('#fPub', body), dp = E.keepDraft(fp, 'pub', function () { E.show('profil'); });
     // Hub-Schalter: steht nicht in gp_view, deshalb aus der eigenen Zeile in gp_public lesen
     Api.get('gp_public', 'owner=eq.' + S.me + '&select=hub').then(function (r) { if (r && r[0] && r[0].hub) fp.hub.checked = true; }).catch(function () {});
     fp.enabled.addEventListener('change', function () { fp.hub.disabled = !fp.enabled.checked; if (!fp.enabled.checked) fp.hub.checked = false; });
@@ -65,18 +66,17 @@
         say(m, 'ok', fp.enabled.checked ? 'Gespeichert. Du erscheinst jetzt in der Ausstellung' + (fp.hub.checked ? ' und im Hub' : '') + ' und kannst sie sehen.' : 'Gespeichert. Dein öffentliches Profil ist aus (und damit auch der Hub).');
       } catch (err) { say(m, 'err', errText(err)); }
     });
-    // Publikum der Bereiche
-    var fa = $('#fAud', body), da = E.keepDraft(fa, 'aud', function () { E.show('oeffentlich'); });
+    // Publikum der Bereiche: gemeinsame Arbeitskopie mit der "Anzeige" der Spiele, speichert sich selbst (E.saveAudience)
+    var fa = $('#fAud', body);
     var warn = function () { $('[data-warn]', fa).hidden = fa.a_value.value !== 'public'; };
-    fa.addEventListener('change', warn); warn();
-    fa.addEventListener('submit', async function (e) {
-      e.preventDefault(); var m = $('[data-m]', fa), a = {};
-      SECTIONS.forEach(function (s) { a[s[0]] = fa['a_' + s[0]].value; });
-      try { await busy($('button[type="submit"]', fa), function () { return E.saveProfile({ audience: a }); }); da.saved(); say(m, 'ok', 'Gespeichert. Oben bei „Ansehen als“ prüfst du, wie es für andere aussieht.'); }
-      catch (err) { say(m, 'err', errText(err)); }
+    fa.addEventListener('submit', function (e) { e.preventDefault(); });
+    fa.addEventListener('change', function (e) {
+      var m = String(e.target.name || '').match(/^a_(\w+)$/); if (!m) return;
+      E.audience()[m[1]] = e.target.value; E.saveAudience(); warn();
     });
+    warn();
     E.circles().then(function (cs) {
-      if (!cs.length || !st() || st().tab !== 'oeffentlich') return;
+      if (!cs.length || !st() || st().tab !== 'profil' || !fa.isConnected) return;
       $$('select.aud', fa).forEach(function (s) { var n = document.createElement('div'); n.innerHTML = E.audSel(s.name, s.value, s.getAttribute('aria-label')); s.replaceWith(n.firstChild); });
     });
 
@@ -145,31 +145,29 @@
     async function load() {
       try {
         var r = await Promise.all([friendsAndKnown(), Api.get('gp_circles', 'select=id,name,emoji&order=created_at'), Api.get('gp_circle_members', 'select=circle,member')]);
-        if (!st() || st().tab !== 'oeffentlich') return;
+        if (!st() || st().tab !== 'profil' || !cl.isConnected) return;
         data = r[0];
         circleData = (r[1] || []).map(function (c) { return Object.assign({}, c, { members: (r[2] || []).filter(function (m) { return m.circle === c.id; }).map(function (m) { return m.member; }) }); });
         paintKnown(); paintCircles(circleData);
-      } catch (err) { kl.innerHTML = '<p class="msg err">' + esc(errText(err)) + '</p>'; cl.textContent = ''; }
+      } catch (err) { if (!cl || !cl.isConnected) return; (kl || cl).innerHTML = '<p class="msg err">' + esc(errText(err)) + '</p>'; if (kl) cl.textContent = ''; }
     }
     load();
   }
 
   // ---------------------------------------------------------------- Reiter & Statistik
-  var BUILTIN = { val: 'Valorant', steam: 'Steam', mc: 'Minecraft', stats: 'Statistik', team: 'Zusammen spielen' };
+  var BUILTIN = { val: 'Valorant', fn: 'Fortnite', steam: 'Steam', mc: 'Minecraft', stats: 'Statistik', team: 'Zusammen spielen' };
   var PLATFORMS = ['Epic Games', 'Battle.net', 'EA App', 'Ubisoft Connect', 'Riot Client', 'HoYoPlay', 'GOG Galaxy', 'Rockstar Launcher', 'Xbox', 'PlayStation', 'Nintendo Switch', 'Mobil', 'Steam', 'Sonstiges'];
-  function layoutOf(S) { var l = (S.p.profile && S.p.profile.layout) || {}; return { tabs: (l.tabs || []).slice(), hidden: (l.hidden || []).slice(), stats: l.stats ? l.stats.slice() : null }; }
+  // Fortnite-Reiter nur mit Epic-Konto oder gewaehlten Fortnite-Skins (wie auf der Buehne, profile.js tabsOf)
+  function hasFn(p) { return (p.accounts || []).some(function (a) { return /^epic(-[2-5])?$/.test(a.kind); }) || (p.fn_items || []).length > 0; }
   function orderOf(S, lay) {
-    var all = ['val', 'steam', 'mc', 'stats'].concat((S.p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
+    var all = ['val'].concat(hasFn(S.p) ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((S.p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
     var order = lay.tabs.filter(function (k) { return all.indexOf(k) >= 0; });
     all.forEach(function (k) { if (order.indexOf(k) >= 0) return; var t = order.indexOf('team'); if (k !== 'team' && t >= 0) order.splice(t, 0, k); else order.push(k); });
     return order;
   }
   function reiter(body) {
-    var S = st(), lay = layoutOf(S), restored = E.drafts().layout;
-    if (restored && restored.tabs) lay = restored;
-    var saver = E.autosaver('layout', function (d) { return E.ensureProfileOf(S).then(function () { return Api.upsert('gp_profiles', [{ id: S.me, layout: d, updated_at: new Date().toISOString() }]); }); },
-      function (d) { if (S.p.profile) S.p.profile.layout = d; S.changed = true; });
-    if (restored) saver.set(JSON.parse(JSON.stringify(lay)));
+    // Aufbau der Buehne: gemeinsame Arbeitskopie mit der "Anzeige" der Spiele (editor.js), speichert sich selbst
+    var S = st(), lay = E.layout();
     var nameOf = function (k) { if (BUILTIN[k]) return BUILTIN[k]; var g = (S.p.custom || []).filter(function (x) { return 'c-' + x.id === k; })[0]; return g ? g.name : k; };
     body.innerHTML = '<section class="ecard"><h3>Reiter der Bühne</h3><p class="muted">Reihenfolge ändern und Reiter aus- oder einblenden. Was andere sehen dürfen, regelt zusätzlich „Wer sieht das?“. Speichert sich selbst.</p><ol class="tab-order"></ol></section>' +
       '<section class="ecard"><h3>Statistik-Kacheln</h3><p class="muted">Welche Zahlen der Reiter „Statistik“ zeigt (nur Kacheln mit Daten erscheinen).</p><div class="pick-list stat-pick"></div></section>' +
@@ -178,7 +176,7 @@
       '<section class="ecard"><h3>Eigene Reiter</h3><p class="muted">Für Spiele, die es nur in Launchern gibt (Epic, Battle.net, HoYoPlay, Konsole …), oder für ein einzelnes Steam-Spiel mit Errungenschaften. Spielzeit, eigene Zahlen und Errungenschaften trägst du selbst ein; bei Steam-Spielen kommen Spielzeit und Errungenschaften live von Steam.</p>' +
       '<ul class="people-list custom-list"></ul><div class="dlg-actions start"><button type="button" class="btn ghost small" data-new>+ Spiel als Reiter</button><button type="button" class="btn ghost small" data-newl>+ Launcher mit Spielen</button></div><div class="custom-form"></div></section>';
     var ol = $('.tab-order', body), sp = $('.stat-pick', body);
-    function changed() { saver.set(JSON.parse(JSON.stringify(lay))); }
+    function changed() { E.saveLayout(); }
     function paintOrder() {
       var order = orderOf(S, lay);
       ol.innerHTML = order.map(function (k, i) {
@@ -235,7 +233,8 @@
 
     // Deine Spiele: Steam-Bibliothek (alle Steam-Konten, nach Spielzeit) und Lieblingsspiele, dazu Spiel-Konten ohne eigenen Reiter
     var gp = $('.game-pick', body), gq = $('.game-q', body), GA = window.GAccounts;
-    var ACC_GAME = { epic: ['Fortnite', 'Epic Games'], lol: ['League of Legends', 'Riot Client'], roblox: ['Roblox', 'Roblox'] };
+    // Fortnite hat einen eigenen Reiter (Epic-Konto mit Live-Daten), deshalb hier nur noch Spiele ohne eigenen Reiter
+    var ACC_GAME = { lol: ['League of Legends', 'Riot Client'], roblox: ['Roblox', 'Roblox'] };
     function candidates() {
       var out = [], seen = {}, c = S.p.cache || {};
       var add = function (g) { var k = g.appid ? 's' + g.appid : 'n' + g.name.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(g); } };

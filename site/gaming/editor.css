@@ -31,6 +31,9 @@
 
 /* ---------------------------------------------------------------- Bereiche links */
 .ged-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.ged-pane { min-height: 0; display: flex; flex-direction: column; }
+.ged-pane > .ged-body { flex: 1; }
+.ged-nav-pick { display: none; }
 .ged-nav { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 20px; border-right: 1px solid var(--line); background: var(--panel); scrollbar-width: thin; }
 .ged-group { margin: 16px 8px 6px; padding-bottom: 6px; border-bottom: 1px solid var(--gold-line); font: 600 .72rem/1.3 var(--mono); letter-spacing: .08em; color: var(--gold); text-transform: uppercase; }
 .ged-nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 10px; cursor: pointer; text-align: left;
@@ -122,6 +125,54 @@
 @keyframes ged-flash-err { 0% { background: rgba(255, 107, 107, .2); } 100% { background: var(--panel); } }
 @media (prefers-reduced-motion: reduce) { .ged-bar.flash-ok, .ged-bar.flash-err { animation: none; } }
 
+/* ---------------------------------------------------------------- Einstellungen (Klasse .ged-gp): Stand im Kopf, Spiele, Segmente
+   Grau wie die Hauptseite (home.css), nie Schwarz, mit gelben Unterteilungen, abgerundet; alles speichert sich selbst.
+   Grautoene als gemeinsame Variablen: --gp-grund (Flaeche, Felder) = --panel der Hauptseite, --gp-karte (Kopf, Navigation,
+   Karten) = --panel2 der Hauptseite, --gp-hoch (Hover, Zaehler, Bildgrund) und --gp-linie eine Stufe heller. */
+.gdlg.ged-gp { --gp-grund: #161615; --gp-karte: #1e1e1c; --gp-hoch: #272725; --gp-linie: #34332f;
+  --bg: var(--gp-grund); --panel: var(--gp-karte); --panel2: var(--gp-hoch); --line: var(--gp-linie); }
+.ged-gp input:not([type="checkbox"]):not([type="radio"]), .ged-gp select, .ged-gp textarea { border-color: #42413c; }
+.ged-gp .ged-top .gdlg-status { flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; font-size: .84rem; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg); white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.ged-gp .ged-top .gdlg-status.saved { border-color: rgba(61, 220, 132, .45); }
+.ged-gp .ged-top .gdlg-status.error { border-color: rgba(255, 107, 107, .5); white-space: normal; }
+.ged-gp .ged-top .gdlg-status.saving, .ged-gp .ged-top .gdlg-status.pending { border-color: var(--gold-line); }
+.ged-gp .ged-nav .ti .acc-badge { width: 26px; height: 22px; min-width: 0; padding: 0; display: inline-grid; place-items: center; font-size: .62rem; border-radius: 6px; }
+.ged-gp .ged-nav .ti { width: 28px; text-align: center; }
+.ged-gp .ged-nav .nav-add { color: var(--gold); border: 1px dashed var(--gold-line); margin-top: 4px; }
+.ged-gp .ged-nav .nav-add:hover { background: var(--gold-soft); }
+/* Formulare mit Auto-Speichern: kein eigener Speichern-Knopf, Bestaetigungen nur oben im Kopf */
+.ged-gp form[data-auto] button[type="submit"] { display: none; }
+.ged-gp form[data-auto] .dlg-actions:not(:has(> :not(button[type="submit"]))) { display: none; }
+.ged-gp form.auto-quiet .msg.ok { display: none; }
+.ged-gp .mc-skin-list [data-act="save"] { display: none; }
+.ged-gp .msg.warn { color: #ffd76a; border: 1px solid rgba(255, 203, 5, .35); background: rgba(255, 203, 5, .07); }
+.ged-gp .ed-sub { display: grid; gap: 16px; }
+/* Kopf eines Spiels und Segmente (Konto & Stats, Skins, Anzeige) */
+.ged-gp .gh-game .gh-logo .acc-badge { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 11px; font-size: .78rem; }
+.ged-gp .gh-game .gh-logo { padding: 0; overflow: hidden; border: 0; }
+.ged-gp .gh-when { font-family: var(--mono); font-size: .8rem !important; letter-spacing: .02em; }
+.ged-gp .ged-segs { display: flex; gap: 4px; margin: 14px 0 0; padding: 4px; width: max-content; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ged-gp .ged-segs button { flex: none; min-height: 38px; padding: 6px 16px; font: inherit; font-weight: 600; font-size: .9rem; color: var(--muted); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.ged-gp .ged-segs button:hover { color: var(--text); }
+.ged-gp .ged-segs button.on { color: #1a1500; background: var(--gold); }
+.ged-gp .live-rows { display: grid; gap: 10px; }
+.ged-gp .live-row { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.ged-gp .live-row .lr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ged-gp .live-row .msg { margin: 0; }
+.ged-gp .lr-sum { font-weight: 600; }
+.ged-gp .fn-credit { margin: 4px 0 0; }
+.ged-gp .aud-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.ged-gp .aud-row > span { display: grid; gap: 2px; color: var(--text); }
+.ged-gp .agent-sel { max-width: 320px; }
+/* Fortnite-Kacheln: Rand und Verlauf in der Farbe der Seltenheit */
+.ged-gp .fntile .im { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--tier, #555) 55%, transparent), color-mix(in srgb, var(--tier, #555) 18%, var(--gp-hoch)) 75%); }
+.ged-gp .fntile .im img { object-fit: contain; }
+.ged-gp .fn-kinds { flex-wrap: wrap; }
+.ged-gp .fn-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ged-gp .fntile .im { height: 132px; }
+.ged-gp .fntile .im img { width: 100%; height: 100%; }
+
 /* ---------------------------------------------------------------- Menue "Dein Profil" oben rechts im gleichen Stil */
 .me-menu { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); padding: 6px; }
 .me-menu .me-head { padding: 10px 10px 12px; border-bottom: 1px solid var(--gold-line); }
@@ -133,6 +184,18 @@
 .me-menu hr { border-top-color: var(--line); }
 
 /* ---------------------------------------------------------------- Handy und schmale Fenster: ganzer Bildschirm */
+/* Handy (< 700 px): Navigation der Einstellungen als Auswahlliste oben */
+@media (max-width: 700px) {
+  .ged-gp .ged-nav { display: none; }
+  .ged-gp .ged-nav-pick { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--gold-line); background: var(--panel); }
+  .ged-gp .ged-nav-pick > span { font: 600 .72rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .ged-gp .ged-nav-pick select { flex: 1; min-width: 0; }
+  .ged-gp .ged-top .gdlg-status { max-width: 40vw; padding: 3px 9px; font-size: .76rem; }
+  .ged-gp .ged-top .gdlg-status.idle { display: none; }   /* am Handy nur beim Speichern sichtbar */
+  .ged-gp .ged-eyebrow { display: none; }
+  .ged-gp .ged-segs { width: 100%; }
+  .ged-gp .ged-segs button { flex: 1; padding: 6px 8px; }
+}
 @media (max-width: 760px) {
   .gdlg.ged { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
   .ged-top { gap: 10px; padding: 10px 12px; }
@@ -171,3 +234,25 @@
 .ml-ged .ml-msg { margin: 0; }
 .ml-ged .armed { color: var(--bad); text-decoration-color: var(--bad); }
 .gdlg.ml-ged:focus-visible { outline: none; }   /* beim Oeffnen hat das Fenster selbst den Fokus (Liste laedt noch) */
+.ged-gp .ged-nav button.nav-add .tl { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+
+/* Valorant-Playercard (Editor, Valorant -> Skins) */
+.ged-gp .pc-now { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ged-gp .pc-now > span { display: grid; gap: 4px; justify-items: start; }
+.ged-gp .pc-wide { width: min(100%, 340px); aspect-ratio: 452 / 128; object-fit: cover; border-radius: 10px; border: 1px solid var(--gold-line); background: var(--panel2); }
+.ged-gp .pc-tools input { width: 100%; }
+.ged-gp .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px; }
+.ged-gp .pc-tile { display: grid; gap: 4px; padding: 6px; font: inherit; font-size: .74rem; line-height: 1.25; color: var(--muted); text-align: left; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.ged-gp .pc-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--panel2); }
+.ged-gp .pc-tile span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ged-gp .pc-tile:hover { color: var(--text); border-color: var(--gold-line); }
+.ged-gp .pc-tile.on { color: var(--text); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: var(--gold-soft); }
+
+/* Mehrere Konten einer Art: Hauptkonto und Reihenfolge */
+.ged-gp .acc-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.ged-gp .acc-order .acc-main { font-size: .8rem; font-weight: 700; color: var(--gold); }
+.ged-gp .acc-order .acc-arrows { margin-left: auto; display: inline-flex; gap: 4px; }
+.ged-gp .acc-order .icon-btn { width: 30px; height: 30px; display: grid; place-items: center; font: inherit; font-weight: 700; color: var(--text); cursor: pointer;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.ged-gp .acc-order .icon-btn:disabled { opacity: .35; cursor: default; }

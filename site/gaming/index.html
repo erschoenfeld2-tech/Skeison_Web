@@ -149,10 +149,12 @@
           <button type="button" role="tab" id="tab-stats" data-game="stats" aria-controls="p-stats" aria-selected="false" tabindex="-1"><kbd>4</kbd><span><b>Statistik</b><small id="pkStats">Alle Spiele</small></span></button>
           <button type="button" role="tab" id="tab-team" data-game="team" aria-controls="p-team" aria-selected="false" tabindex="-1"><kbd>5</kbd><span><b>Zusammen</b><small id="pkTeam">Gemeinsame Spiele</small></span></button>
         </div>
+        <div id="pkStore" hidden><small id="pkFn">Battle Royale</small></div>
         <div class="panels">
           <!-- Valorant: Lieblingsagent -->
           <article class="panel on" id="p-val" data-game="val" role="tabpanel" aria-labelledby="tab-val">
             <div class="fig" data-fig="val">
+              <figure class="fig-card" id="figValCard" hidden><img alt="Playercard"></figure>
               <div class="fig-fallback" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 18l34 62h16L24 18zM92 18L64 58H48l28-40z" fill="currentColor"/></svg></div>
               <img id="figVal" alt="Agent in Valorant" hidden>
               <p class="fig-name" id="figValName"><b>KAY/O</b><span>Agent</span></p>
@@ -162,6 +164,21 @@
               <div class="acc-switch hscroll" id="valAccs" role="group" aria-label="Valorant-Konto wählen" hidden></div>
               <div class="subtabs" id="valTabs" role="tablist" aria-label="Valorant-Ansicht" hidden></div>
               <div class="pages" id="valPages" aria-busy="true"><div class="page on"><div class="sk sk-line" style="width:45%"></div><div class="sk sk-block"></div><div class="sk sk-line" style="width:70%"></div></div></div>
+            </div>
+          </article>
+
+          <!-- Fortnite: Statistik (Epic-Konto) und ausgewaehlte Kosmetik; Reiter erscheint nur mit Epic-Konto oder Auswahl (profile.js) -->
+          <article class="panel" id="p-fn" data-game="fn" role="tabpanel" aria-labelledby="tab-fn" hidden>
+            <div class="fig" data-fig="fn">
+              <div class="fig-fallback" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M30 12h42l-4 16H48l-2 12h18l-4 16H43l-6 32H20z" fill="currentColor"/></svg></div>
+              <img id="figFn" alt="Fortnite-Outfit" hidden>
+              <p class="fig-name" id="figFnName"><b>Fortnite</b><span>Battle Royale</span></p>
+            </div>
+            <div class="info">
+              <div class="info-head"><h2>Fortnite</h2><a class="more-link" id="fnLink" href="https://fortnitetracker.com/" target="_blank" rel="noopener" hidden>Fortnite Tracker <span class="arr">↗</span></a></div>
+              <div class="acc-switch hscroll" id="fnAccs" role="group" aria-label="Fortnite-Konto wählen" hidden></div>
+              <div class="subtabs" id="fnTabs" role="tablist" aria-label="Fortnite-Ansicht" hidden></div>
+              <div class="pages" id="fnPages" aria-busy="true"><div class="page on"><div class="sk sk-line" style="width:45%"></div><div class="sk sk-block"></div></div></div>
             </div>
           </article>
 
@@ -203,6 +220,7 @@
             </div>
             <div class="info">
               <div class="info-head"><h2>Minecraft</h2><a class="more-link" href="../cobblemon/">Cobblemon Server <span class="arr">→</span></a></div>
+              <div class="acc-switch hscroll" id="mcAccs" role="group" aria-label="Minecraft-Konto wählen" hidden></div>
               <div class="pages"><div class="page on">
                 <div class="chips" id="skinAnims" role="group" aria-label="Animation des Skins">
                   <button type="button" class="chip on" data-anim="idle" aria-pressed="true">Stehen</button>
@@ -282,6 +300,7 @@
 <script src="../wunschliste/qrcode.js"></script>
 <script src="accounts.js"></script>
 <script src="valcat.js"></script>
+<script src="fncat.js"></script>
 <script src="gaming.js"></script>
 <script src="extra.js"></script>
 <script src="editor.js"></script>

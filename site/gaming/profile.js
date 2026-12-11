@@ -18,6 +18,7 @@
     cap: 'Heute sind schon viele neue Konten entstanden. Bitte morgen nochmal.', rate_limited: 'Zu viele Versuche. Bitte kurz warten.'
   };
   function errText(e) { var c = (e && (e.code || e.message)) || ''; return ERR[c] || (window.Editor ? Editor.errText(e) : 'Das hat nicht geklappt.'); }
+  var FN_ERR = { not_found: 'Der Epic-Anzeigename wurde nicht gefunden. Bitte im Editor prüfen.', rate_limited: 'Die Fortnite-Schnittstelle ist gerade ausgelastet.', upstream_denied: 'Der Fortnite-Schlüssel wurde abgelehnt.', bad_handle: 'Der Epic-Anzeigename ist ungültig.' };
   var VAL_ERR = { not_found: 'Die Riot-ID wurde nicht gefunden. Bitte im Editor prüfen.', rate_limited: 'Die Valorant-Schnittstelle ist gerade ausgelastet.', upstream_denied: 'Der Valorant-Schlüssel wurde abgelehnt.' };
 
   var params = new URLSearchParams(location.search);
@@ -252,7 +253,9 @@
   // Reiter: eigene Reihenfolge (layout.tabs), ausgeblendete (layout.hidden), fuer andere nur freigegebene Bereiche
   function tabsOf(p) {
     var lay = (p.profile && p.profile.layout) || {}, hidden = lay.hidden || [], sec = p.sections || {};
-    var all = ['val', 'steam', 'mc', 'stats'].concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
+    // Fortnite nur mit Epic-Konto oder ausgewaehlter Kosmetik
+    var hasFn = (p.accounts || []).some(function (a) { return /^epic(-\d+)?$/.test(a.kind); }) || (p.fn_items || []).length > 0;
+    var all = ['val'].concat(hasFn ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['team']);
     var order = (lay.tabs || []).filter(function (k) { return all.indexOf(k) >= 0; });
     all.forEach(function (k) {
       if (order.indexOf(k) >= 0) return;
@@ -260,7 +263,7 @@
     });
     order = order.filter(function (k) { return hidden.indexOf(k) < 0; });
     if (!p.mine) order = order.filter(function (k) {
-      if (k === 'val' || k === 'steam' || k === 'mc' || k === 'stats') return sec[k] !== false;
+      if (k === 'val' || k === 'fn' || k === 'steam' || k === 'mc' || k === 'stats') return sec[k] !== false;
       if (k === 'team') return p.tier === 'friend' && !p.preview;
       return true;
     });
@@ -272,13 +275,20 @@
     var c = p.cache || {}, acc = p.accounts || [], pr = p.profile || {}, GA = window.GAccounts, sec = p.sections || {};
     var data = function (k) { return c[k] && c[k].data ? Object.assign({}, c[k].data, { updated: c[k].fetched_at }) : null; };
     var err = function (k) { return c[k] && c[k].error; };
-    var of = function (b) { return acc.filter(function (a) { return GA.base(a.kind) === b; }); };
-    var lab = function (a, i, n) { return GA.label(a) || (n > 1 ? (i ? (i + 1) + '. Konto' : 'Hauptkonto') : ''); };
+    var of = function (b) { return GA.order(acc.filter(function (a) { return GA.base(a.kind) === b; }), pr.layout); };   // Hauptkonto zuerst
+    // eigener Name des Kontos, sonst nach Position (Reihenfolge aus den Einstellungen): Hauptkonto, 2. Konto ...
+    var lab = function (a, i, n) { var l = GA.label(a); if (/^\d\. Konto$/.test(l)) l = ''; return l || (n > 1 ? (i ? (i + 1) + '. Konto' : 'Hauptkonto') : ''); };
     // Valorant und Steam: ein Eintrag je Konto (Umschalter auf der Buehne)
     var vals = of('valorant'), valList = vals.map(function (a, i) {
       var d = data(a.kind), e = err(a.kind);
       return { label: lab(a, i, vals.length), val: d ? Object.assign(d, { message: null, playHours: GA.hours(a, d) }) : e ? { message: VAL_ERR[e] } : null, state: d ? 'ok' : e === 'not_configured' ? 'setup' : e ? 'error' : 'loading' };
     });
+    var fns = of('epic'), fnList = fns.map(function (a, i) {
+      var d = data(a.kind), e = err(a.kind);
+      return { label: lab(a, i, fns.length), fn: d ? d : e ? { message: FN_ERR[e] || null } : null,
+        state: d ? 'ok' : e === 'not_configured' ? 'setup' : e === 'fn_private' ? 'private' : e ? 'error' : 'loading' };
+    });
+    var gl = (pr.layout && pr.layout.g) || {};
     var sts = of('steam'), steamList = sts.map(function (a, i) { var d = data(a.kind); return { label: lab(a, i, sts.length), steam: d, state: d ? 'ok' : err(a.kind) ? 'error' : 'loading' }; });
     var mcs = of('minecraft'), skins = (p.mc_skins || []).map(function (s) { return { id: s.id, name: s.name, src: s.png, model: s.model }; });
     var first = mcs[0], md = first ? data(first.kind) : null;
@@ -296,13 +306,19 @@
       demo: false, mine: p.mine, owner: p.owner, tagline: pr.tagline, tier: p.tier, sections: sec, badge: badge,
       agent: null, valList: valList, val: null, valState: vals.length ? 'loading' : 'none', valSel: 0,
       valSkins: (p.val_items || []).length ? 'loading' : null,
+      fnList: fnList, fnState: fns.length ? 'loading' : 'none', fnSel: 0, fnSkins: (p.fn_items || []).length ? 'loading' : null,
+      valCard: (gl.val && /^[0-9a-f-]{36}$/i.test(gl.val.card || '')) ? gl.val.card : '',
+      fnCfg: gl.fn || {}, tiles: { val: (gl.val || {}).tiles || null, fn: (gl.fn || {}).tiles || null },
       steamList: steamList, steam: null, steamState: sts.length ? 'loading' : 'none', steamSel: 0, favs: p.steam_favs || [],
       heroGames: (p.steam_favs || []).concat((s0 && s0.top) || []),
       pioneer: pr.pioneer, mcSkins: skins, mcActive: pr.mc_active_skin || (md && md.skin ? 'account' : null),
       mcName: md ? md.name || '' : first && !first.masked ? first.handle : '',
+      // Minecraft: Umschalter je Konto (Name und Konto-Skin), wie bei Valorant, Fortnite und Steam
+      mcList: mcs.map(function (a, i) { var d = data(a.kind); return { label: lab(a, i, mcs.length) || (d && d.name) || a.handle, name: d && d.name ? d.name : a.masked ? '' : a.handle,
+        skin: d && d.skin ? (a.kind === 'minecraft' ? 'account' : 'account-' + a.kind) : '' }; }), mcSel: 0,
       mcNames: mcs.map(function (a) { var d = data(a.kind); return d && d.name ? d.name : a.masked ? '' : a.handle; }),
       server: pr.mc_server ? { kind: 'fav', address: pr.mc_server, data: data('mcserver'), error: err('mcserver'), fetched: c.mcserver && c.mcserver.fetched_at } : null,
-      accounts: acc.map(function (a) { return Object.assign({}, a, { data: data(a.kind) }); }),
+      accounts: GA.order(acc, pr.layout).map(function (a) { return Object.assign({}, a, { data: data(a.kind) }); }),
       discord: dd, custom: p.custom || [], ach: ach, libHours: libHours,
       showValue: p.mine || sec.value !== false, statsPick: (pr.layout && pr.layout.stats) || null,
       tabs: tabsOf(p)
@@ -315,6 +331,11 @@
       v.agent = pr.val_agent ? cat.agentById[pr.val_agent] || null : null;
       Gaming.render(v);
     }).catch(function () { if (shown === p) { v.valSkins = null; Gaming.render(v); } });
+    // Fortnite-Katalog (fortnite-api.com, ohne Schluessel; eine Woche im Browser)
+    if ((p.fn_items || []).length && window.FnCat) window.FnCat.load().then(function (cat) {
+      if (shown !== p) return;
+      v.fnSkins = window.FnCat.resolve(cat, p.fn_items); Gaming.render(v);
+    }).catch(function () { if (shown === p) { v.fnSkins = null; Gaming.render(v); } });
   }
 
   // Live-Daten erneuern (gp-sync entscheidet, was veraltet ist); force nur fuer das eigene Profil, hoechstens alle 5 min.
@@ -333,6 +354,7 @@
         if (force) toast((r.updated || []).length ? 'Live-Daten aktualisiert' : 'Schon aktuell (höchstens alle 5 Minuten neu)');
         var missing = [];
         if (r.configured && !r.configured.valorant && (p.accounts || []).some(function (a) { return /^valorant/.test(a.kind); })) missing.push('Valorant');
+        if (r.configured && r.configured.fortnite === false && (p.accounts || []).some(function (a) { return /^epic/.test(a.kind); })) missing.push('Fortnite');
         if (missing.length && p.mine) note('Live-Daten für ' + missing.join(' und ') + ' sind noch nicht eingerichtet. Konten, Skins und Lieblingsspiele funktionieren trotzdem.');
       }
     } catch (e) { if (force) toast(errText(e)); }
