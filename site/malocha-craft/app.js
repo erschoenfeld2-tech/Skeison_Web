@@ -10,7 +10,7 @@
   // ---------- Bereiche (Hash) ----------
   var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
-  var nav = $('nav'), menuBtn = document.querySelector('.menu-btn');
+  var nav = $('navLinks'), menuBtn = document.querySelector('.menu-btn');
   function zeige() {
     var h = decodeURIComponent(location.hash.slice(1)) || 'uebersicht';
     var view = views.filter(function (v) { return v.getAttribute('data-view') === h; })[0], ziel = null;
