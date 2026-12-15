@@ -200,7 +200,7 @@
   document.addEventListener('mc:rechte', zeigeCode);
 
   // ---------- Ticker ----------
-  laden('ticker.json').then(function (t) {
+  function zeigeTicker(t) {
     $('ticker-hinweis').textContent = (t.beispiel ? 'Beispiel. ' : '') + (t.hinweis || '');
     $('ticker-hinweis').hidden = !t.beispiel && !t.hinweis;
     var ul = $('ticker'), IC = { tod: '✝', advancement: '★', beitritt: '→' };
@@ -208,7 +208,7 @@
       var li = el('li'), ic = el('span', 'ic ' + e.art, IC[e.art] || '•'); ic.setAttribute('aria-hidden', 'true');
       li.appendChild(ic); li.appendChild(el('span', '', e.text)); var tm = el('time', '', vor(e.zeit)); tm.dateTime = e.zeit; li.appendChild(tm); ul.appendChild(li);
     });
-  }).catch(function () { $('ticker-hinweis').textContent = 'Braucht Log-Zugriff. Noch keine Daten.'; });
+  }
 
   // ---------- Statistik ----------
   var MOB = { zombie: 'Zombie', skeleton: 'Skelett', creeper: 'Creeper', spider: 'Spinne', enderman: 'Enderman', drowned: 'Ertrunkener', witch: 'Hexe', slime: 'Schleim', phantom: 'Phantom', cow: 'Kuh', pig: 'Schwein', sheep: 'Schaf', chicken: 'Huhn', cod: 'Kabeljau', husk: 'Wüstenzombie', stray: 'Eiswanderer', pillager: 'Plünderer', blaze: 'Lohe', ghast: 'Ghast' };
@@ -471,7 +471,16 @@
     dlg.querySelector('.pop-in').scrollTop = 0;
   }
 
-  laden('stats.json').then(function (d) {
+  // Statistik: erst die Datenbank (mc_stats_lesen, vom Collector befuellt, supabase/malochcraft_stats.sql), sonst data/*.json
+  function statsLaden() {
+    var ausDatei = function () { return Promise.all([laden('stats.json'), laden('ticker.json').catch(function () { return null; })]).then(function (x) { return { daten: x[0], ticker: x[1] }; }); };
+    if (!window.SkKonto) return ausDatei();
+    return SkKonto.api().then(function (A) { return A.pub('mc_stats_lesen', { p_seite: SEITE }); })
+      .then(function (r) { return r && r.daten ? r : ausDatei(); }, ausDatei);
+  }
+  statsLaden().then(function (q) {
+    if (q.ticker) zeigeTicker(q.ticker); else $('ticker-hinweis').textContent = 'Noch keine Daten.';
+    var d = q.daten;
     DATEN = d;
     if (d.beispiel) Array.prototype.forEach.call(document.querySelectorAll('[data-beispiel]'), function (e) { e.hidden = false; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-stand]'), function (e) { e.textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; });

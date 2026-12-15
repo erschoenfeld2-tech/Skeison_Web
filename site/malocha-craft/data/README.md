@@ -1,13 +1,13 @@
-# Daten der Seite Malocha Craft 4
+# Daten der Seite Malochcraft 4
 
-Die Seite (`site/malocha-craft/`) ist statisch und liest nur diese JSON-Dateien. Fehlt eine Datei oder ist sie kaputt, zeigt die Seite einen Hinweis statt Werten.
+Die Seite (`site/malocha-craft/`) liest zuerst die Datenbank (Inhalte: `mc_seite_lesen`, Statistik: `mc_stats_lesen`) und nur, wenn die fehlt, diese JSON-Dateien. Fehlt eine Datei oder ist sie kaputt, zeigt die Seite einen Hinweis statt Werten.
 
 | Datei | Quelle | Wer schreibt sie |
 |---|---|---|
 | `status.json` | Server List Ping | `node tools/malocha/ping.mjs --write` |
-| `stats.json` | `world/stats`, `world/advancements`, `usercache.json` | Collector (folgt, braucht Lesezugriff der Admins). Bis dahin `node tools/malocha/beispieldaten.mjs` |
-| `ticker.json` | `logs/latest.log` | Collector (folgt). Bis dahin Beispiel |
-| `brett.json` | von Hand | Admins/Skeison: angepinnte Hinweise und Termine |
+| `stats.json` | `<welt>/players/stats`, `<welt>/players/advancements` (vor 26.x ohne `players/`), `usercache.json` | `node tools/malocha/collector.mjs` (FTP, nur lesend; Zugang in `~/.malochcraft/ftp.txt`, nie ins Repo). Beispiel: `node tools/malocha/beispieldaten.mjs` |
+| `ticker.json` | `logs/latest.log` (Beitritte, Advancements, Tode; kein Chat) | Collector |
+| `brett.json` | Ersatz für `mc_seiten` | ganzer Seiteninhalt (termine, regeln, hinweise, mods, modsHinweis, handbuch, handbuchEntwurf), gleiches Format wie die Datenbank; bearbeitet wird auf der Seite |
 
 ## status.json
 
@@ -52,6 +52,10 @@ Bei Fehler: `"online": false, "fehler": "…"`. Die Seite zeigt den Stand von `g
 { "beispiel": true, "hinweis": "…", "eintraege": [{ "zeit": "ISO", "art": "beitritt|tod|advancement", "text": "…" }] }
 ```
 Quelle später: Zeilen aus `logs/latest.log` (joined/left the game, Todesmeldungen, „has made the advancement“).
+
+## Collector
+
+`node tools/malocha/collector.mjs` holt alles nur lesend (erlaubt sind nur USER/PASS/TYPE/EPSV/PASV/MLSD/LIST/RETR/QUIT) und schreibt `stats.json` und `ticker.json`. „Diese Woche“ und „Heute“ sind Zuwächse seit Schnappschüssen in `~/.malochcraft/snapshots/` (Montag bzw. Tagesbeginn, erster Lauf). `--pruefen` zeigt nur, was auf dem Server liegt, `--lokal <ordner>` liest einen heruntergeladenen Server-Ordner, `--hochladen` schreibt per `mc_stats_schreiben` in die Datenbank (`supabase/malochcraft_stats.sql`, Token in `~/.malochcraft/supabase.json`). Test ohne Server: `node tools/malocha/collector-test.mjs`.
 
 ## brett.json
 

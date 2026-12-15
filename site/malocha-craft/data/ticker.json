@@ -1,46 +1,106 @@
 {
-  "beispiel": true,
-  "hinweis": "Braucht Lesezugriff auf logs/latest.log (Beitritte, Tode, Advancements). Bis dahin Beispiele.",
+  "beispiel": false,
+  "hinweis": "",
   "eintraege": [
     {
-      "zeit": "2026-12-15T01:56:00.000Z",
-      "art": "advancement",
-      "text": "Blockbert hat „Heiße Angelegenheit“ erzielt"
-    },
-    {
-      "zeit": "2026-12-15T01:49:00.000Z",
-      "art": "tod",
-      "text": "Lurchi_42 wurde von einem Creeper in die Luft gesprengt"
-    },
-    {
-      "zeit": "2026-12-15T01:41:00.000Z",
+      "zeit": "2026-12-15T17:56:20.000Z",
       "art": "beitritt",
-      "text": "Pilzpaula hat den Server betreten"
+      "text": "bufudyn hat den Server verlassen"
     },
     {
-      "zeit": "2026-12-15T01:27:00.000Z",
+      "zeit": "2026-12-15T17:53:06.000Z",
       "art": "advancement",
-      "text": "TeichTim hat „Fischgeschäfte“ erzielt"
+      "text": "byNxyru hat „Isn't It Iron Pick?“ erzielt"
     },
     {
-      "zeit": "2026-12-15T01:12:00.000Z",
-      "art": "tod",
-      "text": "MossyMaloche ist in Lava geschwommen"
-    },
-    {
-      "zeit": "2026-12-15T00:58:00.000Z",
-      "art": "advancement",
-      "text": "Kroetenkoenig hat „Diamanten!“ erzielt"
-    },
-    {
-      "zeit": "2026-12-15T00:45:00.000Z",
+      "zeit": "2026-12-15T17:53:02.000Z",
       "art": "beitritt",
-      "text": "Ziegelzora hat den Server verlassen"
+      "text": "GaunerGaul hat den Server betreten"
     },
     {
-      "zeit": "2026-12-15T00:24:00.000Z",
+      "zeit": "2026-12-15T17:52:42.000Z",
+      "art": "advancement",
+      "text": "byNxyru hat „Suit Up“ erzielt"
+    },
+    {
+      "zeit": "2026-12-15T17:52:27.000Z",
+      "art": "advancement",
+      "text": "byNxyru hat „Acquire Hardware“ erzielt"
+    },
+    {
+      "zeit": "2026-12-15T17:47:42.000Z",
+      "art": "beitritt",
+      "text": "byNxyru hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T17:47:03.000Z",
+      "art": "beitritt",
+      "text": "hen1808 hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:43:30.000Z",
+      "art": "beitritt",
+      "text": "nussknacker3947 hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:40:15.000Z",
+      "art": "beitritt",
+      "text": "Heidelan hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:37:53.000Z",
       "art": "tod",
-      "text": "Nachtkraehe wurde von einem Skelett erschossen"
+      "text": "Naminra drowned"
+    },
+    {
+      "zeit": "2026-12-15T17:35:54.000Z",
+      "art": "tod",
+      "text": "Naminra was slain by hen1808"
+    },
+    {
+      "zeit": "2026-12-15T17:35:09.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T17:31:58.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:31:35.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T17:31:14.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:31:00.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T17:29:54.000Z",
+      "art": "beitritt",
+      "text": "byNxyru hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:29:04.000Z",
+      "art": "beitritt",
+      "text": "Naminra hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T17:28:37.000Z",
+      "art": "beitritt",
+      "text": "byNxyru hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T17:28:15.000Z",
+      "art": "beitritt",
+      "text": "byNxyru hat den Server verlassen"
     }
   ]
 }
