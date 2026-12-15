@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malocha Craft 4 · Vanilla-Server vom Kröten-Discord</title>
+<meta name="description" content="Malocha Craft 4: der Vanilla-Minecraft-Server vom Kröten-Discord. Adresse, Status, Statistiken, Regeln, erlaubte Mods und Handbuch.">
+<meta name="theme-color" content="#0f0f0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='38' rx='28' ry='20' fill='%238fd14f'/%3E%3Ccircle cx='20' cy='20' r='9' fill='%238fd14f'/%3E%3Ccircle cx='44' cy='20' r='9' fill='%238fd14f'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffcb05'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffcb05'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="kroete" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="38" rx="28" ry="20" fill="#8fd14f"/>
+    <ellipse cx="32" cy="44" rx="18" ry="9" fill="#6fae38"/>
+    <circle cx="20" cy="20" r="9" fill="#8fd14f"/><circle cx="44" cy="20" r="9" fill="#8fd14f"/>
+    <circle cx="20" cy="20" r="5.5" fill="#ffcb05"/><circle cx="44" cy="20" r="5.5" fill="#ffcb05"/>
+    <circle cx="21" cy="20" r="2.2" fill="#1e1e1c"/><circle cx="45" cy="20" r="2.2" fill="#1e1e1c"/>
+    <path d="M22 37q10 6 20 0" fill="none" stroke="#3e6b1d" stroke-width="2.6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<header class="kopf">
+  <div class="wrap kopf-in">
+    <a class="marke" href="#uebersicht"><svg class="logo" aria-hidden="true"><use href="#kroete"/></svg><span>Malocha Craft <b>4</b></span></a>
+    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+    <nav id="nav" class="nav" aria-label="Bereiche">
+      <a href="#uebersicht" data-view="uebersicht">Übersicht</a>
+      <a href="#statistik" data-view="statistik">Statistik</a>
+      <a href="#regeln" data-view="regeln">Regeln</a>
+      <a href="#mods" data-view="mods">Erlaubte Mods</a>
+      <a href="#handbuch" data-view="handbuch">Handbuch</a>
+      <a href="#brett" data-view="uebersicht" data-ziel="brett">Admin-Brett</a>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt" class="wrap">
+
+  <!-- ============ UEBERSICHT ============ -->
+  <section class="view" id="v-uebersicht" data-view="uebersicht" aria-labelledby="h-hero">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Minecraft Java · Kröten-Discord</p>
+        <h1 id="h-hero">Malocha Craft 4</h1>
+        <p class="lead">Der Vanilla-Server vom Kröten-Discord. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt.</p>
+        <div class="adresse">
+          <code id="adresse">maloche-nummer-vier.g-portal.game</code>
+        </div>
+        <div class="knoepfe">
+          <button class="btn" type="button" id="kopieren">Adresse kopieren</button>
+          <a class="btn ghost" href="#regeln">Regeln lesen</a>
+        </div>
+        <p class="status" id="status" aria-live="polite"><span class="punkt"></span><span class="status-text">Status unbekannt</span></p>
+      </div>
+      <svg class="hero-kroete" aria-hidden="true"><use href="#kroete"/></svg>
+    </div>
+
+    <div class="kacheln-termine">
+      <article class="karte termin gruen" id="nether">
+        <p class="kicker">Countdown</p>
+        <h3 id="nether-titel">Nether öffnet Mittwoch, 16.12.</h3>
+        <div class="cd" id="nether-cd" aria-live="off"></div>
+        <p class="klein muted" id="nether-notiz">Termin kann verlegt werden.</p>
+      </article>
+      <article class="karte termin">
+        <p class="kicker">Danach</p>
+        <h3 id="end-titel">End: gemeinsames Event</h3>
+        <p class="muted" id="end-notiz">Termin folgt. Wer das End vorher betritt, wird sofort gebannt.</p>
+      </article>
+    </div>
+
+    <div class="beispiel-banner" data-beispiel hidden>
+      <b>Beispieldaten</b> – echte Werte folgen, sobald die Admins Lesezugriff geben.
+    </div>
+
+    <section class="block" aria-labelledby="h-gesamt">
+      <div class="block-kopf"><h2 id="h-gesamt">Server gesamt</h2><span class="muted klein" data-stand></span></div>
+      <div class="gesamt" id="gesamt"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-rang">
+      <div class="block-kopf"><h2 id="h-rang">Ranglisten</h2><a class="mehr" href="#statistik">Alle Statistiken →</a></div>
+      <div class="chips" role="tablist" aria-label="Rangliste wählen" id="mini-tabs"></div>
+      <ol class="rang" id="mini-rang"></ol>
+    </section>
+
+    <div class="zwei">
+      <section class="block" aria-labelledby="h-ticker">
+        <div class="block-kopf"><h2 id="h-ticker">Gerade passiert</h2></div>
+        <p class="hinweis klein" id="ticker-hinweis">Braucht Log-Zugriff.</p>
+        <ul class="ticker" id="ticker"></ul>
+      </section>
+      <section class="block" id="brett" aria-labelledby="h-brett">
+        <div class="block-kopf"><h2 id="h-brett">Admin-Brett</h2></div>
+        <ul class="brett" id="brett-liste"><li class="muted">Wird geladen …</li></ul>
+      </section>
+    </div>
+
+    <section class="block" id="neu" aria-labelledby="h-neu">
+      <div class="block-kopf"><h2 id="h-neu">Neu hier?</h2></div>
+      <ol class="schritte">
+        <li><b>Minecraft Java Edition starten</b><span class="muted">Version <span data-version>wie der Server</span>. Ohne Modpack, normales Minecraft reicht.</span></li>
+        <li><b>Server hinzufügen</b><span class="muted">Mehrspieler → Server hinzufügen → Adresse <code>maloche-nummer-vier.g-portal.game</code> einfügen.</span></li>
+        <li><b>Regeln lesen und loslegen</b><span class="muted"><a href="#regeln">Regeln</a> kurz lesen, optional <a href="#mods">erlaubte Mods</a> installieren. Viel Spaß!</span></li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- ============ STATISTIK ============ -->
+  <section class="view" id="v-statistik" data-view="statistik" aria-labelledby="h-stat" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Statistik</p>
+      <h1 id="h-stat">Wer malocht am meisten?</h1>
+      <p class="muted">Aus den Spieler-Statistiken des Servers. <span data-stand></span></p>
+    </div>
+    <div class="beispiel-banner" data-beispiel hidden>
+      <b>Beispieldaten</b> – echte Werte folgen, sobald die Admins Lesezugriff geben. Alle Namen und Zahlen hier sind erfunden.
+    </div>
+
+    <div class="leiste">
+      <div class="segment" role="radiogroup" aria-label="Zeitraum" id="zeitraum">
+        <button type="button" role="radio" data-z="gesamt" aria-checked="true">Gesamt</button>
+        <button type="button" role="radio" data-z="woche" aria-checked="false">Diese Woche</button>
+        <button type="button" role="radio" data-z="heute" aria-checked="false">Heute</button>
+      </div>
+      <span class="muted klein" id="zeitraum-info"></span>
+    </div>
+
+    <section class="block" aria-labelledby="h-rl">
+      <div class="block-kopf"><h2 id="h-rl">Ranglisten</h2>
+        <button type="button" class="btn klein ghost" id="umdrehen" aria-pressed="false">↓ Höchste zuerst</button></div>
+      <div class="chips" role="tablist" aria-label="Kategorie" id="kat-tabs"></div>
+      <div class="chips unter" role="tablist" aria-label="Unterkategorie" id="unter-tabs" hidden></div>
+      <p class="muted klein" id="kat-info"></p>
+      <ol class="rang gross" id="rang"></ol>
+    </section>
+
+    <section class="block" aria-labelledby="h-ratio">
+      <div class="block-kopf"><h2 id="h-ratio">Verhältnisse</h2><span class="muted klein">ab 1 Stunde Spielzeit</span></div>
+      <div class="ratio" id="ratio"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-rekord">
+      <div class="block-kopf"><h2 id="h-rekord">Rekorde &amp; Kuriositäten</h2></div>
+      <div class="rekorde" id="rekorde"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-tab">
+      <div class="block-kopf"><h2 id="h-tab">Alle Spieler</h2><span class="muted klein">Spaltenkopf tippen zum Sortieren</span></div>
+      <div class="tabelle-wrap"><table class="tabelle" id="tabelle"></table></div>
+    </section>
+  </section>
+
+  <!-- ============ REGELN ============ -->
+  <section class="view" id="v-regeln" data-view="regeln" aria-labelledby="h-regeln" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Regeln</p>
+      <h1 id="h-regeln">Serverregeln</h1>
+      <p class="muted">Gilt für alle auf Malocha Craft 4. Fragen? Schreibt einem der Admins.</p>
+    </div>
+    <ol class="regeln">
+      <li class="karte">
+        <h2>1. Respektvoller Umgang</h2>
+        <ul><li>Geht mit Respekt miteinander um, ernsthaft beleidigendes oder diskriminierendes Verhalten wird nicht geduldet;</li></ul>
+      </li>
+      <li class="karte">
+        <h2>2. Griefing und PvP</h2>
+        <ul>
+          <li>Das stehlen von Items, Mobs oder anderen Gütern ist verboten;</li>
+          <li>Das Töten anderer Spieler ist nur im Rahmen von Roleplay erlaubt und im Fall von Griefing strengstens verboten;</li>
+        </ul>
+      </li>
+      <li class="karte">
+        <h2>3. Cheating</h2>
+        <ul>
+          <li>Das verwenden von Cheats bzw. X-Ray ist strengstens verboten;</li>
+          <li>Es sind nur Mods erlaubt, die in <a href="#mods">mod-whitelist</a> genannt sind, falls ihr eine andere verwenden wollt, schreibt gerne einem der Admins (Krötenboss);</li>
+        </ul>
+      </li>
+      <li class="karte">
+        <h2>4. Weiteres</h2>
+        <ul>
+          <li>Bitte nicht zu weit vom Spawn entfernt bauen (maximal ca. 4500 Blöcke als Richtwert)</li>
+          <li>Bitte die Bäume vollständig abbauen;</li>
+          <li>Der Nether wird am Mittwoch geöffnet (Termin kann ggf. verlegt werden);</li>
+          <li>Das End wird als gemeinsames Event betreten, wird noch terminiert, wer es vorher betritt wird sofort gebannt</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ MODS ============ -->
+  <section class="view" id="v-mods" data-view="mods" aria-labelledby="h-mods" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Mod-Whitelist</p>
+      <h1 id="h-mods">Erlaubte Mods</h1>
+      <p class="muted">Nur Client-Mods: Der Server bleibt Vanilla, ein Modpack braucht ihr nicht. Alles hier ist freiwillig.</p>
+    </div>
+    <ul class="mods" id="mods-liste">
+      <li class="karte"><b>Xaero's Minimap</b><span class="muted">Minikarte am Bildschirmrand</span></li>
+      <li class="karte"><b>Xaero's Worldmap</b><span class="muted">Große Weltkarte zum Aufklappen</span></li>
+      <li class="karte"><b>Sodium (+ Shader Support)</b><span class="muted">Mehr FPS, mit Shader-Unterstützung</span></li>
+      <li class="karte"><b>Mouse Tweaks</b><span class="muted">Schneller Items im Inventar verschieben</span></li>
+      <li class="karte"><b>Distant Horizons / Bobby</b><span class="muted">Größere Sichtweite</span></li>
+      <li class="karte"><b>Appleskin</b><span class="muted">Zeigt Sättigung beim Essen</span></li>
+      <li class="karte"><b>Zoom Mod</b><span class="muted">Heranzoomen per Taste</span></li>
+      <li class="karte"><b>Fullbright</b><span class="muted">Hellere Darstellung bei Dunkelheit</span></li>
+      <li class="karte"><b>Controlling</b><span class="muted">Tastenbelegung durchsuchen</span></li>
+      <li class="karte"><b>Just Enough Items</b><span class="muted">Rezepte nachschlagen (JEI)</span></li>
+      <li class="karte"><b>Shader</b><span class="muted">Shaderpacks für schönere Grafik</span></li>
+      <li class="karte"><b>Jade</b><span class="muted">Zeigt an, worauf ihr schaut</span></li>
+      <li class="karte"><b>Litematica</b><span class="muted">Baupläne als Vorlage einblenden</span></li>
+    </ul>
+    <p class="hinweis-box">Andere Mods nur nach Rückfrage bei den Admins (Krötenboss).</p>
+  </section>
+
+  <!-- ============ HANDBUCH ============ -->
+  <section class="view" id="v-handbuch" data-view="handbuch" aria-labelledby="h-hb" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Handbuch</p>
+      <h1 id="h-hb">Handbuch</h1>
+      <p class="muted">Kurz und knapp: alles für den Start.</p>
+    </div>
+    <div class="entwurf-banner"><b>Entwurf</b> – die Kapitel werden noch ergänzt.</div>
+    <div class="kapitel">
+      <details class="karte">
+        <summary>Verbinden mit der Java Edition</summary>
+        <ol>
+          <li>Minecraft Java Edition in der Version <span data-version>des Servers</span> starten.</li>
+          <li><b>Mehrspieler</b> → <b>Server hinzufügen</b>.</li>
+          <li>Als Adresse <code>maloche-nummer-vier.g-portal.game</code> eintragen, fertig.</li>
+        </ol>
+        <p class="muted">Bedrock (Handy, Konsole) wird nicht unterstützt.</p>
+      </details>
+      <details class="karte">
+        <summary>Spawn und Wege</summary>
+        <p>Platzhalter: Wo der Spawn liegt, welche Wege es gibt und wie man zu den anderen findet.</p>
+      </details>
+      <details class="karte">
+        <summary>Wo darf ich bauen?</summary>
+        <p>Baut bitte nicht zu weit vom Spawn entfernt: <b>maximal ca. 4500 Blöcke</b> als Richtwert. Bäume vollständig abbauen.</p>
+        <p class="muted">Platzhalter: Karte mit Bereichen folgt.</p>
+      </details>
+      <details class="karte">
+        <summary>Nether- und End-Termine</summary>
+        <p>Der Nether öffnet am <b>Mittwoch, 16.12.</b> (Termin kann verlegt werden). Das End betreten wir als gemeinsames Event, der Termin folgt. Wer vorher reingeht, wird sofort gebannt.</p>
+      </details>
+      <details class="karte">
+        <summary>Häufige Fragen</summary>
+        <dl class="faq">
+          <dt>Brauche ich Mods?</dt><dd>Nein. Ein paar Client-Mods sind erlaubt, siehe <a href="#mods">Erlaubte Mods</a>.</dd>
+          <dt>Wer sind die Admins?</dt><dd>Krötenboss und Team, erreichbar im Kröten-Discord.</dd>
+          <dt>Gibt es PvP?</dt><dd>Nur im Rahmen von Roleplay, siehe <a href="#regeln">Regeln</a>.</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<a class="skeison-leiste" href="../"><span>Gebaut von Skeison</span><span class="pfeil">→ skeison.de</span></a>
+
+<footer class="fuss wrap">
+  <nav class="fuss-links" aria-label="Rechtliches"><a href="../impressum/">Impressum</a><a href="../datenschutz/">Datenschutz</a></nav>
+  <p class="muted klein">Kein offizielles Minecraft-Produkt, nicht mit Mojang oder Microsoft verbunden.</p>
+</footer>
+
+<dialog class="pop" id="spieler-pop" aria-labelledby="pop-name">
+  <div class="pop-in">
+    <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
+    <div id="pop-inhalt"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

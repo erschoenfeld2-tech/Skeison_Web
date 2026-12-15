@@ -1,0 +1,46 @@
+{
+  "beispiel": true,
+  "hinweis": "Braucht Lesezugriff auf logs/latest.log (Beitritte, Tode, Advancements). Bis dahin Beispiele.",
+  "eintraege": [
+    {
+      "zeit": "2026-12-15T01:56:00.000Z",
+      "art": "advancement",
+      "text": "Blockbert hat „Heiße Angelegenheit“ erzielt"
+    },
+    {
+      "zeit": "2026-12-15T01:49:00.000Z",
+      "art": "tod",
+      "text": "Lurchi_42 wurde von einem Creeper in die Luft gesprengt"
+    },
+    {
+      "zeit": "2026-12-15T01:41:00.000Z",
+      "art": "beitritt",
+      "text": "Pilzpaula hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T01:27:00.000Z",
+      "art": "advancement",
+      "text": "TeichTim hat „Fischgeschäfte“ erzielt"
+    },
+    {
+      "zeit": "2026-12-15T01:12:00.000Z",
+      "art": "tod",
+      "text": "MossyMaloche ist in Lava geschwommen"
+    },
+    {
+      "zeit": "2026-12-15T00:58:00.000Z",
+      "art": "advancement",
+      "text": "Kroetenkoenig hat „Diamanten!“ erzielt"
+    },
+    {
+      "zeit": "2026-12-15T00:45:00.000Z",
+      "art": "beitritt",
+      "text": "Ziegelzora hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T00:24:00.000Z",
+      "art": "tod",
+      "text": "Nachtkraehe wurde von einem Skelett erschossen"
+    }
+  ]
+}

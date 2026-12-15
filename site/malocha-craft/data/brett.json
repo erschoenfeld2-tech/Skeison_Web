@@ -1,0 +1,12 @@
+{
+  "termine": {
+    "nether": { "datum": "2026-12-16", "uhrzeit": null, "text": "Nether öffnet Mittwoch, 16.12.", "notiz": "Termin kann verlegt werden." },
+    "end": { "datum": null, "text": "End: gemeinsames Event", "notiz": "Termin folgt. Wer das End vorher betritt, wird sofort gebannt." }
+  },
+  "hinweise": [
+    { "titel": "Nether-Öffnung am Mittwoch", "text": "Der Nether wird am Mittwoch, 16.12., geöffnet. Der Termin kann ggf. verlegt werden – achtet auf den Discord.", "datum": "2026-12-14", "von": "Admins", "angepinnt": true },
+    { "titel": "Das End ist ein gemeinsames Event", "text": "Wir betreten das End zusammen. Der Termin wird noch festgelegt. Wer vorher reingeht, wird sofort gebannt.", "datum": "2026-12-14", "von": "Admins", "angepinnt": true },
+    { "titel": "Client-Mods: nur aus der Liste", "text": "Erlaubt sind nur die Mods aus der Mod-Whitelist. Für alles andere vorher Krötenboss fragen.", "datum": "2026-12-15", "von": "Krötenboss", "angepinnt": true },
+    { "titel": "Bäume bitte ganz abbauen", "text": "Keine schwebenden Baumkronen in der Landschaft. Danke!", "datum": "2026-12-13", "von": "Admins", "angepinnt": false }
+  ]
+}
