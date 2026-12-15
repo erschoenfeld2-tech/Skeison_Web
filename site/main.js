@@ -201,14 +201,12 @@
 
   // ---- Minecraft-Server ----
   // Neuer Server: oben in die Liste mit main: true, den bisherigen Main-Server auf main: false setzen (er rutscht ins Archiv).
-  // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design)
+  // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design), logo (Bild statt Block-Zeichen)
   // PLATZHALTER: Der aktuelle Main-Server ist noch nicht festgelegt; Name, Version und Adresse hier eintragen, sobald klar.
   var MC_SERVERS = [
-    // TODO Eric: Main-Server-Daten eintragen (Name, Status online/bald, Version, Adresse, Kurzbeschreibung) und platzhalter entfernen.
-    // Bis dahin die unauffaellige Variante: "Neuer Server", Version "folgt", Adresse leer.
-    { main: true, platzhalter: true, name: 'Neuer Server', status: 'bald', version: 'folgt', adresse: '',
-      text: 'Die nächste Welt ist in Vorbereitung. Name, Version und Adresse erscheinen hier, sobald es losgeht. Neuigkeiten gibt es vorher im Discord.',
-      href: 'https://discord.gg/tjVKFGMRw7', linkText: 'Neuigkeiten im Discord' },
+    { main: true, name: 'Malochcraft 4', status: 'online', version: 'Vanilla 26.4', adresse: 'maloche-nummer-vier.g-portal.game',
+      text: 'Der Vanilla-Server vom Kröten-Discord. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt. Mit Ranglisten, Regeln und Handbuch.',
+      href: 'malocha-craft/', linkText: 'Zur Server-Seite', logo: 'malocha-craft/logo.svg' },
     { name: 'Cobblemon Server', look: 'cb', status: 'archiv', zeit: '30.10. – 06.12.2026', version: 'NeoForge 1.21.1',
       text: 'Pokémon-Modpack mit Ranglisten, Wochenwertung und Handbuch.', href: 'cobblemon/' }
   ];
@@ -224,7 +222,7 @@
   function mcStatus(s) { var p = el('span', 'mc-st ' + s.status); p.appendChild(el('span', 'dot')); p.appendChild(document.createTextNode(MC_STATUS[s.status] || s.status)); return p; }
   function mcMain(s) {
     var box = el('article', 'mc-card' + (s.look ? ' look' : '')); if (s.look) box.setAttribute('data-look', s.look);
-    var ic = el('div', 'mc-logo'); ic.innerHTML = s.look === 'cb' ? CB_LOGO : MC_BLOCK; box.appendChild(ic);
+    var ic = el('div', 'mc-logo'); ic.innerHTML = s.logo ? '<img src="' + s.logo + '" alt="" width="64" height="64">' : s.look === 'cb' ? CB_LOGO : MC_BLOCK; box.appendChild(ic);
     var body = el('div', 'mc-body');
     var top = el('div', 'mc-top'); top.appendChild(el('span', 'mc-kicker', 'Main-Server')); top.appendChild(mcStatus(s)); body.appendChild(top);
     body.appendChild(el('h4', '', s.name));
@@ -245,7 +243,7 @@
   }
   function mcArchiv(s) {
     var a = mcLink(s, 'mc-old' + (s.look ? ' look' : '')); if (s.look) a.setAttribute('data-look', s.look);
-    var ic = el('span', 'mc-logo'); ic.innerHTML = s.look === 'cb' ? CB_LOGO : MC_BLOCK; a.appendChild(ic);
+    var ic = el('span', 'mc-logo'); ic.innerHTML = s.logo ? '<img src="' + s.logo + '" alt="" width="64" height="64">' : s.look === 'cb' ? CB_LOGO : MC_BLOCK; a.appendChild(ic);
     var t = el('span', 'mc-old-text'); t.appendChild(el('b', '', s.name));
     t.appendChild(el('span', 'mc-meta', [s.zeit, s.version].filter(Boolean).join(' · ')));
     t.appendChild(el('span', 'muted', s.text)); a.appendChild(t);

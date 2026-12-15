@@ -220,7 +220,7 @@ main#inhalt > section.look { margin: clamp(28px, 5vw, 56px) 0; padding: clamp(24
   border: 1px solid var(--line); border-radius: 20px; background: var(--panel); overflow: hidden; }
 .mc-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--accent), transparent 70%); }
 .mc-logo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 18px; background: var(--panel2); border: 1px solid var(--line); color: var(--accent); }
-.mc-logo svg { width: 46px; height: 46px; }
+.mc-logo svg, .mc-logo img { width: 46px; height: 46px; }
 .mc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .mc-card h4 { margin: 8px 0 6px; font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.1; letter-spacing: -.025em; }
 .mc-card > .mc-body > .muted { margin: 0 0 18px; max-width: 62ch; }
@@ -246,7 +246,7 @@ main#inhalt > section.look { margin: clamp(28px, 5vw, 56px) 0; padding: clamp(24
   background: var(--panel); color: var(--text); text-decoration: none; transition: border-color .2s, transform .3s var(--ease, ease); }
 .mc-old:hover { color: var(--text); border-color: var(--accent); }
 .mc-old .mc-logo { width: 52px; height: 52px; border-radius: 13px; }
-.mc-old .mc-logo svg { width: 30px; height: 30px; }
+.mc-old .mc-logo svg, .mc-old .mc-logo img { width: 30px; height: 30px; }
 .mc-old-text { display: grid; gap: 3px; }
 .mc-old-text b { font-size: 1.08rem; }
 .mc-old-text .muted { font-size: .9rem; line-height: 1.45; }
