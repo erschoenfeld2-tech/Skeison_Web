@@ -16,7 +16,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); f
 [hidden] { display: none !important; }
 h1, h2, p { margin: 0; }
 
-.screen { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: 1.1rem 1.5rem .5rem;
+.screen { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); padding: 1.1rem 1.5rem .5rem;
   padding: max(1.1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left)); }
 
 /* ---------------------------------------------------------------- Kopf */
@@ -64,6 +64,14 @@ h1, h2, p { margin: 0; }
 .ring .zahl small { font-size: .5em; color: var(--muted); font-weight: 700; }
 .ring .wort { margin-top: .3rem; font: .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ring-text { color: var(--muted); text-align: center; font-size: .95rem; }
+
+/* Essen heute (Essensplaner): reine Info, ohne Haken */
+.essen { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: var(--r-s); background: var(--panel); border: 1px solid var(--line); }
+.essen .em { flex: none; font-size: 1.9rem; line-height: 1; }
+.essen b { min-width: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.essen b small { display: block; font-size: .8rem; font-weight: 500; color: var(--muted); }
+.essen-morgen { margin-top: .5rem; font-size: .9rem; color: var(--muted); }
+.essen-morgen small { color: var(--faint); }
 
 .woche { flex: 1; min-height: 6rem; display: grid; grid-template-columns: repeat(7, 1fr); gap: .45rem; align-items: end; }
 .tag { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; }
@@ -157,5 +165,21 @@ body.ist-nacht .nacht { opacity: .8; }
   .spalte:nth-child(2) { grid-column: 1 / -1; grid-row: 2; border-left: 0; padding: 1.1rem 0 0; border-top: 1px solid var(--gold-line); }
   .spalte:nth-child(1) { grid-row: 1; }
   .spalte:nth-child(3) { grid-row: 1; padding-right: 0; }
+}
+/* Sehr schmal (Handy, z. B. Galaxy Fold aussen): eine Spalte untereinander, Seite scrollt (Feedback 13.12.) */
+@media (max-width: 640px) {
+  html { font-size: 14px; }
+  body { overflow: auto; }
+  .screen { height: auto; min-height: 100dvh; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+  .kopf { flex-wrap: wrap; gap: .6rem .9rem; }
+  .logo { width: 2.6rem; height: 2.6rem; }
+  .titel h1 { font-size: 1.5rem; }
+  .uhr { font-size: 2.4rem; }
+  .raster { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .spalte, .spalte:nth-child(n) { grid-column: auto; grid-row: auto; padding: 1rem 0; border-left: 0; }
+  .spalte + .spalte { border-top: 1px solid var(--gold-line); }
+  .liste { overflow: visible; }
+  .woche { min-height: 8rem; }
+  .fuss { flex-direction: column; gap: .2rem; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
