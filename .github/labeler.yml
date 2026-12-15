@@ -44,6 +44,7 @@
           - supabase/spiele_sammlung.sql
           - supabase/functions/sc-*/**
           - site/cobblemon/**
+          - site/malocha-craft/**
           - site/skin/**
           - server/**
           - tools/**

@@ -1,0 +1,21 @@
+{
+  "host": "maloche-nummer-vier.g-portal.game",
+  "ziel": "maloche-nummer-vier.g-portal.game:27285",
+  "srv": true,
+  "geprueft": "2026-12-15T03:30:19.900Z",
+  "online": true,
+  "version": "26.4",
+  "protokoll": 778,
+  "motd": "Malochcraft 4",
+  "spieler": {
+    "online": 2,
+    "max": 20,
+    "sample": [
+      "Airzv",
+      "Skeison"
+    ]
+  },
+  "latenzMs": 13,
+  "mods": false,
+  "enforcesSecureChat": true
+}
