@@ -497,6 +497,12 @@
       return { source: 'tcgdex', ref: c.id, lang: 'de', name: c.name, set_id: s.id || tcgSetOf(c.id), set_name: s.name || null, number: c.localId, image_url: c.image || null, thumb: tcgImg(c.image), partial: true };
     });
   }
+  // Dieselbe Karte in einer anderen Sprache (fuer "Sprache aendern"); null, wenn TCGdex sie dort nicht kennt
+  async function inLang(ref, lang) {
+    var c = await getJSON(TCG + encodeURIComponent(lang) + '/cards/' + encodeURIComponent(ref));
+    if (!c) return null;
+    return { name: c.name || null, set_name: c.set ? c.set.name : null, image_url: c.image || null };
+  }
   async function tcgFull(c) { var d = await withImage(await getJSON(TCG + c.lang + '/cards/' + c.ref)); return d ? fromTcg(d, c.lang) : c; }
   // Deutsche Karten aelterer Sets haben bei TCGdex oft kein Bild: dann das Bild der englischen Fassung (gleiche ID)
   async function withImage(c) {
@@ -656,6 +662,6 @@
   // nur was sammlung.js braucht
   window.SCScan = {
     SCAN_MIN: SCAN_MIN, openCamera: openCamera, stopCamera: stopCamera, guide: guide, capture: capture, fromImage: fromImage, ocrReady: ocrReady,
-    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, dexOf: dexOf, fold: fold, compare: compare
+    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, inLang: inLang, dexOf: dexOf, fold: fold, compare: compare
   };
 })();

@@ -21,6 +21,8 @@
   var VIS = { me: 'Nur ich', friends: 'Freunde', circle: 'Freunde und Bekannte' };
   var VARIANTS = { pokemon: ['normal', 'holo', 'reverse', 'first'], magic: ['normal', 'foil'], yugioh: ['normal', 'first'], other: ['normal'] };
   var VNAME = { normal: 'Normal', holo: 'Holo', reverse: 'Reverse Holo', first: '1. Auflage', foil: 'Foil' };
+  // Kartensprachen (sc_cards.lang, zwei Buchstaben); TCGdex kennt Name und Bild in diesen Sprachen
+  var LANGS = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', ja: 'Japanisch', ko: 'Koreanisch', zh: 'Chinesisch' };
   var COND = { mint: 'Mint', nm: 'Near Mint', ex: 'Excellent', gd: 'Good', lp: 'Light Played', pl: 'Played', po: 'Poor' };
   var ETYPES = [
     ['grass', 'Pflanze', '#5fbf4a', '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>'],
@@ -404,6 +406,7 @@
       c.number ? ['Nummer', c.number] : null,
       c.rarity ? ['Seltenheit', c.rarity] : null,
       ['Variante', VNAME[c.variant] || c.variant], ['Zustand', COND[c.condition] || c.condition],
+      c.category !== 'other' ? ['Sprache', LANGS[c.lang] || String(c.lang || 'de').toUpperCase()] : null,
       c.artist ? ['Illustration', c.artist] : null,
       ['Preis', eur(p) + (c.qty > 1 && p != null ? ' · ×' + c.qty + ' = ' + eur(p * c.qty) : '') + (c.manual_price != null ? ' (eigener Preis)' : c.source !== 'manual' && c.price_on ? ' (Richtwert, Stand ' + stand(c.price_on) + ')' : '')],
       c.manual_price != null && c.source !== 'manual' ? ['Richtwert', c.price == null ? 'keiner' : eur(+c.price) + (c.price_on ? ' (Stand ' + stand(c.price_on) + ')' : '')] : null
@@ -418,7 +421,9 @@
       body += '<fieldset class="sc-edit"><legend>Bearbeiten</legend><div class="sc-2">' +
         '<div class="field"><label for="scQty">Anzahl</label><input class="inp" id="scQty" type="number" min="1" max="999" value="' + c.qty + '"></div>' +
         '<div class="field"><label for="scVar">Variante</label><select class="inp" id="scVar">' + (VARIANTS[c.category] || ['normal']).map(function (v) { return '<option value="' + v + '"' + (v === c.variant ? ' selected' : '') + '>' + VNAME[v] + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label for="scCond">Zustand</label><select class="inp" id="scCond">' + Object.keys(COND).map(function (v) { return '<option value="' + v + '"' + (v === c.condition ? ' selected' : '') + '>' + COND[v] + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="field"><label for="scCond">Zustand</label><select class="inp" id="scCond">' + Object.keys(COND).map(function (v) { return '<option value="' + v + '"' + (v === c.condition ? ' selected' : '') + '>' + COND[v] + '</option>'; }).join('') + '</select></div>' +
+        (c.category === 'other' ? '' : '<div class="field"><label for="scLang">Sprache</label><select class="inp" id="scLang">' + Object.keys(LANGS).concat(LANGS[c.lang] || !c.lang ? [] : [c.lang]).map(function (v) { return '<option value="' + esc(v) + '"' + (v === (c.lang || 'de') ? ' selected' : '') + '>' + esc(LANGS[v] || v.toUpperCase()) + '</option>'; }).join('') + '</select></div>') + '</div>' +
+        (c.category === 'other' ? '' : '<p class="hint sc-langnote">Die Sprache ändert nichts am Richtwert (Cardmarket gilt für alle Sprachen).' + (c.source === 'tcgdex' ? ' Name und Bild kommen, wenn vorhanden, in der neuen Sprache.' : '') + '</p>') +
         ('<div class="field"><label for="scPrice">Eigener Preis in € (optional' + (c.source === 'manual' ? '' : ', gilt nur für deine Sammlung') + ')</label><input class="inp" id="scPrice" type="text" inputmode="decimal" autocomplete="off" value="' + (c.manual_price == null ? '' : c.manual_price) + '"></div>') +
         '<label class="check"><input type="checkbox" id="scFav"' + (c.favorite ? ' checked' : '') + '> Lieblingskarte (steht oben in der Vitrine)</label></fieldset>';
     }
@@ -436,6 +441,12 @@
         var qty = Math.round(+b.querySelector('#scQty').value);
         if (!(qty >= 1 && qty <= 999)) throw SG.userErr('Anzahl zwischen 1 und 999.');
         var patch = { qty: qty, variant: b.querySelector('#scVar').value, condition: b.querySelector('#scCond').value, favorite: b.querySelector('#scFav').checked };
+        var lg = b.querySelector('#scLang');
+        if (lg && lg.value !== (c.lang || 'de')) {
+          patch.lang = lg.value;
+          // Pokemon: Name, Setname und Bild in der neuen Sprache (gleiche Karte bei TCGdex); fehlt etwas, bleibt das Alte
+          if (c.source === 'tcgdex') { try { var t = await SCScan.inLang(c.ref, lg.value); if (t) { if (t.name) patch.name = t.name; if (t.set_name) patch.set_name = t.set_name; if (t.image_url) patch.image_url = t.image_url; } } catch (x) {} }
+        }
         var pr = b.querySelector('#scPrice');
         if (pr) { var v = pr.value.trim().replace(',', '.'); if (v && !(+v >= 0 && +v <= 100000)) throw SG.userErr('Preis zwischen 0 und 100.000 €.'); patch.manual_price = v ? Math.round(+v * 100) / 100 : null; }
         await Api.update('sc_cards', 'id=eq.' + c.id, patch);
