@@ -287,7 +287,7 @@
     email_not_confirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Mail).', over_request_rate_limit: 'Zu viele Versuche. Bitte warte kurz.' };
   function loginDialog(after) {
     open({ eyebrow: 'Ein Konto für alles', title: 'Anmelden', cls: 'skk-login',
-      body: '<p class="skk-lead">Mit deinem Skeison-Konto: dasselbe für Wunschliste, Haushalt, Games, Gaming und Gruppen.</p>' +
+      body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Gruppen.</small></span></p>' +
         '<form class="skk-form" novalidate><label>E-Mail<input name="email" type="email" autocomplete="username" required autofocus></label>' +
         '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
         '<p class="skk-msg" role="status"></p><button class="skk-btn skk-primary skk-wide" type="submit">Anmelden</button></form>' +

@@ -16,6 +16,8 @@
   // App-Modus: Android-App (Kennung im User-Agent) oder installierte Web-App; dort entfallen die Hinweise "Als App"
   var APP_MODE = NATIVE || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   document.documentElement.classList.toggle('app-mode', APP_MODE);
+  // Knopf "Zur Hauptseite" (index.html): im Browser zeigen, auch als installierte Web-App; in der Android-App nicht
+  if (!NATIVE) { var homeBtn = document.querySelector('.home-btn'); if (homeBtn) homeBtn.hidden = false; }
   // Menueleiste unten wie in Social-Media-Apps: in der App und im Browser auf schmalen Bildschirmen (Handy).
   // TABS steuert auch den Aufbau der Uebersicht ("Aktuelle Listen" oben statt der Profilkarte).
   var MQ_NARROW = window.matchMedia ? matchMedia('(max-width: 760px)') : { matches: false };
@@ -2709,8 +2711,10 @@
     return Promise.all([loadFriends(),
       Api.get('wl_lists', 'owner=neq.' + me.id + '&archived=is.false&event_date=not.is.null&select=id,title,emoji,event_date,owner:wl_profiles!wl_lists_owner_fkey(id,name)'),
       Api.rpc('wl_my_reservations').catch(function () { return []; })]).then(function (x) {
-      var fr = x[0], lists = x[1] || [], open = {}, seen = {}, out = [], t = today();
-      (x[2] || []).forEach(function (g) { if (!g.purchased) open[g.list_id] = (open[g.list_id] || 0) + 1; });
+      var fr = x[0], lists = x[1] || [], open = {}, bought = {}, seen = {}, out = [], t = today();
+      (x[2] || []).forEach(function (g) {
+        if (g.purchased) bought[g.list_id] = (bought[g.list_id] || 0) + 1; else open[g.list_id] = (open[g.list_id] || 0) + 1;
+      });
       // Liegt der Besorgungstermin schon zurueck, das Datum aber noch vor uns: heute zeigen (sonst fiele er in "Was kommt" weg)
       function add(target, o) {
         var d = new Date(target.getFullYear(), target.getMonth(), target.getDate() - BESORGEN_TAGE);
@@ -2723,6 +2727,9 @@
         if (isMuted(l.id)) return;
         var target = asDate(l.event_date), who = (l.owner && l.owner.name) || '', n = open[l.id];
         seen[(l.owner && l.owner.id) + '|' + target.toDateString()] = true;
+        // Feedback 11.12.: Alles, was ich auf dieser Liste reserviert habe, ist schon gekauft -> kein Besorgungstermin mehr
+        // (der Geburtstags-Termin derselben Person am selben Tag bleibt ueber "seen" ebenfalls weg)
+        if (bought[l.id] && !n) return;
         add(target, { ico: '🛍️', title: 'Geschenk für ' + who + ' besorgen', short: 'Besorgen: ' + who, href: './?liste=' + l.id,
           sub: glyphText(l.emoji) + l.title + ' am ' + fmtDate(target) + (n ? ' · ' + plural(n, 'Geschenk', 'Geschenke') + ' noch nicht gekauft' : '') });
       });

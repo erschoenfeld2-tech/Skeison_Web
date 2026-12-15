@@ -109,7 +109,8 @@ button.skk-pill:active { transform: scale(.96); }
 
 /* ------------------------------------------------ Fenster */
 html.skk-lock { overflow: hidden; }
-.skk-dlg { width: min(460px, calc(100vw - 24px)); max-height: min(88vh, 760px); padding: 0; border: 1px solid var(--skk-gold-line); border-radius: 18px;
+/* Rahmen in neutraler Linie wie das Bearbeiten-Fenster im Gaming-Profil (Vorlage, Feedback 09.12.); Gelb nur fuer Trennlinien und Markierungen */
+.skk-dlg { width: min(460px, calc(100vw - 24px)); max-height: min(88vh, 760px); padding: 0; border: 1px solid var(--skk-line); border-radius: 18px;
   background: var(--skk-bg); color: var(--skk-text); font: 15px/1.5 var(--skk-font); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); overflow: auto; }
 .skk-dlg::backdrop { background: rgba(20, 21, 24, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .skk-dlg[open] { animation: skk-pop .28s cubic-bezier(.22, 1, .36, 1); }
@@ -126,6 +127,11 @@ html[data-mode="light"] .skk-eyebrow { color: #8a6800; }
 .skk-body { display: grid; gap: 12px; }
 .skk-body p { margin: 0; }
 .skk-lead { color: var(--skk-muted); }
+/* Hinweis im Anmelde-Fenster: Ein Konto gilt fuer alle Bereiche (Feedback 13.12.) */
+.skk-one { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--skk-gold-line); border-radius: 12px; background: var(--skk-panel); }
+.skk-one > span:first-child { font-size: 1.1rem; line-height: 1.3; }
+.skk-one b { display: block; color: var(--skk-text); }
+.skk-one small { display: block; color: var(--skk-muted); font-size: .85rem; line-height: 1.4; }
 .skk-fine { color: var(--skk-muted); font-size: .82rem; }
 .skk-body a:not(.skk-btn):not(.skk-row) { color: var(--skk-gold); }
 html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00; }
@@ -179,6 +185,13 @@ html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00
 .skk-kinds span { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel); font-weight: 700; font-size: .88rem; }
 .skk-kinds input:checked + span { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
 .skk-kinds input:focus-visible + span { outline: 2px solid var(--skk-gold); outline-offset: 2px; }
+/* Feedback-Fenster (feedback.js, Klasse skk-fbdlg): Arten als Reihe von Chips statt untereinander; die allgemeine Regel
+   ".skk-form fieldset" (Raster, gelbe Linie, gelbe Ueberschrift) ist fuer die Profil-Formulare gedacht */
+.skk-form fieldset.skk-kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border-top: 0; }
+.skk-form .skk-kinds legend { width: 100%; padding: 0 0 8px; color: var(--skk-text); font: 600 .9rem/1.3 var(--skk-font); letter-spacing: 0; text-transform: none; }
+.skk-fbdlg .skk-form textarea:focus { border-color: var(--skk-gold-line); box-shadow: none; }
+/* section bekommt auf der Hauptseite (main.css) 80px Aussenabstand: hier aufheben */
+.skk-fbdlg .skk-fbm { margin: 6px 0 0; }
 .skk-ea-hero { display: flex; }
 .skk-ea-hero .skk-pill { font-size: .78rem; padding: 5px 12px; }
 .skk-ticks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -212,7 +225,7 @@ html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00
 .skk-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ------------------------------------------------ Feedback-Fenster: "Deine Feedbacks" (shared/feedback.js) */
-.skk-fbm { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--skk-gold-line); }
+.skk-fbm { display: grid; gap: 8px; margin: 0; padding-top: 14px; border-top: 1px solid var(--skk-gold-line); }
 .skk-fbm .skk-label { margin: 0 !important; }
 .skk-fbm-list { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; border: 1px solid var(--skk-line); background: var(--skk-panel); overflow: hidden; }
 .skk-fbm-item { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--skk-gold-line); }
@@ -230,7 +243,7 @@ html[data-mode="light"] .skk-body a:not(.skk-btn):not(.skk-row) { color: #7a5c00
 .skk-fbm-empty { padding: 14px; border-radius: 14px; border: 1px dashed var(--skk-line); color: var(--skk-muted); text-align: center; font-size: .9rem; }
 
 /* ------------------------------------------------ Profil-Fenster: Abschnitte mit gelber Trennlinie (shared/konto.js) */
-.skk-acc .skk-head, .skk-sub .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }
+.skk-acc .skk-head, .skk-sub .skk-head, .skk-fbdlg .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }
 .skk-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--skk-gold-line); }
 .skk-sec .skk-label { display: flex; justify-content: space-between; gap: 8px; margin: 0 !important; color: var(--skk-gold); font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
 html[data-mode="light"] .skk-sec .skk-label { color: #8a6800; }
