@@ -230,6 +230,18 @@ a.team-game:hover b { color: var(--accent); }
 .vp-sum { font-size: .9rem; color: var(--muted); } .vp-sum b { color: var(--text); }
 .vpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .vpick-grid.wide { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+/* Fortnite: Anzeige-Skin waehlen (Editor) und Live-Eintrag im Epic-Launcher-Reiter */
+.fn-show { margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel2, #1e1e1c) 60%, transparent); }
+.fn-show h4 { margin: 0 0 2px; }
+.fn-show-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 4px; }
+.fn-show-t { --tier: var(--line); flex: none; display: grid; justify-items: center; gap: 4px; width: 92px; padding: 6px; cursor: pointer; font: inherit; font-size: .78rem; color: var(--text);
+  background: none; border: 1px solid var(--line); border-radius: 12px; }
+.fn-show-t img { width: 72px; height: 72px; object-fit: contain; border-radius: 10px; background: radial-gradient(closest-side, color-mix(in srgb, var(--tier) 30%, transparent), transparent); }
+.fn-show-t span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-show-t small { color: #ffcb05; font-weight: 700; }
+.fn-show-t.on { border-color: #ffcb05; box-shadow: 0 0 0 1px #ffcb05 inset; }
+.game-live { border-color: color-mix(in srgb, #a35ff0 60%, var(--line)); }
+.live-tag { color: #ffcb05; font-weight: 600; }
 .vtile { --tier: var(--line); position: relative; display: grid; grid-template-rows: auto 1fr; gap: 8px; text-align: left; font: inherit; color: var(--text); padding: 10px; border-radius: 14px; cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--tier) 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 22%, var(--bg)), var(--bg) 75%);
   transition: transform .18s var(--ease, ease), box-shadow .18s, border-color .18s; }

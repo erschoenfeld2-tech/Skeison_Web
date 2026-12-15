@@ -201,7 +201,19 @@
   function launcherGames(g) { return (g.games || []).filter(function (x) { return x && x.n; }); }
   function launcherPanel(g, v, p) {
     var GA = window.GAccounts, L = GA ? GA.launcher(g.platform) : { name: g.platform, short: 'LA', color: '#8395a7', kind: '' };
-    var list = launcherGames(g), hours = list.reduce(function (s, x) { return s + (+x.h || 0); }, 0), withH = list.filter(function (x) { return +x.h > 0; });
+    var list = launcherGames(g);
+    // Epic Games: Fortnite steht automatisch mit Live-Zahlen drin (Epic-Konto, gp-sync -> gp_cache), ein selbst
+    // eingetragenes "Fortnite" wird dadurch ersetzt (Bild und Steam-appid bleiben)
+    var fnLive = null;
+    if (/epic/i.test(L.name || g.platform || '')) {
+      var fe = (v.fnList || []).filter(function (x) { return x.state === 'ok' && x.fn; })[0], lo = fe && ((fe.fn.lifetime || {}).overall || {});
+      if (fe) {
+        var own = list.filter(function (x) { return /^fortnite$/i.test(String(x.n).trim()); })[0] || {};
+        fnLive = { n: 'Fortnite', h: lo.minutes ? Math.round(lo.minutes / 6) / 10 : own.h, i: own.i, a: own.a, live: true, wins: lo.wins, kd: lo.kd, matches: lo.matches };
+        list = [fnLive].concat(list.filter(function (x) { return x !== own; }));
+      }
+    }
+    var hours = list.reduce(function (s, x) { return s + (+x.h || 0); }, 0), withH = list.filter(function (x) { return +x.h > 0; });
     p.style.setProperty('--lc', L.color);
     // Figur: drei Cover gefaechert, sonst das Zeichen des Launchers
     var fig = el('div', 'fig'); fig.setAttribute('data-fig', 'launcher');
@@ -238,6 +250,7 @@
         var d = el('div', 't'); d.appendChild(el('b', '', x.n));
         if (+x.h > 0) { d.appendChild(el('span', '', U.fmtH(+x.h) + ' gespielt')); var bar = el('div', 'rr-bar'), fill = el('i'); fill.style.setProperty('--w', Math.max(4, Math.round(+x.h / max * 100)) + '%'); bar.appendChild(fill); d.appendChild(bar); }
         else d.appendChild(el('span', '', 'auf ' + L.name));
+        if (x.live) { card.classList.add('game-live'); d.appendChild(el('span', 'live-tag', 'Live · ' + nf.format(x.wins || 0) + ' Siege' + (x.kd != null ? ' · K/D ' + String(Math.round(x.kd * 100) / 100).replace('.', ',') : ''))); }
         card.appendChild(d); lib.appendChild(card);
       });
     }
@@ -246,6 +259,7 @@
     if (hours > 0) dl.appendChild(U.stat('Spielzeit', Math.round(hours), withH.length < list.length ? 'bei ' + withH.length + ' Spielen eingetragen' : 'alle Spiele', 0, ' Std'));
     var top = withH.slice().sort(function (a, b) { return b.h - a.h; })[0];
     if (top) dl.appendChild(U.stat('Meistgespielt', top.n, U.fmtH(+top.h)));
+    if (fnLive) dl.appendChild(U.stat('Fortnite-Siege', fnLive.wins || 0, (fnLive.matches ? 'in ' + nf.format(fnLive.matches) + ' Matches · ' : '') + 'live vom Epic-Konto'));
     (g.stats || []).forEach(function (s) { if (s && s.l) dl.appendChild(U.stat(s.l, String(s.v || '–'))); });
     if (dl.children.length) over.appendChild(dl);
     else over.appendChild(U.emptyPage('', v.mine ? 'Trag im Editor die Spiele ein, die du auf ' + L.name + ' hast, gern mit Spielzeit.' : 'Hier stehen noch keine Spiele.', U.editLink('Spiele eintragen')));

@@ -931,8 +931,9 @@
     setPages('fnTabs', 'fnPages', pages);
     var o = ok && (f.lifetime || {}).overall;
     $('pkFn').textContent = o ? nf.format(o.wins) + ' Siege · K/D ' + num(o.kd, 2) : n ? n + ' Skins' : 'Battle Royale';
-    // Figur: erstes gewaehltes Outfit (grosses Bild), sonst das Symbol
-    var outfit = sk && sk.groups ? (sk.groups.filter(function (g) { return g.kind === 'outfit'; })[0] || {}).items : null, o1 = outfit && outfit[0];
+    // Figur: der Anzeige-Skin (Editor, layout.g.fn.skin), sonst das erste gewaehlte Outfit (grosses Bild), sonst das Symbol
+    var outfit = sk && sk.groups ? (sk.groups.filter(function (g) { return g.kind === 'outfit'; })[0] || {}).items : null, want = (view.fnCfg || {}).skin;
+    var o1 = outfit && ((want && outfit.filter(function (x) { return x.id === want; })[0]) || outfit[0]);
     var fig = $('figFn'), box = fig.closest('.fig'), big = o1 && o1.id ? 'https://fortnite-api.com/images/cosmetics/br/' + String(o1.id).toLowerCase() + '/featured.png' : '';
     $('figFnName').querySelector('b').textContent = o1 ? o1.name : f && f.name ? f.name : 'Fortnite';
     $('figFnName').querySelector('span').textContent = o1 ? ['Outfit', o1.rarity].filter(Boolean).join(' · ') : 'Battle Royale';
