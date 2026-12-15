@@ -57,14 +57,14 @@
 
   function open(kind) {
     if (!K.user()) {
-      return K.dialog({ eyebrow: 'Early Access', title: 'Feedback geben', cls: 'skk-fb',
+      return K.dialog({ eyebrow: 'Early Access', title: 'Feedback geben', cls: 'skk-fbdlg',
         body: '<p class="skk-lead">Zum Feedback bitte anmelden. So kann Skeison dir antworten, und du siehst später, was aus deinem Vorschlag geworden ist.</p>' +
           '<p class="skk-fine">Ohne Konto: schreib gern im <a href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener">Skeison-Discord</a>.</p>' +
           '<div class="skk-foot"><button type="button" class="skk-btn" data-skk-close>Später</button><button type="button" class="skk-btn skk-primary" data-in>Anmelden</button></div>',
         init: function (b) { b.onclick = function (e) { if (e.target.closest('[data-in]')) K.login(function () { open(kind); }); }; } });
     }
     var k0 = kind || 'idee';
-    K.dialog({ eyebrow: 'Early Access · ' + K.area, title: 'Feedback geben', cls: 'skk-fb',
+    K.dialog({ eyebrow: 'Early Access · ' + K.area, title: 'Feedback geben', cls: 'skk-fbdlg',
       body: '<form class="skk-form" novalidate><fieldset class="skk-kinds"><legend>Worum geht es?</legend>' + KINDS.map(function (k) {
           return '<label><input type="radio" name="kind" value="' + k[0] + '"' + (k[0] === k0 ? ' checked' : '') + '><span>' + k[1] + ' ' + k[2] + '</span></label>';
         }).join('') + '</fieldset>' +
@@ -84,7 +84,7 @@
           if (msg.length < 5) { m.className = 'skk-msg bad'; m.textContent = ERR.too_short; return; }
           btn.disabled = true; m.className = 'skk-msg'; m.textContent = 'Wird gesendet …';
           K.api().then(function (A) { return A.rpc('wl_send_feedback', { p_kind: kd, p_message: msg, p_page: page(), p_device: device() }); }).then(function () {
-            K.dialog({ eyebrow: 'Early Access', title: 'Danke! 💛', cls: 'skk-fb',
+            K.dialog({ eyebrow: 'Early Access', title: 'Danke! 💛', cls: 'skk-fbdlg',
               body: '<p class="skk-lead">Dein Feedback ist bei Skeison angekommen. Wenn es eine Antwort gibt, siehst du sie bei deinem Feedback in der Wunschliste.</p>' +
                 '<div class="skk-foot"><a class="skk-btn" href="' + fbLink() + '">Mein Feedback ansehen</a><button type="button" class="skk-btn skk-primary" data-skk-close>Fertig</button></div>' });
           }, function (err) {

@@ -21,6 +21,8 @@
   var VIS = { me: 'Nur ich', friends: 'Freunde', circle: 'Freunde und Bekannte' };
   var VARIANTS = { pokemon: ['normal', 'holo', 'reverse', 'first'], magic: ['normal', 'foil'], yugioh: ['normal', 'first'], other: ['normal'] };
   var VNAME = { normal: 'Normal', holo: 'Holo', reverse: 'Reverse Holo', first: '1. Auflage', foil: 'Foil' };
+  // Kartensprachen (sc_cards.lang, zwei Buchstaben); TCGdex kennt Name und Bild in diesen Sprachen
+  var LANGS = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', ja: 'Japanisch', ko: 'Koreanisch', zh: 'Chinesisch' };
   var COND = { mint: 'Mint', nm: 'Near Mint', ex: 'Excellent', gd: 'Good', lp: 'Light Played', pl: 'Played', po: 'Poor' };
   var ETYPES = [
     ['grass', 'Pflanze', '#5fbf4a', '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>'],
@@ -187,12 +189,50 @@
       cards.forEach(function (x) { var g = x.set_name || (c.k === 'other' ? 'Karten' : 'Ohne Set'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(x); });
       h += (c.k === 'pokemon' ? sortBar() : '') + order.map(function (g) {
         var v = 0, any = false; groups[g].forEach(function (x) { var p = cardPrice(x); if (p != null) { v += p * x.qty; any = true; } });
-        var gs = stacks(groups[g]);
-        return '<h2 class="sc-h">' + esc(g) + '<small>' + gs.length + (any ? ' · ' + eur(v) : '') + '</small></h2><div class="sc-grid">' + gs.map(tile).join('') + '</div>';
+        return setBlock(g, groups[g], any ? eur(v) : '');
       }).join('');
     }
     h += sourceNote(c.k) + '</section>';
     return h;
+  }
+  // ---------------------------------------------------------------- Fehlende Karten eines Sets
+  // Je Set umschaltbar (gemerkt im Browser): ganze Setliste in Nummernfolge, vorhandene Karten normal, fehlende grau.
+  // Die Setliste kommt aus der Quelle (TCGdex/Scryfall/YGOPRODeck) und wird 7 Tage zwischengespeichert. Kein SQL.
+  function setOf(cards) {
+    var n = {}, best = null;
+    cards.forEach(function (x) { if (x.source === 'manual' || !x.set_id) return; var k = x.source + '|' + x.set_id; n[k] = (n[k] || 0) + 1; if (!best || n[k] > n[best.k]) best = { k: k, source: x.source, id: x.set_id, name: x.set_name, lang: x.lang }; });
+    return best;
+  }
+  function missMap() { if (!st.miss) st.miss = SG.getLocal('sc-miss', {}); return st.miss; }
+  function setBlock(g, cards, worth) {
+    var gs = stacks(cards), s = setOf(cards), on = s && missMap()[s.k], list = on ? (st.sets = st.sets || {})[s.k] : null;
+    var btn = s ? '<button type="button" class="sc-misst' + (on ? ' on' : '') + '" data-sc-miss="' + esc(s.k) + '" aria-pressed="' + !!on + '">' + (on ? 'Fehlende ausblenden' : 'Fehlende zeigen') + '</button>' : '';
+    var count = gs.length + '', body;
+    if (on && list === undefined) { loadSet(s); body = '<p class="loading sc-setload">Lade die Kartenliste des Sets …</p><div class="sc-grid">' + gs.map(tile).join('') + '</div>'; }
+    else if (on && (list === null || !list.length)) body = '<p class="hint">' + (list === null ? 'Die Kartenliste des Sets ist gerade nicht erreichbar.' : 'Für dieses Set gibt es keine Kartenliste.') + '</p><div class="sc-grid">' + gs.map(tile).join('') + '</div>';
+    else if (on) {
+      var byKey = {}, used = {}, have = 0, cells = [];
+      gs.forEach(function (st1, i) { var k = SCScan.setKey(s.source, st1.items[0].number); (byKey[k] = byKey[k] || []).push(i); });
+      list.forEach(function (x) {
+        var own = byKey[x.key];
+        if (own && !used[x.key]) { used[x.key] = 1; have++; own.forEach(function (i) { cells.push(tile(gs[i])); }); }
+        else if (!own) cells.push(ghost(x));
+      });
+      gs.forEach(function (st1, i) { var k = SCScan.setKey(s.source, st1.items[0].number); if (!used[k] || byKey[k].indexOf(i) < 0) cells.push(tile(st1)); });
+      count = have + '/' + list.length;
+      body = '<div class="sc-prog" role="progressbar" aria-label="' + esc(g) + ': ' + have + ' von ' + list.length + '" aria-valuemin="0" aria-valuemax="' + list.length + '" aria-valuenow="' + have + '"><i style="width:' + (100 * have / list.length).toFixed(1) + '%"></i></div><div class="sc-grid">' + cells.join('') + '</div>';
+    } else body = '<div class="sc-grid">' + gs.map(tile).join('') + '</div>';
+    return '<h2 class="sc-h">' + esc(g) + '<small>' + count + (worth ? ' · ' + worth : '') + '</small>' + btn + '</h2>' + body;
+  }
+  function ghost(x) {
+    return '<div class="sc-card sc-miss" aria-label="Fehlt: ' + esc(x.name) + ' ' + esc(x.number) + '"><span class="sc-img">' +
+      (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') + '<span class="sc-missl">fehlt</span></span>' +
+      '<span class="sc-meta"><b>' + esc(x.name) + '</b><small>' + esc(x.number) + '</small></span></div>';
+  }
+  async function loadSet(s) {
+    var b = st.setBusy = st.setBusy || {}; if (b[s.k]) return; b[s.k] = 1;
+    try { st.sets[s.k] = await SCScan.setList(s.source, s.id, s.name, s.lang); } catch (e) { st.sets[s.k] = null; }
+    finally { b[s.k] = 0; if (SG.view() === 'sammlung' && !SG.dlgOpen()) SG.render(); }
   }
   // Gleiche Karten (gleiche Quelle, Karte und Variante; eigene Karten: gleicher Name und gleiche Serie) als ein Stapel.
   // Nur Anzeige: jedes Exemplar bleibt eine eigene Zeile mit Foto, Zustand und Abzeichen und ist im Stapel einzeln erreichbar.
@@ -318,6 +358,7 @@
     if ('scReload' in d) { st.tried = {}; load(st.owner); SG.render(); return true; }
     if (d.scCard) { detail(d.scCard); return true; }
     if (d.scStack) { stackDialog(d.scStack); return true; }
+    if (d.scMiss) { var mm = missMap(); if (mm[d.scMiss]) delete mm[d.scMiss]; else { mm[d.scMiss] = 1; if (st.sets && st.sets[d.scMiss] === null) delete st.sets[d.scMiss]; } SG.setLocal('sc-miss', mm); SG.render(); return true; }
     if (d.scSort) { st.sort = d.scSort; SG.setLocal('sc-sort', st.sort); SG.render(); return true; }
     if ('scScan' in d) { scanDialog(); return true; }
     if ('scSearch' in d) { searchDialog(); return true; }
@@ -404,6 +445,7 @@
       c.number ? ['Nummer', c.number] : null,
       c.rarity ? ['Seltenheit', c.rarity] : null,
       ['Variante', VNAME[c.variant] || c.variant], ['Zustand', COND[c.condition] || c.condition],
+      c.category !== 'other' ? ['Sprache', LANGS[c.lang] || String(c.lang || 'de').toUpperCase()] : null,
       c.artist ? ['Illustration', c.artist] : null,
       ['Preis', eur(p) + (c.qty > 1 && p != null ? ' · ×' + c.qty + ' = ' + eur(p * c.qty) : '') + (c.manual_price != null ? ' (eigener Preis)' : c.source !== 'manual' && c.price_on ? ' (Richtwert, Stand ' + stand(c.price_on) + ')' : '')],
       c.manual_price != null && c.source !== 'manual' ? ['Richtwert', c.price == null ? 'keiner' : eur(+c.price) + (c.price_on ? ' (Stand ' + stand(c.price_on) + ')' : '')] : null
@@ -418,7 +460,9 @@
       body += '<fieldset class="sc-edit"><legend>Bearbeiten</legend><div class="sc-2">' +
         '<div class="field"><label for="scQty">Anzahl</label><input class="inp" id="scQty" type="number" min="1" max="999" value="' + c.qty + '"></div>' +
         '<div class="field"><label for="scVar">Variante</label><select class="inp" id="scVar">' + (VARIANTS[c.category] || ['normal']).map(function (v) { return '<option value="' + v + '"' + (v === c.variant ? ' selected' : '') + '>' + VNAME[v] + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label for="scCond">Zustand</label><select class="inp" id="scCond">' + Object.keys(COND).map(function (v) { return '<option value="' + v + '"' + (v === c.condition ? ' selected' : '') + '>' + COND[v] + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="field"><label for="scCond">Zustand</label><select class="inp" id="scCond">' + Object.keys(COND).map(function (v) { return '<option value="' + v + '"' + (v === c.condition ? ' selected' : '') + '>' + COND[v] + '</option>'; }).join('') + '</select></div>' +
+        (c.category === 'other' ? '' : '<div class="field"><label for="scLang">Sprache</label><select class="inp" id="scLang">' + Object.keys(LANGS).concat(LANGS[c.lang] || !c.lang ? [] : [c.lang]).map(function (v) { return '<option value="' + esc(v) + '"' + (v === (c.lang || 'de') ? ' selected' : '') + '>' + esc(LANGS[v] || v.toUpperCase()) + '</option>'; }).join('') + '</select></div>') + '</div>' +
+        (c.category === 'other' ? '' : '<p class="hint sc-langnote">Die Sprache ändert nichts am Richtwert (Cardmarket gilt für alle Sprachen).' + (c.source === 'tcgdex' ? ' Name und Bild kommen, wenn vorhanden, in der neuen Sprache.' : '') + '</p>') +
         ('<div class="field"><label for="scPrice">Eigener Preis in € (optional' + (c.source === 'manual' ? '' : ', gilt nur für deine Sammlung') + ')</label><input class="inp" id="scPrice" type="text" inputmode="decimal" autocomplete="off" value="' + (c.manual_price == null ? '' : c.manual_price) + '"></div>') +
         '<label class="check"><input type="checkbox" id="scFav"' + (c.favorite ? ' checked' : '') + '> Lieblingskarte (steht oben in der Vitrine)</label></fieldset>';
     }
@@ -436,6 +480,12 @@
         var qty = Math.round(+b.querySelector('#scQty').value);
         if (!(qty >= 1 && qty <= 999)) throw SG.userErr('Anzahl zwischen 1 und 999.');
         var patch = { qty: qty, variant: b.querySelector('#scVar').value, condition: b.querySelector('#scCond').value, favorite: b.querySelector('#scFav').checked };
+        var lg = b.querySelector('#scLang');
+        if (lg && lg.value !== (c.lang || 'de')) {
+          patch.lang = lg.value;
+          // Pokemon: Name, Setname und Bild in der neuen Sprache (gleiche Karte bei TCGdex); fehlt etwas, bleibt das Alte
+          if (c.source === 'tcgdex') { try { var t = await SCScan.inLang(c.ref, lg.value); if (t) { if (t.name) patch.name = t.name; if (t.set_name) patch.set_name = t.set_name; if (t.image_url) patch.image_url = t.image_url; } } catch (x) {} }
+        }
         var pr = b.querySelector('#scPrice');
         if (pr) { var v = pr.value.trim().replace(',', '.'); if (v && !(+v >= 0 && +v <= 100000)) throw SG.userErr('Preis zwischen 0 und 100.000 €.'); patch.manual_price = v ? Math.round(+v * 100) / 100 : null; }
         await Api.update('sc_cards', 'id=eq.' + c.id, patch);

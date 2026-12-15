@@ -122,6 +122,7 @@
       if (b === 'minecraft' && data.name) return data.name;
       var fo = b === 'epic' && data.lifetime && data.lifetime.overall;
       if (fo) return fo.wins.toLocaleString('de-DE') + ' Siege · K/D ' + String(fo.kd).replace('.', ',');
+      if (b === 'hoyoverse' && data.ar) return 'Abenteuerrang ' + data.ar + (data.worldLevel ? ' · Welt ' + data.worldLevel : '');
     }
     return acc.handle;
   }

@@ -807,6 +807,8 @@
         '<select aria-label="Seltenheit" data-rar><option value="">Alle Seltenheiten</option>' + c.rarities.map(function (r) { return '<option value="' + r.key + '"' + (r.key === rar ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
         '<label class="pick small"><input type="checkbox" data-only' + (onlySel ? ' checked' : '') + '><span>Nur gewählte</span></label></div>' +
         '<p class="vp-sum"></p></div>' +
+        // Anzeige-Skin: welches der gewaehlten Outfits als Figur auf der Buehne steht (layout.g.fn.skin, ohne SQL)
+        '<div class="fn-show"><h4>Anzeige-Skin</h4><p class="muted small">Steht als Figur auf der Fortnite-Bühne. Ohne eigene Wahl das zuerst gewählte Outfit.</p><div class="fn-show-row hscroll" role="list"></div></div>' +
         (restored.length ? '<p class="draft-note"><span>✎ Deine letzte Auswahl (' + esc(restored.join(', ')) + ') war noch nicht gespeichert. Sie ist wieder da und wird jetzt gespeichert.</span></p>' : '') +
         '<p class="muted small vp-hint"></p><div class="vpick-grid fn-grid"></div><div class="dlg-actions start"><button type="button" class="btn ghost" data-more hidden>Mehr anzeigen</button></div>' +
         '<p class="muted small fn-credit">Katalog: <a href="https://fortnite-api.com" target="_blank" rel="noopener">Fortnite-API</a> (inoffiziell). Namen und Bilder gehören Epic Games.</p>';
@@ -821,9 +823,27 @@
         $$('[data-kind]', body).forEach(function (b) { var n = Object.keys(sel[b.dataset.kind]).length; total += n; b.querySelector('i').textContent = n || ''; b.classList.toggle('on', b.dataset.kind === kind); b.setAttribute('aria-selected', String(b.dataset.kind === kind)); });
         var rows = []; FC.KINDS.forEach(function (k) { Object.keys(sel[k[0]]).forEach(function (id) { rows.push({ kind: k[0], item: id }); }); });
         var w = FC.resolve(c, rows).value;
+        paintShow();
         $('.vp-sum', body).innerHTML = '<b>' + nf.format(total) + ' Teile</b> in deinem Profil' +
           (w.vb ? ' · Wert grob <b>' + nf.format(w.vb) + ' V-Bucks ≈ ' + nf.format(w.eur) + ' €</b> <span class="muted">(Schätzung nach Art und Seltenheit' + (w.pass ? ', ' + w.pass + ' aus dem Battle Pass nicht gezählt' : '') + ')</span>' : '');
       }
+      function shown() { var f = layout().g.fn; return f && f.skin ? f.skin : ''; }
+      function paintShow() {
+        // Reihenfolge wie auf der Buehne (FnCat.resolve: Seltenheit, dann Name); ohne Wahl gilt dort das erste
+        var res = FC.resolve(c, Object.keys(sel.outfit).map(function (id) { return { kind: 'outfit', item: id }; })).groups[0];
+        var row = $('.fn-show-row', body), ids = res ? res.items.map(function (x) { return x.id; }) : [], cur = shown();
+        if (cur && !sel.outfit[cur]) cur = '';               // abgewaehltes Outfit gilt nicht mehr
+        var eff = cur || ids[0];
+        row.innerHTML = ids.length ? ids.map(function (id) {
+          var x = c.byId[id]; if (!x) return '';
+          return '<button type="button" role="listitem" class="fn-show-t' + (id === eff ? ' on' : '') + '" data-show-id="' + esc(id) + '" aria-pressed="' + (id === eff) + '" title="' + esc(x.n) + '" style="--tier:' + esc(x.c) + '">' +
+            (x.i ? '<img loading="lazy" alt="" src="' + esc(x.i) + '">' : '<span class="noimg">🧍</span>') + '<span>' + esc(x.n) + '</span>' + (id === eff ? '<small>' + (cur ? 'gewählt' : 'Standard') + '</small>' : '') + '</button>';
+        }).join('') : '<p class="muted small">Wähle unten bei „Outfits“ aus, was du hast. Dann kannst du hier eins für die Bühne festlegen.</p>';
+      }
+      $('.fn-show-row', body).addEventListener('click', function (e) {
+        var b = e.target.closest('[data-show-id]'); if (!b) return;
+        var lay = layout(); lay.g.fn = lay.g.fn || {}; lay.g.fn.skin = b.dataset.showId; saveLayout(); paintShow();
+      });
       function tile(x) {
         var b = document.createElement('button'), on = !!sel[kind][x.id];
         b.type = 'button'; b.dataset.id = x.id; b.className = 'vtile fntile' + (on ? ' on' : ''); b.style.setProperty('--tier', x.c);

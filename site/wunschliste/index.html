@@ -34,6 +34,8 @@
   <nav class="nav wrap" aria-label="Hauptnavigation">
     <!-- Die Marke fuehrt zur Wunschliste-Uebersicht, nicht zur Hauptseite: niemand faellt versehentlich hinaus -->
     <a class="brand" href="./" aria-label="Wunschliste: zur Übersicht"><span class="brand-mark" aria-hidden="true"></span>Wunschliste</a>
+    <!-- Zurueck zur Hauptseite (Feedback 11.12.): nur im Browser; app.js blendet ihn ein, in der Android-App bleibt er versteckt -->
+    <a class="home-btn" href="../" hidden title="Zur Hauptseite skeison.de"><span aria-hidden="true">‹</span> <span class="hb-t">Zur Hauptseite</span></a>
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
@@ -60,6 +62,8 @@
           <button type="button" data-tab="register" role="tab" aria-selected="false">Neues Konto</button>
         </div>
         <form id="loginForm" class="form" novalidate>
+          <!-- Feedback 13.12.: Anmeldung gilt seitenweit (gleiche Sitzung wl-session fuer alle Bereiche) -->
+          <p class="fine muted one-acc">🔑 <b>Ein Konto für ganz skeison.de:</b> Einmal anmelden gilt auch für Haushalt, Games, Gaming und Gruppen.</p>
           <label>E-Mail<input name="email" type="email" autocomplete="username" required maxlength="200"></label>
           <label>Passwort<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></label>
           <p class="msg" role="status"></p>

@@ -420,6 +420,18 @@ button.badge { cursor: pointer; } button.badge:hover { border-color: var(--accen
 .sc-copy > span { display: grid; gap: 3px; min-width: 0; }
 .sc-copy small { font: 500 .72rem/1.4 var(--mono); color: var(--muted); }
 /* Sortierung der Pokemon-Vitrine */
+/* Fehlende Karten eines Sets: Umschalter in der Set-Zeile, graue Platzhalter, Fortschritt */
+.sc-h .sc-misst { margin-left: auto; min-height: 36px; padding: 4px 12px; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; font: 600 .78rem/1.2 system-ui, sans-serif; white-space: nowrap; }
+.sc-h .sc-misst.on { border-color: var(--accent); background: var(--gold-soft); }
+.sc-h { flex-wrap: wrap; }
+.sc-prog { height: 6px; margin: -2px 0 12px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+.sc-prog i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.sc-card.sc-miss { cursor: default; color: var(--muted); }
+.sc-miss .sc-img { border-style: dashed; background: var(--panel); }
+.sc-miss .sc-img img { filter: grayscale(1); opacity: .28; }
+.sc-miss .sc-noimg { opacity: .5; }
+.sc-miss .sc-missl { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font: 600 .62rem/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.sc-miss .sc-meta b { font-weight: 600; }
 .sc-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 0; }
 .sc-sort > span { margin-right: 4px; font: 600 .66rem/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .sc-sort button { min-height: 44px; padding: 6px 14px; cursor: pointer; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; font: 600 .86rem/1.2 system-ui, sans-serif; }

@@ -497,6 +497,55 @@
       return { source: 'tcgdex', ref: c.id, lang: 'de', name: c.name, set_id: s.id || tcgSetOf(c.id), set_name: s.name || null, number: c.localId, image_url: c.image || null, thumb: tcgImg(c.image), partial: true };
     });
   }
+  // ---------------------------------------------------------------- Setliste (fehlende Karten)
+  // Vollstaendige Kartenliste eines Sets: [{ key, number, name, img }]. Eigener, kleiner Zwischenspeicher (7 Tage),
+  // weil die Rohantworten (v. a. Scryfall) fuer localStorage zu gross sind.
+  function setKey(source, number) {
+    var n = String(number || '').trim().toUpperCase();
+    if (source === 'ygoprodeck') { var m = /(\d+)$/.exec(n); return m ? String(+m[1]) : n; }
+    return n.replace(/^0+(?=\d)/, '');
+  }
+  async function setList(source, setId, setName, lang) {
+    var ck = 'sc-set:' + source + ':' + setId + ':' + (lang || '');
+    try { var c = JSON.parse(localStorage.getItem(ck)); if (c && Date.now() - c.t < 7 * 864e5) return c.d; } catch (e) {}
+    var out = [];
+    if (source === 'tcgdex') {
+      var s = await getJSON(TCG + (lang || 'de') + '/sets/' + encodeURIComponent(setId), null, true);
+      if (!s || !(s.cards || []).length) s = await getJSON(TCG + 'en/sets/' + encodeURIComponent(setId), null, true);
+      out = ((s && s.cards) || []).map(function (x) { return { key: setKey(source, x.localId), number: x.localId, name: x.name, img: x.image ? x.image + '/low.webp' : null }; });
+    } else if (source === 'scryfall') {
+      var url = SCRY + 'cards/search?unique=prints&order=set&q=' + encodeURIComponent('e:' + setId);
+      for (var pg = 0; url && pg < 8; pg++) {
+        var r = await getJSON(url, null, true); if (!r) break;
+        (r.data || []).forEach(function (x) {
+          var im = x.image_uris || (x.card_faces && x.card_faces[0] && x.card_faces[0].image_uris) || {};
+          out.push({ key: setKey(source, x.collector_number), number: x.collector_number, name: x.printed_name || x.name, img: im.small || null });
+        });
+        url = r.has_more ? r.next_page : null;
+      }
+    } else if (source === 'ygoprodeck' && setName) {
+      // YGOPRODeck nimmt den Setnamen; Nummer aus dem englischen Code (LOB-EN027) bzw. dem alten ohne Sprachteil (LOB-027)
+      var d = await getJSON(YGO + 'cardinfo.php?language=de&cardset=' + encodeURIComponent(setName), null, true);
+      if (!d || !(d.data || []).length) d = await getJSON(YGO + 'cardinfo.php?cardset=' + encodeURIComponent(setName), null, true);
+      var re = new RegExp('^' + String(setId).replace(/[^A-Z0-9]/gi, '') + '-(?:EN)?(\\d{2,4})$', 'i'), seen = {};
+      ((d && d.data) || []).forEach(function (x) {
+        (x.card_sets || []).forEach(function (cs) {
+          var m = cs.set_name === setName && re.exec(cs.set_code || ''); if (!m) return;
+          var k = String(+m[1]); if (seen[k]) return; seen[k] = 1;
+          out.push({ key: k, number: cs.set_code, name: x.name, img: null });
+        });
+      });
+      out.sort(function (a, b) { return +a.key - +b.key; });
+    }
+    try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
+    return out;
+  }
+  // Dieselbe Karte in einer anderen Sprache (fuer "Sprache aendern"); null, wenn TCGdex sie dort nicht kennt
+  async function inLang(ref, lang) {
+    var c = await getJSON(TCG + encodeURIComponent(lang) + '/cards/' + encodeURIComponent(ref));
+    if (!c) return null;
+    return { name: c.name || null, set_name: c.set ? c.set.name : null, image_url: c.image || null };
+  }
   async function tcgFull(c) { var d = await withImage(await getJSON(TCG + c.lang + '/cards/' + c.ref)); return d ? fromTcg(d, c.lang) : c; }
   // Deutsche Karten aelterer Sets haben bei TCGdex oft kein Bild: dann das Bild der englischen Fassung (gleiche ID)
   async function withImage(c) {
@@ -656,6 +705,6 @@
   // nur was sammlung.js braucht
   window.SCScan = {
     SCAN_MIN: SCAN_MIN, openCamera: openCamera, stopCamera: stopCamera, guide: guide, capture: capture, fromImage: fromImage, ocrReady: ocrReady,
-    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, dexOf: dexOf, fold: fold, compare: compare
+    readCode: readCode, parseInput: parseInput, match: match, match1: match1, variants: variants, search: search, full: full, inLang: inLang, setList: setList, setKey: setKey, dexOf: dexOf, fold: fold, compare: compare
   };
 })();

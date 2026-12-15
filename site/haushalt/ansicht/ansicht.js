@@ -3,6 +3,8 @@
 // eigenen Schluessel (localStorage 'hh-view-token'). Daten kommen aus hh_dashboard (supabase/haushalt_dashboard.sql).
 // Zahlen werden alle 5 Minuten leise neu geladen, die ganze Seite alle 5 Stunden. F5 oder von oben herunterziehen laedt neu.
 // Ohne Netz bleiben die letzten Daten stehen. Nachts (22 bis 7 Uhr) wird stark gedimmt.
+// Essen aus dem Essensplaner (heute, morgen) nur als Information: hh_dashboard_essen (supabase/haushalt_dashboard_essen.sql);
+// fehlt die Funktion noch, bleibt der Block einfach weg.
 // Demo ohne Datenbank: ?demo=1 (dazu &nacht=1, &offline=1 oder &entkoppelt=1 fuer die Zustaende).
 (function () {
   'use strict';
@@ -34,7 +36,7 @@
     if (DEMO) {
       if (q.has('entkoppelt')) { var e0 = new Error('device_unknown'); e0.code = 'device_unknown'; throw e0; }
       if (q.has('offline') && D) { var e1 = new Error('network'); e1.code = 'network'; throw e1; }
-      return demo();
+      var dd = demo(); if (q.has('ohne-essen')) delete dd.meal; return dd;
     }
     var tok = store.get(TOKEN);
     if (!tok) { var e2 = new Error('no_token'); e2.code = 'no_token'; throw e2; }
@@ -49,6 +51,12 @@
       var e4 = new Error(msg || 'failed'); e4.code = /device_unknown/.test(msg) ? 'device_unknown' : r.status >= 500 || !r.status ? 'network' : 'failed';
       throw e4;
     }
+    // Essen dazu: Fehler (Funktion noch nicht eingespielt, kurz kein Netz) lassen den Block nur weg
+    try {
+      var re = await fetch(URL_ + '/rest/v1/rpc/hh_dashboard_essen', { method: 'POST', cache: 'no-store',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: tok }) });
+      if (re.ok) d.meal = await re.json();
+    } catch (e) { /* ohne Essen weiter */ }
     return d;
   }
 
@@ -93,10 +101,20 @@
     fusszeile();
   }
 
+  // Essen heute (und morgen): nur Information, kein Haken, keine Punkte
+  function essen() {
+    var m = D.meal; if (!m || (!m.today && !m.tomorrow)) return '';
+    var txt = function (e) { return e ? esc(e.name || e.label) + (e.name && e.label ? ' <small>' + esc(e.label) + '</small>' : '') : ''; };
+    return '<div class="block essen-box"><div class="sec-h"><h2>Heute zu essen</h2><span>Essensplan</span></div>' +
+      (m.today ? '<div class="essen"><span class="em">' + esc(m.today.name ? m.today.emoji : '🍴') + '</span><b>' + txt(m.today) + '</b></div>'
+        : '<p class="mehr">Für heute ist nichts geplant.</p>') +
+      (m.tomorrow ? '<p class="essen-morgen">Morgen: ' + esc(m.tomorrow.name ? m.tomorrow.emoji + ' ' : '') + txt(m.tomorrow) + '</p>' : '') + '</div>';
+  }
+
   function links() {
     var x = D.done_today.length, y = x + D.open.length, anteil = y ? x / y : 1, u = 2 * Math.PI * 52;
     var max = Math.max.apply(null, D.week.map(function (w) { return w.done; }).concat([1]));
-    return '<div class="block"><div class="sec-h"><h2>Heute</h2></div><div class="ring-box">' +
+    return essen() + '<div class="block"><div class="sec-h"><h2>Heute</h2></div><div class="ring-box">' +
       '<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/>' +
         '<circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="' + u.toFixed(1) + '" stroke-dashoffset="' + (u * (1 - anteil)).toFixed(1) + '"/></svg>' +
         '<div class="mitte"><span class="zahl">' + x + '<small>/' + y + '</small></span><span class="wort">erledigt</span></div></div>' +
@@ -312,7 +330,8 @@
       machines: [
         { id: 'm1', name: 'Waschmaschine', emoji: '🧺', minutes: 120, place: 'Keller', run: { started_at: iso(now - 78 * M), ends_at: iso(now + 42 * M), who: A, status: 'running' }, last_end: null },
         { id: 'm2', name: 'Spülmaschine', emoji: '🍽️', minutes: 150, place: 'Küche', run: { started_at: iso(now - 150 * M - 38 * M), ends_at: iso(now - 38 * M), who: E, status: 'ready' }, last_end: null },
-        { id: 'm3', name: 'Trockner', emoji: '🌀', minutes: 90, place: 'Keller', run: null, last_end: iso(now - 5 * H) }]
+        { id: 'm3', name: 'Trockner', emoji: '🌀', minutes: 90, place: 'Keller', run: null, last_end: iso(now - 5 * H) }],
+      meal: { today: { name: 'Spaghetti Bolognese', emoji: '🍝', label: '' }, tomorrow: { name: '', emoji: '🍽️', label: 'Essen gehen' } }
     };
   }
 

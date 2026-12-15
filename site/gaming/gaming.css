@@ -276,3 +276,20 @@ section.first { margin-top: 30px; }
   .fig[data-fig="fn"] { height: 420px; }
   .fig[data-fig="fn"] img { height: 100%; margin-top: 0; }
 }
+
+/* Genshin Impact (HoYoverse-Konto, Enka-Schaufenster): Figuren mit Elementfarbe, 5 Sterne golden umrandet */
+.gi-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.gi-char { margin: 0; overflow: hidden; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gc) 22%, transparent), transparent 70%); }
+.gi-char.s5 { border-color: color-mix(in srgb, #ffcb05 60%, var(--line)); }
+.gi-char .im { display: grid; place-items: center; height: 96px; padding-top: 6px; }
+.gi-char img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+.gi-char figcaption { display: grid; padding: 4px 10px 10px; min-width: 0; }
+.gi-char b { font-size: .86rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gi-char span { font-size: .72rem; color: var(--muted); }
+.gi-hero { display: grid; place-items: center; aspect-ratio: 1; background: radial-gradient(closest-side, color-mix(in srgb, var(--gc) 45%, transparent), transparent); border: 0; }
+.gi-hero img { width: 78%; height: auto; object-fit: contain; filter: drop-shadow(0 14px 20px rgba(0,0,0,.5)); }
+.gi-sig { margin: 12px 0 0; font-style: italic; }
+.panel-gi .gi-char .im { height: 96px; overflow: hidden; }
+.panel-gi .gi-char .im img { position: static; width: auto; height: 100%; max-width: 100%; inset: auto; transform: none; }
+.panel-gi .gi-char figcaption { position: static; }
