@@ -2,7 +2,8 @@
    wie die Haushalt-Seite, abgerundete Karten, keine Bedienelemente. Alles in rem, die Grundgroesse waechst mit dem
    Bildschirm, damit es aus ein paar Metern lesbar bleibt. Nachts (22 bis 7 Uhr) stark gedimmt. */
 :root {
-  --bg: #000; --panel: #121211; --panel2: #1b1b19; --panel3: #262624; --line: #2a2a27; --text: #f1f0eb; --muted: #a3a198; --faint: #67655e;
+  /* Grau der Hauptseite (home.css) statt Schwarz (Wunsch Eric 15.12.) */
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --panel3: #262624; --line: #2c2c29; --text: #f1f0eb; --muted: #a3a198; --faint: #67655e;
   --accent: #ffcb05; --gold-line: rgba(255, 203, 5, .5); --gold-soft: rgba(255, 203, 5, .12); --bad: #ff6b6b; --ok: #3ddc84;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
   --r: 18px; --r-s: 12px;
@@ -44,7 +45,7 @@ h1, h2, p { margin: 0; }
 .sec-h h2 { font: inherit; color: var(--text); }
 .sec-h h2::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .6rem; border-radius: 2px; background: var(--accent); vertical-align: .05em; }
 .sec-h span { margin-left: auto; }
-.liste { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .55rem; overflow: hidden; }
+.liste { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .55rem; overflow: hidden; padding: 3px; margin: -3px; }
 .mehr { font: .8rem var(--mono); letter-spacing: .06em; color: var(--muted); padding: .2rem .2rem 0; }
 .leer { padding: 1.2rem; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); text-align: center; }
 .leer b { display: block; color: var(--text); font-size: 1.15rem; margin-bottom: .2rem; }
@@ -116,7 +117,8 @@ h1, h2, p { margin: 0; }
 .maschine.fertig small { color: var(--accent); font-weight: 700; }
 .maschine.aus { opacity: .42; background: transparent; }
 
-.punkte { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .75rem; overflow: hidden; }
+/* padding: der farbige Ring der Avatare (box-shadow 2px) wurde am Rand von overflow:hidden abgeschnitten */
+.punkte { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .75rem; overflow: hidden; padding: 3px 3px 3px 3px; margin: -3px; }
 .person { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .3rem .7rem; }
 .person .name { font-weight: 700; font-size: 1.05rem; }
 .person .p { font: 800 1.25rem var(--mono); font-variant-numeric: tabular-nums; }
