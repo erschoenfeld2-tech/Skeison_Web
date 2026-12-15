@@ -204,7 +204,7 @@
   // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design)
   // PLATZHALTER: Der aktuelle Main-Server ist noch nicht festgelegt; Name, Version und Adresse hier eintragen, sobald klar.
   var MC_SERVERS = [
-    { main: true, name: 'Malocha Craft 4', status: 'online', version: 'Vanilla 26.4', adresse: 'maloche-nummer-vier.g-portal.game',
+    { main: true, name: 'Malochcraft 4', status: 'online', version: 'Vanilla 26.4', adresse: 'maloche-nummer-vier.g-portal.game',
       text: 'Der Vanilla-Server vom Kröten-Discord. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt. Mit Ranglisten, Regeln und Handbuch.',
       href: 'malocha-craft/', linkText: 'Zur Server-Seite' },
     { name: 'Cobblemon Server', look: 'cb', status: 'archiv', zeit: '30.10. – 06.12.2026', version: 'NeoForge 1.21.1',

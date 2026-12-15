@@ -3,30 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Malocha Craft 4 · Vanilla-Server vom Kröten-Discord</title>
-<meta name="description" content="Malocha Craft 4: der Vanilla-Minecraft-Server vom Kröten-Discord. Adresse, Status, Statistiken, Regeln, erlaubte Mods und Handbuch.">
+<title>Malochcraft 4 · Minecraft-Vanilla-Server</title>
+<meta name="description" content="Malochcraft 4: Minecraft-Vanilla-Server der Community. Adresse, Status, Statistiken, Regeln, erlaubte Mods und Handbuch.">
 <meta name="theme-color" content="#0f0f0e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='38' rx='28' ry='20' fill='%238fd14f'/%3E%3Ccircle cx='20' cy='20' r='9' fill='%238fd14f'/%3E%3Ccircle cx='44' cy='20' r='9' fill='%238fd14f'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffcb05'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffcb05'/%3E%3C/svg%3E">
+<meta property="og:title" content="Malochcraft 4">
+<meta property="og:description" content="Minecraft-Vanilla-Server: Adresse, Status, Ranglisten, Regeln und erlaubte Mods.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23ffcb05%27/%3E%3Ctext x=%2732%27 y=%2743%27 text-anchor=%27middle%27 font-family=%27Segoe UI,system-ui,sans-serif%27 font-weight=%27800%27 font-size=%2730%27 fill=%27%23141410%27%3EM4%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared/konto.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="kroete" viewBox="0 0 64 64">
-    <ellipse cx="32" cy="38" rx="28" ry="20" fill="#8fd14f"/>
-    <ellipse cx="32" cy="44" rx="18" ry="9" fill="#6fae38"/>
-    <circle cx="20" cy="20" r="9" fill="#8fd14f"/><circle cx="44" cy="20" r="9" fill="#8fd14f"/>
-    <circle cx="20" cy="20" r="5.5" fill="#ffcb05"/><circle cx="44" cy="20" r="5.5" fill="#ffcb05"/>
-    <circle cx="21" cy="20" r="2.2" fill="#1e1e1c"/><circle cx="45" cy="20" r="2.2" fill="#1e1e1c"/>
-    <path d="M22 37q10 6 20 0" fill="none" stroke="#3e6b1d" stroke-width="2.6" stroke-linecap="round"/>
-  </symbol>
-</svg>
-
 <header class="kopf">
   <div class="wrap kopf-in">
-    <a class="marke" href="#uebersicht"><svg class="logo" aria-hidden="true"><use href="#kroete"/></svg><span>Malocha Craft <b>4</b></span></a>
-    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    <a class="marke" href="#uebersicht"><span class="m4" aria-hidden="true">M4</span><span data-name>Malochcraft 4</span></a>
     <nav id="navLinks" class="nav" aria-label="Bereiche">
       <a href="#uebersicht" data-view="uebersicht">Übersicht</a>
       <a href="#statistik" data-view="statistik">Statistik</a>
@@ -35,6 +26,15 @@
       <a href="#handbuch" data-view="handbuch">Handbuch</a>
       <a href="#brett" data-view="uebersicht" data-ziel="brett">Admin-Brett</a>
     </nav>
+    <button class="konto-knopf" type="button" id="konto-knopf" data-skk-open="login">Anmelden</button>
+    <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+  </div>
+  <div class="bearbeiten-leiste" id="bearbeiten-leiste" hidden>
+    <div class="wrap">
+      <span>Du kannst diese Seite bearbeiten.</span>
+      <button class="btn klein" type="button" id="bearbeiten-oeffnen">✎ Seite bearbeiten</button>
+      <a class="klein" href="#hilfe">Hilfe</a>
+    </div>
   </div>
 </header>
 
@@ -44,9 +44,9 @@
   <section class="view" id="v-uebersicht" data-view="uebersicht" aria-labelledby="h-hero">
     <div class="hero">
       <div class="hero-text">
-        <p class="eyebrow">Minecraft Java · Kröten-Discord</p>
-        <h1 id="h-hero">Malocha Craft 4</h1>
-        <p class="lead">Der Vanilla-Server vom Kröten-Discord. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt.</p>
+        <p class="eyebrow">Minecraft Java · Vanilla-Server</p>
+        <h1 id="h-hero" class="titel-gross" data-name-gross>Malochcraft 4</h1>
+        <p class="lead">Der Vanilla-Server für die Community. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt.</p>
         <div class="adresse">
           <code id="adresse">maloche-nummer-vier.g-portal.game</code>
         </div>
@@ -56,20 +56,27 @@
         </div>
         <p class="status" id="status" aria-live="polite"><span class="punkt"></span><span class="status-text">Status unbekannt</span></p>
       </div>
-      <svg class="hero-kroete" aria-hidden="true"><use href="#kroete"/></svg>
+      <svg class="hero-block" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M60 8l48 26v52l-48 26-48-26V34z" fill="#3a5f1f"/>
+        <path d="M60 8l48 26-48 26-48-26z" fill="#8fd14f"/>
+        <path d="M12 34l48 26v52L12 86z" fill="#4f7f2a"/>
+        <path d="M12 34l48 26 48-26" fill="none" stroke="#ffcb05" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="84" y="96" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-weight="800" font-size="40" fill="#ffcb05">4</text>
+      </svg>
     </div>
 
     <div class="kacheln-termine">
-      <article class="karte termin gruen" id="nether">
-        <p class="kicker">Countdown</p>
-        <h3 id="nether-titel">Nether öffnet Mittwoch, 16.12.</h3>
-        <div class="cd" id="nether-cd" aria-live="off"></div>
-        <p class="klein muted" id="nether-notiz">Termin kann verlegt werden.</p>
+      <article class="karte termin gruen" id="termin-nether">
+        <p class="kicker">Nether</p><button class="stift" type="button" data-edit="termine" hidden aria-label="Termine bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>
+        <h3 class="t-titel">Nether öffnet Mittwoch, 16.12.</h3>
+        <div class="cd" aria-live="off"></div>
+        <p class="klein muted t-notiz">Termin kann verlegt werden.</p>
       </article>
-      <article class="karte termin">
-        <p class="kicker">Danach</p>
-        <h3 id="end-titel">End: gemeinsames Event</h3>
-        <p class="muted" id="end-notiz">Termin folgt. Wer das End vorher betritt, wird sofort gebannt.</p>
+      <article class="karte termin" id="termin-end">
+        <p class="kicker">End</p><button class="stift" type="button" data-edit="termine" hidden aria-label="Termine bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>
+        <h3 class="t-titel">End: gemeinsames Event</h3>
+        <div class="cd" aria-live="off" hidden></div>
+        <p class="klein muted t-notiz">Termin folgt. Wer das End vorher betritt, wird sofort gebannt.</p>
       </article>
     </div>
 
@@ -95,7 +102,7 @@
         <ul class="ticker" id="ticker"></ul>
       </section>
       <section class="block" id="brett" aria-labelledby="h-brett">
-        <div class="block-kopf"><h2 id="h-brett">Admin-Brett</h2></div>
+        <div class="block-kopf"><h2 id="h-brett">Admin-Brett</h2><button class="stift" type="button" data-edit="brett" hidden aria-label="Admin-Brett bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button></div>
         <ul class="brett" id="brett-liste"><li class="muted">Wird geladen …</li></ul>
       </section>
     </div>
@@ -105,7 +112,7 @@
       <ol class="schritte">
         <li><b>Minecraft Java Edition starten</b><span class="muted">Version <span data-version>wie der Server</span>. Ohne Modpack, normales Minecraft reicht.</span></li>
         <li><b>Server hinzufügen</b><span class="muted">Mehrspieler → Server hinzufügen → Adresse <code>maloche-nummer-vier.g-portal.game</code> einfügen.</span></li>
-        <li><b>Regeln lesen und loslegen</b><span class="muted"><a href="#regeln">Regeln</a> kurz lesen, optional <a href="#mods">erlaubte Mods</a> installieren. Viel Spaß!</span></li>
+        <li><b>Regeln lesen und loslegen</b><span class="muted"><a href="#regeln">Regeln</a> kurz lesen, optional <a href="#mods">erlaubte Mods</a> installieren. Fragen und Neuigkeiten gibt es im Kröten-Discord.</span></li>
       </ol>
     </section>
   </section>
@@ -159,10 +166,10 @@
   <section class="view" id="v-regeln" data-view="regeln" aria-labelledby="h-regeln" hidden>
     <div class="seiten-kopf">
       <p class="eyebrow">Regeln</p>
-      <h1 id="h-regeln">Serverregeln</h1>
-      <p class="muted">Gilt für alle auf Malocha Craft 4. Fragen? Schreibt einem der Admins.</p>
+      <h1 id="h-regeln">Serverregeln</h1><button class="stift" type="button" data-edit="regeln" hidden aria-label="Regeln bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>
+      <p class="muted">Gilt für alle auf <span data-name>Malochcraft 4</span>. Fragen? Schreibt einem der Admins.</p>
     </div>
-    <ol class="regeln">
+    <ol class="regeln" id="regeln-liste">
       <li class="karte">
         <h2>1. Respektvoller Umgang</h2>
         <ul><li>Geht mit Respekt miteinander um, ernsthaft beleidigendes oder diskriminierendes Verhalten wird nicht geduldet;</li></ul>
@@ -197,7 +204,7 @@
   <section class="view" id="v-mods" data-view="mods" aria-labelledby="h-mods" hidden>
     <div class="seiten-kopf">
       <p class="eyebrow">Mod-Whitelist</p>
-      <h1 id="h-mods">Erlaubte Mods</h1>
+      <h1 id="h-mods">Erlaubte Mods</h1><button class="stift" type="button" data-edit="mods" hidden aria-label="Mods bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>
       <p class="muted">Nur Client-Mods: Der Server bleibt Vanilla, ein Modpack braucht ihr nicht. Alles hier ist freiwillig.</p>
     </div>
     <ul class="mods" id="mods-liste">
@@ -215,18 +222,18 @@
       <li class="karte"><b>Jade</b><span class="muted">Zeigt an, worauf ihr schaut</span></li>
       <li class="karte"><b>Litematica</b><span class="muted">Baupläne als Vorlage einblenden</span></li>
     </ul>
-    <p class="hinweis-box">Andere Mods nur nach Rückfrage bei den Admins (Krötenboss).</p>
+    <p class="hinweis-box" id="mods-hinweis">Andere Mods nur nach Rückfrage bei den Admins (Krötenboss).</p>
   </section>
 
   <!-- ============ HANDBUCH ============ -->
   <section class="view" id="v-handbuch" data-view="handbuch" aria-labelledby="h-hb" hidden>
     <div class="seiten-kopf">
       <p class="eyebrow">Handbuch</p>
-      <h1 id="h-hb">Handbuch</h1>
+      <h1 id="h-hb">Handbuch</h1><button class="stift" type="button" data-edit="handbuch" hidden aria-label="Handbuch bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>
       <p class="muted">Kurz und knapp: alles für den Start.</p>
     </div>
-    <div class="entwurf-banner"><b>Entwurf</b> – die Kapitel werden noch ergänzt.</div>
-    <div class="kapitel">
+    <div class="entwurf-banner" id="handbuch-entwurf"><b>Entwurf</b> – die Kapitel werden noch ergänzt.</div>
+    <div class="kapitel" id="handbuch-liste">
       <details class="karte">
         <summary>Verbinden mit der Java Edition</summary>
         <ol>
@@ -253,11 +260,112 @@
         <summary>Häufige Fragen</summary>
         <dl class="faq">
           <dt>Brauche ich Mods?</dt><dd>Nein. Ein paar Client-Mods sind erlaubt, siehe <a href="#mods">Erlaubte Mods</a>.</dd>
-          <dt>Wer sind die Admins?</dt><dd>Krötenboss und Team, erreichbar im Kröten-Discord.</dd>
+          <dt>Wer sind die Admins?</dt><dd>Krötenboss und Team, erreichbar im Discord.</dd>
           <dt>Gibt es PvP?</dt><dd>Nur im Rahmen von Roleplay, siehe <a href="#regeln">Regeln</a>.</dd>
         </dl>
       </details>
     </div>
+  </section>
+
+  <!-- ============ HILFE FUER ADMINS ============ -->
+  <section class="view" id="v-hilfe" data-view="hilfe" aria-labelledby="h-hilfe" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Für Admins</p>
+      <h1 id="h-hilfe">So pflegt ihr die Seite</h1>
+      <p class="muted">Ohne Technik-Kenntnisse: Termine, Regeln, Hinweise und Mods ändert ihr direkt hier auf der Seite. Programmieren oder Dateien hochladen müsst ihr nicht.</p>
+    </div>
+
+    <div class="mein-code karte" id="mein-code" hidden>
+      <p class="kicker">Dein Freundescode</p>
+      <p><b class="code-gross" id="mein-code-wert">#·····</b> <button class="btn klein ghost" type="button" id="mein-code-kopieren">kopieren</button></p>
+      <p class="muted klein" id="mein-code-text">Schick diesen Code an Eric (Skeison), dann schaltet er dich zum Bearbeiten frei.</p>
+    </div>
+
+    <section class="block" aria-labelledby="h-h1">
+      <div class="block-kopf"><h2 id="h-h1">1. Einmalig: freischalten lassen</h2></div>
+      <ol class="schritte">
+        <li><b>Konto anlegen</b><span class="muted">Oben rechts auf <b>„Anmelden“</b> tippen. Wer noch kein Skeison-Konto hat, tippt dort auf <b>„Konto erstellen“</b>. Das ist dasselbe Konto wie für die Wunschliste auf skeison.de.</span></li>
+        <li><b>Code an Eric schicken</b><span class="muted">Nach dem Anmelden steht auf dieser Seite oben (Kasten „Dein Freundescode“) ein Code mit 5 Zeichen, z. B. <code>#K7Q2M</code>. Den schickt ihr Eric per Discord-Nachricht.</span></li>
+        <li><b>Fertig</b><span class="muted">Sobald Eric euch freigeschaltet hat, seht ihr nach dem Anmelden oben eine grüne Leiste: <b>„Du kannst diese Seite bearbeiten“</b>.</span></li>
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="h-h2">
+      <div class="block-kopf"><h2 id="h-h2">2. Etwas ändern</h2></div>
+      <div class="kapitel">
+        <details class="karte" open>
+          <summary>Nether öffnen (oder Termin verschieben)</summary>
+          <ol>
+            <li>Oben in der grünen Leiste auf <b>„Seite bearbeiten“</b> tippen.</li>
+            <li>Reiter <b>„Termine“</b> ist schon offen. Beim <b>Nether</b> auf <b>„Offen“</b> tippen.<br><span class="muted">Nur verschieben? Dann bei „Geplant“ bleiben und ein neues Datum (und wenn ihr wollt eine Uhrzeit) wählen.</span></li>
+            <li>Unten auf <b>„Speichern“</b> tippen. Fertig: Auf der Startseite steht jetzt „Der Nether ist offen!“.</li>
+          </ol>
+        </details>
+        <details class="karte">
+          <summary>End-Event ansetzen</summary>
+          <ol>
+            <li><b>„Seite bearbeiten“</b> → Reiter <b>„Termine“</b> → beim <b>End</b> Datum und Uhrzeit eintragen.</li>
+            <li>Den Text darunter könnt ihr frei schreiben, z. B. „Treffpunkt am Spawn, 20 Uhr“.</li>
+            <li><b>„Speichern“</b>. Auf der Startseite läuft dann ein Countdown. Wenn es losgeht, auf <b>„Offen“</b> stellen.</li>
+          </ol>
+        </details>
+        <details class="karte">
+          <summary>Regeln ändern</summary>
+          <ol>
+            <li><b>„Seite bearbeiten“</b> → Reiter <b>„Regeln“</b>.</li>
+            <li>Jede Regel hat eine Überschrift und darunter ein Textfeld. <b>Jede Zeile im Textfeld wird ein Punkt.</b> Neue Zeile = neuer Punkt.</li>
+            <li>Mit <b>„+ Regel“</b> kommt eine neue dazu, mit den Pfeilen ändert ihr die Reihenfolge, mit <b>„Entfernen“</b> fliegt sie raus. Die Nummern (1., 2., …) setzt die Seite selbst.</li>
+            <li><b>„Speichern“</b>.</li>
+          </ol>
+        </details>
+        <details class="karte">
+          <summary>Hinweis ans Admin-Brett hängen</summary>
+          <ol>
+            <li><b>„Seite bearbeiten“</b> → Reiter <b>„Brett“</b> → <b>„+ Hinweis“</b>.</li>
+            <li>Überschrift und Text schreiben. Mit <b>„Oben anpinnen“</b> steht er ganz oben und bekommt eine Nadel.</li>
+            <li><b>„Speichern“</b>. Alte Hinweise einfach mit <b>„Entfernen“</b> löschen.</li>
+          </ol>
+        </details>
+        <details class="karte">
+          <summary>Mod zur Liste hinzufügen oder streichen</summary>
+          <ol>
+            <li><b>„Seite bearbeiten“</b> → Reiter <b>„Mods“</b>.</li>
+            <li>Name und eine kurze Beschreibung eintragen, oder einen Eintrag mit <b>„Entfernen“</b> streichen.</li>
+            <li><b>„Speichern“</b>.</li>
+          </ol>
+        </details>
+        <details class="karte">
+          <summary>Vertan? Alles zurückholen</summary>
+          <p>Nichts geht verloren. Im Reiter <b>„Verlauf“</b> stehen die letzten Fassungen mit Datum und Namen. Bei der richtigen auf <b>„Diese Fassung laden“</b> tippen, kurz prüfen und <b>„Speichern“</b>.</p>
+          <p class="muted">Haben zwei Leute gleichzeitig bearbeitet, sagt die Seite Bescheid, statt etwas zu überschreiben. Dann einfach neu laden und die Änderung noch einmal machen.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="h-h3">
+      <div class="block-kopf"><h2 id="h-h3">3. Für echte Statistiken: was wir von euch brauchen</h2></div>
+      <div class="karte text-karte">
+        <p>Die Ranglisten zeigen gerade <b>Beispielzahlen</b>. Die echten Zahlen speichert Minecraft selbst auf eurem Server: für jeden Spieler eine kleine Datei mit Spielzeit, abgebauten Blöcken, Toden und so weiter. Damit die Seite sie anzeigen kann, muss Skeison diese Dateien <b>lesen</b> dürfen. Ändern oder löschen wir nichts.</p>
+        <h3>Welche Dateien?</h3>
+        <ul>
+          <li><code>world/stats</code> – die Zahlen je Spieler</li>
+          <li><code>world/advancements</code> – die erreichten Fortschritte</li>
+          <li><code>usercache.json</code> – damit aus der Spieler-Nummer ein Name wird</li>
+          <li><code>logs/latest.log</code> – nur für „Gerade passiert“ (wer kam, wer starb). Kann auch wegbleiben.</li>
+        </ul>
+        <h3>Wie gebt ihr uns Zugriff?</h3>
+        <p>Euer Server läuft bei G-Portal. Im G-Portal-Kundenbereich gibt es bei eurem Server einen <b>Dateizugriff (FTP)</b> mit drei Angaben: Adresse, Benutzername und Passwort. Genau die braucht Eric.</p>
+        <ul>
+          <li>Bitte <b>nur als private Nachricht</b> an Eric schicken, nie in einen öffentlichen Kanal.</li>
+          <li>Wenn ihr den Zugriff wieder wegnehmen wollt: Passwort im G-Portal ändern, fertig.</li>
+          <li>Unsicher? Dann schreibt Eric einfach, er geht es mit euch zusammen durch.</li>
+        </ul>
+        <h3>Was passiert dann?</h3>
+        <p>Ein kleines Programm holt die Zahlen regelmäßig ab (zum Beispiel jede Stunde) und die Seite zeigt sie an. Für „Diese Woche“ und „Heute“ merkt es sich jeweils den Stand vom Wochen- bzw. Tagesanfang. Der Hinweis „Beispieldaten“ verschwindet dann von selbst.</p>
+        <h3>Was läuft schon von allein?</h3>
+        <p>Ob der Server online ist, die Version und wie viele Leute gerade spielen: Das fragt die Seite beim Server selbst ab, dafür braucht es keinen Zugriff.</p>
+      </div>
+    </section>
   </section>
 
 </main>
@@ -265,7 +373,7 @@
 <a class="skeison-leiste" href="../"><span>Gebaut von Skeison</span><span class="pfeil">→ skeison.de</span></a>
 
 <footer class="fuss wrap">
-  <nav class="fuss-links" aria-label="Rechtliches"><a href="../impressum/">Impressum</a><a href="../datenschutz/">Datenschutz</a></nav>
+  <nav class="fuss-links" aria-label="Rechtliches"><a href="../impressum/">Impressum</a><a href="../datenschutz/">Datenschutz</a><a href="#hilfe">Für Admins</a></nav>
   <p class="muted klein">Kein offizielles Minecraft-Produkt, nicht mit Mojang oder Microsoft verbunden.</p>
 </footer>
 
@@ -276,7 +384,24 @@
   </div>
 </dialog>
 
+<dialog class="pop pop-breit" id="bearbeiten-pop" aria-labelledby="bearbeiten-titel">
+  <div class="pop-in">
+    <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
+    <div class="pop-kopf ohne-ava"><div><h2 id="bearbeiten-titel">Seite bearbeiten</h2><p class="muted klein" id="bearbeiten-stand"></p></div></div>
+    <div class="chips ed-tabs" role="tablist" aria-label="Was bearbeiten?" id="ed-tabs"></div>
+    <div id="ed-inhalt"></div>
+    <p class="ed-fehler" id="ed-fehler" role="alert" hidden></p>
+    <div class="ed-fuss" id="ed-fuss">
+      <button type="button" class="btn" id="ed-speichern">Speichern</button>
+      <button type="button" class="btn ghost" data-close>Abbrechen</button>
+      <a class="klein" href="#hilfe" data-close>Hilfe</a>
+    </div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../shared/konto.js"></script>
 <script src="app.js"></script>
+<script src="bearbeiten.js"></script>
 </body>
 </html>

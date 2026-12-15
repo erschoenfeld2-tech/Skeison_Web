@@ -1,6 +1,9 @@
-// Malocha Craft 4: Bereiche per Anker, Status, Countdown, Ranglisten, Spieler-Popup. Liest nur data/*.json (siehe data/README.md).
+// Malochcraft 4: Bereiche per Anker, Status, Termine, Ranglisten, Spieler-Popup. Statistik/Status aus data/*.json (siehe data/README.md),
+// Termine, Regeln, Brett und Mods aus der Datenbank (supabase/malochcraft_bearbeiten.sql), Ersatz data/brett.json. Bearbeiten: bearbeiten.js.
 (function () {
   'use strict';
+  // Name des Servers: nur hier aendern (Titel, Kopf, Hero und alle [data-name] uebernehmen ihn)
+  var NAME = 'Malochcraft 4', SEITE = 'malochcraft-4';
   var ADRESSE = 'maloche-nummer-vier.g-portal.game';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -29,7 +32,7 @@
 
   // ---------- Adresse kopieren ----------
   var toastT;
-  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('zeigen'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('zeigen'); }, 1800); }
+  function toast(t) { var e = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (e.parentNode !== host) host.appendChild(e); e.textContent = t; e.classList.add('zeigen'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('zeigen'); }, 1800); }
   function kopiere(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
     return new Promise(function (ok, fail) {
@@ -66,37 +69,135 @@
     if (s.version) Array.prototype.forEach.call(document.querySelectorAll('[data-version]'), function (e) { e.textContent = s.version; });
   }).catch(function () { /* Fallback "Status unbekannt" bleibt stehen */ });
 
-  // ---------- Admin-Brett + Countdown ----------
-  var cdTimer;
-  function countdown(t) {
-    var box = $('nether-cd');
-    if (!t || !t.datum) { box.hidden = true; return; }
-    var ziel = new Date(t.datum + 'T' + (t.uhrzeit || '00:00') + ':00');
-    if (t.text) $('nether-titel').textContent = t.text;
-    $('nether-notiz').textContent = (t.uhrzeit ? 'Ab ' + t.uhrzeit + ' Uhr. ' : 'Uhrzeit folgt. ') + (t.notiz || '');
+  // ---------- Inhalte der Admins (Termine, Regeln, Brett, Mods) ----------
+  // Quelle: Datenbank (mc_seite_lesen, von den Admins ueber "Seite bearbeiten" gepflegt), Ersatz: data/brett.json
+  var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  var MC = window.MC = { seite: SEITE, inhalt: null, stand: null, quelle: null, toast: toast, el: el, vor: vor };
+  var cdTimer = {};
+  function zielZeit(t) { return t && t.datum ? new Date(t.datum + 'T' + (t.uhrzeit || '00:00') + ':00') : null; }
+  function datumText(t) { var d = zielZeit(t); return d ? TAGE[d.getDay()] + ', ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : ''; }
+  function termin(key, label, t) {
+    var card = $('termin-' + key), box = card.querySelector('.cd'), titel = card.querySelector('.t-titel'), notiz = card.querySelector('.t-notiz');
+    clearInterval(cdTimer[key]); t = t || {};
+    var offen = t.status === 'offen', versch = t.status === 'verschoben', ziel = zielZeit(t);
+    card.classList.toggle('gruen', offen || !!ziel);
+    card.querySelector('.kicker').textContent = offen ? label + ' · offen' : versch ? label + ' · verschoben' : ziel ? label + ' · Countdown' : label;
+    titel.textContent = offen ? 'Der ' + label + ' ist offen!' : versch ? label + (ziel ? ' verschoben auf ' + datumText(t) : ' verschoben, neuer Termin folgt') : ziel ? label + (key === 'end' ? '-Event am ' : ' öffnet ') + datumText(t) : (key === 'end' ? 'End: gemeinsames Event' : 'Nether: Termin folgt');
+    notiz.textContent = (!offen && ziel ? (t.uhrzeit ? 'Ab ' + t.uhrzeit + ' Uhr. ' : 'Uhrzeit folgt. ') : '') + (t.notiz || '');
+    box.textContent = ''; box.className = 'cd';
+    if (offen || !ziel) { box.hidden = true; return; }
+    box.hidden = false;
     function tick() {
       var ms = ziel - Date.now(); box.textContent = '';
-      if (ms <= 0) { box.className = 'cd offen'; box.textContent = 'Der Nether ist offen!'; clearInterval(cdTimer); return; }
+      if (ms <= 0) { box.className = 'cd offen'; box.textContent = 'Es geht los – sobald die Admins öffnen.'; clearInterval(cdTimer[key]); return; }
       var s = Math.floor(ms / 1000);
       [[Math.floor(s / 86400), 'Tage'], [Math.floor(s / 3600) % 24, 'Std'], [Math.floor(s / 60) % 60, 'Min'], [s % 60, 'Sek']].forEach(function (x) {
         var d = el('div'); d.appendChild(el('b', '', String(x[0]).padStart(2, '0'))); d.appendChild(el('span', '', x[1])); box.appendChild(d);
       });
     }
-    tick(); cdTimer = setInterval(tick, 1000);
+    tick(); cdTimer[key] = setInterval(tick, 1000);
   }
-  laden('brett.json').then(function (b) {
-    countdown(b.termine && b.termine.nether);
-    var e = b.termine && b.termine.end;
-    if (e) { if (e.text) $('end-titel').textContent = e.text; if (e.notiz) $('end-notiz').textContent = (e.datum ? new Date(e.datum).toLocaleDateString('de-DE') + '. ' : '') + e.notiz; }
+  // Text mit "mod-whitelist" verlinkt auf den Mod-Bereich (wie in Regel 3)
+  function mitLinks(text) {
+    var f = document.createDocumentFragment(), teile = String(text).split(/(mod-whitelist)/i);
+    teile.forEach(function (t, i) { if (i % 2) { var a = el('a', '', t); a.href = '#mods'; f.appendChild(a); } else if (t) f.appendChild(document.createTextNode(t)); });
+    return f;
+  }
+  function zeichneInhalt(x) {
+    x = x || {};
+    var tm = x.termine || {};
+    MC.inhalt = x;
+    termin('nether', 'Nether', tm.nether); termin('end', 'End', tm.end);
+    // Brett
     var ul = $('brett-liste'); ul.textContent = '';
-    (b.hinweise || []).slice().sort(function (a, c) { return (c.angepinnt ? 1 : 0) - (a.angepinnt ? 1 : 0) || String(c.datum).localeCompare(String(a.datum)); }).forEach(function (h) {
+    (x.hinweise || []).slice().sort(function (a, c) { return (c.angepinnt ? 1 : 0) - (a.angepinnt ? 1 : 0) || String(c.datum || '').localeCompare(String(a.datum || '')); }).forEach(function (h) {
       var li = el('li', h.angepinnt ? 'pin' : ''), h3 = el('h3');
       if (h.angepinnt) { var pi = el('span', 'pin-ic', '📌'); pi.setAttribute('aria-label', 'angepinnt'); h3.appendChild(pi); }
-      h3.appendChild(document.createTextNode(h.titel)); li.appendChild(h3); li.appendChild(el('p', 'muted', h.text));
-      li.appendChild(el('small', '', (h.von || 'Admins') + ' · ' + new Date(h.datum).toLocaleDateString('de-DE'))); ul.appendChild(li);
+      h3.appendChild(document.createTextNode(h.titel || '')); li.appendChild(h3); if (h.text) li.appendChild(el('p', 'muted', h.text));
+      li.appendChild(el('small', '', (h.von || 'Admins') + (h.datum ? ' · ' + new Date(h.datum).toLocaleDateString('de-DE') : ''))); ul.appendChild(li);
     });
     if (!ul.children.length) ul.appendChild(el('li', 'muted', 'Gerade keine Hinweise.'));
-  }).catch(function () { countdown({ datum: '2026-12-16', notiz: 'Termin kann verlegt werden.' }); $('brett-liste').innerHTML = '<li class="muted">Hinweise konnten nicht geladen werden.</li>'; });
+    // Regeln
+    if (x.regeln && x.regeln.length) {
+      var ol = $('regeln-liste'); ol.textContent = '';
+      x.regeln.forEach(function (r, i) {
+        var li = el('li', 'karte'); li.appendChild(el('h2', '', (i + 1) + '. ' + (r.titel || '')));
+        var u = el('ul'); (r.punkte || []).forEach(function (p) { var pl = el('li'); pl.appendChild(mitLinks(p)); u.appendChild(pl); });
+        li.appendChild(u); ol.appendChild(li);
+      });
+    }
+    // Mods
+    if (x.mods && x.mods.length) {
+      var ml = $('mods-liste'); ml.textContent = '';
+      x.mods.forEach(function (m) { var li = el('li', 'karte'); li.appendChild(el('b', '', m.name || '')); if (m.text) li.appendChild(el('span', 'muted', m.text)); ml.appendChild(li); });
+    }
+    // Handbuch: jede Zeile ein Absatz
+    if (x.handbuch && x.handbuch.length) {
+      var hb = $('handbuch-liste'); hb.textContent = '';
+      x.handbuch.forEach(function (k, i) {
+        var d = el('details', 'karte'); if (!i) d.open = true; d.appendChild(el('summary', '', k.titel || ''));
+        String(k.text || '').split('\n').filter(function (z) { return z.trim(); }).forEach(function (z) { var p = el('p'); p.appendChild(mitLinks(z)); d.appendChild(p); });
+        hb.appendChild(d);
+      });
+    }
+    if (x.handbuchEntwurf != null) $('handbuch-entwurf').hidden = !x.handbuchEntwurf;
+    if (x.modsHinweis != null) { $('mods-hinweis').textContent = x.modsHinweis; $('mods-hinweis').hidden = !x.modsHinweis; }
+  }
+  MC.zeichne = zeichneInhalt;
+  // Erst die Datei (schnell, auch ohne Netz zur Datenbank), dann die Datenbank
+  var ausDb = false;
+  laden('brett.json').then(function (b) { if (!ausDb) { MC.quelle = 'datei'; zeichneInhalt(b); } })
+    .catch(function () { if (!ausDb) zeichneInhalt({ termine: { nether: { status: 'geplant', datum: '2026-12-16', notiz: 'Termin kann verlegt werden.' } } }); });
+  MC.neuLaden = function () {
+    if (!window.SkKonto) return Promise.reject(new Error('konto'));
+    return SkKonto.api().then(function (A) { return A.pub('mc_seite_lesen', { p_seite: SEITE }); }).then(function (r) {
+      if (!r || !r.inhalt) return null;
+      ausDb = true; MC.quelle = 'db'; MC.stand = r.geaendert_am; zeichneInhalt(r.inhalt); return r;
+    });
+  };
+  MC.neuLaden().catch(function () { /* Datenbank nicht erreichbar: Datei bleibt */ });
+
+// ---------- Name ----------
+  (function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-name]'), function (e) { e.textContent = NAME; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-name-gross]'), function (e) {
+      // Letztes Wort (die Nummer) als gelbes Abzeichen: "Malochcraft" + "4"
+      var m = NAME.match(/^(.*\S)\s+(\S+)$/); e.textContent = '';
+      if (m) { e.appendChild(document.createTextNode(m[1] + ' ')); e.appendChild(el('span', 'nummer', m[2])); } else e.textContent = NAME;
+    });
+    document.title = NAME + ' · Minecraft-Vanilla-Server';
+    var og = document.querySelector('meta[property="og:title"]'); if (og) og.content = NAME;
+  })();
+
+  // ---------- Anmeldung und Rechte ----------
+  var kk = $('konto-knopf');
+  MC.rechte = { bearbeiten: false, admin: false };
+  function rechtePruefen(profil) {
+    var u = window.SkKonto && SkKonto.user();
+    kk.textContent = u ? (profil && profil.name ? profil.name : 'Konto') : 'Anmelden';
+    kk.setAttribute('data-skk-open', u ? 'konto' : 'login');
+    kk.classList.toggle('an', !!u);
+    zeigeCode();
+    if (!u) { MC.rechte = { bearbeiten: false, admin: false }; $('bearbeiten-leiste').hidden = true; document.dispatchEvent(new CustomEvent('mc:rechte')); return; }
+    SkKonto.api().then(function (A) { return A.rpc('mc_meine_rechte', { p_seite: SEITE }); }).then(function (r) {
+      MC.rechte = r || { bearbeiten: false };
+      $('bearbeiten-leiste').hidden = !MC.rechte.bearbeiten;
+      document.dispatchEvent(new CustomEvent('mc:rechte'));
+    }).catch(function () { $('bearbeiten-leiste').hidden = true; });
+  }
+  // Freundescode im Hilfe-Bereich (zum Freischalten an Eric schicken)
+  function zeigeCode() {
+    var box = $('mein-code'), u = window.SkKonto && SkKonto.user(), x = window.SkKonto && SkKonto.extra && SkKonto.extra();
+    if (!u || !x || !x.code) { box.hidden = !u; if (u) { $('mein-code-wert').textContent = '…'; setTimeout(zeigeCode, 800); } return; }
+    box.hidden = false; $('mein-code-wert').textContent = '#' + x.code;
+    $('mein-code-text').textContent = MC.rechte.bearbeiten ? 'Du bist schon freigeschaltet. Oben in der grünen Leiste geht es zum Bearbeiten.'
+      : 'Schick diesen Code an Eric (Skeison), dann schaltet er dich zum Bearbeiten frei.';
+  }
+  $('mein-code-kopieren').addEventListener('click', function () {
+    var x = SkKonto.extra(); if (x && x.code) kopiere(x.code).then(function () { toast('Code kopiert'); });
+  });
+  document.addEventListener('sk:konto', function (e) { rechtePruefen(e.detail); });
+  document.addEventListener('mc:rechte', zeigeCode);
 
   // ---------- Ticker ----------
   laden('ticker.json').then(function (t) {

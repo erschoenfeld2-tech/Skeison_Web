@@ -19,7 +19,7 @@ const SEITEN = [
   { pfad: '3d/', name: '3D-Druck' },
   { pfad: 'cobblemon/', name: 'Cobblemon' },
   { pfad: 'cobblemon/handbuch/', name: 'Cobblemon-Handbuch' },
-  { pfad: 'malocha-craft/', name: 'Malocha Craft 4' },
+  { pfad: 'malocha-craft/', name: 'Malochcraft 4' },
 ];
 const LESEN_ERLAUBT = /^https:\/\/(raw\.githubusercontent\.com|api\.github\.com|valorant-api\.com|media\.valorant-api\.com|cdn\.jsdelivr\.net)\//;
 

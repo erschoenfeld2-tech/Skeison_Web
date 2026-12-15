@@ -1,12 +1,156 @@
 {
+  "hinweis": "Startinhalt/Ersatz, falls die Datenbank nicht erreichbar ist. Die Admins aendern die Seite ueber \"Seite bearbeiten\" (supabase/malochcraft_bearbeiten.sql).",
   "termine": {
-    "nether": { "datum": "2026-12-16", "uhrzeit": null, "text": "Nether öffnet Mittwoch, 16.12.", "notiz": "Termin kann verlegt werden." },
-    "end": { "datum": null, "text": "End: gemeinsames Event", "notiz": "Termin folgt. Wer das End vorher betritt, wird sofort gebannt." }
+    "nether": {
+      "status": "geplant",
+      "datum": "2026-12-16",
+      "uhrzeit": "",
+      "notiz": "Termin kann verlegt werden."
+    },
+    "end": {
+      "status": "geplant",
+      "datum": null,
+      "uhrzeit": "",
+      "notiz": "Gemeinsames Event, Termin folgt. Wer das End vorher betritt, wird sofort gebannt."
+    }
   },
+  "regeln": [
+    {
+      "titel": "Respektvoller Umgang",
+      "punkte": [
+        "Geht mit Respekt miteinander um, ernsthaft beleidigendes oder diskriminierendes Verhalten wird nicht geduldet;"
+      ]
+    },
+    {
+      "titel": "Griefing und PvP",
+      "punkte": [
+        "Das stehlen von Items, Mobs oder anderen Gütern ist verboten;",
+        "Das Töten anderer Spieler ist nur im Rahmen von Roleplay erlaubt und im Fall von Griefing strengstens verboten;"
+      ]
+    },
+    {
+      "titel": "Cheating",
+      "punkte": [
+        "Das verwenden von Cheats bzw. X-Ray ist strengstens verboten;",
+        "Es sind nur Mods erlaubt, die in mod-whitelist genannt sind, falls ihr eine andere verwenden wollt, schreibt gerne einem der Admins (Krötenboss);"
+      ]
+    },
+    {
+      "titel": "Weiteres",
+      "punkte": [
+        "Bitte nicht zu weit vom Spawn entfernt bauen (maximal ca. 4500 Blöcke als Richtwert)",
+        "Bitte die Bäume vollständig abbauen;",
+        "Der Nether wird am Mittwoch geöffnet (Termin kann ggf. verlegt werden);",
+        "Das End wird als gemeinsames Event betreten, wird noch terminiert, wer es vorher betritt wird sofort gebannt"
+      ]
+    }
+  ],
   "hinweise": [
-    { "titel": "Nether-Öffnung am Mittwoch", "text": "Der Nether wird am Mittwoch, 16.12., geöffnet. Der Termin kann ggf. verlegt werden – achtet auf den Discord.", "datum": "2026-12-14", "von": "Admins", "angepinnt": true },
-    { "titel": "Das End ist ein gemeinsames Event", "text": "Wir betreten das End zusammen. Der Termin wird noch festgelegt. Wer vorher reingeht, wird sofort gebannt.", "datum": "2026-12-14", "von": "Admins", "angepinnt": true },
-    { "titel": "Client-Mods: nur aus der Liste", "text": "Erlaubt sind nur die Mods aus der Mod-Whitelist. Für alles andere vorher Krötenboss fragen.", "datum": "2026-12-15", "von": "Krötenboss", "angepinnt": true },
-    { "titel": "Bäume bitte ganz abbauen", "text": "Keine schwebenden Baumkronen in der Landschaft. Danke!", "datum": "2026-12-13", "von": "Admins", "angepinnt": false }
-  ]
+    {
+      "titel": "Nether-Öffnung am Mittwoch",
+      "text": "Der Nether wird am Mittwoch, 16.12., geöffnet. Der Termin kann ggf. verlegt werden.",
+      "datum": "2026-12-14",
+      "von": "Admins",
+      "angepinnt": true
+    },
+    {
+      "titel": "Das End ist ein gemeinsames Event",
+      "text": "Wir betreten das End zusammen. Der Termin wird noch festgelegt. Wer vorher reingeht, wird sofort gebannt.",
+      "datum": "2026-12-14",
+      "von": "Admins",
+      "angepinnt": true
+    },
+    {
+      "titel": "Client-Mods: nur aus der Liste",
+      "text": "Erlaubt sind nur die Mods aus der Mod-Whitelist. Für alles andere vorher Krötenboss fragen.",
+      "datum": "2026-12-15",
+      "von": "Krötenboss",
+      "angepinnt": true
+    },
+    {
+      "titel": "Bäume bitte ganz abbauen",
+      "text": "Keine schwebenden Baumkronen in der Landschaft. Danke!",
+      "datum": "2026-12-13",
+      "von": "Admins",
+      "angepinnt": false
+    }
+  ],
+  "mods": [
+    {
+      "name": "Xaero's Minimap",
+      "text": "Minikarte am Bildschirmrand"
+    },
+    {
+      "name": "Xaero's Worldmap",
+      "text": "Große Weltkarte zum Aufklappen"
+    },
+    {
+      "name": "Sodium (+ Shader Support)",
+      "text": "Mehr FPS, mit Shader-Unterstützung"
+    },
+    {
+      "name": "Mouse Tweaks",
+      "text": "Schneller Items im Inventar verschieben"
+    },
+    {
+      "name": "Distant Horizons / Bobby",
+      "text": "Größere Sichtweite"
+    },
+    {
+      "name": "Appleskin",
+      "text": "Zeigt Sättigung beim Essen"
+    },
+    {
+      "name": "Zoom Mod",
+      "text": "Heranzoomen per Taste"
+    },
+    {
+      "name": "Fullbright",
+      "text": "Hellere Darstellung bei Dunkelheit"
+    },
+    {
+      "name": "Controlling",
+      "text": "Tastenbelegung durchsuchen"
+    },
+    {
+      "name": "Just Enough Items",
+      "text": "Rezepte nachschlagen (JEI)"
+    },
+    {
+      "name": "Shader",
+      "text": "Shaderpacks für schönere Grafik"
+    },
+    {
+      "name": "Jade",
+      "text": "Zeigt an, worauf ihr schaut"
+    },
+    {
+      "name": "Litematica",
+      "text": "Baupläne als Vorlage einblenden"
+    }
+  ],
+  "modsHinweis": "Andere Mods nur nach Rückfrage bei den Admins (Krötenboss).",
+  "handbuch": [
+    {
+      "titel": "Verbinden mit der Java Edition",
+      "text": "Minecraft Java Edition in der Version des Servers starten.\nMehrspieler → Server hinzufügen.\nAls Adresse maloche-nummer-vier.g-portal.game eintragen, fertig.\nBedrock (Handy, Konsole) wird nicht unterstützt."
+    },
+    {
+      "titel": "Spawn und Wege",
+      "text": "Platzhalter: Wo der Spawn liegt, welche Wege es gibt und wie man zu den anderen findet."
+    },
+    {
+      "titel": "Wo darf ich bauen?",
+      "text": "Baut bitte nicht zu weit vom Spawn entfernt: maximal ca. 4500 Blöcke als Richtwert. Bäume vollständig abbauen.\nPlatzhalter: Karte mit Bereichen folgt."
+    },
+    {
+      "titel": "Nether- und End-Termine",
+      "text": "Die aktuellen Termine stehen immer auf der Startseite. Das End betreten wir als gemeinsames Event. Wer vorher reingeht, wird sofort gebannt."
+    },
+    {
+      "titel": "Häufige Fragen",
+      "text": "Brauche ich Mods? Nein. Ein paar Client-Mods sind erlaubt, siehe „Erlaubte Mods“.\nWer sind die Admins? Krötenboss und Team, erreichbar im Discord.\nGibt es PvP? Nur im Rahmen von Roleplay, siehe Regeln."
+    }
+  ],
+  "handbuchEntwurf": true
 }
