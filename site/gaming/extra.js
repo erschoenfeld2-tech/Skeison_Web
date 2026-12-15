@@ -305,9 +305,69 @@
     return { key: key, title: g.name, sub: hours ? U.fmtH(hours) : g.platform || 'Eigenes Spiel', color: colorOf(g), word: g.name.toUpperCase(),
       short: g.name.split(/[\s:-]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || g.name.slice(0, 2).toUpperCase() };
   }
+  // ---------------------------------------------------------------- Genshin Impact (HoYoverse-Konto, Enka-Schaufenster ueber gp-sync)
+  var GI_COLOR = { Pyro: '#ef7938', Hydro: '#4cc2f1', Anemo: '#74c2a8', Electro: '#af8ee6', Dendro: '#a5c83b', Kryo: '#9fd6e3', Geo: '#f9b53a' };
+  var GI_ERR = { not_found: 'Zu dieser UID gibt es kein öffentliches Schaufenster. Im Spiel unter Profil → Schaufenster Figuren zeigen und „Charakterdetails anzeigen“ aktivieren.',
+    rate_limited: 'Enka.Network bremst gerade. Später lädt es von selbst neu.', bad_handle: 'Die UID hat nicht das richtige Format (9 oder 10 Ziffern).' };
+  function giPanel(v) {
+    var list = v.giList || []; if (!list.length) return null;
+    var c = list[Math.max(0, Math.min(v.giSel || 0, list.length - 1))], d = c.data;
+    var p = $('p-gi');
+    if (!p) {
+      p = el('article', 'panel panel-custom panel-gi'); p.id = 'p-gi'; p.setAttribute('data-game', 'gi'); p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-gi'); p.hidden = true;
+      $('p-team').before(p);
+    }
+    p.textContent = ''; p.style.setProperty('--lc', '#4fc3f7');
+    var chars = (d && d.chars) || [], top = chars[0];
+    // Figur: erste Figur im Schaufenster, sonst das Zeichen
+    var fig = el('div', 'fig'); fig.setAttribute('data-fig', 'genshin');
+    if (top && U.safe(top.icon)) {
+      var card = el('figure', 'hero-card in gi-hero'), im = el('img'); im.alt = top.name || ''; im.src = top.icon; card.style.setProperty('--gc', GI_COLOR[top.element] || '#4fc3f7');
+      im.onerror = function () { card.replaceWith(Object.assign(el('div', 'custom-ph l-mark', 'GI'), { ariaHidden: 'true' })); };
+      card.appendChild(im); fig.appendChild(card);
+    } else { var mark = el('div', 'custom-ph l-mark', 'GI'); mark.setAttribute('aria-hidden', 'true'); fig.appendChild(mark); }
+    var fn = el('p', 'fig-name'); fn.appendChild(el('b', '', d ? d.name || 'Reisende(r)' : 'Genshin Impact'));
+    fn.appendChild(el('span', '', d ? 'Abenteuerrang ' + d.ar + (d.worldLevel ? ' · Welt-Stufe ' + d.worldLevel : '') : 'HoYoverse')); fig.appendChild(fn);
+    p.appendChild(fig);
+    var info = el('div', 'info'), head = el('div', 'info-head'), h2 = el('h2');
+    h2.appendChild(U.accBadge({ short: 'GI', color: '#4fc3f7', name: 'Genshin Impact' })); h2.appendChild(document.createTextNode(' Genshin Impact')); head.appendChild(h2);
+    if (d && U.safe(d.url)) { var a = U.ext(el('a', 'more-link', 'Enka '), d.url); a.appendChild(el('span', 'arr', '↗')); head.appendChild(a); }
+    info.appendChild(head);
+    var tabs = el('div', 'subtabs'); tabs.id = 'ct-gi'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Genshin Impact: Ansicht'); tabs.hidden = true;
+    var pages = el('div', 'pages'); pages.id = 'cp-gi';
+    info.appendChild(tabs); info.appendChild(pages); p.appendChild(info);
+    var over = el('div');
+    if (d) {
+      var dl = el('dl', 'stats');
+      dl.appendChild(U.stat('Abenteuerrang', d.ar || 0, d.worldLevel ? 'Welt-Stufe ' + d.worldLevel : ''));
+      if (d.achievements) dl.appendChild(U.stat('Erfolge', d.achievements));
+      if (d.abyss) dl.appendChild(U.stat('Spirale des Abgrunds', d.abyss, 'Etage–Kammer'));
+      if (d.theater) dl.appendChild(U.stat('Theater', 'Akt ' + d.theater));
+      if (d.friendship10) dl.appendChild(U.stat('Freundschaft 10', d.friendship10, d.friendship10 === 1 ? 'Figur' : 'Figuren'));
+      over.appendChild(dl);
+      if (d.signature) over.appendChild(el('p', 'muted gi-sig', '„' + d.signature + '“'));
+      over.appendChild(el('p', 'muted val-note', 'Öffentliches Schaufenster aus dem Spiel, abgerufen über Enka.Network (inoffiziell). Spielzeit gibt es dort nicht. Genshin Impact ist eine Marke von HoYoverse.'));
+    } else if (c.state === 'error') over.appendChild(U.emptyPage('Genshin-Daten gerade nicht verfügbar', GI_ERR[c.error] || 'Bitte später noch einmal vorbeischauen.', U.editLink('Konto prüfen', 'konten')));
+    else over.appendChild(U.emptyPage('', 'Genshin-Daten werden geladen …'));
+    var cg = null;
+    if (chars.length) {
+      cg = el('div', 'gi-chars');
+      chars.forEach(function (x, n) {
+        var f = el('figure', 'gi-char s' + (x.stars || 4)); f.style.setProperty('--gc', GI_COLOR[x.element] || '#8395a7'); f.style.setProperty('--i', Math.min(n, 12));
+        var im = el('div', 'im'); if (U.safe(x.icon)) { var i = el('img'); i.src = x.icon; i.alt = ''; i.loading = 'lazy'; i.onerror = function () { i.replaceWith(el('span', 'game-ph', String(x.name || '?').slice(0, 2))); }; im.appendChild(i); }
+        else im.appendChild(el('span', 'game-ph', String(x.name || '?').slice(0, 2)));
+        f.appendChild(im);
+        var cap = el('figcaption'); cap.appendChild(el('b', '', x.name || 'Figur')); cap.appendChild(el('span', '', ['Stufe ' + x.level, x.element, x.stars ? x.stars + '★' : ''].filter(Boolean).join(' · '))); f.appendChild(cap);
+        cg.appendChild(f);
+      });
+    }
+    U.setPages(tabs.id, pages.id, [{ id: 'over', title: 'Überblick', node: over }, { id: 'chars', title: 'Figuren', node: cg, count: chars.length || null }]);
+    return { key: 'gi', title: 'Genshin', sub: d ? 'AR ' + d.ar + (d.achievements ? ' · ' + nf.format(d.achievements) + ' Erfolge' : '') : 'Genshin Impact', color: '#4fc3f7', word: 'GENSHIN', short: 'GI' };
+  }
   function renderCustom(v) {
     var want = {}, out = [];
     (v.custom || []).forEach(function (g) { if (g && g.id) { want['p-c-' + g.id] = 1; out.push(customPanel(g, v)); } });
+    var gi = giPanel(v); if (gi) { want['p-gi'] = 1; out.push(gi); }
     Array.prototype.forEach.call(document.querySelectorAll('.panel-custom'), function (p) { if (!want[p.id]) p.remove(); });
     G.customTabs = out;
   }

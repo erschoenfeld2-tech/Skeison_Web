@@ -255,7 +255,9 @@
     var lay = (p.profile && p.profile.layout) || {}, hidden = lay.hidden || [], sec = p.sections || {};
     // Fortnite nur mit Epic-Konto oder ausgewaehlter Kosmetik
     var hasFn = (p.accounts || []).some(function (a) { return /^epic(-\d+)?$/.test(a.kind); }) || (p.fn_items || []).length > 0;
-    var all = ['val'].concat(hasFn ? ['fn'] : []).concat(['steam', 'mc', 'stats']).concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['rb', 'team']);
+    // Genshin Impact (Enka-Schaufenster ueber gp-sync) mit HoYoverse-Konto fuer Genshin
+    var hasGi = (p.accounts || []).some(function (a) { return /^hoyoverse(-\d+)?$/.test(a.kind) && ((a.extra || {}).game || 'genshin') === 'genshin'; });
+    var all = ['val'].concat(hasFn ? ['fn'] : []).concat(hasGi ? ['gi'] : []).concat(['steam', 'mc', 'stats']).concat((p.custom || []).map(function (g) { return 'c-' + g.id; })).concat(['rb', 'team']);
     var order = (lay.tabs || []).filter(function (k) { return all.indexOf(k) >= 0; });
     all.forEach(function (k) {
       if (order.indexOf(k) >= 0) return;
@@ -288,6 +290,10 @@
       return { label: lab(a, i, fns.length), fn: d ? d : e ? { message: FN_ERR[e] || null } : null,
         state: d ? 'ok' : e === 'not_configured' ? 'setup' : e === 'fn_private' ? 'private' : e ? 'error' : 'loading' };
     });
+    var gis = of('hoyoverse').filter(function (a) { return ((a.extra || {}).game || 'genshin') === 'genshin'; }), giList = gis.map(function (a, i) {
+      var d = data(a.kind), e = err(a.kind);
+      return { label: lab(a, i, gis.length), data: d, error: e, state: d ? 'ok' : e ? 'error' : 'loading' };
+    });
     var gl = (pr.layout && pr.layout.g) || {};
     var sts = of('steam'), steamList = sts.map(function (a, i) { var d = data(a.kind); return { label: lab(a, i, sts.length), steam: d, state: d ? 'ok' : err(a.kind) ? 'error' : 'loading' }; });
     var mcs = of('minecraft'), skins = (p.mc_skins || []).map(function (s) { return { id: s.id, name: s.name, src: s.png, model: s.model }; });
@@ -306,6 +312,7 @@
       demo: false, mine: p.mine, owner: p.owner, tagline: pr.tagline, tier: p.tier, sections: sec, badge: badge,
       agent: null, valList: valList, val: null, valState: vals.length ? 'loading' : 'none', valSel: 0,
       valSkins: (p.val_items || []).length ? 'loading' : null,
+      giList: giList, giSel: 0,
       fnList: fnList, fnState: fns.length ? 'loading' : 'none', fnSel: 0, fnSkins: (p.fn_items || []).length ? 'loading' : null,
       valCard: (gl.val && /^[0-9a-f-]{36}$/i.test(gl.val.card || '')) ? gl.val.card : '',
       fnCfg: gl.fn || {}, tiles: { val: (gl.val || {}).tiles || null, fn: (gl.fn || {}).tiles || null },

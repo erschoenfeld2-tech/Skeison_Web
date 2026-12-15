@@ -27,7 +27,7 @@ const STEAM_KEY = Deno.env.get('STEAM_API_KEY') ?? '';
 const FORTNITE_KEY = Deno.env.get('FORTNITE_API_KEY') ?? '';
 const TTL = 6 * 3600e3, FORCE_GAP = 5 * 60e3, RETRY_GAP = 30 * 60e3;
 const MEDIA = 'https://media.valorant-api.com', TIER_SET = '03621f52-342b-cf4e-4f86-9350a49c6d04';
-const LIVE = ['valorant', 'steam', 'minecraft', 'discord', 'epic'];
+const LIVE = ['valorant', 'steam', 'minecraft', 'discord', 'epic', 'hoyoverse'];
 // Zweitkonten heissen <art>-2 bis <art>-5
 const baseKind = (k: string) => String(k || '').replace(/-[2-5]$/, '');
 
@@ -355,6 +355,42 @@ async function fortnite(handle: string, extra: any, full = false) {
     battlePass: bp && bp.level != null ? { level: num(bp.level), progress: num(bp.progress) } : null,
     lifetime: fnModes(life && life.stats), season: season ? fnModes(season.stats) : null, source: 'fortnite-api.com' };
 }
+// ---------------------------------------------------------------- Genshin Impact (enka.network, ohne Schluessel)
+// HoYoverse-Konto mit Spiel "genshin" (gp_accounts.extra.game, Standard genshin): oeffentliches Schaufenster des Spielers
+// (Abenteuerrang, Welt-Stufe, Erfolge, Abyss, bis 12 gezeigte Figuren mit Stufe). Spielzeit gibt es dort nicht.
+// Namen und Bilder der Figuren aus den Store-Dateien von Enka (GitHub), einmal je Tag und Instanz geladen.
+const ENKA_STORE = 'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/';
+// deno-lint-ignore no-explicit-any
+let enkaChars: any = null, enkaNames: Record<string, string> = {}, enkaAt = 0;
+async function enkaStore() {
+  if (enkaChars && Date.now() - enkaAt < 24 * 3600e3) return;
+  const [c, l] = await Promise.all([getJson(ENKA_STORE + 'characters.json'), getJson(ENKA_STORE + 'loc.json')]);
+  enkaChars = c || {}; enkaNames = (l && (l.de || l.en)) || {}; enkaAt = Date.now();
+}
+const GI_ELEMENT: Record<string, string> = { Fire: 'Pyro', Water: 'Hydro', Wind: 'Anemo', Electric: 'Electro', Grass: 'Dendro', Ice: 'Kryo', Rock: 'Geo' };
+function giChar(id: number, level: number) {
+  // Reisende(r) hat je Element eigene Schluessel (10000005-504): den ersten nehmen
+  const key = enkaChars[String(id)] ? String(id) : Object.keys(enkaChars).find((k) => k.startsWith(id + '-')) || '';
+  const c = enkaChars[key] || {}, side = String(c.SideIconName || '');
+  return { id, level: num(level), name: enkaNames[String(c.NameTextMapHash)] || '', element: GI_ELEMENT[c.Element] || '',
+    stars: c.QualityType === 'QUALITY_ORANGE' || c.QualityType === 'QUALITY_ORANGE_SP' ? 5 : 4,
+    icon: side ? 'https://enka.network/ui/' + side.replace('_Side_', '_') + '.png' : '' };
+}
+async function genshin(handle: string, extra: any) {
+  const uid = handle.trim(), game = String(extra?.game || 'genshin');
+  if (game !== 'genshin') throw new Fail('not_supported');
+  if (!/^\d{9,10}$/.test(uid)) throw new Fail('bad_handle');
+  const d = await getJson(`https://enka.network/api/uid/${uid}/?info`);
+  const p = d?.playerInfo; if (!p) throw new Fail('not_found');
+  await enkaStore().catch(() => null);
+  const chars = (p.showAvatarInfoList || []).slice(0, 12).map((a: { avatarId: number; level: number }) => giChar(num(a.avatarId), a.level));
+  const pic = p.profilePicture?.avatarId ? giChar(num(p.profilePicture.avatarId), 0).icon : '';
+  return { game: 'genshin', uid, name: String(p.nickname || '').slice(0, 40), ar: num(p.level), worldLevel: num(p.worldLevel), signature: String(p.signature || '').slice(0, 120),
+    achievements: num(p.finishAchievementNum), abyss: p.towerFloorIndex ? p.towerFloorIndex + '-' + num(p.towerLevelIndex) : '',
+    theater: p.theaterActIndex ? num(p.theaterActIndex) : null, friendship10: num(p.fetterCount), chars, icon: pic,
+    url: 'https://enka.network/u/' + uid + '/', source: 'enka.network' };
+}
+
 // ---------------------------------------------------------------- Discord (Einladung)
 async function discord(handle: string) {
   const code = (handle.trim().match(/(?:discord(?:app)?\.(?:gg|com)\/(?:invite\/)?)?([A-Za-z0-9-]{2,32})\/?$/) || [])[1];
@@ -376,6 +412,7 @@ function load(kind: string, handle: string, extra: any, full = false) {
   if (kind === 'mcserver') return mcserver(handle);
   if (kind === 'discord') return discord(handle);
   if (kind === 'epic' || kind === 'fortnite') return fortnite(handle, extra, full);
+  if (kind === 'hoyoverse') return genshin(handle, extra);
   throw new Fail('bad_kind');
 }
 
@@ -444,7 +481,8 @@ Deno.serve(async (req: Request) => {
       ]);
       // deno-lint-ignore no-explicit-any
       const jobs: { kind: string; handle: string; extra: any }[] = accs
-        .filter((a) => LIVE.includes(baseKind(a.kind)) && (baseKind(a.kind) !== 'discord' || /discord(?:app)?\.(?:gg|com)\//i.test(a.handle)))   // Discord nur mit Einladung
+        .filter((a) => LIVE.includes(baseKind(a.kind)) && (baseKind(a.kind) !== 'discord' || /discord(?:app)?\.(?:gg|com)\//i.test(a.handle))   // Discord nur mit Einladung
+          && (baseKind(a.kind) !== 'hoyoverse' || String(a.extra?.game || 'genshin') === 'genshin'))                                     // HoYoverse: nur Genshin (Enka)
         .map((a) => ({ kind: a.kind, handle: a.handle, extra: a.extra }));
       if (profs[0]?.mc_server) jobs.push({ kind: 'mcserver', handle: profs[0].mc_server, extra: {} });
       // Zwischenstand mit allen Zeitstempeln
@@ -456,7 +494,8 @@ Deno.serve(async (req: Request) => {
       const sid = String(cache.steam?.data?.steamId || '');
       if (STEAM_KEY && /^7656\d{13}$/.test(sid)) customs.forEach((c) => { if (c.appid) jobs.push({ kind: 'ach:' + c.appid, handle: sid + '|' + c.appid, extra: {} }); });
       const ts = (v: unknown) => (v ? Date.parse(String(v)) : 0);
-      const keyOf = (j: { handle: string; extra: { region?: string } }) => j.handle.trim() + '|' + String(j.extra?.region || '');
+      // Spiel (HoYoverse) gehoert zum Schluessel; ohne game bleibt er wie bisher
+      const keyOf = (j: { handle: string; extra: { region?: string; game?: string } }) => j.handle.trim() + '|' + String(j.extra?.region || '') + (j.extra?.game ? '|' + j.extra.game : '');
       const due = jobs.filter((j) => {
         const c = cache[j.kind];
         if (!c) return true;
