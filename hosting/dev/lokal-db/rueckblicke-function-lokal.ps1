@@ -1,8 +1,8 @@
 # Prueft die Edge Function rb-auslesen gegen die lokale Supabase (NUR lokal).
-# Voraussetzung: Stack laeuft, rb_rueckblicke.sql eingespielt, in einem zweiten Fenster
-#   npx supabase@3.5.0 functions serve rb-auslesen                      (Phase "test": ohne Schluessel)
-#   npx supabase@3.5.0 functions serve rb-auslesen --env-file <datei>   (Phase "limit": ANTHROPIC_API_KEY=lokal-ungueltig)
-# Im Limit-Teil wird Claude nie aufgerufen: entweder ist das Limit voll (429) oder das Bild fehlt (400, Scan zurueck).
+# Voraussetzung: Stack laeuft, rb_rueckblicke.sql und rb_worker.sql eingespielt, in einem zweiten Fenster
+#   npx supabase@3.5.0 functions serve rb-auslesen --env-file <datei mit RB_TESTMODUS=1>   (Phase "test")
+#   npx supabase@3.5.0 functions serve rb-auslesen                                        (Phase "limit": Warteschlange)
+# Im Limit-Teil liest niemand aus: der Worker wird nur per Lebenszeichen in rb_worker vorgetaeuscht.
 #   .\rueckblicke-function-lokal.ps1 -Phase test
 #   .\rueckblicke-function-lokal.ps1 -Phase limit
 param([ValidateSet('test', 'limit')][string]$Phase = 'test')
@@ -11,7 +11,9 @@ $env:Path += ';C:\Program Files\nodejs;C:\Program Files\Docker\Docker\resources\
 $repo = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 Set-Location $repo
 $ErrorActionPreference = 'Continue'   # die CLI schreibt Hinweise nach stderr
-$st = (& 'C:\Program Files\nodejs\npx.cmd' --yes supabase@3.5.0 status -o json 2>$null | Out-String) | ConvertFrom-Json
+$wd = if ($env:SUPABASE_WORKDIR) { @('--workdir', $env:SUPABASE_WORKDIR) } else { @() }   # Ordner mit supabase/config.toml des laufenden Stacks
+$npx = if (Test-Path 'C:\Program Files\nodejs\npx.cmd') { 'C:\Program Files\nodejs\npx.cmd' } else { 'npx' }
+$st = (& $npx --yes supabase@3.5.0 status -o json @wd 2>$null | Out-String) | ConvertFrom-Json
 $ErrorActionPreference = 'Stop'
 $api = $st.API_URL; $anon = $st.ANON_KEY; $svc = $st.SERVICE_ROLE_KEY
 $fehler = 0
@@ -78,18 +80,36 @@ if ($Phase -eq 'test') {
 }
 
 if ($Phase -eq 'limit') {
-  # ------------------------------------------------------------ Limit 10 je Kalenderjahr
+  # ------------------------------------------------------------ Warteschlange (Worker per Lebenszeichen vorgetaeuscht)
+  Invoke-Sql "delete from public.rb_worker; delete from public.rb_auftrag where user_id = '$eric';" | Out-Null
   $r = Invoke-Fn $tok @{ pfade = @($p1) }
-  Test-Ok ($r.status -eq 400 -and $r.body.error -eq 'not_found') 'Bild fehlt: 400 not_found (Claude wird nicht gefragt)'
-  Test-Ok ([int](Invoke-Sql "select count(*) from public.rb_scan where user_id = '$eric'") -eq 0) 'Bild fehlt: Scan zurueckgegeben'
+  Test-Ok ($r.status -eq 503 -and $r.body.error -eq 'offline') 'Worker aus: 503 offline'
+  Test-Ok ([int](Invoke-Sql "select count(*) from public.rb_scan where user_id = '$eric'") -eq 0) 'Worker aus: kein Scan gebucht'
+  Invoke-Sql "insert into public.rb_worker (id, gesehen) values (1, now() - interval '5 minutes')" | Out-Null
+  Test-Ok ((Invoke-Fn $tok @{ pfade = @($p1) }).body.error -eq 'offline') 'Lebenszeichen 5 min alt: offline'
+  Invoke-Sql "update public.rb_worker set gesehen = now()" | Out-Null
+  $r = Invoke-Fn $tok @{ pfade = @($p1) }
+  Test-Ok ($r.status -eq 200 -and $r.body.ok -and $r.body.auftrag -match '^[0-9a-f-]{36}$' -and $r.body.scans.genutzt -eq 1) 'Worker da: Auftrag angelegt, Scan gebucht (1 von 10)'
+  Test-Ok ((Invoke-Sql "select status || ':' || array_length(pfade, 1) from public.rb_auftrag where id = '$($r.body.auftrag)'") -eq 'wartet:1') 'Auftrag wartet mit dem Bildpfad'
+  # Worker scheitert am Dienst -> Scan zurueck; bei Ablehnung bleibt er
+  $j = Invoke-Sql "select public.rb_auftrag_holen()->>'id'"
+  Test-Ok ($j -eq $r.body.auftrag) 'Worker holt den Auftrag'
+  Invoke-Sql "select public.rb_auftrag_fertig('$j', null, 'upstream')" | Out-Null
+  Test-Ok ([int](Invoke-Sql "select count(*) from public.rb_scan where user_id = '$eric'") -eq 0) 'Dienst gestoert: Scan zurueckgegeben'
+  $r = Invoke-Fn $tok @{ pfade = @($p1) }; $j = Invoke-Sql "select public.rb_auftrag_holen()->>'id'"
+  Invoke-Sql "select public.rb_auftrag_fertig('$j', null, 'refusal')" | Out-Null
+  Test-Ok ([int](Invoke-Sql "select count(*) from public.rb_scan where user_id = '$eric'") -eq 1) 'Ablehnung: Scan bleibt gezaehlt'
+  Invoke-Sql "delete from public.rb_scan where user_id = '$eric'" | Out-Null
+
+  # ------------------------------------------------------------ Limit 10 je Kalenderjahr
   Invoke-Sql "insert into public.rb_scan (user_id, jahr) select '$eric', extract(year from now() at time zone 'Europe/Berlin')::int from generate_series(1, 10)" | Out-Null
   $r = Invoke-Fn $tok @{ pfade = @($p1) }
   Test-Ok ($r.status -eq 429 -and $r.body.error -eq 'scan_limit' -and $r.body.scans.genutzt -eq 10) 'zehn Scans genutzt: 429 scan_limit'
   Test-Ok ([int](Invoke-Sql "select count(*) from public.rb_scan where user_id = '$eric'") -eq 10) 'kein elfter Scan gebucht'
   Invoke-Sql "update public.rb_scan set jahr = jahr - 1 where user_id = '$eric'" | Out-Null
   $r = Invoke-Fn $tok @{ pfade = @($p1) }
-  Test-Ok ($r.status -eq 400 -and $r.body.error -eq 'not_found') 'neues Jahr: Scan wieder moeglich (bis zum fehlenden Bild)'
-  Invoke-Sql "delete from public.rb_scan where user_id = '$eric'" | Out-Null
+  Test-Ok ($r.status -eq 200 -and $r.body.auftrag) 'neues Jahr: Scan wieder moeglich'
+  Invoke-Sql "delete from public.rb_scan where user_id = '$eric'; delete from public.rb_auftrag where user_id = '$eric'; delete from public.rb_worker;" | Out-Null
 }
 
 if ($fehler) { throw "$fehler Pruefung(en) fehlgeschlagen" }
