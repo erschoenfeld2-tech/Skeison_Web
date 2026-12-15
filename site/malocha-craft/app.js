@@ -206,12 +206,12 @@
     var ul = $('ticker'), IC = { tod: '✝', advancement: '★', beitritt: '→' };
     (t.eintraege || []).slice(0, 8).forEach(function (e) {
       var li = el('li'), ic = el('span', 'ic ' + e.art, IC[e.art] || '•'); ic.setAttribute('aria-hidden', 'true');
-      li.appendChild(ic); li.appendChild(el('span', '', e.text)); var tm = el('time', '', vor(e.zeit)); tm.dateTime = e.zeit; li.appendChild(tm); ul.appendChild(li);
+      if (e.name) { var kk = ava(e.name); kk.appendChild(ic); li.appendChild(kk); } else li.appendChild(ic); li.appendChild(el('span', '', e.text)); var tm = el('time', '', vor(e.zeit)); tm.dateTime = e.zeit; li.appendChild(tm); ul.appendChild(li);
     });
   }
 
   // ---------- Statistik ----------
-  var MOB = { zombie: 'Zombie', skeleton: 'Skelett', creeper: 'Creeper', spider: 'Spinne', enderman: 'Enderman', drowned: 'Ertrunkener', witch: 'Hexe', slime: 'Schleim', phantom: 'Phantom', cow: 'Kuh', pig: 'Schwein', sheep: 'Schaf', chicken: 'Huhn', cod: 'Kabeljau', husk: 'Wüstenzombie', stray: 'Eiswanderer', pillager: 'Plünderer', blaze: 'Lohe', ghast: 'Ghast' };
+  var MOB = { zombie: 'Zombie', skeleton: 'Skelett', creeper: 'Creeper', spider: 'Spinne', enderman: 'Enderman', drowned: 'Ertrunkener', witch: 'Hexe', slime: 'Schleim', phantom: 'Phantom', cow: 'Kuh', pig: 'Schwein', sheep: 'Schaf', chicken: 'Huhn', cod: 'Kabeljau', husk: 'Wüstenzombie', stray: 'Eiswanderer', pillager: 'Plünderer', blaze: 'Lohe', ghast: 'Ghast', player: 'andere Spieler' };
   var BLOCK = { stone: 'Stein', deepslate: 'Tiefenschiefer', dirt: 'Erde', grass_block: 'Grasblock', oak_log: 'Eichenstamm', birch_log: 'Birkenstamm', spruce_log: 'Fichtenstamm', sand: 'Sand', gravel: 'Kies', andesite: 'Andesit', diorite: 'Diorit', granite: 'Granit', tuff: 'Tuffstein', coal_ore: 'Steinkohle', iron_ore: 'Eisenerz', deepslate_iron_ore: 'Tiefenschiefer-Eisenerz', copper_ore: 'Kupfererz', deepslate_diamond_ore: 'Tiefenschiefer-Diamanterz', diamond_ore: 'Diamanterz', deepslate_redstone_ore: 'Tiefenschiefer-Redstone-Erz', ancient_debris: 'Antiker Schrott' };
   var WERKZEUG = { netherite_pickaxe: 'Netheritspitzhacke', diamond_pickaxe: 'Diamantspitzhacke', iron_pickaxe: 'Eisenspitzhacke', stone_pickaxe: 'Steinspitzhacke', wooden_pickaxe: 'Holzspitzhacke', diamond_axe: 'Diamantaxt', iron_axe: 'Eisenaxt', stone_axe: 'Steinaxt', iron_shovel: 'Eisenschaufel', diamond_shovel: 'Diamantschaufel', diamond_sword: 'Diamantschwert', iron_sword: 'Eisenschwert', stone_sword: 'Steinschwert', iron_hoe: 'Eisenhacke', diamond_hoe: 'Diamanthacke', bow: 'Bogen', crossbow: 'Armbrust', trident: 'Dreizack', mace: 'Streitkolben' };
   var ADV_TITEL = { 'story/mine_stone': 'Steinzeit', 'story/upgrade_tools': 'Technologischer Fortschritt', 'story/smelt_iron': 'Metallurgie', 'story/obtain_armor': 'Zieh dich an', 'story/lava_bucket': 'Heiße Angelegenheit', 'story/iron_tools': 'Ist das nicht eine Eisenspitzhacke?', 'story/deflect_arrow': 'Heute nicht, danke', 'story/form_obsidian': 'Eiskübel-Herausforderung', 'story/mine_diamond': 'Diamanten!', 'story/enter_the_nether': 'Wir müssen tiefer gehen', 'story/shiny_gear': 'Bedecke mich mit Diamanten', 'story/enchant_item': 'Verzauberer', 'adventure/kill_a_mob': 'Monsterjäger', 'adventure/trade': 'Was für ein Geschäft!', 'adventure/sleep_in_bed': 'Süße Träume', 'adventure/shoot_arrow': 'Zielübung', 'adventure/adventuring_time': 'Abenteuerzeit', 'adventure/sniper_duel': 'Scharfschützenduell', 'husbandry/plant_seed': 'Ein kernige Angelegenheit', 'husbandry/breed_an_animal': 'Die Bienchen und die Blümchen', 'husbandry/tame_an_animal': 'Allerbeste Freunde', 'husbandry/fishy_business': 'Fischgeschäfte', 'husbandry/tactical_fishing': 'Taktisches Fischen', 'husbandry/root': 'Landwirtschaft' };
@@ -268,7 +268,14 @@
   function wertVon(k, p, z) { return k.id === 'adv' ? advAnzahl(p) : k.wert(zr(p, z)); }
 
   var FARBEN = ['#8fd14f', '#b5d94a', '#6fc06a', '#d6c64a', '#7fcf9a', '#a8c95a', '#5fb87a', '#c9e07a'];
-  function ava(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; var a = el('span', 'ava', name.charAt(0).toUpperCase()); a.style.background = FARBEN[h % FARBEN.length]; a.setAttribute('aria-hidden', 'true'); return a; }
+  // Spielerkopf: 8x8-Bild aus stats.json (vom Collector ueber die Mojang-API geholt), sonst Steve. Kein Fremddienst im Browser.
+  var KOEPFE = {};
+  function ava(p) {
+    var name = typeof p === 'string' ? p : p.name, src = (typeof p === 'object' && p.kopf) || KOEPFE[String(name).toLowerCase()] || 'data/koepfe/steve.png';
+    var a = el('span', 'ava'), img = el('img'); img.src = src; img.alt = ''; img.width = 8; img.height = 8; img.decoding = 'async';
+    img.addEventListener('error', function () { if (img.src.indexOf('steve') < 0) img.src = 'data/koepfe/steve.png'; });
+    a.appendChild(img); a.setAttribute('aria-hidden', 'true'); return a;
+  }
 
   function rangliste(ol, k, spieler, opts) {
     opts = opts || {}; ol.textContent = '';
@@ -279,7 +286,7 @@
     var max = Math.max.apply(null, liste.map(function (x) { return x.v; }));
     liste.forEach(function (x, i) {
       var li = el('li'), b = el('button'); b.type = 'button';
-      b.appendChild(el('span', 'platz', String(i + 1))); b.appendChild(ava(x.p.name)); b.appendChild(el('span', 'name', x.p.name)); b.appendChild(el('span', 'wert', k.fmt(x.v)));
+      b.appendChild(el('span', 'platz', String(i + 1))); b.appendChild(ava(x.p)); b.appendChild(el('span', 'name', x.p.name)); b.appendChild(el('span', 'wert', k.fmt(x.v)));
       var bar = el('i', 'balken'); bar.style.width = (x.v / max * 100) + '%'; b.appendChild(bar);
       b.setAttribute('aria-label', (i + 1) + '. ' + x.p.name + ': ' + k.fmt(x.v) + ' – Details öffnen');
       b.addEventListener('click', function () { spielerPopup(x.p); }); li.appendChild(b); ol.appendChild(li);
@@ -346,7 +353,7 @@
       var ol = el('ol'); d.appendChild(ol);
       var l = basis.map(function (p) { return [p, r.f(zr(p))]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
       if (!l.length) ol.appendChild(el('li', 'muted', 'Noch niemand lange genug online.'));
-      l.forEach(function (x) { var li = el('li'), b = el('button', '', x[0].name); b.type = 'button'; b.addEventListener('click', function () { spielerPopup(x[0]); }); li.appendChild(b); li.appendChild(el('b', '', r.fmt(x[1]))); ol.appendChild(li); });
+      l.forEach(function (x) { var li = el('li'), b = el('button', 'mit-kopf'); b.appendChild(ava(x[0])); b.appendChild(el('span', '', x[0].name)); b.type = 'button'; b.addEventListener('click', function () { spielerPopup(x[0]); }); li.appendChild(b); li.appendChild(el('b', '', r.fmt(x[1]))); ol.appendChild(li); });
       box.appendChild(d);
     });
     if (min < 1) box.previousElementSibling.querySelector('span').textContent = 'ab 15 Minuten Spielzeit'; else box.previousElementSibling.querySelector('span').textContent = 'ab 1 Stunde Spielzeit';
@@ -406,7 +413,7 @@
       var r = el('tr');
       spalten.forEach(function (sp, i) {
         var td = el(i ? 'td' : 'th');
-        if (!i) { td.scope = 'row'; var b = el('button', '', p.name); b.type = 'button'; b.addEventListener('click', function () { spielerPopup(p); }); td.appendChild(b); } else td.textContent = sp.f(sp.w(p));
+        if (!i) { td.scope = 'row'; var b = el('button', 'mit-kopf'); b.appendChild(ava(p)); b.appendChild(el('span', '', p.name)); b.type = 'button'; b.addEventListener('click', function () { spielerPopup(p); }); td.appendChild(b); } else td.textContent = sp.f(sp.w(p));
         r.appendChild(td);
       });
       tb.appendChild(r);
@@ -414,6 +421,7 @@
     t.appendChild(tb);
   }
 
+  MC.ava = ava; MC.fZeit = fZeit; MC.fKm = fKm; MC.fHerz = fHerz; MC.oeffneSpieler = function (p) { spielerPopup(p); };
   // ---------- Spieler-Popup ----------
   var dlg = $('spieler-pop');
   function oeffne(d) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); document.documentElement.classList.add('pop-open'); }
@@ -431,7 +439,7 @@
   }
   function spielerPopup(p) {
     var box = $('pop-inhalt'); box.textContent = '';
-    var z = zr(p), kopf = el('div', 'pop-kopf'); kopf.appendChild(ava(p.name));
+    var z = zr(p), kopf = el('div', 'pop-kopf'); kopf.appendChild(ava(p));
     var t = el('div'), h = el('h2', '', p.name); h.id = 'pop-name'; t.appendChild(h);
     var zl = { gesamt: 'Gesamt', woche: 'Diese Woche', heute: 'Heute' }[ZR];
     t.appendChild(el('p', 'muted klein', zl + ' · zuletzt online ' + vor(p.zuletztOnline) + (DATEN.beispiel ? ' · Beispieldaten' : ''))); kopf.appendChild(t); box.appendChild(kopf);
@@ -466,6 +474,8 @@
     var tb = topN(teil(z, 'mined'), 5), tm = topN(teil(z, 'killed'), 5);
     if (tb.length) werte('Meist abgebaut', tb.map(function (x) { return [BLOCK[x[0]] || x[0], fZahl(x[1])]; }), box);
     if (tm.length) werte('Meist besiegt', tm.map(function (x) { return [MOB[x[0]] || x[0], fZahl(x[1])]; }), box);
+    var alle = el('a', 'btn ghost klein pop-alle', 'Alle Werte von ' + p.name + ' ansehen →'); alle.href = '#alle'; alle.addEventListener('click', function () { MC.alleSpieler = p.uuid; dlg.close(); });
+    box.appendChild(alle);
     oeffne(dlg);
     var zu = dlg.querySelector('.pop-zu'); if (zu) zu.focus();
     dlg.querySelector('.pop-in').scrollTop = 0;
@@ -479,12 +489,14 @@
       .then(function (r) { return r && r.daten ? r : ausDatei(); }, ausDatei);
   }
   statsLaden().then(function (q) {
-    if (q.ticker) zeigeTicker(q.ticker); else $('ticker-hinweis').textContent = 'Noch keine Daten.';
     var d = q.daten;
-    DATEN = d;
+    DATEN = d; MC.daten = d;
+    (d.spieler || []).forEach(function (p) { if (p.kopf) KOEPFE[String(p.name).toLowerCase()] = p.kopf; });
+    if (q.ticker) zeigeTicker(q.ticker); else $('ticker-hinweis').textContent = 'Noch keine Daten.';
     if (d.beispiel) Array.prototype.forEach.call(document.querySelectorAll('[data-beispiel]'), function (e) { e.hidden = false; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-stand]'), function (e) { e.textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; });
     uebersicht(); statistik();
+    document.dispatchEvent(new CustomEvent('mc:daten', { detail: d }));
   }).catch(function () {
     ['gesamt', 'mini-rang', 'rang'].forEach(function (id) { $(id).innerHTML = '<div class="leer muted">Statistik gerade nicht verfügbar.</div>'; });
   });

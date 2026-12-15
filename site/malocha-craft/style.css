@@ -274,3 +274,53 @@ html.pop-open { overflow: hidden; }
 .seiten-kopf .stift { margin-bottom: 10px; }
 [hidden] { display: none !important; }
 @media (max-width: 380px) { .kopf-in { gap: 8px; } .marke { font-size: .95rem; gap: 8px; } .m4 { width: 32px; height: 32px; font-size: .85rem; } .konto-knopf { padding: 6px 10px; max-width: 92px; font-size: .85rem; } .menu-btn { width: 38px; height: 38px; padding: 10px 9px; } }
+
+/* Runde 3: Spielerkoepfe (8x8 aus dem Skin, scharf vergroessert), Alle Statistiken, Favoriten */
+.ava { position: relative; overflow: visible; background: #2a2a27; padding: 0; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+.ava img { display: block; width: 100%; height: 100%; border-radius: inherit; image-rendering: pixelated; image-rendering: crisp-edges; }
+.ava .ic { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; border-radius: 50%; font-size: .62rem; line-height: 17px; text-align: center; background: var(--panel2); border: 1px solid var(--line); }
+.ticker .ava { width: 28px; height: 28px; border-radius: 7px; }
+.mit-kopf { display: inline-flex !important; align-items: center; gap: 8px; text-decoration: none !important; min-width: 0; }
+.mit-kopf .ava { width: 22px; height: 22px; border-radius: 5px; }
+.mit-kopf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabelle .mit-kopf { color: inherit; font: inherit; font-weight: 600; border: 0; background: none; padding: 0; cursor: pointer; }
+.ratio li .mit-kopf { text-decoration: none; }
+.mitte { text-align: center; margin-top: 14px; }
+.alle-hinweis { margin-top: 18px; }
+.pop-alle { margin-top: 22px; width: 100%; }
+
+.alle-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin: 6px 0 14px; }
+.alle-filter input, .alle-filter select { width: 100%; min-width: 0; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 12px; }
+.alle-filter input:focus, .alle-filter select:focus { border-color: var(--accent); outline: none; }
+.alle-sel { display: grid; gap: 2px; min-width: 0; }
+.alle-spielerkopf { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 12px 16px; border-color: var(--gruen2); }
+.alle-spielerkopf .ava { width: 46px; height: 46px; border-radius: 11px; }
+.alle-spielerkopf div { display: grid; flex: 1; min-width: 0; }
+.alle-spielerkopf b { font-size: 1.15rem; }
+.alle-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.alle-liste li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--panel); overflow: hidden; }
+.alle-liste li.fav { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+.stern { border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; padding: 0; line-height: 1; min-height: 40px; }
+.stern:hover, .stern.an { color: var(--accent); }
+.alle-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 10px 14px 10px 0; cursor: pointer; min-width: 0; }
+.alle-zeile:hover b { color: var(--accent); }
+.alle-text, .alle-wert { display: grid; min-width: 0; }
+.alle-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alle-wert { justify-items: end; text-align: right; }
+.alle-wert b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alle-top { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); max-width: 44vw; }
+.alle-top .ava { width: 16px; height: 16px; border-radius: 4px; }
+.alle-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alle-pop-kopf { display: flex; align-items: center; gap: 10px; padding-right: 40px; margin-bottom: 4px; }
+.alle-pop-kopf .stern { min-height: 0; font-size: 1.4rem; }
+#alle-pop .rang { margin-top: 14px; }
+#alle-pop .rang li.ich button { border-color: var(--gruen); }
+@media (max-width: 640px) {
+  .alle-filter { grid-template-columns: 1fr 1fr; }
+  .alle-filter input { grid-column: 1 / -1; }
+  .alle-zeile { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .alle-wert { justify-items: start; text-align: left; grid-auto-flow: column; justify-content: start; gap: 10px; align-items: center; }
+  .alle-top { max-width: 100%; min-width: 0; }
+}
+.ticker li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; }
+.ticker .ava .ic { width: 16px; height: 16px; border-radius: 50%; font-size: .55rem; right: -5px; bottom: -5px; display: grid; place-items: center; }

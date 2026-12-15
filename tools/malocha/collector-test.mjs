@@ -70,7 +70,7 @@ const ZUG = path.join(T, 'ftp.txt');
 fs.writeFileSync(ZUG, 'ftp://tester:testpasswort@127.0.0.1:' + srv.address().port + '\n');
 
 const lauf = (...x) => new Promise((ok, fail) => {
-  import('node:child_process').then(({ execFile }) => execFile(process.execPath, [path.join(HIER, 'collector.mjs'), '--zugang', ZUG, '--ausgabe', AUS, '--schnappschuesse', SNAP, ...x], { encoding: 'utf8' }, (e, out, err) => e ? fail(new Error(err || e.message)) : ok(out)));
+  import('node:child_process').then(({ execFile }) => execFile(process.execPath, [path.join(HIER, 'collector.mjs'), '--zugang', ZUG, '--ausgabe', AUS, '--schnappschuesse', SNAP, '--ohne-koepfe', ...x], { encoding: 'utf8' }, (e, out, err) => e ? fail(new Error(err || e.message)) : ok(out)));
 });
 
 // 1) Pruefen
@@ -101,7 +101,7 @@ ok(s.spieler.find(x => x.name === 'Testkroete').zeitraeume.woche.stats['minecraf
 
 // 4) Lokaler Ordner statt FTP
 fs.rmSync(AUS, { recursive: true });
-execFileSync(process.execPath, [path.join(HIER, 'collector.mjs'), '--lokal', WELT, '--ausgabe', AUS, '--schnappschuesse', SNAP, '--jetzt', '2026-12-15T20:00:00+01:00']);
+execFileSync(process.execPath, [path.join(HIER, 'collector.mjs'), '--lokal', WELT, '--ausgabe', AUS, '--schnappschuesse', SNAP, '--ohne-koepfe', '--jetzt', '2026-12-15T20:00:00+01:00']);
 ok(JSON.parse(fs.readFileSync(path.join(AUS, 'stats.json'), 'utf8')).spieler.length === 2, '--lokal liest denselben Ordner');
 
 // 5) Nur lesende Befehle
@@ -111,6 +111,15 @@ ok(schreibend.length === 0, 'nur lesende FTP-Befehle gesendet (' + [...new Set(e
 fs.writeFileSync(ZUG, 'ftp://tester:falsch@127.0.0.1:' + srv.address().port);
 const f = await lauf().then(() => '', e => e.message);
 ok(/Anmeldung abgelehnt/.test(f) && !/falsch/.test(f), 'falsches Passwort: klare Meldung, Passwort nicht ausgegeben');
+
+// 6) Kopf aus Skin: Gesicht rot, Hut-Ebene halb durchsichtig blau, nur oben links
+const { pngLesen, pngSchreiben, kopfAusSkin, steveKopf } = await import('./png.mjs');
+const skin = Buffer.alloc(64 * 64 * 4);
+for (let y = 8; y < 16; y++) for (let x = 8; x < 16; x++) skin.set([200, 0, 0, 255], (y * 64 + x) * 4);
+skin.set([0, 0, 255, 128], (8 * 64 + 40) * 4);
+const k = pngLesen(kopfAusSkin(pngLesen(pngSchreiben(64, 64, skin)), 8));
+ok(k.breite === 64 && k.px[0] < 150 && k.px[2] > 100 && k.px[(10 * 64 + 10) * 4] === 200, 'Kopf: Gesicht + Hut-Ebene, 64x64, PNG lesen/schreiben');
+ok(pngLesen(steveKopf(8)).breite === 64, 'Steve-Ersatz');
 
 srv.close(); fs.rmSync(T, { recursive: true, force: true });
 console.log(fehler ? fehler + ' FEHLER' : 'alles ok');

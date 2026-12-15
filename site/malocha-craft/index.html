@@ -21,6 +21,7 @@
     <nav id="navLinks" class="nav" aria-label="Bereiche">
       <a href="#uebersicht" data-view="uebersicht">Übersicht</a>
       <a href="#statistik" data-view="statistik">Statistik</a>
+      <a href="#alle" data-view="alle">Alle Statistiken</a>
       <a href="#regeln" data-view="regeln">Regeln</a>
       <a href="#mods" data-view="mods">Erlaubte Mods</a>
       <a href="#handbuch" data-view="handbuch">Handbuch</a>
@@ -156,10 +157,42 @@
       <div class="rekorde" id="rekorde"></div>
     </section>
 
+    <section class="block alle-hinweis">
+      <p class="mitte"><a class="btn" href="#alle">Alle Statistiken ansehen →</a></p>
+    </section>
+
     <section class="block" aria-labelledby="h-tab">
       <div class="block-kopf"><h2 id="h-tab">Alle Spieler</h2><span class="muted klein">Spaltenkopf tippen zum Sortieren</span></div>
       <div class="tabelle-wrap"><table class="tabelle" id="tabelle"></table></div>
     </section>
+  </section>
+
+  <!-- ============ ALLE STATISTIKEN ============ -->
+  <section class="view" id="v-alle" data-view="alle" aria-labelledby="h-alle" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Statistik</p>
+      <h1 id="h-alle">Alle Statistiken</h1>
+      <p class="muted">Jeder Wert aus dem Spiel, für alle Spieler. Mit ☆ heftest du eine Statistik als Favorit oben an. <span data-stand></span></p>
+    </div>
+    <div class="leiste">
+      <div class="segment" role="radiogroup" aria-label="Zeitraum" id="alle-zr">
+        <button type="button" role="radio" data-z="gesamt" aria-checked="true">Gesamt</button>
+        <button type="button" role="radio" data-z="woche" aria-checked="false">Diese Woche</button>
+        <button type="button" role="radio" data-z="heute" aria-checked="false">Heute</button>
+      </div>
+    </div>
+    <div class="alle-filter">
+      <input id="alle-suche" type="search" placeholder="Suchen, z. B. Diamant, Sprünge, Zombie …" autocomplete="off" aria-label="Statistik suchen">
+      <label class="alle-sel"><span class="muted klein">Spieler</span><select id="alle-spieler" aria-label="Spieler wählen"><option value="">Alle Spieler</option></select></label>
+      <label class="alle-sel"><span class="muted klein">Reihenfolge</span><select id="alle-sort" aria-label="Reihenfolge">
+        <option value="meiste">Meiste zuerst</option><option value="az">A bis Z</option><option value="kat">Nach Kategorie</option></select></label>
+    </div>
+    <div class="chips" role="tablist" aria-label="Kategorie" id="alle-kats"></div>
+    <div class="alle-spielerkopf karte" id="alle-spielerkopf" hidden></div>
+    <p class="muted klein" id="alle-info">Statistiken werden geladen …</p>
+    <ul class="alle-liste" id="alle-liste"></ul>
+    <p class="mitte"><button type="button" class="btn ghost" id="alle-mehr" hidden>Mehr anzeigen</button></p>
+    <p class="muted klein">Namen aus der deutschen Sprachdatei von Minecraft. Favoriten bleiben auf diesem Gerät gespeichert, mit Skeison-Konto auch auf allen anderen.</p>
   </section>
 
   <!-- ============ REGELN ============ -->
@@ -377,6 +410,13 @@
   <p class="muted klein">Kein offizielles Minecraft-Produkt, nicht mit Mojang oder Microsoft verbunden.</p>
 </footer>
 
+<dialog class="pop" id="alle-pop" aria-labelledby="alle-pop-titel">
+  <div class="pop-in">
+    <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
+    <div id="alle-pop-inhalt"></div>
+  </div>
+</dialog>
+
 <dialog class="pop" id="spieler-pop" aria-labelledby="pop-name">
   <div class="pop-in">
     <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
@@ -402,6 +442,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../shared/konto.js"></script>
 <script src="app.js"></script>
+<script src="alle.js"></script>
 <script src="bearbeiten.js"></script>
 </body>
 </html>

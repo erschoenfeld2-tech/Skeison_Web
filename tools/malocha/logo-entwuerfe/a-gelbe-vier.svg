@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Malochcraft 4 – Entwurf A: Gelbe 4</title>
+<rect width="64" height="64" rx="15" fill="#ffcb05"/>
+<rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#141410" stroke-opacity=".14" stroke-width="2"/>
+<path transform="translate(13 12) scale(3.9 4)" fill="#141410" fill-rule="evenodd" d="M6 0H8.6V6H10V8.2H8.6V10H6V8.2H0V6.1ZM6 3L2.6 6H6Z"/>
+<rect x="11" y="11" width="9" height="9" rx="2.5" fill="#4f9a2a"/>
+</svg>

@@ -6,6 +6,8 @@ Die Seite (`site/malocha-craft/`) liest zuerst die Datenbank (Inhalte: `mc_seite
 |---|---|---|
 | `status.json` | Server List Ping | `node tools/malocha/ping.mjs --write` |
 | `stats.json` | `<welt>/players/stats`, `<welt>/players/advancements` (vor 26.x ohne `players/`), `usercache.json` | `node tools/malocha/collector.mjs` (FTP, nur lesend; Zugang in `~/.malochcraft/ftp.txt`, nie ins Repo). Beispiel: `node tools/malocha/beispieldaten.mjs` |
+| `koepfe/<uuid>.png`, `koepfe/steve.png` | Skin über die Mojang-API (sessionserver, je UUID) | Collector: Gesicht + Hut-Ebene, 64×64; der 8×8-Kopf steht zusätzlich als data-URL in `stats.json` (`spieler[].kopf`), die Seite braucht also keinen Extra-Abruf und keinen Fremddienst. Profil höchstens alle 24 h, Skin nur bei neuer Textur (Cache `~/.malochcraft/koepfe.json`) |
+| `namen-de.json` | `de_de.json` der Minecraft-Version (Mojang) | `node tools/malocha/sprache.mjs`: deutsche Namen für Blöcke, Items, Kreaturen und Statistiken (Seite „Alle Statistiken“, `alle.js`) |
 | `ticker.json` | `logs/latest.log` (Beitritte, Advancements, Tode; kein Chat) | Collector |
 | `brett.json` | Ersatz für `mc_seiten` | ganzer Seiteninhalt (termine, regeln, hinweise, mods, modsHinweis, handbuch, handbuchEntwurf), gleiches Format wie die Datenbank; bearbeitet wird auf der Seite |
 

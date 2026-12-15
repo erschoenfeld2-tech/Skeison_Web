@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { pngLesen, kopfAusSkin, steveKopf } from './png.mjs';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HIER, '..', '..');
@@ -157,12 +158,12 @@ function ticker(log, datum, namen) {
     const m = z.match(/^\[(\d\d:\d\d:\d\d)\] \[Server thread\/INFO\](?: \[[^\]]+\])?: (?:System chat: )?(.*)$/); if (!m) continue; // ab 26.x mit Vorsatz 'System chat: '
     const zeit = new Date(datum + 'T' + m[1] + '+01:00'), t = m[2];
     let x;
-    if ((x = t.match(/^(\S+) joined the game$/)) && namen.has(x[1])) ein.push({ zeit, art: 'beitritt', text: x[1] + ' hat den Server betreten' });
-    else if ((x = t.match(/^(\S+) left the game$/)) && namen.has(x[1])) ein.push({ zeit, art: 'beitritt', text: x[1] + ' hat den Server verlassen' });
-    else if ((x = t.match(/^(\S+) has (?:made the advancement|reached the goal|completed the challenge) \[(.+)\]$/)) && namen.has(x[1])) ein.push({ zeit, art: 'advancement', text: x[1] + ' hat „' + x[2] + '“ erzielt' });
-    else if ((x = t.match(TOD)) && namen.has(x[1])) ein.push({ zeit, art: 'tod', text: t });
+    if ((x = t.match(/^(\S+) joined the game$/)) && namen.has(x[1])) ein.push({ zeit, art: 'beitritt', name: x[1], text: x[1] + ' hat den Server betreten' });
+    else if ((x = t.match(/^(\S+) left the game$/)) && namen.has(x[1])) ein.push({ zeit, art: 'beitritt', name: x[1], text: x[1] + ' hat den Server verlassen' });
+    else if ((x = t.match(/^(\S+) has (?:made the advancement|reached the goal|completed the challenge) \[(.+)\]$/)) && namen.has(x[1])) ein.push({ zeit, art: 'advancement', name: x[1], text: x[1] + ' hat „' + x[2] + '“ erzielt' });
+    else if ((x = t.match(TOD)) && namen.has(x[1])) ein.push({ zeit, art: 'tod', name: x[1], text: t });
   }
-  return ein.reverse().slice(0, 20).map(e => ({ zeit: e.zeit.toISOString(), art: e.art, text: e.text }));
+  return ein.reverse().slice(0, 20).map(e => ({ zeit: e.zeit.toISOString(), art: e.art, name: e.name, text: e.text }));
 }
 
 // ---------------------------------------------------------------- Ablauf
@@ -209,6 +210,40 @@ try {
     spieler.push({ uuid, name: namen.get(uuid) || uuid.slice(0, 8), zuletztOnline: e.zeit ? new Date(e.zeit).toISOString() : null, stats, advancements: adv });
   }
 
+  // Spielerkoepfe: Skin ueber die offizielle Mojang-API (Profil je UUID), Gesicht + Hut-Ebene ausschneiden.
+  // Profil hoechstens alle 24 h neu, Skin nur neu laden, wenn sich die Textur-Adresse geaendert hat. Im Browser kein Fremddienst noetig:
+  // der 8x8-Kopf steht als data-URL in stats.json (kein Extra-Abruf), dazu data/koepfe/<uuid>.png (64x64) und steve.png als Ersatz.
+  const koepfe = {};
+  if (!args.includes('--ohne-koepfe')) {
+    const cacheDatei = path.join(HEIM, 'koepfe.json');
+    let cache = {}; try { cache = JSON.parse(fs.readFileSync(cacheDatei, 'utf8')); } catch {}
+    const ordner = path.join(AUSGABE, 'koepfe'); fs.mkdirSync(ordner, { recursive: true });
+    if (!fs.existsSync(path.join(ordner, 'steve.png'))) fs.writeFileSync(path.join(ordner, 'steve.png'), steveKopf(8));
+    for (const p of spieler) {
+      const c = cache[p.uuid] || {}, datei = path.join(ordner, p.uuid + '.png');
+      try {
+        if (!c.geprueft || JETZT - new Date(c.geprueft) > 864e5 || !c.klein) {
+          const r = await fetch('https://sessionserver.mojang.com/session/minecraft/profile/' + p.uuid.replace(/-/g, ''));
+          if (r.status === 200) {
+            const j = await r.json(), tex = JSON.parse(Buffer.from((j.properties || []).find(x => x.name === 'textures').value, 'base64').toString('utf8'));
+            const url = tex.textures && tex.textures.SKIN ? tex.textures.SKIN.url.replace(/^http:/, 'https:') : null;
+            if (url && (url !== c.url || !c.klein || !fs.existsSync(datei))) {
+              if (!/^https:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]+$/.test(url)) throw new Error('unerwartete Skin-Adresse');
+              const skin = pngLesen(Buffer.from(await (await fetch(url)).arrayBuffer()));
+              fs.writeFileSync(datei, kopfAusSkin(skin, 8));
+              c.klein = kopfAusSkin(skin, 1).toString('base64'); c.url = url;
+            }
+            if (!url) { c.url = null; c.klein = null; }
+            c.geprueft = JETZT.toISOString();
+          }
+          cache[p.uuid] = c;
+        }
+      } catch (e) { console.warn('Kopf ' + p.name + ': ' + e.message); }
+      if (c.klein) koepfe[p.uuid] = 'data:image/png;base64,' + c.klein;
+    }
+    fs.mkdirSync(HEIM, { recursive: true }); fs.writeFileSync(cacheDatei, JSON.stringify(cache));
+  }
+
   // Schnappschuesse: je Tag und je Woche der Stand beim ersten Lauf (danach unveraendert)
   fs.mkdirSync(SNAP, { recursive: true });
   const jetztStand = Object.fromEntries(spieler.map(p => [p.uuid, p.stats]));
@@ -231,7 +266,7 @@ try {
     },
     advancementsMax: ADV_MAX,
     spieler: spieler.map(p => ({
-      uuid: p.uuid, name: p.name, zuletztOnline: p.zuletztOnline,
+      uuid: p.uuid, name: p.name, zuletztOnline: p.zuletztOnline, kopf: koepfe[p.uuid] || null,
       zeitraeume: {
         gesamt: zr(p.stats),
         // Wer im Schnappschuss fehlt, ist neu: dann zaehlt alles

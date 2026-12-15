@@ -3,104 +3,124 @@
   "hinweis": "",
   "eintraege": [
     {
+      "zeit": "2026-12-15T18:15:14.000Z",
+      "art": "beitritt",
+      "name": "GaunerGaul",
+      "text": "GaunerGaul hat den Server verlassen"
+    },
+    {
+      "zeit": "2026-12-15T18:13:05.000Z",
+      "art": "tod",
+      "name": "GaunerGaul",
+      "text": "GaunerGaul was slain by Zombie"
+    },
+    {
+      "zeit": "2026-12-15T18:12:07.000Z",
+      "art": "beitritt",
+      "name": "abfalltonni",
+      "text": "abfalltonni hat den Server betreten"
+    },
+    {
+      "zeit": "2026-12-15T18:05:30.000Z",
+      "art": "tod",
+      "name": "GaunerGaul",
+      "text": "GaunerGaul fell from a high place"
+    },
+    {
+      "zeit": "2026-12-15T18:03:38.000Z",
+      "art": "beitritt",
+      "name": "abfalltonni",
+      "text": "abfalltonni hat den Server verlassen"
+    },
+    {
       "zeit": "2026-12-15T17:56:20.000Z",
       "art": "beitritt",
+      "name": "bufudyn",
       "text": "bufudyn hat den Server verlassen"
     },
     {
       "zeit": "2026-12-15T17:53:06.000Z",
       "art": "advancement",
+      "name": "byNxyru",
       "text": "byNxyru hat „Isn't It Iron Pick?“ erzielt"
     },
     {
       "zeit": "2026-12-15T17:53:02.000Z",
       "art": "beitritt",
+      "name": "GaunerGaul",
       "text": "GaunerGaul hat den Server betreten"
     },
     {
       "zeit": "2026-12-15T17:52:42.000Z",
       "art": "advancement",
+      "name": "byNxyru",
       "text": "byNxyru hat „Suit Up“ erzielt"
     },
     {
       "zeit": "2026-12-15T17:52:27.000Z",
       "art": "advancement",
+      "name": "byNxyru",
       "text": "byNxyru hat „Acquire Hardware“ erzielt"
     },
     {
       "zeit": "2026-12-15T17:47:42.000Z",
       "art": "beitritt",
+      "name": "byNxyru",
       "text": "byNxyru hat den Server betreten"
     },
     {
       "zeit": "2026-12-15T17:47:03.000Z",
       "art": "beitritt",
+      "name": "hen1808",
       "text": "hen1808 hat den Server verlassen"
     },
     {
       "zeit": "2026-12-15T17:43:30.000Z",
       "art": "beitritt",
+      "name": "nussknacker3947",
       "text": "nussknacker3947 hat den Server verlassen"
     },
     {
       "zeit": "2026-12-15T17:40:15.000Z",
       "art": "beitritt",
+      "name": "Heidelan",
       "text": "Heidelan hat den Server verlassen"
     },
     {
       "zeit": "2026-12-15T17:37:53.000Z",
       "art": "tod",
+      "name": "Naminra",
       "text": "Naminra drowned"
     },
     {
       "zeit": "2026-12-15T17:35:54.000Z",
       "art": "tod",
+      "name": "Naminra",
       "text": "Naminra was slain by hen1808"
     },
     {
       "zeit": "2026-12-15T17:35:09.000Z",
       "art": "beitritt",
+      "name": "Naminra",
       "text": "Naminra hat den Server betreten"
     },
     {
       "zeit": "2026-12-15T17:31:58.000Z",
       "art": "beitritt",
+      "name": "Naminra",
       "text": "Naminra hat den Server verlassen"
     },
     {
       "zeit": "2026-12-15T17:31:35.000Z",
       "art": "beitritt",
+      "name": "Naminra",
       "text": "Naminra hat den Server betreten"
     },
     {
       "zeit": "2026-12-15T17:31:14.000Z",
       "art": "beitritt",
+      "name": "Naminra",
       "text": "Naminra hat den Server verlassen"
-    },
-    {
-      "zeit": "2026-12-15T17:31:00.000Z",
-      "art": "beitritt",
-      "text": "Naminra hat den Server betreten"
-    },
-    {
-      "zeit": "2026-12-15T17:29:54.000Z",
-      "art": "beitritt",
-      "text": "byNxyru hat den Server verlassen"
-    },
-    {
-      "zeit": "2026-12-15T17:29:04.000Z",
-      "art": "beitritt",
-      "text": "Naminra hat den Server verlassen"
-    },
-    {
-      "zeit": "2026-12-15T17:28:37.000Z",
-      "art": "beitritt",
-      "text": "byNxyru hat den Server betreten"
-    },
-    {
-      "zeit": "2026-12-15T17:28:15.000Z",
-      "art": "beitritt",
-      "text": "byNxyru hat den Server verlassen"
     }
   ]
 }

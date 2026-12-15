@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Malochcraft 4 – Entwurf B: Spitzhacke</title>
+<rect width="64" height="64" rx="15" fill="#1e1e1c"/>
+<rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#ffcb05" stroke-width="3"/>
+<g transform="rotate(-38 32 32)">
+<rect x="29.6" y="17" width="4.8" height="38" rx="2.4" fill="#b89a68"/>
+<path d="M8 25.5C17 13 47 13 56 25.5C47 19.5 17 19.5 8 25.5Z" fill="#ffcb05"/>
+<rect x="27.5" y="15.5" width="9" height="7" rx="2" fill="#e0b400"/>
+</g>
+<circle cx="46" cy="46" r="12.5" fill="#8fd14f" stroke="#1e1e1c" stroke-width="3"/>
+<path transform="translate(40.6 40) scale(1.08 1.2)" fill="#141410" fill-rule="evenodd" d="M6 0H8.6V6H10V8.2H8.6V10H6V8.2H0V6.1ZM6 3L2.6 6H6Z"/>
+</svg>
