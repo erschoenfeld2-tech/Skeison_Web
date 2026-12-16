@@ -694,10 +694,10 @@
     if (p.restricted && !opt.self) chips.push('<li><span>🔒</span><small>Mehr zeigt ' + esc(p.name) + ' dir erst, wenn ihr Freunde seid.</small></li>');
     var c = p.contact, label = c && (c.relation || (c.tags && c.tags.length))
       ? '<div class="pc-label" title="Nur für dich sichtbar">' + (c.relation ? '<b>' + esc(c.relation) + '</b>' : '') + (c.tags || []).map(function (t) { return '<span class="tagchip">' + esc(t) + '</span>'; }).join('') + '<small>🔒 nur für dich</small></div>' : '';
-    return '<article class="pcard2 ' + (opt.big ? 'big' : '') + '" data-theme="' + esc(p.theme) + '">' +
+    return '<article class="pcard2 ' + (opt.big ? 'big' : '') + '" data-theme="' + esc(p.theme) + '"' + (p.id ? ' data-sks-card="' + esc(p.id) + '"' : '') + '>' +
       '<div class="pc-banner"><i></i><i></i></div>' +
       '<div class="pc-main">' + avatar(p, 'xl') +
-      '<div class="pc-name"><h3>' + (p.id ? '<span data-sks-name="' + esc(p.id) + '">' + esc(p.name) + '</span>' + (opt.self && p.code ? '<span class="code">#' + esc(p.code) + '</span>' : '') : handle(p, opt.self)) + '</h3>' + (opt.copy ? '<button type="button" class="link-btn" data-act="copy-handle">Code kopieren</button>' : '') + '</div>' +
+      '<div class="pc-name"><h3>' + (p.id ? '<span data-sks-name="' + esc(p.id) + '">' + esc(p.name) + '</span>' + (opt.self && p.code ? '<span class="code">#' + esc(p.code) + '</span>' : '') : handle(p, opt.self)) + '</h3>' + (p.id ? '<span class="sks-questline" data-sks-quest="' + esc(p.id) + '"></span>' : '') + (opt.copy ? '<button type="button" class="link-btn" data-act="copy-handle">Code kopieren</button>' : '') + '</div>' +
       (p.bio ? '<p class="pc-bio">' + esc(p.bio) + '</p>' : opt.self ? '<p class="pc-bio muted">Noch keine Beschreibung. <a href="./?seite=profil">Profil ausfüllen</a></p>' : '') +
       label + (chips.length ? '<ul class="pc-facts">' + chips.join('') + '</ul>' : '') + '</div></article>';
   }

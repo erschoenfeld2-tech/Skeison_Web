@@ -152,6 +152,8 @@
   function close() {
     if (!root) return;
     markSeen(opts.uid);
+    // Aufgabe "Tutorial ansehen": direkt melden, sonst beim naechsten Laden von skons.js
+    try { if (window.SkSkons && SkSkons.besuch) SkSkons.besuch('tutorial'); else localStorage.setItem('sks-besuch-tutorial', '1'); } catch (e) {}
     window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true);
     document.removeEventListener('keydown', onKey, true); window.removeEventListener('popstate', close);
     root.remove(); root = null; target = null;

@@ -179,3 +179,96 @@ html[data-sks-design] :focus-visible { outline-color: var(--sks-akzent); }
 .sks-design-wald, html[data-sks-design="design-wald"] { --sks-akzent: #79c46b; --sks-band: linear-gradient(90deg, #2e7d32, #79c46b, #c5e1a5, #79c46b); }
 .sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"] { --sks-akzent: #8fa8ff; --sks-band: linear-gradient(90deg, #3949ab, #8fa8ff, #ffe082, #3949ab); }
 .sks-design-winternacht, html[data-sks-design="design-winternacht"] { --sks-akzent: #9fd8ff; --sks-band: linear-gradient(90deg, #ffffff, #9fd8ff, #ff5252, #9fd8ff, #ffffff); }
+
+/* ================================================ Weihnachten 2026 (6_pk_weihnachten.sql) */
+.sks-farbe-tannengold { color: #e8c35a !important; } .sks-farbe-frost { color: #bfe6ff !important; } .sks-farbe-weihnachtsrot { color: #ff6b6b !important; }
+.sks-farbe-kerzenschein { color: #ffd98a !important; } .sks-farbe-polarstern { color: #d9ecff !important; } .sks-farbe-gluehwein { color: #e5737a !important; }
+html[data-mode="light"] .sks-farbe-tannengold { color: #8a6500 !important; } html[data-mode="light"] .sks-farbe-frost { color: #0b6f99 !important; }
+html[data-mode="light"] .sks-farbe-weihnachtsrot { color: #c62828 !important; } html[data-mode="light"] .sks-farbe-kerzenschein { color: #9a5b00 !important; }
+html[data-mode="light"] .sks-farbe-polarstern { color: #2f5fc4 !important; } html[data-mode="light"] .sks-farbe-gluehwein { color: #9b1c2c !important; }
+.sks-unterstrich-girlande { text-decoration: underline wavy #2e9e5b !important; text-decoration-thickness: 2px !important; }
+.sks-unterstrich-eiszapfen { text-decoration: underline dotted #8fd0ff !important; text-decoration-thickness: 4px !important; }
+.sks-unterstrich-zuckerstange { text-decoration: none !important; background-image: repeating-linear-gradient(135deg, #e53935 0 6px, #fff6e6 6px 11px);
+  background-size: 100% 3px; background-repeat: no-repeat; background-position: 0 100%; padding-bottom: 3px; }
+.sks-schrift-goldschrift { background-image: linear-gradient(180deg, #fff3c4, #f4c95d 45%, #c99a2e); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+html[data-mode="light"] .sks-schrift-goldschrift { background-image: linear-gradient(180deg, #b8860b, #8a6500); }
+.sks-animation-kerzen { animation: sks-kerzen 2.8s ease-in-out infinite; }
+.sks-animation-schneefall { background-image: radial-gradient(circle, #fff 1.2px, transparent 1.6px), radial-gradient(circle, #cfeaff 1px, transparent 1.4px);
+  background-size: 14px 14px, 22px 22px; background-position: 0 0, 7px 5px; animation: sks-schnee 3.2s linear infinite; }
+@keyframes sks-kerzen { 0%, 100% { text-shadow: 0 0 4px rgba(255, 196, 84, .55); } 30% { text-shadow: 0 0 9px rgba(255, 170, 60, .9), 0 0 2px #fff3c4; } 60% { text-shadow: 0 0 5px rgba(255, 196, 84, .65); } }
+@keyframes sks-schnee { to { background-position: 0 14px, 7px 27px; } }
+.sks-rahmen-tannenkranz { outline: 4px dashed #2e9e5b; filter: drop-shadow(0 0 4px rgba(244, 201, 93, .6)); }
+.sks-rahmen-raureif { outline: 3px dotted #e3f2fd; outline-offset: 3px; filter: drop-shadow(0 0 6px rgba(124, 200, 255, .85)); }
+.sks-rahmen-schleife { outline: 4px dashed #e53935; box-shadow: 0 0 0 3px #fff6e6; }
+.sks-rahmen-adventskranz { outline: 4px solid #2e7d4f; box-shadow: 0 0 0 7px rgba(229, 57, 53, .35); filter: drop-shadow(0 0 5px rgba(255, 196, 84, .7)); }
+.sks-rahmen-schneekugel { outline: 3px solid rgba(207, 234, 255, .9); outline-offset: 4px; filter: drop-shadow(0 0 8px rgba(143, 208, 255, .8)); }
+.sks-rahmen-lichterkranz { outline: 4px dotted #ffd54a; animation: sks-lichter 1.8s steps(2) infinite; filter: drop-shadow(0 0 6px rgba(255, 213, 74, .8)); }
+@keyframes sks-lichter { 50% { outline-color: #ff5252; filter: drop-shadow(0 0 7px rgba(255, 82, 82, .8)); } }
+html[data-mode="light"] .sks-rahmen-raureif, html[data-mode="light"] .sks-rahmen-schneekugel { outline-color: #64b5f6; }
+@media (prefers-reduced-motion: reduce) { .sks-animation-kerzen, .sks-animation-schneefall { animation: none !important; } }
+html.fx-still .sks-animation-kerzen, html.fx-still .sks-animation-schneefall { animation: none !important; }
+
+/* Profilkarten (fuer Freunde sichtbar): Rand und Farbschimmer ueber der vorhandenen Karte, Hintergrund bleibt */
+[class*="sks-profil-"] { border-radius: 16px; }
+.sks-profil-tanne { box-shadow: inset 0 0 0 2px #2e9e5b, 0 0 0 1px rgba(244, 201, 93, .55), 0 8px 26px -14px rgba(46, 158, 91, .9) !important;
+  background-image: repeating-linear-gradient(90deg, #1f7a45 0 22px, #f4c95d 22px 26px, #2e9e5b 26px 48px, #c53a35 48px 52px), linear-gradient(160deg, rgba(46, 158, 91, .2), transparent 55%) !important;
+  background-size: 100% 6px, 100% 100% !important; background-repeat: no-repeat !important; }
+.sks-profil-schnee { box-shadow: inset 0 0 0 2px #8fd0ff, 0 0 0 1px rgba(229, 57, 53, .5), 0 8px 26px -14px rgba(143, 208, 255, .9) !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .55) 1.2px, transparent 1.8px), linear-gradient(160deg, rgba(143, 208, 255, .2), transparent 55%) !important;
+  background-size: 18px 18px, 100% 100% !important; }
+.sks-profil-zucker { box-shadow: inset 0 0 0 2px #e53935, 0 0 0 1px rgba(244, 201, 93, .6), 0 8px 26px -14px rgba(229, 57, 53, .9) !important;
+  background-image: repeating-linear-gradient(135deg, #d32f2f 0 12px, #fff6e6 12px 22px), linear-gradient(160deg, rgba(229, 57, 53, .18), transparent 55%) !important;
+  background-size: 100% 6px, 100% 100% !important; background-repeat: no-repeat !important; }
+.sks-profil-pv { display: block; width: 100%; padding: 14px 8px 8px; border-radius: 12px; background: var(--skk-panel2); }
+
+/* Seiten- und Bereichs-Designs Weihnachten: breiteres Band mit Muster, sonst nur Akzente */
+.sks-design-tannenzauber, .sks-bx-tanne, html[data-sks-design="design-tannenzauber"], html[data-sks-design="bx-tanne"] { --sks-akzent: #5fcf8a; --sks-band-h: 6px;
+  --sks-band: repeating-linear-gradient(90deg, #1f7a45 0 22px, #f4c95d 22px 26px, #2e9e5b 26px 48px, #c53a35 48px 52px); }
+.sks-design-schneegestoeber, .sks-bx-schnee, html[data-sks-design="design-schneegestoeber"], html[data-sks-design="bx-schnee"] { --sks-akzent: #8fd0ff; --sks-band-h: 6px;
+  --sks-band: linear-gradient(90deg, #ffffff, #cfeaff 20%, #8fd0ff 40%, #e53935 50%, #8fd0ff 60%, #cfeaff 80%, #ffffff); }
+.sks-design-zuckerstange, .sks-bx-zucker, html[data-sks-design="design-zuckerstange"], html[data-sks-design="bx-zucker"] { --sks-akzent: #ff6b6b; --sks-band-h: 6px;
+  --sks-band: repeating-linear-gradient(135deg, #d32f2f 0 12px, #fff6e6 12px 22px); }
+html[data-sks-design] body::before { height: var(--sks-band-h, 3px); }
+html[data-sks-design^="bx-"] body::before, html[data-sks-design$="tannenzauber"] body::before, html[data-sks-design$="schneegestoeber"] body::before,
+html[data-sks-design$="zuckerstange"] body::before { box-shadow: 0 2px 10px -2px var(--sks-akzent); }
+
+/* ================================================ Kapsel-Auswahl */
+.sks-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.sks-capb { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; border: 2px solid var(--skk-line); background: var(--skk-panel2);
+  color: var(--skk-text); font: 600 .84rem/1.2 var(--skk-font); cursor: pointer; position: relative; }
+.sks-capb[aria-pressed="true"] { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.sks-capb:focus-visible { outline: 3px solid var(--skk-gold); outline-offset: 2px; }
+.sks-capb i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; border: 2px solid currentColor;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .3), transparent 45%), var(--skk-panel); }
+.sks-capb small { color: var(--skk-muted); font-size: .74rem; }
+.sks-capb .sks-gs { position: absolute; top: 4px; right: 6px; font-size: .7rem; font-weight: 800; color: var(--skk-on-gold); background: var(--skk-gold); border-radius: 999px; padding: 0 6px; }
+.sks-k-normal { color: var(--skk-gold); } .sks-k-event { color: #5fcf8a; } .sks-k-selten { color: #c58bff; } .sks-k-episch { color: #ff9f43; } .sks-k-legendaer { color: #ffcb05; }
+html[data-mode="light"] .sks-k-normal, html[data-mode="light"] .sks-k-legendaer { color: #7a5c00; } html[data-mode="light"] .sks-k-event { color: #1b7a43; }
+html[data-mode="light"] .sks-k-selten { color: #7b3fc0; } html[data-mode="light"] .sks-k-episch { color: #b35a00; }
+.sks-cap.sks-k-selten, .sks-cap.sks-k-episch, .sks-cap.sks-k-legendaer, .sks-cap.sks-k-event { border-color: currentColor; }
+.sks-cap.sks-k-legendaer { box-shadow: 0 0 22px -4px rgba(255, 203, 5, .7); }
+
+/* ================================================ Aufgaben */
+.sks-qpill b { font-size: .85rem; }
+.sks-q { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid var(--skk-line); border-radius: 14px; padding: 10px 12px; background: var(--skk-panel2); }
+.sks-q > span:first-child { font-size: 1.35rem; text-align: center; }
+.sks-q b { font-size: .95rem; }
+.sks-q small { display: block; color: var(--skk-muted); font-size: .8rem; }
+.sks-q a { color: inherit; }
+/* Hin-Knopf (oeffnet ein Konto-Fenster) sieht aus wie der Hin-Link */
+.sks-q button[data-geh] { background: none; border: 0; padding: 0; margin: 0; color: #ffcb05; font: inherit; font-weight: 600; cursor: pointer; }
+.sks-q.fertig { border-color: var(--skk-gold-line); }
+.sks-q.ab { opacity: .62; }
+.sks-q .sks-rw { text-align: right; font-weight: 800; color: var(--skk-gold); white-space: nowrap; display: grid; gap: 4px; justify-items: end; }
+html[data-mode="light"] .sks-q .sks-rw { color: #7a5c00; }
+.sks-q .skk-btn { min-height: 36px; padding: 0 12px; }
+.sks-bar { height: 10px; border-radius: 8px; background: var(--skk-line); overflow: hidden; }
+.sks-bar i { display: block; height: 100%; border-radius: 8px; background: var(--skk-gold); }
+.sks-q .sks-bar { height: 7px; margin-top: 5px; }
+.sks-qlist { display: grid; gap: 8px; }
+.sks-questline { display: block; margin-top: 4px; font-size: .82rem; color: var(--skk-muted, inherit); opacity: .9; }
+.sks-questline:empty { display: none; }
+.sks-gift { text-align: center; display: grid; gap: 12px; justify-items: center; }
+.sks-gift .sks-big { font-size: 2.2rem; }
+.sks-gift-em { font-size: 3.4rem; line-height: 1; }
+@media (max-width: 760px) { .sks-qpill { padding: 0 10px; } }

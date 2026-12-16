@@ -1,6 +1,10 @@
 // Skons: Punkte fuers ganze Skeison-Konto. Laedt shared/konto.js nach dem Anmelden (SkKonto.skons()).
 // - Zaehler mit Serie in der Konto-Leiste (.sks-slot), Daily-Popup beim ersten Besuch des Tages
-// - Fenster mit Reitern: Heute (Abholen), Shop, Kapsel (Chancen aus pk_chancen, wie der Server), Meins (Anlegen)
+// - Fenster mit Reitern: Heute (Abholen), Aufgaben (Prolog + Monat), Shop (mit Event-Reiter), Kapsel (Auswahl aus pk_kapseln,
+//   Chancen aus pk_kapsel_chancen wie der Server), Meins (Anlegen)
+// - Aufgaben-Knopf in der Konto-Leiste, einmalige Boni (z. B. Weihnachtsstart) als eigenes Popup vor dem taeglichen
+// - Profilkarte (data-sks-card="<uid>") und Aufgaben-Fortschritt (data-sks-quest="<uid>") fuer Profile
+// - Bereichs-Designs: gilt auf der Seite ihres Bereichs vor dem Seiten-Design
 // - Kosmetik an allen Elementen mit data-sks-name="<uid>" (Name) bzw. data-sks-av="<uid>" (Profilbild);
 //   eigene aus pk_status, fremde ueber pk_kosmetik (nur fuer Personen, deren Profil man sieht)
 // - Freigaben: uploadFreigabe(bucket, n) vor dem Hochladen (25 je Bild), nameFreigabe() vor dem Umbenennen
@@ -13,16 +17,21 @@
   var DESIGN_KEY = 'sks-design', DAILY_KEY = 'sks-daily-';
   var NAME_SLOTS = ['farbe', 'unterstrich', 'schrift', 'animation'];
   var SLOTS = [['farbe', 'Namensfarbe'], ['unterstrich', 'Unterstrich'], ['schrift', 'Namenszug'], ['animation', 'Animation'], ['sticker', 'Status-Sticker'],
-    ['rahmen', 'Rahmen'], ['design', 'Seiten-Design']];
+    ['rahmen', 'Rahmen'], ['profil', 'Profilkarte'], ['design', 'Seiten-Design'], ['bereich', 'Bereichs-Designs']];
   var STUFE = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär', niete: 'Niete', zurueck: 'Skons zurück' };
   var ART = { farbe: 'Namensfarbe', unterstrich: 'Unterstrich', schrift: 'Namenszug', animation: 'Animation', rahmen: 'Rahmen', sticker: 'Status-Sticker',
-    emoji: 'Emoji', emoji_paket: 'Emoji-Paket', design: 'Seiten-Design' };
+    emoji: 'Emoji', emoji_paket: 'Emoji-Paket', design: 'Seiten-Design', profil: 'Profilkarte', bereich: 'Bereichs-Design' };
+  var BEREICH = { wunschliste: 'Wunschliste', gaming: 'Gaming', games: 'Games', haushalt: 'Haushalt', kalender: 'Kalender', hub: 'Hub' };
   var EVENT = { 'weihnachten-2026': 'Weihnachten', cobblemon: 'Cobblemon' };
+  var DUP = { gewoehnlich: 20, selten: 40, episch: 100, legendaer: 250 };
+  var KICON = { normal: '✦', selten: '◆', episch: '⬢', legendaer: '★' };
   var ERR = { zu_wenig: 'Dafür reichen deine Skons noch nicht.', schon_da: 'Hast du schon.', zu_schnell: 'Kurz durchatmen: höchstens 20 Käufe oder Ziehungen pro Minute.',
     konto_zu_neu: 'Kapseln gibt es ab dem 3. Tag nach der Anmeldung.', keine_gratis: 'Keine Gratis-Kapsel übrig.', nicht_im_shop: 'Gerade nicht im Shop.',
-    network: 'Keine Verbindung. Bitte später nochmal.', nicht_im_besitz: 'Das gehört dir noch nicht.' };
+    network: 'Keine Verbindung. Bitte später nochmal.', nicht_im_besitz: 'Das gehört dir noch nicht.', keine_kapsel: 'Diese Kapsel gibt es gerade nicht.',
+    nicht_fertig: 'Noch nicht ganz geschafft.', schon_getauscht: 'Diesen Monat hast du schon getauscht.', noch_nicht: 'Erst den Prolog abschließen.',
+    kein_bonus: 'Den hast du schon abgeholt (oder er ist abgelaufen).', kein_ersatz: 'Gerade keine andere Aufgabe frei.', schon: 'Schon abgeholt.' };
 
-  var S = { st: null, items: null, byId: {}, chancen: null, loading: null };
+  var S = { st: null, items: null, byId: {}, chancen: null, kapseln: null, kchancen: null, aq: null, loading: null };
   var me = function () { var u = K.user(); return u ? u.id : null; };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -35,28 +44,42 @@
   function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
-  // Seiten-Design sofort aus dem Zwischenspeicher (kein Aufblitzen), dann vom Server bestaetigt
+  // Bereich der aktuellen Seite (fuer Bereichs-Designs und Besuchs-Aufgaben)
+  var HIER = (function (p) {
+    return /\/wunschliste\//.test(p) ? 'wunschliste' : /\/gaming\//.test(p) ? 'gaming' : /\/games\//.test(p) ? 'games' : /\/haushalt\//.test(p) ? 'haushalt'
+      : /\/gruppen\//.test(p) ? 'kalender' : /\/hub\//.test(p) ? 'hub' : null;
+  })(location.pathname);
+  // Seiten-Design sofort aus dem Zwischenspeicher (kein Aufblitzen), dann vom Server bestaetigt.
+  // Ein Bereichs-Design fuer diese Seite hat Vorrang vor dem Seiten-Design.
   function setDesign(klasse) {
     var de = document.documentElement;
-    if (klasse && /^design-[a-z0-9-]+$/.test(klasse)) de.setAttribute('data-sks-design', klasse); else de.removeAttribute('data-sks-design');
-    store(DESIGN_KEY, klasse || null);
+    if (klasse && /^(design|bx)-[a-z0-9-]+$/.test(klasse)) de.setAttribute('data-sks-design', klasse); else de.removeAttribute('data-sks-design');
+    store(DESIGN_KEY + (HIER ? '-' + HIER : ''), klasse || null);
   }
-  setDesign(stored(DESIGN_KEY));
+  function designAus(eq) {
+    var b = HIER && eq && eq['bereich-' + HIER];
+    return b && b.klasse ? b.klasse : eq && eq.design ? eq.design.klasse : null;
+  }
+  setDesign(stored(DESIGN_KEY + (HIER ? '-' + HIER : '')) || stored(DESIGN_KEY));
 
   // ---------------------------------------------------------------- Laden
   function load(force) {
     if (!me()) return Promise.resolve(null);
     if (S.loading && !force) return S.loading;
     S.loading = api().then(function (A) {
+      // Neue Tabellen (5_pk_kapseln.sql) fehlen evtl. noch: dann wie bisher nur die normale Kapsel
+      var leer = function () { return null; };
       return Promise.all([
         A.rpc('pk_status'),
-        S.items ? S.items : A.get('pk_items', 'select=id,art,name,quelle,stufe,preis,klasse,wert,event,aktiv_von,aktiv_bis,aktiv,sort&order=sort'),
-        S.chancen ? S.chancen : A.get('pk_chancen', 'select=ergebnis,promille,sort&order=sort')
+        S.items ? S.items : A.get('pk_items', 'select=*&order=sort'),
+        S.chancen ? S.chancen : A.get('pk_chancen', 'select=ergebnis,promille,sort&order=sort'),
+        S.kapseln !== null ? S.kapseln : A.get('pk_kapseln', 'select=*&order=sort').catch(leer),
+        S.kchancen !== null ? S.kchancen : A.get('pk_kapsel_chancen', 'select=kapsel,ergebnis,promille,sort&order=sort').catch(leer)
       ]);
     }).then(function (r) {
-      S.st = r[0]; S.items = r[1] || []; S.chancen = r[2] || [];
+      S.st = r[0]; S.items = r[1] || []; S.chancen = r[2] || []; S.kapseln = r[3] || []; S.kchancen = r[4] || [];
       S.byId = {}; S.items.forEach(function (i) { S.byId[i.id] = i; });
-      setDesign(S.st.equipped && S.st.equipped.design ? S.st.equipped.design.klasse : null);
+      setDesign(designAus(S.st.equipped));
       paint(); deco();
       return S.st;
     }, function (e) { S.loading = null; if (fehlt(e)) S.off = true; return null; });
@@ -75,9 +98,22 @@
     var slot = $('.sks-slot');
     if (!slot) return;
     if (!S.st || !me()) { slot.innerHTML = ''; return; }
-    slot.innerHTML = '<button type="button" class="sks-pill' + (S.st.abgeholt ? '' : ' neu') + '" aria-haspopup="dialog" title="Deine Skons' +
+    var q = S.aq, qz = q ? aufgabenZahl(q) : null;
+    slot.innerHTML = (q ? '<button type="button" class="sks-pill sks-qpill' + (q.offen ? ' neu' : '') + '" data-sks-open="aufgaben" aria-haspopup="dialog" title="Aufgaben' +
+        (q.offen ? ' – etwas zum Abholen' : '') + '"><span aria-hidden="true">📜</span>' + (qz ? '<b>' + qz + '</b>' : '') + '</button>' : '') +
+      '<button type="button" class="sks-pill' + (S.st.abgeholt ? '' : ' neu') + '" aria-haspopup="dialog" title="Deine Skons' +
       (S.st.abgeholt ? '' : ' – heute noch abholen') + '"><span aria-hidden="true">✦</span><b>' + fmt(S.st.stand) + '</b><span class="sks-fire">🔥 ' + fmt(S.st.serie) + '</span>' +
       '<span class="skk-sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> Skons, Serie ' + S.st.serie + ' Tage</span></button>';
+  }
+  // "1/3" im Prolog (Pflicht), "2/4" im Monat
+  function aufgabenZahl(q) {
+    if (!q.prolog.fertig) { var p = q.prolog.schritte.filter(function (s) { return s.pflicht; }); return p.filter(function (s) { return s.abgeholt; }).length + '/' + p.length; }
+    if (q.monat.frei) return q.monat.aufgaben.filter(function (a) { return a.abgeholt; }).length + '/' + q.monat.aufgaben.length;
+    return '';
+  }
+  function ladeAufgaben() {
+    if (!me() || S.off || S.aqOff) return Promise.resolve(null);
+    return rpc('pk_aufgaben').then(function (q) { S.aq = q; paint(); deco(); return q; }, function (e) { if (fehlt(e)) S.aqOff = true; return null; });
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.sks-pill, [data-sks-open]'); if (!b) return;
@@ -121,29 +157,37 @@
     tab = which || tab;
     var b = show(hub, '✦ Skons', 'Skons');
     b.innerHTML = '<p class="skk-lead">Lädt …</p>';
-    load(true).then(function (st) {
-      if (!st) { b.innerHTML = '<p class="sks-msg bad">Skons sind gerade nicht erreichbar.</p>'; return; }
+    Promise.all([load(true), ladeAufgaben()]).then(function (r) {
+      if (!r[0]) { b.innerHTML = '<p class="sks-msg bad">Skons sind gerade nicht erreichbar.</p>'; return; }
       drawHub();
     });
+  }
+  function gratisSumme() {
+    var n = S.st ? S.st.gratis_kapseln || 0 : 0, g = S.st && S.st.gutscheine || {};
+    Object.keys(g).forEach(function (k) { n += g[k] || 0; });
+    return n;
   }
   function drawHub() {
     var b = $('.skk-body', hub);
     $('.skk-eyebrow', hub).textContent = '✦ ' + fmt(S.st.stand) + ' Skons · 🔥 ' + fmt(S.st.serie) + ' ' + (S.st.serie === 1 ? 'Tag' : 'Tage');
-    var tabs = [['heute', 'Heute'], ['shop', 'Shop'], ['kapsel', 'Kapsel'], ['meins', 'Meins']];
+    var tabs = [['heute', 'Heute']].concat(S.aqOff ? [] : [['aufgaben', 'Aufgaben']], [['shop', 'Shop'], ['kapsel', 'Kapsel'], ['meins', 'Meins']]);
+    if (tab === 'aufgaben' && S.aqOff) tab = 'heute';
+    var gratis = gratisSumme();
     b.innerHTML = '<div class="sks-tabs" role="tablist" aria-label="Skons">' + tabs.map(function (t) {
       return '<button type="button" class="sks-tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] +
-        (t[0] === 'heute' && !S.st.abgeholt ? ' •' : '') + (t[0] === 'kapsel' && S.st.gratis_kapseln ? ' (' + S.st.gratis_kapseln + ' gratis)' : '') + '</button>';
+        (t[0] === 'heute' && !S.st.abgeholt ? ' •' : '') + (t[0] === 'aufgaben' && S.aq && S.aq.offen ? ' •' : '') +
+        (t[0] === 'kapsel' && gratis ? ' (' + gratis + ' gratis)' : '') + '</button>';
     }).join('') + '</div><div class="sks-pane" role="tabpanel"></div>';
-    $('h2', hub).textContent = { heute: 'Tägliche Skons', shop: 'Shop', kapsel: 'Kapsel', meins: 'Meine Sachen' }[tab];
+    $('h2', hub).textContent = { heute: 'Tägliche Skons', aufgaben: 'Aufgaben', shop: 'Shop', kapsel: 'Kapsel', meins: 'Meine Sachen' }[tab];
     b.onclick = function (e) {
       var t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; drawHub(); return; }
     };
     var p = $('.sks-pane', b);
-    ({ heute: paneHeute, shop: paneShop, kapsel: paneKapsel, meins: paneMeins })[tab](p);
+    ({ heute: paneHeute, aufgaben: paneAufgaben, shop: paneShop, kapsel: paneKapsel, meins: paneMeins })[tab](p);
   }
   function refreshAfter(st) {
     if (st && typeof st.stand === 'number') S.st.stand = st.stand;
-    return load(true).then(function () { if (hub && hub.open) drawHub(); });
+    return Promise.all([load(true), ladeAufgaben()]).then(function () { if (hub && hub.open) drawHub(); });
   }
 
   // ---------------------------------------------------------------- Heute
@@ -190,6 +234,7 @@
         store(DAILY_KEY + me(), heuteBerlin());
         if (r && r.status === 'neu') { S.st.abgeholt = true; S.st.stand = r.stand; S.st.serie = r.serie; S.st.gratis_kapseln = r.gratis_kapseln; paint(); paneHeute(p, r); $('.skk-eyebrow', hub).textContent = '✦ ' + fmt(r.stand) + ' Skons · 🔥 ' + fmt(r.serie) + ' ' + (r.serie === 1 ? 'Tag' : 'Tage'); }
         load(true).then(function () { $$('.sks-tab', hub).forEach(function (t) { if (t.dataset.tab === 'heute') t.textContent = 'Heute'; }); });
+        ladeAufgaben();
       }, function (e) { btn.disabled = false; var m = $('[data-m]', p); m.className = 'sks-msg bad'; m.textContent = errText(e); });
     }); }
   }
@@ -204,16 +249,27 @@
     if (it.art === 'emoji' || it.art === 'emoji_paket') return '<div class="sks-pv emo">' + esc(it.wert) + '</div>';
     if (it.art === 'rahmen') return '<div class="sks-pv">' + K.avatar(K.profile() || { avatar: '🙂', color: '#ffcb05' }, 'lg').replace('class="skk-av', 'class="skk-av sks-' + esc(it.klasse)) + '</div>';
     if (it.art === 'design') return '<div class="sks-pv"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span></div>';
+    if (it.art === 'bereich') return '<div class="sks-pv" style="display:grid;gap:4px"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span><small>' + esc(BEREICH[it.bereich] || '') + '</small></div>';
+    if (it.art === 'profil') return '<div class="sks-pv" style="padding:4px"><span class="sks-profil-pv sks-' + esc(it.klasse) + '">' + esc(myName()) + '</span></div>';
     return '<div class="sks-pv">' + namePv(it) + '</div>';
   }
+  function slotOf(it) { return it.art === 'bereich' ? 'bereich-' + it.bereich : it.art; }
   function evTag(it) { return it.event ? '<span class="sks-ev">' + esc(EVENT[it.event] || it.event) + '</span>' : ''; }
 
   // ---------------------------------------------------------------- Shop
-  var SHOP_TABS = [['namen', 'Namen', ['farbe', 'unterstrich', 'schrift', 'animation', 'sticker']], ['rahmen', 'Rahmen', ['rahmen']], ['emojis', 'Emojis', ['emoji', 'emoji_paket']],
+  var SHOP_TABS = [['namen', 'Namen', ['farbe', 'unterstrich', 'schrift', 'animation', 'sticker']], ['rahmen', 'Rahmen', ['rahmen', 'profil']], ['emojis', 'Emojis', ['emoji', 'emoji_paket']],
     ['designs', 'Designs', ['design']], ['uploads', 'Uploads', []]];
+  // Laufendes Event mit Shop-Sachen: eigener Reiter vorne (z. B. Weihnachten)
+  function shopTabs() {
+    var ev = null;
+    S.items.forEach(function (i) { if (!ev && i.quelle === 'shop' && i.event && jetztIm(i)) ev = i.event; });
+    return ev ? [['ev:' + ev, (ev.indexOf('weihnachten') === 0 ? '🎄 ' : '') + (EVENT[ev] || ev), null]].concat(SHOP_TABS) : SHOP_TABS;
+  }
   function paneShop(p) {
-    var t = SHOP_TABS.filter(function (x) { return x[0] === shopTab; })[0] || SHOP_TABS[0];
-    var head = '<div class="sks-sub" role="tablist" aria-label="Shop-Bereiche">' + SHOP_TABS.map(function (x) {
+    var TABS = shopTabs();
+    if (shopTab === 'namen' && TABS[0][0].indexOf('ev:') === 0 && !S.shopGesehen) { shopTab = TABS[0][0]; S.shopGesehen = true; }
+    var t = TABS.filter(function (x) { return x[0] === shopTab; })[0] || TABS[0];
+    var head = '<div class="sks-sub" role="tablist" aria-label="Shop-Bereiche">' + TABS.map(function (x) {
       return '<button type="button" class="sks-tab" data-shop="' + x[0] + '" aria-selected="' + (x[0] === t[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     var body;
     if (t[0] === 'uploads') {
@@ -225,9 +281,18 @@
         '<p class="sks-note">Bezahlt wird erst beim Hochladen oder Speichern. Du wirst vorher gefragt.</p>';
     } else if (t[0] === 'designs') {
       var ds = S.items.filter(function (i) { return i.art === 'design' && (i.quelle !== 'kapsel' || jetztIm(i)); });
+      var bx = {}; S.items.forEach(function (i) { if (i.art === 'bereich' && (jetztIm(i) || owned(i.id))) (bx[i.klasse] = bx[i.klasse] || []).push(i); });
       body = '<p class="skk-lead">Seiten-Designs ändern die Akzente auf allen Skeison-Seiten (der Hintergrund bleibt grau). Es gibt sie nur als legendären Preis aus der Kapsel.</p>' +
         '<div class="sks-grid">' + ds.map(function (it) { return card(it, 'design'); }).join('') + '</div>' +
+        (Object.keys(bx).length ? '<p class="skk-lead" style="margin-top:14px">Bereichs-Designs gelten nur für einen Bereich (z. B. nur die Wunschliste) und gehen dort vor dem Seiten-Design. ' +
+          'Sammelbar in der Event-Kapsel (selten).</p><div class="sks-grid">' + Object.keys(bx).map(function (k) { return bx[k].map(function (it) { return card(it, 'design'); }).join(''); }).join('') + '</div>' : '') +
         '<div class="skk-foot" style="justify-content:flex-start"><button type="button" class="skk-btn skk-primary" data-tab="kapsel">Zur Kapsel</button></div>';
+    } else if (t[0].indexOf('ev:') === 0) {
+      var evl = S.items.filter(function (i) { return i.quelle === 'shop' && i.event === t[0].slice(3) && jetztIm(i); });
+      var bis = evl.reduce(function (m, i) { return i.aktiv_bis && (!m || i.aktiv_bis < m) ? i.aktiv_bis : m; }, null);
+      body = '<p class="skk-lead">Nur im Shop und nur ' + (bis ? 'bis ' + new Date(String(bis).slice(0, 10) + 'T12:00:00').toLocaleDateString('de-DE') : 'während des Events') +
+        '. Was du kaufst, bleibt für immer. Weitere Sachen gibt es nur in der Event-Kapsel.</p>' +
+        '<div class="sks-grid">' + evl.map(function (it) { return card(it, 'shop'); }).join('') + '</div>';
     } else {
       var list = S.items.filter(function (i) { return i.quelle === 'shop' && t[2].indexOf(i.art) >= 0 && jetztIm(i); });
       body = '<div class="sks-grid">' + list.map(function (it) { return card(it, 'shop'); }).join('') + '</div>';
@@ -249,7 +314,7 @@
     };
   }
   function card(it, mode) {
-    var has = owned(it.id), slot = it.art, on = equippedId(slot) === it.id, equipable = SLOTS.some(function (s) { return s[0] === slot; });
+    var has = owned(it.id), slot = slotOf(it), on = equippedId(slot) === it.id, equipable = SLOTS.some(function (s) { return s[0] === it.art; });
     var act;
     if (has) act = equipable ? '<button type="button" class="skk-btn' + (on ? '' : ' skk-primary') + '" data-equip="' + esc(it.id) + '" data-slot="' + esc(slot) + '">' + (on ? 'Ablegen' : 'Anlegen') + '</button>'
       : '<small>Im Profil unter „Emoji“ wählbar</small>';
@@ -268,51 +333,88 @@
     }, function (err) { b.disabled = false; var m = $('[data-m]', p); if (m) { m.className = 'sks-msg bad'; m.textContent = errText(err); } });
   }
 
-  // ---------------------------------------------------------------- Kapsel
+  // Kapseln: aus pk_kapseln (5_pk_kapseln.sql); fehlt die Tabelle, gibt es nur die normale wie bisher
+  var kapselWahl = 'normal';
+  function kapselListe() {
+    var t = heuteBerlin();
+    var l = (S.kapseln || []).filter(function (k) { return k.aktiv && (!k.aktiv_von || t >= k.aktiv_von) && (!k.aktiv_bis || t <= k.aktiv_bis); });
+    if (!l.length) return [{ id: 'normal', name: 'Kapsel', preis: 100, zehner: true, event: null, zurueck_min: 50, zurueck_max: 150, alt: true }];
+    return l;
+  }
+  function kapselChancen(k) {
+    if (k.alt) return S.chancen;
+    return (S.kchancen || []).filter(function (c) { return c.kapsel === k.id; });
+  }
+  function gratisFuer(k) { return k.id === 'normal' ? S.st.gratis_kapseln || 0 : (S.st.gutscheine || {})[k.id] || 0; }
+  function kKlasse(k) { return 'sks-k-' + (k.event ? 'event' : k.id); }
+  function kIcon(k) { return k.event ? (k.event.indexOf('weihnachten') === 0 ? '🎄' : '✸') : KICON[k.id] || '✦'; }
   function paneKapsel(p) {
-    var st = S.st, pool = {};
-    S.items.forEach(function (i) { if (i.quelle === 'kapsel' && jetztIm(i)) (pool[i.stufe] = pool[i.stufe] || []).push(i); });
-    var events = {}; S.items.forEach(function (i) { if (i.quelle === 'kapsel' && i.event && jetztIm(i)) events[i.event] = (events[i.event] || 0) + 1; });
-    var odds = S.chancen.map(function (c) {
+    var st = S.st, liste = kapselListe();
+    var k = liste.filter(function (x) { return x.id === kapselWahl; })[0] || liste[0];
+    kapselWahl = k.id;
+    var pool = {};
+    S.items.forEach(function (i) {
+      if (i.quelle !== 'kapsel' || !jetztIm(i)) return;
+      if (!k.alt && (i.event || null) !== (k.event || null)) return;
+      (pool[i.stufe] = pool[i.stufe] || []).push(i);
+    });
+    var zr = fmt(k.zurueck_min) + '–' + fmt(k.zurueck_max) + ' ✦';
+    var ch = kapselChancen(k), maxP = Math.max.apply(null, ch.map(function (c) { return c.promille; }).concat([1]));
+    var odds = ch.map(function (c) {
       var pct = (c.promille / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 });
-      var inh = c.ergebnis === 'niete' ? 'nichts' : c.ergebnis === 'zurueck' ? '50–150 ✦' : (pool[c.ergebnis] || []).length + ' Sachen';
-      return '<div class="sks-odd sks-r-' + c.ergebnis + '"><span>' + STUFE[c.ergebnis] + '</span><i style="width:' + Math.max(c.promille / 5, 2) + '%" title="' + inh + '"></i><span>' + pct + ' %</span></div>';
+      var inh = c.ergebnis === 'niete' ? 'nichts' : c.ergebnis === 'zurueck' ? zr : (pool[c.ergebnis] || []).length + ' Sachen';
+      // Balken relativ zur groessten Chance dieser Kapsel (sonst laeuft z. B. 58 % ueber), 0 % ohne Balken
+      var w = c.promille ? Math.max(c.promille / maxP * 96, 2) : 0;
+      return '<div class="sks-odd sks-r-' + c.ergebnis + '"><span>' + STUFE[c.ergebnis] + '</span><i style="width:' + w.toFixed(1) + '%' + (c.promille ? '' : ';visibility:hidden') + '" title="' + inh + '"></i><span>' + (c.promille ? pct + ' %' : '–') + '</span></div>';
     }).join('');
-    var ok = st.kapsel_ok;
-    p.innerHTML = (Object.keys(events).length ? '<p class="sks-box" style="padding:10px 14px">🎄 ' + Object.keys(events).map(function (k) { return '<b>' + esc(EVENT[k] || k) + '-Event</b>: ' + events[k] + ' zusätzliche Sachen in der Kapsel'; }).join(', ') +
-        '. Die Chancen der Stufen bleiben gleich.</p>' : '') +
+    var ok = st.kapsel_ok, gr = gratisFuer(k);
+    var wahl = liste.length > 1 ? '<div class="sks-caps" role="group" aria-label="Kapsel wählen">' + liste.map(function (x) {
+      var g = gratisFuer(x);
+      return '<button type="button" class="sks-capb ' + kKlasse(x) + '" data-kap="' + esc(x.id) + '" aria-pressed="' + (x.id === k.id) + '"><i aria-hidden="true">' + kIcon(x) + '</i>' +
+        '<span style="color:var(--skk-text)">' + esc(x.name) + '</span><small>' + fmt(x.preis) + ' ✦</small>' + (g ? '<span class="sks-gs">' + g + ' gratis</span>' : '') + '</button>';
+    }).join('') + '</div>' : '';
+    var info = k.event ? '<p class="sks-box" style="padding:10px 14px">' + kIcon(k) + ' <b>' + esc(EVENT[k.event] || k.event) + '-Kapsel</b>: nur Sachen aus dem Event' +
+        (k.aktiv_bis ? ', erhältlich bis ' + new Date(String(k.aktiv_bis).slice(0, 10) + 'T12:00:00').toLocaleDateString('de-DE') : '') + '.</p>' : '';
+    p.innerHTML = wahl + info +
       '<div class="sks-two"><div style="display:grid;gap:10px">' +
-        '<div class="sks-cap" aria-hidden="true">✦</div>' +
-        '<div class="sks-cap-btns">' + (st.gratis_kapseln ? '<button type="button" class="skk-btn skk-primary" data-pull="1" data-gratis="1">Gratis ziehen (' + st.gratis_kapseln + ')</button>' : '') +
-          '<button type="button" class="skk-btn' + (st.gratis_kapseln ? '' : ' skk-primary') + '" data-pull="1">1× · 100 ✦</button><button type="button" class="skk-btn" data-pull="10">10× · 900 ✦</button></div>' +
+        '<div class="sks-cap ' + kKlasse(k) + '" aria-hidden="true">' + kIcon(k) + '</div>' +
+        '<div class="sks-cap-btns">' + (gr ? '<button type="button" class="skk-btn skk-primary" data-pull="1" data-gratis="1">Gratis öffnen (' + gr + ')</button>' : '') +
+          '<button type="button" class="skk-btn' + (gr ? '' : ' skk-primary') + '" data-pull="1">1× · ' + fmt(k.preis) + ' ✦</button>' +
+          (k.zehner ? '<button type="button" class="skk-btn" data-pull="10">10× · ' + fmt(k.preis * 9) + ' ✦</button>' : '') + '</div>' +
         (ok ? '' : '<p class="sks-note">Kapseln gibt es ab dem 3. Tag nach der Anmeldung (ab ' + new Date(st.kapsel_ab).toLocaleDateString('de-DE') + ').</p>') +
+        (st.stand < k.preis && !gr ? '<p class="sks-note">Noch ' + fmt(k.preis - st.stand) + ' ✦ bis zu dieser Kapsel.</p>' : '') +
         '<p class="sks-msg" data-m aria-live="polite"></p></div>' +
-      '<div><p class="skk-label" style="margin-bottom:8px!important">Wahrscheinlichkeiten je Ziehung</p><div class="sks-odds">' + odds + '</div>' +
-        '<p class="sks-note" style="margin-top:8px">Reiner Zufall, gewürfelt auf dem Server. Jede Ziehung ist unabhängig. Doppelte bringen 30 ✦ zurück. Legendär sind die Seiten-Designs.</p>' +
+      '<div><p class="skk-label" style="margin-bottom:8px!important">Wahrscheinlichkeiten je Öffnung</p><div class="sks-odds">' + odds + '</div>' +
+        '<p class="sks-note" style="margin-top:8px">Reiner Zufall, gewürfelt auf dem Server. Jede Öffnung ist unabhängig. „Skons zurück“ bringt ' + zr + '. ' +
+          (k.alt ? 'Doppelte bringen 30 ✦ zurück.' : 'Doppelte bringen je nach Stufe ' + DUP.gewoehnlich + ' / ' + DUP.selten + ' / ' + DUP.episch + ' / ' + DUP.legendaer + ' ✦ zurück.') +
+          (k.zehner ? ' 10× gibt es zum Preis von 9.' : '') + '</p>' +
         '<details class="sks-note"><summary>Was drin ist</summary>' + ['gewoehnlich', 'selten', 'episch', 'legendaer'].map(function (s) {
-          return '<p><span class="sks-rar sks-r-' + s + '">' + STUFE[s] + '</span>: ' + (pool[s] || []).map(function (i) { return esc(i.name) + (owned(i.id) ? ' ✓' : ''); }).join(', ') + '</p>';
+          var l = pool[s] || [];
+          return l.length ? '<p><span class="sks-rar sks-r-' + s + '">' + STUFE[s] + '</span>: ' + l.map(function (i) { return esc(i.name) + (owned(i.id) ? ' ✓' : ''); }).join(', ') + '</p>' : '';
         }).join('') + '</details></div></div>' +
       '<div class="sks-results" data-res aria-live="polite"></div>' +
-      '<div><p class="skk-label">Deine letzten Ziehungen</p><ul class="sks-hist" data-hist><li>…</li></ul></div>';
+      '<div><p class="skk-label">Deine letzten Öffnungen</p><ul class="sks-hist" data-hist><li>…</li></ul></div>';
     hist($('[data-hist]', p));
     p.onclick = function (e) {
+      var kb = e.target.closest('[data-kap]'); if (kb) { kapselWahl = kb.dataset.kap; paneKapsel(p); return; }
       var b = e.target.closest('[data-pull]'); if (!b) { anlegenKlick(e, p); return; }
       var n = +b.dataset.pull, gratis = !!b.dataset.gratis, m = $('[data-m]', p), cap = $('.sks-cap', p);
       $$('[data-pull]', p).forEach(function (x) { x.disabled = true; });
       m.className = 'sks-msg'; m.textContent = '';
       cap.classList.remove('spin'); void cap.offsetWidth; cap.classList.add('spin');
-      var wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400, t0 = Date.now();
-      rpc('pk_ziehen', { p_anzahl: n, p_gratis: gratis }).then(function (r) {
+      var wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (k.id === 'legendaer' ? 2100 : 1400), t0 = Date.now();
+      var call = k.alt ? rpc('pk_ziehen', { p_anzahl: n, p_gratis: gratis }) : rpc('pk_kapsel_ziehen', { p_kapsel: k.id, p_anzahl: n, p_gratis: gratis });
+      call.then(function (r) {
         setTimeout(function () {
-          S.st.stand = r.stand; S.st.gratis_kapseln = r.gratis_kapseln;
-          load(true).then(function () {
+          S.st.stand = r.stand; S.st.gratis_kapseln = r.gratis_kapseln; if (r.gutscheine) S.st.gutscheine = r.gutscheine;
+          Promise.all([load(true), ladeAufgaben()]).then(function () {
             drawHub();
             var pane = $('.sks-pane', hub), res = $('[data-res]', pane);
             res.innerHTML = r.ziehungen.map(function (z, i) {
               var it = z.item;
               return '<div class="sks-res sks-pop" style="--d:' + (i * 0.06) + 's"><span class="sks-rar sks-r-' + z.ergebnis + '">' + STUFE[z.ergebnis] + '</span>' +
-                (it ? '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (z.duplikat ? ' · doppelt, +30 ✦' : ' · neu!') + '</small>'
-                  : z.ergebnis === 'zurueck' ? '<b>+' + z.skons + ' ✦</b>' : z.duplikat ? '<b>+30 ✦</b>' : '<b>Leider nichts</b>') + '</div>';
+                (it ? '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (z.duplikat ? ' · doppelt, +' + z.skons + ' ✦' : ' · neu!') + '</small>'
+                  : z.ergebnis === 'zurueck' ? '<b>+' + fmt(z.skons) + ' ✦</b>' : z.duplikat ? '<b>+' + z.skons + ' ✦</b>' : '<b>Leider nichts</b>') + '</div>';
             }).join('');
           });
         }, Math.max(0, wait - (Date.now() - t0)));
@@ -320,11 +422,12 @@
     };
   }
   function hist(ul) {
-    api().then(function (A) { return A.get('pk_pulls', 'select=ergebnis,item_id,skons,duplikat,gratis,created_at&order=id.desc&limit=12'); }).then(function (rows) {
+    api().then(function (A) { return A.get('pk_pulls', 'select=*&order=id.desc&limit=12'); }).then(function (rows) {
       if (!rows.length) { ul.innerHTML = '<li>Noch keine.</li>'; return; }
+      var kn = {}; (S.kapseln || []).forEach(function (k) { kn[k.id] = k.name; });
       ul.innerHTML = rows.map(function (r) {
         var it = S.byId[r.item_id];
-        return '<li><span class="sks-rar sks-r-' + r.ergebnis + '">' + STUFE[r.ergebnis] + '</span> ' + (it ? esc(it.name) : '') + (r.skons ? ' +' + r.skons + ' ✦' : '') +
+        return '<li>' + (r.kapsel && r.kapsel !== 'normal' && kn[r.kapsel] ? esc(kn[r.kapsel]) + ': ' : '') + '<span class="sks-rar sks-r-' + r.ergebnis + '">' + STUFE[r.ergebnis] + '</span> ' + (it ? esc(it.name) : '') + (r.skons ? ' +' + r.skons + ' ✦' : '') +
           (r.gratis ? ' · gratis' : '') + ' · ' + new Date(r.created_at).toLocaleDateString('de-DE') + '</li>';
       }).join('');
     }).catch(function () { ul.innerHTML = '<li>Gerade nicht ladbar.</li>'; });
@@ -334,8 +437,9 @@
   function paneMeins(p) {
     var mine = S.items.filter(function (i) { return owned(i.id); });
     var prof = K.profile() || { avatar: '🙂', color: '#ffcb05' };
-    p.innerHTML = '<div class="sks-box" style="display:flex;gap:14px;align-items:center">' + K.avatar(Object.assign({}, prof, { id: me() }), 'lg') +
-      '<div><b style="font-size:1.25rem" data-sks-name="' + esc(me()) + '">' + esc(myName()) + '</b><p class="sks-note">So sehen dich deine Freunde.</p></div></div>' +
+    p.innerHTML = '<div class="sks-box" data-sks-card="' + esc(me()) + '" style="display:flex;gap:14px;align-items:center">' + K.avatar(Object.assign({}, prof, { id: me() }), 'lg') +
+      '<div><b style="font-size:1.25rem" data-sks-name="' + esc(me()) + '">' + esc(myName()) + '</b><p class="sks-note">So sehen dich deine Freunde.</p>' +
+      '<span class="sks-questline" data-sks-quest="' + esc(me()) + '"></span></div></div>' +
       '<p class="sks-msg" data-m aria-live="polite"></p>' +
       (mine.length ? SLOTS.concat([['emoji', 'Emojis']]).map(function (s) {
         var l = mine.filter(function (i) { return s[0] === 'emoji' ? i.art === 'emoji' || i.art === 'emoji_paket' : i.art === s[0]; });
@@ -344,6 +448,116 @@
         '<div class="skk-foot" style="justify-content:flex-start"><button type="button" class="skk-btn skk-primary" data-tab="shop">Zum Shop</button></div>');
     p.onclick = function (e) { anlegenKlick(e, p); };
     deco();
+  }
+
+  // ---------------------------------------------------------------- Aufgaben (7_pk_aufgaben.sql): Prolog, dann 4 je Monat
+  var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  function monatName(m) { var t = String(m || '').split('-'); return t.length === 2 ? MONATE[+t[1] - 1] : ''; }
+  // Wohin ein Schritt fuehrt (relativ zur Seiten-Wurzel)
+  var WOHIN = { 'p-liste': 'wunschliste/', 'p-hub': 'gaming/', 'p-geburtstag': ['about'], 'p-freund': ['people'], 'p-tutorial': 'wunschliste/',
+    'p-gaming-konto': 'gaming/', 'p-kalender': 'gruppen/', 'p-games': 'games/', 'p-haushalt': 'haushalt/', 'p-kosmetik': ['tab', 'shop'], 'p-feedback': null,
+    'm-geschenk': 'wunschliste/', 'm-wuensche': 'wunschliste/', 'm-termin': 'gruppen/', 'm-abholen': ['tab', 'heute'], 'm-vorschlag': 'wunschliste/',
+    'm-gekauft': 'wunschliste/', 'm-haushalt': 'haushalt/', 'm-spielrunde': 'games/', 'm-karten': 'games/', 'm-freund': ['people'], 'm-kapsel': ['tab', 'kapsel'],
+    'm-anlass': 'wunschliste/' };
+  function wurzel() { var s = document.querySelector('script[src*="shared/konto.js"]'); return s ? s.getAttribute('src').replace(/shared\/konto\.js.*$/, '') : '/'; }
+  function qRow(a, monat) {
+    var fertig = a.ist >= a.ziel, w = WOHIN[a.id];
+    var hin = a.abgeholt || fertig || w === undefined || w === null ? '' : Array.isArray(w)
+      ? ' <button type="button" data-geh="' + esc(w.join(':')) + '" style="font-size:.8rem">Hin ›</button>'
+      : ' <a href="' + esc(wurzel() + w) + '" style="font-size:.8rem">Hin ›</a>';
+    var act = a.abgeholt ? '<small>✓ abgeholt</small>' : fertig ? '<button type="button" class="skk-btn skk-primary" data-hol="' + esc(a.id) + '">Abholen</button>'
+      : monat && S.aq.monat.tausch_frei ? '<button type="button" class="skk-btn" data-tausch="' + a.platz + '" title="Einmal im Monat: gegen eine andere Aufgabe tauschen">Tauschen</button>' : '';
+    return '<div class="sks-q' + (fertig ? ' fertig' : '') + (a.abgeholt ? ' ab' : '') + '"><span aria-hidden="true">' + esc(a.icon) + '</span>' +
+      '<div><b>' + esc(a.titel) + '</b>' + (a.getauscht ? ' <small style="display:inline">· getauscht</small>' : '') + '<small>' + esc(a.text) + hin + '</small>' +
+      (a.ziel > 1 ? '<div class="sks-bar" aria-hidden="true"><i style="width:' + Math.min(100, a.ist / a.ziel * 100) + '%"></i></div><small>' + a.ist + ' / ' + a.ziel + '</small>' : '') + '</div>' +
+      '<div class="sks-rw">+' + a.skons + ' ✦' + act + '</div></div>';
+  }
+  function paneAufgaben(p) {
+    var q = S.aq;
+    if (!q) { p.innerHTML = '<p class="sks-msg bad">Aufgaben sind gerade nicht erreichbar.</p>'; return; }
+    var pr = q.prolog, mo = q.monat, pf = pr.schritte.filter(function (s) { return s.pflicht; }), opt = pr.schritte.filter(function (s) { return !s.pflicht; });
+    var pfn = pf.filter(function (s) { return s.abgeholt; }).length;
+    var prolog = '<div style="display:grid;gap:8px"><p class="skk-label">' + (pr.fertig ? '🧭 Prolog geschafft' : 'Prolog: Willkommen bei Skeison') + '</p>' +
+      (pr.fertig ? '' : '<p class="sks-note">Hol die ' + pf.length + ' Pflichtschritte ab, dann schalten sich die Monatsaufgaben frei. Belohnung: Abzeichen „Entdecker“ 🧭 und eine Gratis-Kapsel.</p>' +
+        '<div class="sks-bar"><i style="width:' + (pfn / pf.length * 100) + '%"></i></div><small class="sks-note">' + pfn + ' von ' + pf.length + ' Pflichtschritten</small>' +
+        '<div class="sks-qlist">' + pf.map(function (a) { return qRow(a); }).join('') + '</div>') +
+      (opt.some(function (a) { return !a.abgeholt; }) || !pr.fertig ? '<details' + (pr.fertig ? '' : ' open') + '><summary class="skk-label" style="cursor:pointer">Freiwillig: ' +
+        opt.filter(function (a) { return a.abgeholt; }).length + ' von ' + opt.length + ' (jederzeit nachholbar)</summary><div class="sks-qlist" style="margin-top:8px">' +
+        opt.map(function (a) { return qRow(a); }).join('') + '</div></details>' : '') + '</div>';
+    var monat;
+    if (mo.frei) {
+      var n = mo.aufgaben.filter(function (a) { return a.abgeholt; }).length;
+      monat = '<div style="display:grid;gap:8px"><p class="skk-label">Aufgaben im ' + monatName(mo.monat) + '</p>' +
+        '<p class="sks-note">Noch ' + mo.tage_rest + ' ' + (mo.tage_rest === 1 ? 'Tag' : 'Tage') + '. Alle 4 geschafft: <b>Selten-Kapsel gratis</b>.' +
+          (mo.tausch_frei ? ' Eine Aufgabe darfst du diesen Monat tauschen.' : '') + '</p>' +
+        '<div class="sks-bar"><i style="width:' + (n / 4 * 100) + '%"></i></div><small class="sks-note">' + n + ' von 4' + (mo.komplett ? ' · 💜 Selten-Kapsel bekommen' : '') + '</small>' +
+        '<div class="sks-qlist">' + mo.aufgaben.map(function (a) { return qRow(a, true); }).join('') + '</div></div>';
+    } else {
+      monat = '<div class="sks-box"><b>📜 Monatsaufgaben</b><p class="sks-note" style="margin:4px 0 0">' + (mo.monat < mo.start
+        ? 'Ab 1. ' + monatName(mo.start) + ' gibt es jeden Monat 4 Aufgaben mit Skons und einer Gratis-Kapsel als Abschluss.' + (pr.fertig ? ' Du bist bereit!' : ' Bis dahin: Prolog abschließen.')
+        : 'Schließ zuerst den Prolog ab, dann geht es los.') + '</p></div>';
+    }
+    p.innerHTML = '<p class="sks-msg" data-m aria-live="polite"></p>' + (pr.fertig ? monat + prolog : prolog + monat) +
+      '<details class="sks-note"><summary>So funktioniert es</summary><p>Der Server prüft selbst, was du auf Skeison gemacht hast (Wünsche, Freunde, Termine, Abholen …). ' +
+        'Nur Seitenbesuche meldet dein Browser. Jede Aufgabe gibt es einmal pro Zeitraum. Was du vor dem Start schon gemacht hast, zählt im Prolog mit.</p></details>';
+    p.onclick = function (e) {
+      var m = $('[data-m]', p), h = e.target.closest('[data-hol]'), t = e.target.closest('[data-tausch]'), g = e.target.closest('[data-geh]');
+      if (g) { var w = g.dataset.geh.split(':'); if (w[0] === 'tab') { tab = w[1]; drawHub(); } else { hub.close(); if (w[0] === 'people' && K.people) K.people(); else if (K.sub) K.sub(w[0]); else K.open(); } return; }
+      if (h) {
+        h.disabled = true;
+        rpc('pk_aufgabe_abholen', { p_aufgabe: h.dataset.hol }).then(function (r) {
+          S.st.stand = r.stand;
+          return Promise.all([load(true), ladeAufgaben()]).then(function () {
+            drawHub();
+            K.toast('+' + r.skons + ' ✦' + (r.bonus && r.bonus.art === 'prolog' ? ' · Prolog geschafft! 🧭 + Gratis-Kapsel' : r.bonus && r.bonus.art === 'monat' ? ' · Alle 4! Selten-Kapsel gratis' : ''));
+          });
+        }, function (err) { h.disabled = false; m.className = 'sks-msg bad'; m.textContent = errText(err); });
+        return;
+      }
+      if (t) {
+        if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Sicher? Nur 1× im Monat'; return; }
+        t.disabled = true;
+        rpc('pk_aufgabe_tauschen', { p_platz: +t.dataset.tausch }).then(function () {
+          return ladeAufgaben().then(function () { drawHub(); K.toast('Getauscht'); });
+        }, function (err) { t.disabled = false; m.className = 'sks-msg bad'; m.textContent = errText(err); });
+      }
+    };
+  }
+
+  // Seitenbesuche fuer den Prolog melden (einmal je Konto und Ort, gemerkt im Browser)
+  function besuch(ort) {
+    if (!me() || S.aqOff) return;
+    var k = 'sks-besucht-' + me() + '-' + ort;
+    if (stored(k)) return;
+    rpc('pk_besuch', { p_ort: ort }).then(function () { store(k, '1'); ladeAufgaben(); }, function () {});
+  }
+
+  // Einmalige Boni (z. B. Weihnachtsstart): eigenes Popup vor dem taeglichen
+  var gift = null;
+  function zeigeBonus(b) {
+    if (!gift) gift = makeDlg('sks-ask');
+    var body = show(gift, '🎁 Geschenk', b.name);
+    body.innerHTML = '<div class="sks-gift"><div class="sks-gift-em" aria-hidden="true">🎄</div><p class="skk-lead" style="margin:0">' + esc(b.text) + '</p>' +
+      '<div class="sks-facts" style="width:100%"><div><small>Skons</small><b>+' + fmt(b.skons) + ' ✦</b></div>' +
+      (b.kapsel ? '<div><small>Gratis</small><b>' + b.kapsel_anzahl + '× ' + esc(b.kapsel_name || 'Kapsel') + '</b></div>' : '') + '</div>' +
+      '<p class="sks-msg" data-m aria-live="polite"></p>' +
+      '<button type="button" class="skk-btn skk-primary" data-bonus autofocus>Abholen</button>' +
+      '<p class="sks-note" style="margin:0">Einmal pro Konto, bis ' + new Date(String(b.bis).slice(0, 10) + 'T12:00:00').toLocaleDateString('de-DE') + '.</p></div>';
+    var btn = $('[data-bonus]', body);
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      rpc('pk_bonus_abholen', { p_bonus: b.id }).then(function (r) {
+        S.st.stand = r.stand; paint();
+        $('[data-m]', body).className = 'sks-msg ok';
+        $('[data-m]', body).textContent = '✓ +' + fmt(r.skons) + ' ✦' + (r.kapsel ? ' und ' + r.kapsel_anzahl + ' Gratis-Kapsel' : '') + ' gutgeschrieben';
+        btn.textContent = 'Zur Kapsel'; btn.disabled = false;
+        btn.onclick = function () { gift.close(); if (r.kapsel) kapselWahl = r.kapsel; open('kapsel'); };
+        load(true);
+      }, function (err) { btn.disabled = false; var m = $('[data-m]', body); m.className = 'sks-msg bad'; m.textContent = errText(err); });
+    }, { once: true });
+  }
+  function boni() {
+    return rpc('pk_boni_offen').then(function (l) { return l && l.length ? l[0] : null; }, function () { return null; });
   }
 
   // ---------------------------------------------------------------- Kosmetik an Namen und Profilbildern
@@ -366,23 +580,53 @@
       else if (st) st.remove();
     }
   }
+  // Profilkarte (data-sks-card) und Aufgaben-Zeile (data-sks-quest) wie Name/Profilbild
+  var SEL = '[data-sks-name],[data-sks-av],[data-sks-card],[data-sks-quest]';
+  var qcache = {}, qcacheAt = {};
+  function applyCard(el, eq) {
+    var prev = el.getAttribute('data-sks-done') || '', k = eq && eq.profil && eq.profil.klasse ? 'sks-' + eq.profil.klasse : '';
+    if (prev && prev !== k) el.classList.remove(prev);
+    if (k && /^sks-[a-z0-9-]+$/.test(k)) el.classList.add(k);
+    el.setAttribute('data-sks-done', k);
+  }
+  function questText(q) {
+    if (!q) return '';
+    return (q.monat_erledigt != null && q.prolog_fertig && q.monat >= '2027-01' ? '📜 ' + monatName(q.monat) + ': ' + q.monat_erledigt + '/4 Aufgaben' : '') +
+      (q.prolog_fertig ? (q.monat >= '2027-01' ? ' · ' : '') + '🧭 Entdecker' : '📜 Prolog läuft');
+  }
+  function ownQuest() {
+    var q = S.aq; if (!q) return null;
+    return { prolog_fertig: q.prolog.fertig, monat: q.monat.monat, monat_erledigt: q.monat.frei ? q.monat.aufgaben.filter(function (a) { return a.abgeholt; }).length : null };
+  }
   function deco() {
     clearTimeout(decoT);
     decoT = setTimeout(function () {
       if (!me() || S.off) return;
-      var els = $$('[data-sks-name],[data-sks-av]');
+      var els = $$(SEL);
       if (!els.length) return;
-      var need = {};
-      els.forEach(function (el) { var u = el.getAttribute('data-sks-name') || el.getAttribute('data-sks-av'); if (u && u !== me() && (!cacheAt[u] || Date.now() - cacheAt[u] > 300000)) need[u] = 1; });
-      var ids = Object.keys(need).filter(function (u) { return /^[0-9a-f-]{36}$/.test(u); }).slice(0, 200);
+      var need = {}, qneed = {};
+      els.forEach(function (el) {
+        var u = el.getAttribute('data-sks-name') || el.getAttribute('data-sks-av') || el.getAttribute('data-sks-card');
+        if (u && u !== me() && (!cacheAt[u] || Date.now() - cacheAt[u] > 300000)) need[u] = 1;
+        var qu = el.getAttribute('data-sks-quest');
+        if (qu && qu !== me() && (!qcacheAt[qu] || Date.now() - qcacheAt[qu] > 300000)) qneed[qu] = 1;
+      });
+      var uuid = function (u) { return /^[0-9a-f-]{36}$/.test(u); };
+      var ids = Object.keys(need).filter(uuid).slice(0, 200), qids = S.aqOff ? [] : Object.keys(qneed).filter(uuid).slice(0, 200);
       var pr = ids.length ? api().then(function (A) { return A.rpc('pk_kosmetik', { p_ids: ids }); }).then(function (rows) {
         ids.forEach(function (u) { cache[u] = {}; cacheAt[u] = Date.now(); });
         (rows || []).forEach(function (r) { cache[r.user_id][r.slot] = { id: r.item_id, klasse: r.klasse, wert: r.wert }; });
       }, function () { ids.forEach(function (u) { cacheAt[u] = Date.now(); }); }) : Promise.resolve();
-      pr.then(function () {
+      var qp = qids.length ? rpc('pk_aufgaben_profil', { p_ids: qids }).then(function (rows) {
+        qids.forEach(function (u) { qcache[u] = null; qcacheAt[u] = Date.now(); });
+        (rows || []).forEach(function (r) { qcache[r.user_id] = r; });
+      }, function () { qids.forEach(function (u) { qcacheAt[u] = Date.now(); }); }) : Promise.resolve();
+      Promise.all([pr, qp]).then(function () {
         obs && obs.disconnect();
         $$('[data-sks-name]').forEach(function (el) { apply(el, eqOf(el.getAttribute('data-sks-name')), true); });
         $$('[data-sks-av]').forEach(function (el) { apply(el, eqOf(el.getAttribute('data-sks-av')), false); });
+        $$('[data-sks-card]').forEach(function (el) { applyCard(el, eqOf(el.getAttribute('data-sks-card'))); });
+        $$('[data-sks-quest]').forEach(function (el) { var u = el.getAttribute('data-sks-quest'); el.textContent = questText(u === me() ? ownQuest() : qcache[u]); });
         obs && obs.observe(document.body, { childList: true, subtree: true });
       });
     }, 120);
@@ -390,7 +634,7 @@
   var obs = window.MutationObserver ? new MutationObserver(function (list) {
     for (var i = 0; i < list.length; i++) for (var j = 0; j < list[i].addedNodes.length; j++) {
       var n = list[i].addedNodes[j];
-      if (n.nodeType === 1 && (n.hasAttribute('data-sks-name') || n.hasAttribute('data-sks-av') || n.querySelector('[data-sks-name],[data-sks-av]'))) { deco(); return; }
+      if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))) { deco(); return; }
     }
   }) : null;
 
@@ -451,19 +695,31 @@
   // ---------------------------------------------------------------- Start: Zaehler zeigen, Daily-Popup einmal am Tag
   function start() {
     return load(true).then(function (st) {
-      if (!st || st.abgeholt) return;
-      if (stored(DAILY_KEY + me()) === st.heute) return;         // heute schon gezeigt
-      if ($('dialog[open]') || /\/ansicht\//.test(location.pathname)) return;
-      store(DAILY_KEY + me(), st.heute);
-      setTimeout(function () { if (!$('dialog[open]')) open('heute'); }, 600);
+      if (!st) return;
+      var ansicht = /\/ansicht\//.test(location.pathname);
+      ladeAufgaben().then(function () {
+        if (ansicht) return;
+        if (HIER && HIER !== 'wunschliste') besuch(HIER);
+        if (HIER === 'wunschliste' && window.WLTutorial && WLTutorial.seen && WLTutorial.seen(me())) besuch('tutorial');
+        if (stored('sks-besuch-tutorial')) { store('sks-besuch-tutorial', null); besuch('tutorial'); }
+      });
+      if (ansicht) return;
+      return boni().then(function (b) {
+        if (b && !$('dialog[open]')) { setTimeout(function () { if (!$('dialog[open]')) zeigeBonus(b); }, 600); return; }
+        if (st.abgeholt) return;
+        if (stored(DAILY_KEY + me()) === st.heute) return;         // heute schon gezeigt
+        if ($('dialog[open]')) return;
+        store(DAILY_KEY + me(), st.heute);
+        setTimeout(function () { if (!$('dialog[open]')) open('heute'); }, 600);
+      });
     });
   }
   document.addEventListener('sk:konto', function (e) {
-    if (!e.detail) { S.st = null; cache = {}; cacheAt = {}; setDesign(null); paint(); return; }
+    if (!e.detail) { S.st = null; S.aq = null; cache = {}; cacheAt = {}; qcache = {}; qcacheAt = {}; setDesign(null); paint(); return; }
     paint(); deco();
   });
   if (obs) obs.observe(document.body, { childList: true, subtree: true });
 
   window.SkSkons = { start: start, open: open, load: load, paint: paint, deco: deco, uploadFreigabe: uploadFreigabe, nameFreigabe: nameFreigabe, emojis: emojis,
-    status: function () { return S.st; } };
+    besuch: besuch, aufgaben: ladeAufgaben, status: function () { return S.st; } };
 })();

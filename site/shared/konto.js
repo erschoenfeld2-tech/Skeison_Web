@@ -221,7 +221,8 @@
     var mine = extra.uid === u.id;
     var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
     open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
-      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
+      body: '<div class="skk-me"' + (prof ? ' data-sks-card="' + esc(u.id) + '"' : '') + '>' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
+          (prof ? '<span class="sks-questline" data-sks-quest="' + esc(u.id) + '"></span>' : '') +
           '<i class="skk-code" id="skkCode"' + (mine && extra.code ? '' : ' hidden') + '>' + (mine && extra.code ? '#' + esc(extra.code) : '') + '</i></span>' +
           '<button type="button" class="skk-edit" data-skk="profil">✎ Bearbeiten</button></div>' +
         sec('Konto',
