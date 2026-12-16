@@ -19,7 +19,9 @@ const { pgcrypto } = await import(pathToFileURL(join(lib, 'contrib', 'pgcrypto.j
 const db = new PGlite({ extensions: { pgcrypto }, parsers: { 1082: (v) => v, 1114: (v) => v, 1184: (v) => v } });
 const sql = (f) => readFileSync(f, 'utf8');
 await db.exec(sql(join(hier, 'stub.sql')));
-for (const f of ['1_pk_grundlage', '2_pk_katalog', '5_pk_kapseln', '6_pk_weihnachten', '7_pk_aufgaben']) await db.exec(sql(join(root, 'supabase', f + '.sql')));
+// PK_DATEIEN=1_pk_grundlage,2_pk_katalog testet die Seite gegen den alten Stand (vor dem Einspielen)
+const dateien = (process.env.PK_DATEIEN || '1_pk_grundlage,2_pk_katalog,5_pk_kapseln,6_pk_weihnachten,7_pk_aufgaben').split(',');
+for (const f of dateien) await db.exec(sql(join(root, 'supabase', f + '.sql')));
 // Testtag einstellbar, Startguthaben, Konten alt genug fuer Kapseln
 await db.exec(`
   create or replace function private.pk_heute() returns date language sql stable set search_path = '' as $$
