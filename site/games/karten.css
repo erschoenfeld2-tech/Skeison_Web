@@ -1,10 +1,10 @@
 /* Skeison Games: Karten-Design (nach games.css geladen). Alles sieht aus wie Spielkarten in einem Kartenordner:
    Flaechen aus Kartenkarton mit feinem Innenrahmen, Ecken mit eigenen Zeichen (keine Original-Symbole), dahinter
    versetzt gestapelte Karten. Hell und dunkel ueber html[data-mode] (assets/mode.js, Wahl im Konto-Fenster).
-   Dunkel: Karten auf schwarzem Tisch, Gold. Hell: cremefarbener Karton auf hellem Ordnerpapier, dunkleres Gold fuer Schrift. */
+   Dunkel: Karten auf dem Grau der Hauptseite (home.css --bg #0f0f0e), Gold. Hell: cremefarbener Karton auf hellem Ordnerpapier, dunkleres Gold fuer Schrift. */
 :root {
-  --bg: #060605; --panel: #121210; --panel2: #1a1a17; --panel3: #25241f; --line: #2e2d28;
-  --stock-a: #171714; --stock-b: #0e0e0c; --frame: rgba(255, 203, 5, .2); --stack: #0b0b0a; --edge: #2e2d28;
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --panel3: #282825; --line: #2c2c29;
+  --stock-a: #1f1f1d; --stock-b: #171716; --frame: rgba(255, 203, 5, .22); --stack: #141413; --edge: #363632;
   --accent-ink: #ffcb05; --drop: rgba(0, 0, 0, .55); --tablepat: rgba(255, 203, 5, .035);
   --pip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffcb05' fill-opacity='.55' d='M12 1.5 19.5 12 12 22.5 4.5 12z'/%3E%3C/svg%3E");
   --r: 16px;

@@ -1,8 +1,8 @@
-/* Skeison Games (games.js). Stil der Hauptseite (home.css, gaming/editor.css), hier auf Schwarz: gelbe Trennlinien
+/* Skeison Games (games.js). Stil der Hauptseite (home.css, gaming/editor.css), hier auf dem Grau der Hauptseite: gelbe Trennlinien
    (#ffcb05), Systemschrift, kleine Beschriftungen in Monospace, abgerundete Kacheln. Immer dunkel. Alles ausser den
    Kacheln selbst (Spieler, Spiel waehlen, Beenden) als Fenster, am Handy als Blatt von unten. */
 :root {
-  --bg: #000; --panel: #0f0f0e; --panel2: #171716; --panel3: #22221f; --line: #2a2a27; --text: #ecebe6; --muted: #a09e96; --faint: #6f6d66;
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --panel3: #282825; --line: #2c2c29; --text: #ecebe6; --muted: #a09e96; --faint: #6f6d66;
   --accent: #ffcb05; --gold-line: rgba(255, 203, 5, .5); --gold-soft: rgba(255, 203, 5, .1); --on-accent: #141410;
   --ok: #3ddc84; --warn: #ff9f43; --bad: #ff6b6b; --shadow: rgba(0, 0, 0, .7);
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
