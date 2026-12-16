@@ -80,7 +80,7 @@
         '<button type="button" class="skk-btn" data-rmpic' + (p.avatar_url ? '' : ' hidden') + '>Bild entfernen</button></div>' +
         '<p class="skk-fine">Ohne Bild erscheint dein Emoji in deiner Farbe.</p><p class="skk-msg" data-picmsg></p></fieldset>' +
       '<fieldset><legend>Emoji</legend><input type="hidden" name="avatar" value="' + esc(p.avatar) + '"><div class="skk-emojis">' +
-        (EMOJIS.indexOf(glyph) < 0 ? [glyph] : []).concat(EMOJIS).map(function (e) { return '<button type="button" data-emo="' + esc(e) + '"' + (e === glyph ? ' class="on"' : '') + '>' + esc(e) + '</button>'; }).join('') + '</div></fieldset>' +
+        (function () { var all = EMOJIS.concat((window.SkSkons ? SkSkons.emojis() : []).filter(function (x) { return EMOJIS.indexOf(x) < 0; })); return (all.indexOf(glyph) < 0 ? [glyph] : []).concat(all); })().map(function (e) { return '<button type="button" data-emo="' + esc(e) + '"' + (e === glyph ? ' class="on"' : '') + '>' + esc(e) + '</button>'; }).join('') + '</div></fieldset>' +
       '<fieldset><legend>Farbe</legend><div class="skk-colors">' + COLORS.concat(COLORS.indexOf(p.color) < 0 && p.color ? [p.color] : []).map(function (c) {
         return '<label><input type="radio" name="color" value="' + c + '"' + (c === p.color ? ' checked' : '') + ' aria-label="Farbe ' + c + '"><span style="--c:' + c + '"></span></label>'; }).join('') + '</div></fieldset>' +
       '<fieldset><legend>Design <small>für Wunschliste und Kalender</small></legend><div class="skk-themes">' + THEMES.map(function (t) {
@@ -99,6 +99,8 @@
           e.preventDefault();
           var name = f.name.value.trim();
           if (name.length < 2 || name.length > 24 || name.indexOf('#') >= 0) return say(m, ERR.name, false);
+          // Skons: Namensaenderung freigeben (erste gratis, danach 100)
+          if (name !== p.name && !(await skonsFrei(function (S) { return S.nameFreigabe(); }))) return say(m, 'Name nicht geändert.', false);
           var np = Object.assign({}, p, { name: name, avatar: f.avatar.value || '🙂', color: (f.querySelector('[name=color]:checked') || {}).value || p.color,
             theme: (f.querySelector('[name=theme]:checked') || {}).value || p.theme });
           try { await busy($('[type=submit]', f), function () { return save(np); }); p = np; done(p, m); } catch (err) { say(m, errText(err), false); }
@@ -110,6 +112,8 @@
           var file = inp.files && inp.files[0]; inp.value = ''; if (!file) return;
           if (/heic|heif/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return say(pm, 'HEIC-Fotos kann der Browser nicht lesen. Bitte ein JPG oder PNG wählen.', false);
           if (file.size > 15 * 1024 * 1024) return say(pm, 'Das Bild ist zu groß (höchstens 15 MB).', false);
+          // Skons: Bild-Upload kostet 25
+          if (!(await skonsFrei(function (S) { return S.uploadFreigabe('avatars', 1); }))) return say(pm, 'Nicht hochgeladen.', false);
           try {
             say(pm, 'Wird hochgeladen …');
             var blob = await limit(shrink(file), 20000), old = p.avatar_url;
@@ -131,6 +135,8 @@
         });
       });
   }
+  // Skons-Freigabe (shared/skons.js); fehlt Skons, geht es wie bisher weiter
+  function skonsFrei(fn) { return window.SkKonto && SkKonto.skons ? SkKonto.skons().then(fn, function () { return true; }) : Promise.resolve(true); }
   function oldPath(u) { var i = String(u || '').indexOf('/avatars/'); return i >= 0 ? u.slice(i + 9) : ''; }
   function limit(pr, ms) { return Promise.race([pr, new Promise(function (ok, no) { setTimeout(function () { no(new Error('slow')); }, ms); })]); }
   function shrink(file) {

@@ -205,7 +205,8 @@
     if (i > 0 && /^#[0-9a-fA-F]{6}$/.test(v.slice(i + 1))) return '<i class="g" style="color:' + v.slice(i + 1) + '">' + esc(v.slice(0, i)) + '</i>';
     return esc(v);
   }
-  function avatar(p, cls) { return '<span class="av ' + (cls || '') + '" style="--c:' + esc(p.color) + '" aria-hidden="true">' + glyph(p.avatar) + '</span>'; }
+  // data-sks-av / data-sks-name: Skons-Kosmetik (shared/skons.js), fuer alle sichtbar, die das Profil sehen
+  function avatar(p, cls) { return '<span class="av ' + (cls || '') + '" style="--c:' + esc(p.color) + '" aria-hidden="true"' + (p.id ? ' data-sks-av="' + esc(p.id) + '"' : '') + '>' + glyph(p.avatar) + '</span>'; }
   // Codes nur fuer das eigene Profil und die Admin-Uebersicht zeigen (withCode); bei Freunden bleiben sie verborgen,
   // damit niemand sie weitergeben kann
   function handle(p, withCode) { return esc(p.name) + (withCode && p.code ? '<span class="code">#' + esc(p.code) + '</span>' : ''); }
@@ -696,7 +697,7 @@
     return '<article class="pcard2 ' + (opt.big ? 'big' : '') + '" data-theme="' + esc(p.theme) + '">' +
       '<div class="pc-banner"><i></i><i></i></div>' +
       '<div class="pc-main">' + avatar(p, 'xl') +
-      '<div class="pc-name"><h3>' + handle(p, opt.self) + '</h3>' + (opt.copy ? '<button type="button" class="link-btn" data-act="copy-handle">Code kopieren</button>' : '') + '</div>' +
+      '<div class="pc-name"><h3>' + (p.id ? '<span data-sks-name="' + esc(p.id) + '">' + esc(p.name) + '</span>' + (opt.self && p.code ? '<span class="code">#' + esc(p.code) + '</span>' : '') : handle(p, opt.self)) + '</h3>' + (opt.copy ? '<button type="button" class="link-btn" data-act="copy-handle">Code kopieren</button>' : '') + '</div>' +
       (p.bio ? '<p class="pc-bio">' + esc(p.bio) + '</p>' : opt.self ? '<p class="pc-bio muted">Noch keine Beschreibung. <a href="./?seite=profil">Profil ausfüllen</a></p>' : '') +
       label + (chips.length ? '<ul class="pc-facts">' + chips.join('') + '</ul>' : '') + '</div></article>';
   }
@@ -2200,6 +2201,9 @@
       }
       var d = draft(), m = $('.msg', f);
       if (d.name.length < 2 || d.name.indexOf('#') >= 0) return say(m, ERR.name, false);
+      // Skons: Namensaenderung (erste gratis, danach 100), shared/skons.js
+      if (d.name.trim() !== me.name && window.SkKonto && SkKonto.skons &&
+          !(await SkKonto.skons().then(function (S) { return S.nameFreigabe(); }, function () { return true; }))) return say(m, 'Name nicht geändert.', false);
       try {
         // Ein Aufruf, eine Transaktion: Profil, Persoenliches und Groessen werden gemeinsam gespeichert oder gar nicht
         var out = await busy($('[type=submit]', f), function () {
