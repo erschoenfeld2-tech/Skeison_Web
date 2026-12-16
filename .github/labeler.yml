@@ -42,6 +42,7 @@
           - supabase/spiele.sql
           - supabase/spiele_statistik.sql
           - supabase/spiele_sammlung.sql
+          - supabase/*_kartenfotos_*.sql
           - supabase/functions/sc-*/**
           - site/cobblemon/**
           - site/malocha-craft/**
@@ -70,3 +71,4 @@
           - supabase/functions/wl-account/**
           - site/shared/**
           - supabase/freunde_bekannte*.sql
+          - supabase/*_pk_*.sql

@@ -86,7 +86,8 @@
     cls = 'skk-av' + (cls ? ' ' + cls : '');
     if (!p) return '<span class="' + cls + ' skk-av-anon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></span>';
     var pic = p.avatar_url && /\/storage\/v1\/object\/public\/avatars\//.test(p.avatar_url);
-    return '<span class="' + cls + '" style="--skk-c:' + esc(p.color || '#ffcb05') + '" aria-hidden="true">' +
+    // data-sks-av: Skons-Rahmen (shared/skons.js)
+    return '<span class="' + cls + '" style="--skk-c:' + esc(p.color || '#ffcb05') + '" aria-hidden="true"' + (p.id ? ' data-sks-av="' + esc(p.id) + '"' : '') + '>' +
       (pic ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : glyphOf(p.avatar)) + '</span>';
   }
 
@@ -220,12 +221,13 @@
     var mine = extra.uid === u.id;
     var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
     open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
-      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName">' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
+      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
           '<i class="skk-code" id="skkCode"' + (mine && extra.code ? '' : ' hidden') + '>' + (mine && extra.code ? '#' + esc(extra.code) : '') + '</i></span>' +
           '<button type="button" class="skk-edit" data-skk="profil">✎ Bearbeiten</button></div>' +
         sec('Konto',
           row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Design', 'data-skk="profil"') +
           row('🎂', 'Über mich', 'Geburtstag, Größen, Mag ich / Lieber nicht', 'data-skk="about"') +
+          row('✦', 'Skons', 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
           row('🔒', 'Passwort &amp; Sicherheit', 'Passwort ändern, E-Mail', 'data-skk="security"')) +
         sec('Personen',
           row('🤝', 'Freunde &amp; Bekannte', 'Anfragen, Code teilen, Stufe ändern', 'data-skk="people"').replace('<span class="skk-chev"', '<b class="skk-badge" id="skkReq"' + (mine && extra.req ? '' : ' hidden') + '>' + (mine ? extra.req : 0) + ' Anfragen</b><span class="skk-chev"') +
@@ -263,6 +265,7 @@
           if (w === 'apps') appsDialog();
           else if (w === 'feedback' && window.SkFeedback) SkFeedback.open();
           else if (w === 'logout') logout();
+          else if (w === 'skons') { close(); skons().then(function (S) { S.open(); }); }
           else if (w === 'people') people(extra.req ? 'anfragen' : undefined);
           else sub(w);
         };
@@ -335,11 +338,12 @@
     var u = sessionUser();
     if (slot) {
       slot.innerHTML = u
-        ? '<button type="button" class="skk-me-btn" aria-haspopup="dialog" title="Dein Profil">' + avatar(prof || { avatar: '🙂', color: '#ffcb05' }) +
-          '<span class="skk-me-n">' + esc(prof && prof.name || 'Konto') + '</span></button>'
+        ? '<span class="sks-slot"></span><button type="button" class="skk-me-btn" aria-haspopup="dialog" title="Dein Profil">' + avatar(prof || { avatar: '🙂', color: '#ffcb05' }) +
+          '<span class="skk-me-n"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(prof && prof.name || 'Konto') + '</span></button>'
         : '<button type="button" class="skk-in-btn" aria-haspopup="dialog" title="Ein Skeison-Konto für alles">' + avatar(null) + '<span class="skk-in-t">Anmelden</span></button>';
     }
     paintDot();
+    if (u && window.SkSkons) SkSkons.paint();
     // Wunschliste: der Profil-Link oben bekommt das Konto-Fenster (die Profilseite bleibt dort verlinkt)
     try { document.dispatchEvent(new CustomEvent('sk:konto', { detail: u ? prof : null })); } catch (e) {}
   }
@@ -349,7 +353,7 @@
     if (nav && !$('.me-nav', nav) && !$('#meLink')) {
       slot = document.createElement('div'); slot.className = 'skk-slot';
       nav.appendChild(slot); nav.classList.add('skk-has');
-      slot.addEventListener('click', function (e) { if (e.target.closest('button')) sessionUser() ? accountDialog() : loginDialog(); });
+      slot.addEventListener('click', function (e) { if (e.target.closest('.skk-me-btn, .skk-in-btn')) sessionUser() ? accountDialog() : loginDialog(); });
     }
     var ml = $('#meLink');
     if (ml) ml.addEventListener('click', function (e) {
@@ -397,6 +401,20 @@
     render();
     loadProfile(!prof).then(render);
     extraLoad();
+    skons().then(function (S) { S.start(); }, function () {});
+  }
+
+  // ---------------------------------------------------------------- Skons (shared/skons.js + skons.css), erst nach dem Anmelden
+  var skonsWait = null;
+  function skons() {
+    if (window.SkSkons) return Promise.resolve(window.SkSkons);
+    if (skonsWait) return skonsWait;
+    if (!document.querySelector('link[href*="shared/skons.css"]')) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'shared/skons.css'; document.head.appendChild(l);
+    }
+    skonsWait = api().then(function () { return loadScript('shared/skons.js', function () { return !!window.SkSkons; }); })
+      .then(function () { return window.SkSkons; }, function (e) { skonsWait = null; throw e; });
+    return skonsWait;
   }
   window.addEventListener('storage', function (e) { if (e.key === SESSION || e.key === null) setTimeout(check, 30); });
   setInterval(check, 1500);
@@ -412,7 +430,9 @@
     // Zeilen fuer "In diesem Bereich": { title, rows: [{ ic, t, sub, run() | href, keep }] } (null entfernt sie)
     setArea: function (a) { area = a; }, extra: function () { return extra; },
     dialog: open, close: close, toast: toast,
-    setLogout: function (fn) { logoutFn = fn; }
+    setLogout: function (fn) { logoutFn = fn; },
+    // Skons laden (Promise auf SkSkons): uploadFreigabe(bucket, n), nameFreigabe(), open(reiter), emojis()
+    skons: skons
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(); check(); }); else { mount(); check(); }
 })();

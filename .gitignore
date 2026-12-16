@@ -24,3 +24,6 @@ testdaten-kalender/
 *.key
 screenshots-kalender*/
 screenshots-echt/
+
+# Screenshots und Pruefskripte je Thema (nur lokal)
+.screens/
