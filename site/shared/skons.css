@@ -1,0 +1,182 @@
+/* Skons (shared/skons.js): Zaehler in der Konto-Leiste, Popups (Heute, Shop, Kapsel, Meins) und Kosmetik an Name/Profilbild.
+   Design der Hauptseite: Grau statt Schwarz (Variablen aus konto.css), Gelb #ffcb05 fuer Unterteilungen, Systemschrift, abgerundet.
+   Kosmetik nur ueber feste Klassen sks-<klasse> aus dem Katalog (pk_items.klasse), nie freies CSS. */
+
+/* ------------------------------------------------ Zaehler in der Konto-Leiste */
+.sks-slot { display: inline-flex; align-items: center; margin-right: 8px; }
+.sks-slot:empty { display: none; }
+.sks-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; cursor: pointer; border-radius: 999px;
+  border: 1px solid var(--skk-gold-line); background: var(--skk-panel); color: var(--skk-text); font: 700 .9rem/1 var(--skk-font); white-space: nowrap;
+  transition: border-color .2s, background-color .2s; }
+.sks-pill:hover { border-color: var(--skk-gold); background: var(--skk-panel2); }
+.sks-pill:focus-visible { outline: 3px solid var(--skk-gold); outline-offset: 2px; }
+.sks-pill b { color: var(--skk-gold); font-variant-numeric: tabular-nums; }
+html[data-mode="light"] .sks-pill b { color: #7a5c00; }
+.sks-pill .sks-fire { color: var(--skk-muted); font-weight: 600; }
+.sks-pill.neu::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--skk-gold);
+  box-shadow: 0 0 0 2px var(--skk-panel); }
+@media (max-width: 760px) { .sks-pill { padding: 0 10px; } .sks-pill .sks-fire { display: none; } }
+
+/* ------------------------------------------------ Fenster */
+.skk-dlg.sks-dlg { width: min(720px, calc(100vw - 24px)); }
+.skk-dlg.sks-ask { width: min(420px, calc(100vw - 24px)); }
+.sks-dlg .skk-head, .sks-ask .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }
+.sks-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.sks-tab { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--skk-line); background: var(--skk-panel2); color: var(--skk-text);
+  font: 600 .9rem/1 var(--skk-font); cursor: pointer; }
+.sks-tab[aria-selected="true"] { background: var(--skk-gold); border-color: var(--skk-gold); color: var(--skk-on-gold); font-weight: 800; }
+.sks-tab:focus-visible, .sks-card button:focus-visible, .sks-day:focus-visible { outline: 3px solid var(--skk-gold); outline-offset: 2px; }
+.sks-sub { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+.sks-sub .sks-tab { min-height: 34px; padding: 0 12px; font-size: .84rem; }
+.sks-note { color: var(--skk-muted); font-size: .84rem; }
+.sks-msg { min-height: 1.3em; font-weight: 600; }
+.sks-msg.bad { color: var(--skk-bad); }
+.sks-msg.ok { color: var(--skk-gold); }
+html[data-mode="light"] .sks-msg.ok { color: #7a5c00; }
+.sks-box { border: 1px solid var(--skk-line); border-radius: 14px; padding: 14px; background: var(--skk-panel2); }
+.sks-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+@media (max-width: 640px) { .sks-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* ------------------------------------------------ Heute (Daily) */
+.sks-big { font: 800 2.6rem/1 var(--skk-font); color: var(--skk-gold); font-variant-numeric: tabular-nums; }
+html[data-mode="light"] .sks-big { color: #7a5c00; }
+.sks-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.sks-day { border: 1px solid var(--skk-line); border-radius: 10px; padding: 6px 2px; text-align: center; font-size: .72rem; color: var(--skk-muted); background: var(--skk-panel); }
+.sks-day b { display: block; font-size: .95rem; color: var(--skk-text); }
+.sks-day.done { border-color: var(--skk-gold-line); }
+.sks-day.done b::after { content: " ✓"; color: var(--skk-gold); font-size: .75em; }
+.sks-day.now { background: var(--skk-gold); border-color: var(--skk-gold); color: var(--skk-on-gold); }
+.sks-day.now b { color: var(--skk-on-gold); }
+.sks-parts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sks-parts li { display: flex; justify-content: space-between; gap: 10px; }
+.sks-parts li b { color: var(--skk-gold); }
+html[data-mode="light"] .sks-parts li b { color: #7a5c00; }
+.sks-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.sks-facts div { border: 1px solid var(--skk-line); border-radius: 12px; padding: 8px 10px; background: var(--skk-panel); }
+.sks-facts small { display: block; color: var(--skk-muted); font-size: .74rem; }
+.sks-facts b { font-size: 1.05rem; }
+.sks-pop { animation: sks-pop .6s cubic-bezier(.22, 1, .36, 1); }
+@keyframes sks-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+
+/* ------------------------------------------------ Shop / Meins: Karten */
+.sks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.sks-card { display: grid; gap: 6px; align-content: start; border: 1px solid var(--skk-line); border-radius: 14px; padding: 10px; background: var(--skk-panel2); }
+.sks-card.owned { border-color: var(--skk-gold-line); }
+.sks-card.on { box-shadow: inset 0 0 0 2px var(--skk-gold); }
+.sks-pv { min-height: 58px; display: grid; place-items: center; border-radius: 10px; background: var(--skk-panel); padding: 6px; font-weight: 700; text-align: center;
+  overflow: hidden; overflow-wrap: anywhere; }
+.sks-pv.emo { font-size: 1.35rem; letter-spacing: .08em; line-height: 1.4; }
+.sks-card > b { font-size: .92rem; }
+.sks-card small { color: var(--skk-muted); font-size: .76rem; }
+.sks-price { font-weight: 800; color: var(--skk-gold); }
+html[data-mode="light"] .sks-price { color: #7a5c00; }
+.sks-card .skk-btn { min-height: 38px; padding: 0 12px; width: 100%; }
+.sks-card .skk-btn.armed { border-color: var(--skk-gold); background: var(--skk-gold-soft); }
+.sks-rar { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.sks-r-gewoehnlich { color: #8fb4ff; } .sks-r-selten { color: #c58bff; } .sks-r-episch { color: #ff9f43; } .sks-r-legendaer { color: #ffcb05; }
+.sks-r-niete { color: var(--skk-muted); } .sks-r-zurueck { color: #3ddc84; }
+html[data-mode="light"] :is(.sks-r-gewoehnlich) { color: #2f5fc4; }
+html[data-mode="light"] :is(.sks-r-selten) { color: #7b3fc0; }
+html[data-mode="light"] :is(.sks-r-episch) { color: #b35a00; }
+html[data-mode="light"] :is(.sks-r-legendaer) { color: #7a5c00; }
+html[data-mode="light"] :is(.sks-r-zurueck) { color: #13804a; }
+.sks-ev { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--skk-gold-soft); color: var(--skk-text); font-size: .7rem; font-weight: 700; }
+.sks-mini-av { width: 44px; height: 44px; font-size: 1.3rem; }
+.sks-design-pv { width: 100%; height: 46px; border-radius: 10px; background: var(--skk-panel2); position: relative; overflow: hidden; }
+.sks-design-pv::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--sks-band); }
+.sks-design-pv::after { content: ""; position: absolute; left: 10px; bottom: 9px; width: 46%; height: 10px; border-radius: 6px; background: var(--sks-akzent); }
+
+/* ------------------------------------------------ Kapsel */
+.sks-cap { width: 112px; height: 112px; margin: 4px auto; border-radius: 50%; display: grid; place-items: center; font-size: 2.6rem; color: var(--skk-gold);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .28), transparent 45%), var(--skk-panel); border: 3px solid var(--skk-gold); }
+.sks-cap.spin { animation: sks-wobble .7s ease-in-out 2; }
+@keyframes sks-wobble { 25% { transform: rotate(-12deg) scale(1.03); } 75% { transform: rotate(12deg) scale(1.03); } }
+.sks-cap-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sks-odds { display: grid; gap: 6px; margin: 0; }
+.sks-odd { display: grid; grid-template-columns: 8.2em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: .88rem; }
+.sks-odd i { display: block; height: 10px; border-radius: 6px; background: currentColor; min-width: 4px; }
+.sks-odd span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--skk-text); }
+.sks-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.sks-res { border: 1px solid var(--skk-line); border-radius: 12px; padding: 8px; background: var(--skk-panel); display: grid; gap: 2px; font-size: .82rem; }
+.sks-res.sks-pop { animation-delay: var(--d, 0s); animation-fill-mode: both; }
+.sks-res b { font-size: .88rem; }
+.sks-hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: .82rem; color: var(--skk-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sks-cap.spin, .sks-pop, .sks-res.sks-pop { animation: none; }
+}
+
+/* ================================================ Kosmetik (fuer alle sichtbar, wo Name/Profilbild erscheinen) */
+.sks-n { text-underline-offset: .22em; text-decoration-thickness: 2px; }
+.sks-sticker { display: inline-block; margin-left: .3em; font-style: normal; font-size: .9em; line-height: 1; vertical-align: .05em; }
+/* Namensfarben: auf Grau gut lesbar, hell dunkler */
+.sks-farbe-koralle { color: #ff8a7a !important; } .sks-farbe-minze { color: #6fe3b9 !important; } .sks-farbe-flieder { color: #c8a6ff !important; }
+.sks-farbe-himmel { color: #7cc4ff !important; } .sks-farbe-sonne { color: #ffd54a !important; } .sks-farbe-rose { color: #ff8fc7 !important; }
+.sks-farbe-polar { color: #a8e6ff !important; } .sks-farbe-lava { color: #ff7043 !important; } .sks-farbe-moos { color: #a5d66f !important; }
+.sks-farbe-pflaume { color: #d68cd9 !important; } .sks-farbe-tanne { color: #5fcf8a !important; } .sks-farbe-wiese { color: #9be15d !important; }
+html[data-mode="light"] .sks-farbe-koralle { color: #c43d2b !important; } html[data-mode="light"] .sks-farbe-minze { color: #0d8a5f !important; }
+html[data-mode="light"] .sks-farbe-flieder { color: #6c3fc9 !important; } html[data-mode="light"] .sks-farbe-himmel { color: #1565c0 !important; }
+html[data-mode="light"] .sks-farbe-sonne { color: #8a6500 !important; } html[data-mode="light"] .sks-farbe-rose { color: #b0306f !important; }
+html[data-mode="light"] .sks-farbe-polar { color: #0b6f99 !important; } html[data-mode="light"] .sks-farbe-lava { color: #bf360c !important; }
+html[data-mode="light"] .sks-farbe-moos { color: #4c7a17 !important; } html[data-mode="light"] .sks-farbe-pflaume { color: #8e2f92 !important; }
+html[data-mode="light"] .sks-farbe-tanne { color: #1b7a43 !important; } html[data-mode="light"] .sks-farbe-wiese { color: #3f7d12 !important; }
+/* Unterstriche */
+.sks-unterstrich-doppelt { text-decoration: underline double !important; }
+.sks-unterstrich-punkte { text-decoration: underline dotted !important; text-decoration-thickness: 3px !important; }
+.sks-unterstrich-welle { text-decoration: underline wavy #ffcb05 !important; }
+.sks-unterstrich-gelb { text-decoration: underline solid #ffcb05 !important; text-decoration-thickness: 3px !important; }
+.sks-unterstrich-strich { text-decoration: underline dashed !important; }
+/* Namenszuege (keine Pixelschrift) */
+.sks-schrift-kapitaelchen { font-variant: small-caps; letter-spacing: .04em; }
+.sks-schrift-kursiv { font-style: italic; }
+.sks-schrift-breit { letter-spacing: .14em; }
+.sks-schrift-serif { font-family: Georgia, "Times New Roman", serif !important; }
+.sks-schrift-kontur { -webkit-text-stroke: 1px currentColor; color: transparent !important; }
+.sks-schrift-lichterkette { padding-top: .35em; background-image: radial-gradient(circle, #ff5252 2px, transparent 2.5px), radial-gradient(circle, #ffd54a 2px, transparent 2.5px),
+  radial-gradient(circle, #69f0ae 2px, transparent 2.5px); background-size: 18px 8px; background-position: 0 0, 6px 0, 12px 0; background-repeat: repeat-x; }
+/* Animationen (aus bei weniger Bewegung und bei "Animationen pausieren") */
+.sks-animation-schimmer, .sks-animation-regenbogen { background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  animation: sks-schimmer 4s linear infinite; }
+.sks-animation-schimmer { background-image: linear-gradient(90deg, #ffcb05, #ff9f43, #c58bff, #ffcb05); }
+.sks-animation-regenbogen { background-image: linear-gradient(90deg, #ff5252, #ffcb05, #69f0ae, #40c4ff, #c58bff, #ff5252); }
+.sks-animation-pulsieren { animation: sks-puls 2.4s ease-in-out infinite; }
+.sks-animation-funkeln { animation: sks-funkeln 2.2s ease-in-out infinite; }
+@keyframes sks-schimmer { to { background-position: 300% 0; } }
+@keyframes sks-puls { 50% { opacity: .55; } }
+@keyframes sks-funkeln { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 8px #ffe066, 0 0 2px #fff; } }
+html[data-mode="light"] .sks-animation-schimmer { background-image: linear-gradient(90deg, #a07800, #c25e00, #7b3fc0, #a07800); }
+html[data-mode="light"] .sks-animation-regenbogen { background-image: linear-gradient(90deg, #c62828, #a07800, #1b7a43, #1565c0, #7b3fc0, #c62828); }
+/* Rahmen ums Profilbild (outline, damit das Bild selbst unveraendert bleibt) */
+[class*="sks-rahmen-"] { outline-offset: 2px; }
+.sks-rahmen-goldring { outline: 3px solid #ffcb05; }
+.sks-rahmen-blaetter { outline: 3px dashed #66bb6a; }
+.sks-rahmen-sterne { outline: 3px dotted #ffe066; filter: drop-shadow(0 0 4px rgba(255, 224, 102, .55)); }
+.sks-rahmen-wellen { outline: 4px double #4fc3f7; }
+.sks-rahmen-doppelring { outline: 6px double #ffcb05; outline-offset: 1px; }
+.sks-rahmen-mond { outline: 3px solid #c5b3ff; filter: drop-shadow(0 0 5px rgba(197, 179, 255, .6)); }
+.sks-rahmen-kristall { outline: 3px solid #8ee8ff; filter: drop-shadow(0 0 6px rgba(142, 232, 255, .7)); }
+.sks-rahmen-ranken { outline: 3px dashed #7cb342; outline-offset: 3px; }
+.sks-rahmen-funkenflug { outline: 3px dotted #ff9f43; animation: sks-funken 1.6s linear infinite; }
+.sks-rahmen-nebel { outline: 2px solid rgba(200, 200, 255, .5); animation: sks-nebel 3s ease-in-out infinite; }
+.sks-rahmen-schnee { outline: 3px dotted #e3f2fd; filter: drop-shadow(0 0 5px rgba(144, 202, 249, .8)); }
+.sks-rahmen-hundert { outline: 5px double #ffcb05; filter: drop-shadow(0 0 6px rgba(255, 203, 5, .6)); }
+.sks-rahmen-wildnis { outline: 3px dashed #8d6e63; filter: drop-shadow(0 0 4px rgba(139, 195, 74, .7)); }
+html[data-mode="light"] .sks-rahmen-schnee { outline-color: #64b5f6; }
+html[data-mode="light"] .sks-rahmen-sterne { outline-color: #c9a400; }
+@keyframes sks-funken { 50% { outline-offset: 5px; outline-color: #ffcb05; } }
+@keyframes sks-nebel { 50% { filter: drop-shadow(0 0 9px rgba(180, 180, 255, .9)); } }
+@media (prefers-reduced-motion: reduce) {
+  [class*="sks-animation-"], [class*="sks-rahmen-"] { animation: none !important; }
+}
+html.fx-still [class*="sks-animation-"], html.fx-still [class*="sks-rahmen-"] { animation: none !important; }
+
+/* ------------------------------------------------ Seiten-Designs (legendaer): nur Akzente, Hintergrund bleibt Grau */
+html[data-sks-design] body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 2147482000; height: 3px; pointer-events: none; background: var(--sks-band); }
+html[data-sks-design] ::selection { background: var(--sks-akzent); color: #141410; }
+html[data-sks-design] .skk-me-btn { border-color: var(--sks-akzent); }
+html[data-sks-design] :focus-visible { outline-color: var(--sks-akzent); }
+.sks-design-polarlicht, html[data-sks-design="design-polarlicht"] { --sks-akzent: #7ef0c8; --sks-band: linear-gradient(90deg, #2ee6a6, #7ef0c8, #8fb4ff, #c58bff); }
+.sks-design-kupfer, html[data-sks-design="design-kupfer"] { --sks-akzent: #e08a4f; --sks-band: linear-gradient(90deg, #b5562b, #e08a4f, #f3b37a, #e08a4f); }
+.sks-design-wald, html[data-sks-design="design-wald"] { --sks-akzent: #79c46b; --sks-band: linear-gradient(90deg, #2e7d32, #79c46b, #c5e1a5, #79c46b); }
+.sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"] { --sks-akzent: #8fa8ff; --sks-band: linear-gradient(90deg, #3949ab, #8fa8ff, #ffe082, #3949ab); }
+.sks-design-winternacht, html[data-sks-design="design-winternacht"] { --sks-akzent: #9fd8ff; --sks-band: linear-gradient(90deg, #ffffff, #9fd8ff, #ff5252, #9fd8ff, #ffffff); }

@@ -86,7 +86,8 @@
     cls = 'skk-av' + (cls ? ' ' + cls : '');
     if (!p) return '<span class="' + cls + ' skk-av-anon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.2-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></span>';
     var pic = p.avatar_url && /\/storage\/v1\/object\/public\/avatars\//.test(p.avatar_url);
-    return '<span class="' + cls + '" style="--skk-c:' + esc(p.color || '#ffcb05') + '" aria-hidden="true">' +
+    // data-sks-av: Skons-Rahmen (shared/skons.js)
+    return '<span class="' + cls + '" style="--skk-c:' + esc(p.color || '#ffcb05') + '" aria-hidden="true"' + (p.id ? ' data-sks-av="' + esc(p.id) + '"' : '') + '>' +
       (pic ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : glyphOf(p.avatar)) + '</span>';
   }
 
@@ -220,12 +221,13 @@
     var mine = extra.uid === u.id;
     var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
     open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
-      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName">' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
+      body: '<div class="skk-me">' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
           '<i class="skk-code" id="skkCode"' + (mine && extra.code ? '' : ' hidden') + '>' + (mine && extra.code ? '#' + esc(extra.code) : '') + '</i></span>' +
           '<button type="button" class="skk-edit" data-skk="profil">✎ Bearbeiten</button></div>' +
         sec('Konto',
           row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Design', 'data-skk="profil"') +
           row('🎂', 'Über mich', 'Geburtstag, Größen, Mag ich / Lieber nicht', 'data-skk="about"') +
+          row('✦', 'Skons', 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
           row('🔒', 'Passwort &amp; Sicherheit', 'Passwort ändern, E-Mail', 'data-skk="security"')) +
         sec('Personen',
           row('🤝', 'Freunde &amp; Bekannte', 'Anfragen, Code teilen, Stufe ändern', 'data-skk="people"').replace('<span class="skk-chev"', '<b class="skk-badge" id="skkReq"' + (mine && extra.req ? '' : ' hidden') + '>' + (mine ? extra.req : 0) + ' Anfragen</b><span class="skk-chev"') +
@@ -263,6 +265,7 @@
           if (w === 'apps') appsDialog();
           else if (w === 'feedback' && window.SkFeedback) SkFeedback.open();
           else if (w === 'logout') logout();
+          else if (w === 'skons') { close(); skons().then(function (S) { S.open(); }); }
           else if (w === 'people') people(extra.req ? 'anfragen' : undefined);
           else sub(w);
         };
@@ -349,7 +352,7 @@
     if (nav && !$('.me-nav', nav) && !$('#meLink')) {
       slot = document.createElement('div'); slot.className = 'skk-slot';
       nav.appendChild(slot); nav.classList.add('skk-has');
-      slot.addEventListener('click', function (e) { if (e.target.closest('button')) sessionUser() ? accountDialog() : loginDialog(); });
+      slot.addEventListener('click', function (e) { if (e.target.closest('.skk-me-btn, .skk-in-btn')) sessionUser() ? accountDialog() : loginDialog(); });
     }
     var ml = $('#meLink');
     if (ml) ml.addEventListener('click', function (e) {
