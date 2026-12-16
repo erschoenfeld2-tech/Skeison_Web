@@ -205,3 +205,11 @@ Der Baustein `site/shared/kalender.js` (CSS lädt er selbst nach) braucht `wunsc
 | `/nicks` | alle Spitznamen mit echtem Namen |
 
 Nur für Operatoren (`/op <Name>`). Das Namensschild über dem Kopf zeigt weiter den echten Namen. Fehler stehen in `logs/kubejs/server.log`.
+
+## Skons-Update: Kapsel-Stufen, Weihnachten 2026, Aufgaben (`supabase/5_…` bis `7_…`)
+- **Reihenfolge**: nach `1_pk_grundlage`–`3_pk_upload` erst `5_pk_kapseln.sql`, dann `6_pk_weihnachten.sql`, dann `7_pk_aufgaben.sql` im SQL-Editor, danach die Seite. Alle Dateien sind mehrfach ausführbar. Rückweg umgekehrt: `7_…_rueckweg` → `6_…` → `5_…`.
+- **Kapseln** (`pk_kapseln`, `pk_kapsel_chancen`): Normal 100, Weihnachten 150 (nur Event-Sachen, bis 15.1.2027), Selten 200, Episch 500, Legendär 1.500 (35 % Legendär). `pk_kapsel_ziehen(p_kapsel, p_anzahl, p_gratis)`; `pk_ziehen` bleibt für die alte Seite. Gratis-Kapseln je Sorte in `pk_kapsel_gutscheine`.
+- **Weihnachten**: 18 Shop-Sachen in drei Looks (Tanne, Schnee, Zuckerstange), 15 Event-Kapsel-Sachen, 18 Bereichs-Designs (gelten nur auf ihrer Seite), Profilkarten (Slot `profil`). Startbonus `pk_bonus_abholen('weihnachtsstart-2026')`: 300 ✦ + 1 Weihnachts-Kapsel, einmal pro Konto (Ledger-Grund `bonus`), für Konten bis 24.12.2026.
+- **Aufgaben**: Einsteiger-Prolog (3 Pflicht, 9 freiwillig) und ab Januar 2027 vier Monatsaufgaben, für alle gleich (geplant in `pk_aufgaben_monat`, sonst automatisch). Der Server prüft alles selbst (`private.pk_aufgabe_ist`); Besuche meldet die Seite über `pk_besuch`. Abholen `pk_aufgabe_abholen`, einmal im Monat `pk_aufgabe_tauschen`.
+- **Seite**: `site/shared/skons.js` (Reiter Aufgaben, Kapsel-Auswahl, Event-Shop, Bonus-Popup), Profilkarte über `data-sks-card="<uid>"`, Fortschritt über `data-sks-quest="<uid>"`.
+- **Testen ohne Docker**: `hosting/dev/lokal-db/pglite/pk-pglite.mjs` (SQL-Tests + Rückwege) und `pk-ui-server.mjs` (Seite gegen echte SQL in PGlite, `/_login?als=Eric`, Testtag `/_heute?d=2027-01-05`).
