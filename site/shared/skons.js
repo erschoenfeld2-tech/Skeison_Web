@@ -401,11 +401,13 @@
       var n = +b.dataset.pull, gratis = !!b.dataset.gratis, m = $('[data-m]', p), cap = $('.sks-cap', p);
       $$('[data-pull]', p).forEach(function (x) { x.disabled = true; });
       m.className = 'sks-msg'; m.textContent = '';
-      cap.classList.remove('spin'); void cap.offsetWidth; cap.classList.add('spin');
-      var wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (k.id === 'legendaer' ? 2100 : 1400), t0 = Date.now();
+      // Grosse Oeffnung als eigenes Popup (ohne reduzierte Bewegung), sonst wie bisher
+      var sh = ruhig() ? null : kapselShow(k);
+      if (!sh) { cap.classList.remove('spin'); void cap.offsetWidth; cap.classList.add('spin'); }
+      var wait = sh || ruhig() ? 0 : 1400, t0 = Date.now();
       var call = k.alt ? rpc('pk_ziehen', { p_anzahl: n, p_gratis: gratis }) : rpc('pk_kapsel_ziehen', { p_kapsel: k.id, p_anzahl: n, p_gratis: gratis });
       call.then(function (r) {
-        setTimeout(function () {
+        (sh ? sh.zeigen(r) : Promise.resolve()).then(function () { setTimeout(function () {
           S.st.stand = r.stand; S.st.gratis_kapseln = r.gratis_kapseln; if (r.gutscheine) S.st.gutscheine = r.gutscheine;
           Promise.all([load(true), ladeAufgaben()]).then(function () {
             drawHub();
@@ -417,8 +419,83 @@
                   : z.ergebnis === 'zurueck' ? '<b>+' + fmt(z.skons) + ' ✦</b>' : z.duplikat ? '<b>+' + z.skons + ' ✦</b>' : '<b>Leider nichts</b>') + '</div>';
             }).join('');
           });
-        }, Math.max(0, wait - (Date.now() - t0)));
-      }, function (err) { $$('[data-pull]', p).forEach(function (x) { x.disabled = false; }); cap.classList.remove('spin'); m.className = 'sks-msg bad'; m.textContent = errText(err); });
+        }, Math.max(0, wait - (Date.now() - t0))); });
+      }, function (err) {
+        if (sh) sh.weg();
+        $$('[data-pull]', p).forEach(function (x) { x.disabled = false; }); cap.classList.remove('spin'); m.className = 'sks-msg bad'; m.textContent = errText(err);
+      });
+    };
+  }
+
+  // ---------------------------------------------------------------- Kapsel-Oeffnung (Animation)
+  // Phase 1 "Aufladen": je hoeher die Kapsel, desto laenger, staerker und heller (Event-Kapsel: eigener Look).
+  // Phase 2 "Aufbruch": richtet sich nach dem besten Ergebnis der Ziehung (Funken, Blitz, Strahlen, Beben).
+  // Der Server hat laengst entschieden; die Animation zeigt nur, was kam. Ueberspringen geht jederzeit.
+  var RANG = { niete: 0, zurueck: 1, gewoehnlich: 2, selten: 3, episch: 4, legendaer: 5 };
+  var FARBE = { niete: '#9a9a94', zurueck: '#3ddc84', gewoehnlich: '#8fb4ff', selten: '#c58bff', episch: '#ff9f43', legendaer: '#ffcb05' };
+  var LADEN = { normal: 1300, selten: 1700, episch: 2200, legendaer: 2900, event: 2300 };
+  var FUNKEN = [0, 8, 14, 22, 34, 52];
+  function ruhig() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function stufeVon(k) { return k.event ? 'event' : LADEN[k.id] ? k.id : 'normal'; }
+  function zufall(a, b) { return a + Math.random() * (b - a); }
+  function kapselShow(k) {
+    var st = stufeVon(k), ev = k.event ? k.event.split('-')[0] : '';
+    // eigenes Modal-Dialog, damit es ueber dem (ebenfalls modalen) Skons-Fenster liegt
+    var el = document.createElement('dialog');
+    el.className = 'sks-show sks-show-' + st + (ev ? ' sks-show-ev sks-ev-' + ev : '');
+    el.innerHTML = '<div class="sks-show-card" role="dialog" aria-modal="true" aria-label="Kapsel wird geöffnet">' +
+      '<div class="sks-stage"><div class="sks-rays"></div><div class="sks-ring"></div><div class="sks-ring r2"></div><div class="sks-fx"></div><div class="sks-blitz"></div>' +
+        '<div class="sks-cap sks-cap-big ' + kKlasse(k) + '">' + kIcon(k) + '</div><p class="sks-show-t">' + esc(k.name) + '</p></div>' +
+      '<div class="sks-show-res" aria-live="polite"></div>' +
+      '<div class="sks-show-foot"><button type="button" class="skk-btn" data-skip>Überspringen</button></div></div>';
+    document.body.appendChild(el);
+    try { el.showModal(); } catch (e) { el.setAttribute('open', ''); }
+    el.addEventListener('cancel', function (e) { e.preventDefault(); if (fertig) zu(); });
+    var fx = $('.sks-fx', el), stage = $('.sks-stage', el), knopf = $('[data-skip]', el), offen = false, fertig = false;
+    // Event-Kapsel: Schnee faellt schon beim Aufladen
+    if (ev) for (var i = 0; i < 26; i++) fx.insertAdjacentHTML('beforeend', '<i class="sks-flocke" style="left:' + zufall(0, 100).toFixed(1) + '%;--d:' + zufall(0, 2.4).toFixed(2) + 's;--t:' + zufall(2.2, 4).toFixed(2) + 's;--s:' + zufall(.6, 1.2).toFixed(2) + '">' + (i % 5 ? '❄' : '✦') + '</i>');
+    void el.offsetWidth; el.classList.add('an'); stage.classList.add('laden');
+    var aufgeladen, ladeEnde = new Promise(function (ok) { aufgeladen = ok; setTimeout(ok, LADEN[st]); });
+    function zu() { if (!el.parentNode) return; el.classList.remove('an'); el.classList.add('aus'); setTimeout(function () { try { el.close(); } catch (e) {} el.remove(); }, 220); }
+    // Schliessen nur, wenn Mousedown und Mouseup auf dem Hintergrund waren (wie alle Popups)
+    var unten = false;
+    el.addEventListener('mousedown', function (e) { unten = e.target === el; });
+    el.addEventListener('mouseup', function (e) { if (unten && e.target === el && fertig) zu(); unten = false; });
+    knopf.onclick = function () { if (fertig) zu(); else { aufgeladen(); el.classList.add('schnell'); } };
+    function funken(rang, farbe) {
+      var n = FUNKEN[rang] + (ev ? 10 : 0), html = '';
+      for (var i = 0; i < n; i++) {
+        var zeichen = ev ? ['❄', '✦', '★', '•'][i % 4] : rang >= 5 ? (i % 3 ? '★' : '✦') : rang >= 3 ? (i % 2 ? '✦' : '•') : '•';
+        var c = ev && i % 3 === 1 ? '#ff5f5f' : ev && i % 3 === 2 ? '#5fcf8a' : farbe;
+        html += '<i class="sks-funke" style="--a:' + (360 / n * i + zufall(-8, 8)).toFixed(1) + 'deg;--r:' + zufall(70, 70 + rang * 22).toFixed(0) + 'px;--c:' + c +
+          ';--d:' + zufall(0, .15).toFixed(2) + 's;--s:' + zufall(.7, 1.3 + rang * .12).toFixed(2) + '">' + zeichen + '</i>';
+      }
+      fx.insertAdjacentHTML('beforeend', html);
+    }
+    return {
+      zeigen: function (r) {
+        return ladeEnde.then(function () {
+          if (offen || !el.parentNode) return; offen = true;
+          var z = r.ziehungen || [], best = z.reduce(function (a, x) { return RANG[x.ergebnis] > RANG[a] ? x.ergebnis : a; }, 'niete'), rang = RANG[best];
+          stage.style.setProperty('--best', FARBE[best]);
+          stage.classList.remove('laden'); el.classList.add('auf', 'best-' + best);
+          funken(rang, FARBE[best]);
+          var res = $('.sks-show-res', el);
+          var verz = rang >= 5 ? .55 : rang >= 4 ? .4 : .25;
+          res.innerHTML = '<p class="sks-show-best sks-r-' + best + '" style="--v:' + verz + 's">' +
+            (rang >= 5 ? 'LEGENDÄR!' : rang >= 4 ? 'Episch!' : rang >= 3 ? 'Selten!' : rang === 2 ? (z.length > 1 ? 'Geschafft!' : 'Neu dabei') : best === 'zurueck' ? 'Skons zurück' : 'Leider nichts') + '</p>' +
+            '<div class="sks-show-grid' + (z.length > 1 ? ' viele' : '') + '">' + z.map(function (x, i) {
+              var it = x.item;
+              return '<div class="sks-sr sks-sr-' + x.ergebnis + '" style="--v:' + (verz + .1 + i * (z.length > 1 ? .09 : 0)).toFixed(2) + 's">' +
+                '<span class="sks-rar sks-r-' + x.ergebnis + '">' + STUFE[x.ergebnis] + '</span>' +
+                (it ? '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (x.duplikat ? ' · doppelt, +' + x.skons + ' ✦' : ' · neu!') + '</small>'
+                  : x.ergebnis === 'zurueck' || x.duplikat ? '<b>+' + fmt(x.skons) + ' ✦</b>' : '<b>Nichts</b>') + '</div>';
+            }).join('') + '</div>';
+          knopf.textContent = 'Weiter'; knopf.classList.add('skk-primary');
+          setTimeout(function () { fertig = true; try { knopf.focus({ preventScroll: true }); } catch (e) {} }, 300);
+        });
+      },
+      weg: zu
     };
   }
   function hist(ul) {
