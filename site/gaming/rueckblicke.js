@@ -314,6 +314,8 @@
     w.foot.querySelector('[data-hand]').addEventListener('click', function () { closeDlg(true); formular({}, { onSaved: onSaved }); });
     go.addEventListener('click', async function () {
       if (!files.length || running) return;
+      // Skons: Rueckblick-Bilder kosten 25 je Bild (shared/skons.js)
+      if (!(await (window.SkKonto && SkKonto.skons ? SkKonto.skons().then(function (K) { return K.uploadFreigabe(BUCKET, files.length); }, function () { return true; }) : true))) return say('Nicht hochgeladen.');
       running = true; go.disabled = true; say('');
       var me = Api.user.id, ordner = uuid(), pfade = [], blobs = [];
       try {

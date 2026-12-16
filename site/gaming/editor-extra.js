@@ -512,6 +512,8 @@
       if (/heic|heif/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return say(pm, 'err', 'HEIC-Fotos kann der Browser nicht lesen. Bitte ein JPG oder PNG wählen.');
       if (file.type ? !/^image\//.test(file.type) : !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) return say(pm, 'err', 'Bitte ein Bild wählen (PNG, JPG, WebP).');
       if (file.size > 15 * 1024 * 1024) return say(pm, 'err', 'Das Bild ist zu groß (höchstens 15 MB).');
+      // Skons: Bild-Upload kostet 25 (shared/skons.js)
+      if (!(await (window.SkKonto && SkKonto.skons ? SkKonto.skons().then(function (K) { return K.uploadFreigabe('avatars', 1); }, function () { return true; }) : true))) return say(pm, 'err', 'Nicht hochgeladen.');
       upBusy = true; lbl.classList.add('busy'); lbl.setAttribute('aria-busy', 'true');
       try {
         say(pm, '', 'Wird hochgeladen …');
@@ -539,6 +541,8 @@
       e.preventDefault(); var m = $('.msg', f), name = f.name.value.trim(), avatar = f.avatar.value.trim(), color = (f.querySelector('input[name="color"]:checked') || {}).value || o.color;
       if (name.length < 2 || name.length > 24 || /#/.test(name)) return say(m, 'err', 'Der Name braucht 2 bis 24 Zeichen, ohne #.');
       if (!avatar) return say(m, 'err', 'Bitte ein Emoji als Avatar eintragen.');
+      // Skons: Namensaenderung (erste gratis, danach 100)
+      if (name !== (S.p.owner && S.p.owner.name) && !(await (window.SkKonto && SkKonto.skons ? SkKonto.skons().then(function (K) { return K.nameFreigabe(); }, function () { return true; }) : true))) return say(m, 'err', 'Name nicht geändert.');
       try {
         await busy($('button[type="submit"]', f), function () { return Api.update('wl_profiles', 'id=eq.' + S.me + ME_SEL, { name: name, avatar: avatar, color: color }); });
         S.p.owner = Object.assign({}, S.p.owner, { name: name, avatar: avatar, color: color }); S.changed = true; d.saved(); paintPic(); say(m, 'ok', 'Gespeichert.');

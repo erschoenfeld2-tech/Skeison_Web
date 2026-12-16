@@ -70,3 +70,4 @@
           - supabase/functions/wl-account/**
           - site/shared/**
           - supabase/freunde_bekannte*.sql
+          - supabase/*_pk_*.sql

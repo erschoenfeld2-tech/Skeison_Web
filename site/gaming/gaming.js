@@ -54,6 +54,7 @@
   function avatar(p, cls) {
     p = p || {};
     var a = el('span', 'av' + (cls ? ' ' + cls : '')); a.style.setProperty('--c', p.color || '#5b85ff');
+    if (p.id) a.setAttribute('data-sks-av', p.id);   // Skons-Rahmen (shared/skons.js)
     if (hasPic(p)) {
       var i = el('img'); i.src = p.avatar_url; i.alt = ''; i.decoding = 'async';
       i.onerror = function () { a.classList.remove('pic'); glyph(a, p.avatar); };
@@ -1191,11 +1192,14 @@
     view = v;
     document.body.classList.toggle('is-demo', !!v.demo);
     $('meTag').textContent = v.demo ? 'Beispiel' : v.owner ? v.owner.name : 'Gaming';
+    // Skons-Kosmetik am Namen und Profilbild des gezeigten Profils (shared/skons.js)
+    if (!v.demo && v.owner && v.owner.id) { $('meTag').setAttribute('data-sks-name', v.owner.id); } else $('meTag').removeAttribute('data-sks-name');
     // Eigenes Profilbild im Kopf statt des Minecraft-Gesichts
     var face = $('face'), pic = $('facePic'), usePic = !v.demo && hasPic(v.owner);
     if (usePic && !pic) { pic = el('img', 'face me-face me-photo'); pic.id = 'facePic'; pic.alt = ''; face.parentNode.insertBefore(pic, face); }
     if (pic) { pic.hidden = !usePic; if (usePic && pic.getAttribute('src') !== v.owner.avatar_url) pic.src = v.owner.avatar_url; }
     face.hidden = usePic;
+    [face, pic].forEach(function (x) { if (!x) return; if (!v.demo && v.owner && v.owner.id) x.setAttribute('data-sks-av', v.owner.id); else x.removeAttribute('data-sks-av'); });
     $('meLead').textContent = v.tagline || (v.demo ? 'So sieht ein Gaming-Profil aus: Taktik-Shooter, Fabrikbau und ein eigener Minecraft-Server.' : v.mine ? 'Dein Gaming-Profil. Wähl ein Spiel und schau, wie es gerade läuft.' : 'Wähl ein Spiel und schau, wie es gerade läuft.');
     var badge = $('viewBadge'); badge.hidden = !v.badge; badge.textContent = v.badge || '';
     setAgent(v.agent);
