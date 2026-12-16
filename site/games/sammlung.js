@@ -177,23 +177,56 @@
     }
     h += '</div>';
     st.groups = {};
+    if (cards.length) h += findBar(cards.length);
     var fav = stacks(cards).filter(function (g) { return g.items.some(function (x) { return x.favorite; }); });
     if (fav.length) h += '<h2 class="sc-h">★ Lieblingskarten</h2><div class="sc-favs">' + fav.map(tile).join('') + '</div>';
     if (c.k === 'pokemon') h += energyBlock(d);
     if (!cards.length) {
       h += '<div class="empty sc-empty"><span class="em">🗂️</span><b>Noch keine Karten</b>' + (d.mine ? (c.scan ? 'Scanne eine Karte mit der Kamera oder suche sie von Hand.' : 'Trage eine Karte mit Foto und Namen ein.') : 'Hier liegt noch nichts.') + '</div>';
-    } else if (c.k === 'pokemon' && sortMode() === 'dex') {
-      h += sortBar() + dexView(cards);
-    } else {
-      var groups = {}, order = [];
-      cards.forEach(function (x) { var g = x.set_name || (c.k === 'other' ? 'Karten' : 'Ohne Set'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(x); });
-      h += (c.k === 'pokemon' ? sortBar() : '') + order.map(function (g) {
-        var v = 0, any = false; groups[g].forEach(function (x) { var p = cardPrice(x); if (p != null) { v += p * x.qty; any = true; } });
-        return setBlock(g, groups[g], any ? eur(v) : '');
-      }).join('');
-    }
+    } else h += sortBar(c.k) + '<div class="sc-list" id="scList">' + listHtml(c, cards) + '</div>';
     h += sourceNote(c.k) + '</section>';
     return h;
+  }
+  // Kartenliste der Vitrine (ohne Kopf, Lieblingskarten und Energie): wird bei der Suche allein neu gezeichnet,
+  // damit das Suchfeld den Fokus behaelt
+  function listHtml(c, all) {
+    var cards = all.filter(hit), m = sortMode();
+    if (!cards.length) return '<div class="empty sc-empty"><span class="em">🔎</span><b>Keine Karte gefunden</b>Keine Karte in dieser Vitrine passt zu „' + esc(st.q) + '“.</div>';
+    if (m === 'dex' && c.k === 'pokemon') return dexView(cards);
+    if (m === 'price-desc' || m === 'price-asc') return priceView(cards, m === 'price-asc');
+    var groups = {}, order = [];
+    cards.forEach(function (x) { var g = x.set_name || (c.k === 'other' ? 'Karten' : 'Ohne Set'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(x); });
+    return order.map(function (g) {
+      var v = 0, any = false; groups[g].forEach(function (x) { var p = cardPrice(x); if (p != null) { v += p * x.qty; any = true; } });
+      return setBlock(g, groups[g], any ? eur(v) : '');
+    }).join('');
+  }
+  // ---------------------------------------------------------------- Suche nach Kartennamen (nur Anzeige, gemerkt bis zum Neuladen)
+  function hit(x) { var q = SCScan.fold(st.q || '').trim(); return !q || SCScan.fold(x.name).indexOf(q) >= 0; }
+  function findBar(n) {
+    return '<div class="sc-find"><label for="scFind" class="sc-findl">Finden</label><input class="inp" id="scFind" type="search" data-sc-q autocomplete="off" spellcheck="false" ' +
+      'placeholder="Kartenname in ' + (n === 1 ? 'einer Karte' : n + ' Karten') + '" value="' + esc(st.q || '') + '" aria-controls="scList"></div>';
+  }
+  function onFind(e) {
+    var inp = e.target.closest && e.target.closest('[data-sc-q]'); if (!inp) return;
+    st.q = inp.value;
+    clearTimeout(st.findT);
+    st.findT = setTimeout(function () {
+      var box = document.querySelector('.sc-list'), d = cur(); if (!box || !d) return;
+      st.groups = {};
+      // Stapel der Lieblingskarten bleiben aufklappbar
+      stacks(d.cards.filter(function (x) { return x.category === st.cat && x.favorite; }));
+      box.innerHTML = listHtml(catOf(st.cat), d.cards.filter(function (x) { return x.category === st.cat; }));
+    }, 120);
+  }
+  // Nach Preis: eigener Preis vor dem Richtwert (cardPrice), Karten ohne Preis immer ans Ende
+  function priceView(cards, asc) {
+    var gs = stacks(cards), withP = [], without = [];
+    gs.forEach(function (g) { g.price = cardPrice(g.items[0]); (g.price == null ? without : withP).push(g); });
+    withP.sort(function (a, b) { return (asc ? a.price - b.price : b.price - a.price) || String(a.items[0].name).localeCompare(b.items[0].name, 'de'); });
+    without.sort(function (a, b) { return String(a.items[0].name).localeCompare(b.items[0].name, 'de'); });
+    return (withP.length ? '<h2 class="sc-h">' + (asc ? 'Günstigste zuerst' : 'Teuerste zuerst') + '<small>' + withP.length + '</small></h2><div class="sc-grid">' + withP.map(tile).join('') + '</div>' : '') +
+      (without.length ? '<h2 class="sc-h">Ohne Preis<small>' + without.length + '</small></h2><div class="sc-grid">' + without.map(tile).join('') + '</div>' : '');
   }
   // ---------------------------------------------------------------- Fehlende Karten eines Sets
   // Je Set umschaltbar (gemerkt im Browser): ganze Setliste in Nummernfolge, vorhandene Karten normal, fehlende grau.
@@ -216,7 +249,7 @@
       list.forEach(function (x) {
         var own = byKey[x.key];
         if (own && !used[x.key]) { used[x.key] = 1; have++; own.forEach(function (i) { cells.push(tile(gs[i])); }); }
-        else if (!own) cells.push(ghost(x));
+        else if (!own && hit(x)) cells.push(ghost(x));
       });
       gs.forEach(function (st1, i) { var k = SCScan.setKey(s.source, st1.items[0].number); if (!used[k] || byKey[k].indexOf(i) < 0) cells.push(tile(st1)); });
       count = have + '/' + list.length;
@@ -260,8 +293,109 @@
       (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
       (scanned ? '<span class="sc-scanned" title="Per Kamera erfasst und mit dem Datenbankbild abgeglichen">Gescannt</span>' : '') +
       (qty > 1 ? '<span class="sc-qty">×' + qty + '</span>' : '') + (fav ? '<span class="sc-fav" aria-label="Lieblingskarte">★</span>' : '') + '</span>' +
-      '<span class="sc-meta"><b>' + esc(c.name) + '</b><small>' + esc([dex, c.number, c.variant !== 'normal' ? VNAME[c.variant] : ''].filter(Boolean).join(' · ')) + '</small>' +
+      '<span class="sc-meta"><span class="sc-nm"><b>' + esc(c.name) + '</b>' + (c.rarity ? '<i class="sc-rar" title="Seltenheit: ' + esc(c.rarity) + '">' + esc(c.rarity) + '</i>' : '') + '</span><small>' + esc([dex, c.number, c.variant !== 'normal' ? VNAME[c.variant] : ''].filter(Boolean).join(' · ')) + '</small>' +
       '<small class="sc-p">' + eur(p) + (many ? ' <span class="sc-stk">' + items.length + ' Exemplare</span>' : '') + '</small></span></button>';
+  }
+  // Einfacher Klick oeffnet Karte bzw. Stapel, Doppelklick (am Handy Doppeltipp) zeigt die Karte gross mit Zoom.
+  // Der einfache Klick wartet dafuer kurz, ob ein zweiter kommt.
+  var DBL = 300;
+  function tapCard(kind, key) {
+    var t = st.tap, now = Date.now();
+    if (t && t.key === kind + key && now - t.at < DBL) { clearTimeout(t.timer); st.tap = null; zoomDialog(kind, key); return; }
+    if (t) clearTimeout(t.timer);
+    st.tap = { key: kind + key, at: now, timer: setTimeout(function () { st.tap = null; if (SG.dlgOpen()) return; if (kind === 'c') detail(key); else stackDialog(key); }, DBL) };
+  }
+  // Grosse Ansicht im Popup (kein Vollbild): Mausrad, Pinch, Klick/Tipp zum Rein- und Rauszoomen, Ziehen verschiebt
+  function zoomDialog(kind, key) {
+    var items = kind === 'c' ? [find(key)].filter(Boolean) : (st.groups || {})[key] || [];
+    var c = items[0]; if (!c) return;
+    var u = null; for (var i = 0; !u && i < items.length; i++) u = refUrl(items[i], true) || photoUrl(items[i]);
+    SG.openDlg({
+      eyebrow: catOf(c.category).n + (c.rarity ? ' · ' + c.rarity : ''), title: c.name,
+      body: '<div class="sc-zoom">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(c.name) + '" draggable="false" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') + '</div>' +
+        (u ? '<div class="sc-zbar"><button type="button" class="btn ghost small" data-z="-1" aria-label="Verkleinern">−</button><span class="sc-zval" aria-live="polite">100 %</span>' +
+          '<button type="button" class="btn ghost small" data-z="1" aria-label="Vergrößern">+</button><button type="button" class="btn ghost small" data-z="0">Einpassen</button></div>' +
+          '<p class="hint">Mausrad oder zwei Finger zoomen, Klick bzw. Tipp zoomt hinein und wieder heraus, gezoomt lässt sich das Bild ziehen.</p>' : ''),
+      foot: '<button class="btn ghost" type="button" id="scZDet">' + (kind === 'c' ? 'Details' : 'Alle Exemplare') + '</button><button class="btn" type="button" data-close>Schließen</button>',
+      init: function (b) {
+        onClose();
+        var dl = b.closest('dialog'); if (dl) dl.classList.add('dlg-zoom');
+        var off = u ? zoomer(b) : function () {};
+        cleanup = function () { off(); if (dl) dl.classList.remove('dlg-zoom'); };
+        document.getElementById('scZDet').addEventListener('click', function () { if (kind === 'c') detail(key); else stackDialog(key); });
+      }
+    });
+  }
+  function zoomer(root) {
+    var box = root.querySelector('.sc-zoom'), img = box.querySelector('img'), val = root.querySelector('.sc-zval');
+    var s = 1, x = 0, y = 0, MAX = 5, pts = {}, n = 0, drag = null, pinch = null;
+    function clamp() {
+      var w = img.offsetWidth, h = img.offsetHeight, bw = box.clientWidth, bh = box.clientHeight;
+      var mx = Math.max(0, (w * s - bw) / 2), my = Math.max(0, (h * s - bh) / 2);
+      x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+    }
+    function apply(anim) {
+      img.style.transition = anim ? 'transform .2s ease-out' : 'none';
+      img.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+      box.classList.toggle('on', s > 1.01); if (val) val.textContent = Math.round(s * 100) + ' %';
+    }
+    // Punkt (relativ zur Mitte des Rahmens) bleibt beim Zoomen an seiner Stelle
+    function zoomAt(ns, cx, cy, anim) {
+      ns = Math.max(1, Math.min(MAX, ns)); var k = ns / s;
+      x = cx - (cx - x) * k; y = cy - (cy - y) * k; s = ns; if (s === 1) { x = 0; y = 0; }
+      clamp(); apply(anim);
+    }
+    function rel(e) { var r = box.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; }
+    function wheel(e) { e.preventDefault(); var p = rel(e); zoomAt(s * Math.exp(-e.deltaY * 0.0018), p[0], p[1]); }
+    function down(e) {
+      pts[e.pointerId] = [e.clientX, e.clientY]; n = Object.keys(pts).length;
+      try { box.setPointerCapture(e.pointerId); } catch (x1) {}
+      if (n === 1) drag = { x: e.clientX, y: e.clientY, ox: x, oy: y, moved: false };
+      else if (n === 2) {
+        var a = Object.keys(pts).map(function (k) { return pts[k]; }), r = box.getBoundingClientRect();
+        pinch = { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, s: s, cx: (a[0][0] + a[1][0]) / 2 - r.left - r.width / 2, cy: (a[0][1] + a[1][1]) / 2 - r.top - r.height / 2 };
+        if (drag) drag.moved = true;
+      }
+    }
+    function move(e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = [e.clientX, e.clientY];
+      if (pinch && n >= 2) {
+        var a = Object.keys(pts).map(function (k) { return pts[k]; });
+        zoomAt(pinch.s * Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) / pinch.d, pinch.cx, pinch.cy);
+      } else if (drag) {
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+        if (drag.moved && s > 1) { x = drag.ox + dx; y = drag.oy + dy; clamp(); apply(); }
+      }
+    }
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId]; n = Object.keys(pts).length;
+      if (n < 2) pinch = null;
+      if (n === 0 && drag) {
+        // Klick ohne Ziehen: hinein (an der Stelle) bzw. wieder ganz heraus
+        if (!drag.moved) { var p = rel(e); if (s > 1.01) zoomAt(1, 0, 0, true); else zoomAt(2.5, p[0], p[1], true); }
+        drag = null;
+      }
+    }
+    function cancel(e) { delete pts[e.pointerId]; n = Object.keys(pts).length; if (!n) { drag = null; pinch = null; } }
+    function bar(e) {
+      var z = e.target.closest('[data-z]'); if (!z) return;
+      var v = +z.dataset.z; zoomAt(v === 0 ? 1 : s * (v > 0 ? 1.5 : 1 / 1.5), 0, 0, true);
+    }
+    function key(e) {
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(s * 1.5, 0, 0, true); }
+      else if (e.key === '-') { e.preventDefault(); zoomAt(s / 1.5, 0, 0, true); }
+      else if (e.key === '0') { e.preventDefault(); zoomAt(1, 0, 0, true); }
+    }
+    box.addEventListener('wheel', wheel, { passive: false });
+    box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', cancel);
+    var zb = root.querySelector('.sc-zbar'); if (zb) zb.addEventListener('click', bar);
+    document.addEventListener('keydown', key);
+    apply();
+    return function () { document.removeEventListener('keydown', key); };
   }
   // Stapel aufklappen: Popup mit allen Exemplaren, jedes oeffnet die bekannte Kartenansicht
   function stackDialog(key) {
@@ -283,12 +417,14 @@
     });
   }
 
-  // Sortierung der Pokemon-Vitrine: nach Set (Standard) oder nach Pokedex-Nummer. Die Nummer steht nicht in sc_cards,
-  // sie kommt einmalig von TCGdex und wird je Karte lokal gemerkt (0 = keine Nummer: Trainer, Energie).
-  function sortMode() { if (!st.sort) st.sort = SG.getLocal('sc-sort', 'set'); return st.sort; }
-  function sortBar() {
-    var m = sortMode(), b = function (k, n) { return '<button type="button" data-sc-sort="' + k + '"' + (m === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + n + '</button>'; };
-    return '<div class="sc-sort" role="group" aria-label="Sortierung"><span>Sortieren</span>' + b('set', 'Nach Set') + b('dex', 'Nach Pokédex-Nr.') + '</div>';
+  // Sortierung der Vitrine: nach Set (Standard), nach Preis (auf-/absteigend) und bei Pokemon nach Pokedex-Nummer.
+  // Die Pokedex-Nummer steht nicht in sc_cards, sie kommt einmalig von TCGdex und wird je Karte lokal gemerkt (0 = keine Nummer).
+  // "dex" gilt nur fuer Pokemon, in den anderen Vitrinen zeigt es nach Set.
+  function sortMode() { if (!st.sort) st.sort = SG.getLocal('sc-sort', 'set'); return st.sort === 'dex' && st.cat !== 'pokemon' ? 'set' : st.sort; }
+  function sortBar(cat) {
+    var m = sortMode(), b = function (k, n, t) { return '<button type="button" data-sc-sort="' + k + '"' + (t ? ' title="' + t + '"' : '') + (m === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + n + '</button>'; };
+    return '<div class="sc-sort" role="group" aria-label="Sortierung"><span>Sortieren</span>' + b('set', 'Nach Set') + (cat === 'pokemon' ? b('dex', 'Nach Pokédex-Nr.') : '') +
+      b('price-desc', 'Preis ↓', 'Teuerste zuerst') + b('price-asc', 'Preis ↑', 'Günstigste zuerst') + '</div>';
   }
   function dexMap() { if (!st.dex) st.dex = SG.getLocal('sc-dex', {}); return st.dex; }
   function dexView(cards) {
@@ -356,8 +492,7 @@
     if ('scOwner' in d) { st.owner = d.scOwner || null; SG.render(); if (!st.data[okey(st.owner)] || st.err[okey(st.owner)]) load(st.owner); return true; }
     if (d.scCat) { st.cat = d.scCat; SG.render(); return true; }
     if ('scReload' in d) { st.tried = {}; load(st.owner); SG.render(); return true; }
-    if (d.scCard) { detail(d.scCard); return true; }
-    if (d.scStack) { stackDialog(d.scStack); return true; }
+    if (d.scCard || d.scStack) { tapCard(d.scCard ? 'c' : 's', d.scCard || d.scStack); return true; }
     if (d.scMiss) { var mm = missMap(); if (mm[d.scMiss]) delete mm[d.scMiss]; else { mm[d.scMiss] = 1; if (st.sets && st.sets[d.scMiss] === null) delete st.sets[d.scMiss]; } SG.setLocal('sc-miss', mm); SG.render(); return true; }
     if (d.scSort) { st.sort = d.scSort; SG.setLocal('sc-sort', st.sort); SG.render(); return true; }
     if ('scScan' in d) { scanDialog(); return true; }
@@ -846,7 +981,7 @@
   }
 
   window.Sammlung = {
-    init: function (sg) { SG = sg; sg.onDlgClose(onClose); },
+    init: function (sg) { SG = sg; sg.onDlgClose(onClose); document.addEventListener('input', onFind); },
     render: render, click: click, change: change,
     // Fuer das Hub-Profil: Lieblingskarten anderer als 3D-Karten (Fotos ueber signierte Adressen, nur wenn freigegeben)
     showcase: async function (cards) {
