@@ -1,8 +1,8 @@
-/* Skeison Games (games.js). Stil der Hauptseite (home.css, gaming/editor.css), hier auf Schwarz: gelbe Trennlinien
+/* Skeison Games (games.js). Stil der Hauptseite (home.css, gaming/editor.css), hier auf dem Grau der Hauptseite: gelbe Trennlinien
    (#ffcb05), Systemschrift, kleine Beschriftungen in Monospace, abgerundete Kacheln. Immer dunkel. Alles ausser den
    Kacheln selbst (Spieler, Spiel waehlen, Beenden) als Fenster, am Handy als Blatt von unten. */
 :root {
-  --bg: #000; --panel: #0f0f0e; --panel2: #171716; --panel3: #22221f; --line: #2a2a27; --text: #ecebe6; --muted: #a09e96; --faint: #6f6d66;
+  --bg: #0f0f0e; --panel: #161615; --panel2: #1e1e1c; --panel3: #282825; --line: #2c2c29; --text: #ecebe6; --muted: #a09e96; --faint: #6f6d66;
   --accent: #ffcb05; --gold-line: rgba(255, 203, 5, .5); --gold-soft: rgba(255, 203, 5, .1); --on-accent: #141410;
   --ok: #3ddc84; --warn: #ff9f43; --bad: #ff6b6b; --shadow: rgba(0, 0, 0, .7);
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
@@ -409,6 +409,28 @@ button.badge { cursor: pointer; } button.badge:hover { border-color: var(--accen
 .sc-meta b { font-size: .86rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-meta small { font: 500 .7rem/1.35 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-meta .sc-p { color: var(--text); }
+/* Seltenheit direkt neben dem Namen (Kachel); reicht der Platz nicht, rutscht sie unter den Namen */
+.sc-nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.sc-nm b { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.sc-rar { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 1px solid var(--gold-line); border-radius: 999px;
+  font: 600 .6rem/1.5 var(--mono); font-style: normal; letter-spacing: .02em; color: var(--accent); background: var(--gold-soft); }
+.sc-card { touch-action: manipulation; }
+/* Suche in der Vitrine */
+.sc-find { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; }
+.sc-findl { font: 600 .66rem/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.sc-find .inp { flex: 1; max-width: 420px; }
+.sc-find + .sc-sort { margin-top: 10px; }
+/* Grosse Ansicht mit Zoom (Popup, kein Vollbild) */
+.dlg.dlg-zoom { width: min(760px, calc(100vw - 32px)); }
+.sc-zoom { position: relative; display: grid; place-items: center; height: min(64dvh, 680px); overflow: hidden; border-radius: 14px; background: var(--panel2);
+  border: 1px solid var(--gold-line); touch-action: none; cursor: zoom-in; user-select: none; -webkit-user-select: none; }
+.sc-zoom.on { cursor: grab; }
+.sc-zoom.on:active { cursor: grabbing; }
+.sc-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; transform-origin: center center; will-change: transform; -webkit-user-drag: none; }
+.sc-zoom .sc-noimg { font-size: 4rem; }
+.sc-zbar { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.sc-zbar .btn { min-width: 44px; }
+.sc-zval { min-width: 56px; text-align: center; font: 600 .8rem/1.3 var(--mono); color: var(--muted); }
 /* Stapel gleicher Karten: angedeutete Karten dahinter, aufklappbar per Popup */
 .sc-card[data-sc-stack] .sc-img { box-shadow: 4px 4px 0 -1px var(--stack, var(--panel2)), 4px 4px 0 0 var(--edge, var(--line)), 8px 8px 0 -1px var(--stack, var(--panel2)), 8px 8px 0 0 var(--edge, var(--line)); margin: 0 8px 8px 0; }
 .sc-card[data-sc-stack]:hover .sc-img, .sc-card[data-sc-stack]:focus-visible .sc-img { box-shadow: 4px 4px 0 -1px var(--stack, var(--panel2)), 4px 4px 0 0 var(--edge, var(--line)), 8px 8px 0 -1px var(--stack, var(--panel2)), 8px 8px 0 0 var(--gold-line), 0 10px 22px var(--shadow); }
@@ -518,6 +540,9 @@ select.inp { appearance: auto; }
   .sc-vis { flex-basis: 100%; }
   .sc-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
   .sc-favs .sc-card { flex-basis: 120px; }
+  .sc-zoom { height: min(54dvh, 560px); }
+  .sc-find { flex-wrap: wrap; gap: 6px; }
+  .sc-find .inp { flex-basis: 100%; max-width: none; }
   /* Energie am Handy: nur das Symbol (Name bleibt fuer Vorleser), kleinere Zaehler, alles ohne Seitwaerts-Scrollen */
   .sc-et > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sc-energy th, .sc-energy td { padding: 6px 4px; }
