@@ -92,7 +92,9 @@
   async function signPhotos(d) {
     // signierte Links gelten 1 Stunde: nach 50 Minuten neu holen, sonst fehlen bei lange offener Seite die Fotos
     var now = Date.now(), at = st.photoAt = st.photoAt || {};
-    var paths = (d.cards || []).map(function (c) { return c.photo_path; }).filter(function (p) { return p && (!st.photos[p] || now - at[p] > 50 * 6e4); });
+    // Kartenfotos sind privat: nur die eigenen signieren (fremde Sammlungen liefern ohnehin kein photo_path, Server-Regel: nur der Besitzer liest)
+    var ich = SG.me(), mine = ich ? String(ich.id || ich) + '/' : null;
+    var paths = (d.cards || []).map(function (c) { return c.photo_path; }).filter(function (p) { return p && mine && p.indexOf(mine) === 0 && (!st.photos[p] || now - at[p] > 50 * 6e4); });
     if (!paths.length) return;
     try { var m = await Api.signedUrls('sc-photos', paths, 3600); for (var p in m) { st.photos[p] = m[p]; at[p] = now; } } catch (e) { /* ohne Fotos weiter */ }
   }
