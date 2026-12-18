@@ -575,3 +575,33 @@ body.is-in .me-nav { display: block; }
   .pbar-act .rel-box:not(:empty) { order: -1; flex: 1 1 100%; }
   .pbar-act .ml-nav { white-space: nowrap; }
 }
+
+/* ---------- Handy-Breiten und Foldables (Z Fold: zu ca. 344px, offen ca. 600-900px) ---------- */
+/* Handy: Kopf-Bild neben der Ueberschrift statt darueber, spart eine halbe Bildschirmhoehe */
+@media (max-width: 599px) {
+  .me { flex-wrap: nowrap; align-items: flex-start; }
+  .me-text { flex: 1 1 0; }
+}
+@media (max-width: 400px) { .ppl-more { font-size: 0; gap: 4px; padding: 6px 9px; } }
+@media (max-width: 900px) { body.is-in section.first { margin-top: 16px; padding-top: 0; } }
+/* Spiel-Reiter ab Foldable-Breite als Raster: alle sichtbar statt rechts abgeschnitten */
+@media (min-width: 600px) and (max-width: 1100px) {
+  .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); overflow: visible; }
+  .picker button { min-width: 0; max-width: none; }
+  .picker button::after { bottom: 0; }
+}
+/* Aufgeklappt: Figur links, Zahlen rechts wie am Rechner; Konten in mehreren Spalten */
+@media (min-width: 600px) and (max-width: 860px) {
+  .panel { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; padding: 0 14px 0 0; }
+  .panel-wide { grid-template-columns: minmax(0, 1fr); padding: 0 16px; }
+  .panel:not(.panel-wide) .info { padding: 16px 0 18px; }
+  .panel .fig, .panel .fig[data-fig] { height: auto; min-height: 420px; }
+  .panel .fig img { max-height: 520px; }
+  .panel .fig[data-fig="val"] img { object-fit: cover; }
+}
+@media (min-width: 600px) and (max-width: 1100px) {
+  .acc-list { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); }
+  .acc-act { flex-direction: column; }
+}
+@media (min-width: 761px) and (max-width: 1000px) { .pbar-label { display: none; } }
+@media (max-width: 900px) { body.is-in .pbar { margin-bottom: 0; } }

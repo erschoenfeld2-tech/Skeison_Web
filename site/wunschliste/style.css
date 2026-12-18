@@ -775,3 +775,11 @@ html[data-mode="light"] { --sale: #d6164a; }
 .fb-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .fb-quick .fb-q-done { background: #ffcb05; border-color: #ffcb05; color: #1a1500; }
 .fb-quick button:disabled { opacity: .45; cursor: default; }
+
+/* Zwischenbreiten (aufgeklapptes Foldable, Tablet hochkant): Kopfzeile passte nicht und lief rechts hinaus */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .nav { gap: 8px; }
+  .home-btn { padding: 6px 10px; } .home-btn .hb-t { font-size: 0; } .home-btn .hb-t::after { content: "skeison.de"; font-size: .8rem; }
+  .links { gap: 2px; } .links a { padding-inline: 8px; font-size: .88rem; }
+  .nav .badge-early, .nav .early { display: none; }
+}
