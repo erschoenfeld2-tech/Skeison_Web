@@ -59,7 +59,7 @@
     var x = list[cur], w = R.openDlg(R.nameOf(x.r) + ' ' + x.r.jahr, 'Ausstellung', 'ax-big');
     var n = x.r.bilder.indexOf(x.b) + 1;
     w.body.innerHTML = '<img class="ax-big-img" alt="' + esc(R.nameOf(x.r) + ' ' + x.r.jahr + ', Bild ' + n) + '" src="' + esc(urlOf(x.b.pfad)) + '">' +
-      (x.r.minuten != null ? '<p class="rb-small">' + esc(R.fmtH(x.r.minuten)) + (x.r.bilder.length > 1 ? ' · Bild ' + n + ' von ' + x.r.bilder.length : '') + '</p>' : '');
+      (x.r.minuten != null ? '<p class="rb-small">' + esc(R.fmtR(x.r)) + (x.r.bilder.length > 1 ? ' · Bild ' + n + ' von ' + x.r.bilder.length : '') + '</p>' : '');
     w.foot.innerHTML = list.length > 1 ? '<span class="rb-small">' + (cur + 1) + ' von ' + list.length + '</span><span class="rb-grow"></span><div class="ax-nav"><button type="button" class="btn ghost small" data-step="-1" aria-label="Vorheriges Bild">‹ Zurück</button><button type="button" class="btn ghost small" data-step="1" aria-label="Nächstes Bild">Weiter ›</button></div>' : '';
     w.foot.onclick = function (e) { var s = e.target.closest('[data-step]'); if (s) big(cur + Number(s.getAttribute('data-step'))); };
   }

@@ -11,14 +11,14 @@
     Api.rpc('rb_view', { p_user: p.id }).then(function (d) {
       var list = (d && d.rueckblicke) || [];
       if (!list.length || !body.isConnected) return;
-      var min = 0, years = {}, by = {}, art = {};
+      var min = 0, est = false, years = {}, by = {}, art = {};
       list.forEach(function (r) {
-        min += r.minuten || 0; years[r.jahr] = 1; by[r.dienst] = (by[r.dienst] || 0) + (r.minuten || 0);
+        if (r.minuten_geschaetzt) est = true; min += r.minuten || 0; years[r.jahr] = 1; by[r.dienst] = (by[r.dienst] || 0) + (r.minuten || 0);
         (r.eintraege || []).forEach(function (e) { if (e.art === 'kuenstler' && e.rang <= 5) art[e.name] = (art[e.name] || 0) + 1; });
       });
       var ys = Object.keys(years).map(Number).sort(), top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
       var fav = Object.keys(art).sort(function (a, b) { return art[b] - art[a]; })[0];
-      var facts = [[nf.format(Math.round(min / 60)), 'Std. in Rückblicken'], [ys.length > 1 ? ys[0] + '–' + ys[ys.length - 1] : String(ys[0]), ys.length === 1 ? 'Jahr' : ys.length + ' Jahre'],
+      var facts = [[(est ? '≈ ' : '') + nf.format(Math.round(min / 60)), 'Std. in Rückblicken'], [ys.length > 1 ? ys[0] + '–' + ys[ys.length - 1] : String(ys[0]), ys.length === 1 ? 'Jahr' : ys.length + ' Jahre'],
         [NAMES[top] || top, 'meiste Zeit']].concat(fav ? [[fav, art[fav] + '× in den Top 5']] : []);
       var bilder = list.reduce(function (n, r) { return n + (r.bilder || []).length; }, 0);
       var sec = document.createElement('div'); sec.className = 'pf-sec pf-rb';

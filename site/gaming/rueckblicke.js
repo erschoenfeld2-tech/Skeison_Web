@@ -35,6 +35,8 @@
   function errText(e) { var c = (e && (e.error || e.code || e.message)) || String(e || ''); var k = Object.keys(ERR).filter(function (x) { return String(c).indexOf(x) >= 0; })[0]; return k ? ERR[k] : 'Das hat nicht geklappt (' + c + ').'; }
   function hours(min) { return Math.round((Number(min) || 0) / 60); }
   function fmtH(min) { return nf.format(hours(min)) + ' Std.'; }
+  // geschaetzte Zeiten (Steam nennt keine Stunden, supabase/1_rb_steam_stunden.sql) bekommen ein "≈"
+  function fmtR(r) { return (r.minuten_geschaetzt ? '≈ ' : '') + fmtH(r.minuten); }
   function badge(d) { var b = BY[d] || BY.sonstiges; return '<span class="rb-badge" style="--c:' + b.color + '" aria-hidden="true">' + esc(b.short) + '</span>'; }
   function nameOf(r) { return r.dienst === 'sonstiges' && r.titel ? r.titel : (BY[r.dienst] || BY.sonstiges).name; }
   function jahrJetzt() { return Number(new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(new Date())); }
@@ -60,12 +62,12 @@
   }
   // Kennzahlen ueber eine Auswahl von Rueckblicken
   function stats(list) {
-    var byYear = {}, total = 0;
-    list.forEach(function (r) { total += r.minuten || 0; byYear[r.jahr] = (byYear[r.jahr] || 0) + (r.minuten || 0); });
+    var byYear = {}, estYear = {}, total = 0, est = 0;
+    list.forEach(function (r) { if (r.minuten_geschaetzt) { est += r.minuten || 0; estYear[r.jahr] = true; } total += r.minuten || 0; byYear[r.jahr] = (byYear[r.jahr] || 0) + (r.minuten || 0); });
     var years = Object.keys(byYear).map(Number).sort(), last = years[years.length - 1], prev = years[years.length - 2];
     var change = null;
     if (last && prev === last - 1 && byYear[prev] > 0) change = Math.round((byYear[last] - byYear[prev]) / byYear[prev] * 100);
-    return { total: total, years: years, byYear: byYear, last: last, prev: prev, change: change, count: list.length };
+    return { total: total, est: est, estYear: estYear, years: years, byYear: byYear, last: last, prev: prev, change: change, count: list.length };
   }
   // "Treueste": wie oft ein Name in den Top 5 einer Art war (ueber die Jahre); Gleichstand: bester Platz
   function loyal(list, art) {
@@ -79,6 +81,28 @@
       });
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return (b.years.length - a.years.length) || (a.best - b.best) || a.name.localeCompare(b.name, 'de'); });
+  }
+
+  // Twitch-Kategorien, die keine Spiele sind
+  var KEIN_SPIEL = /^(just chatting|irl|special events)$/i;
+  // Jahresvergleich je Dienst: Stunden und alle Zahlen, die es unter gleichem Namen in mindestens zwei Jahren gibt
+  function jahresvergleich(list) {
+    var boxes = DIENSTE.map(function (x) {
+      var rs = list.filter(function (r) { return r.dienst === x[0]; }).sort(function (a, b) { return b.jahr - a.jahr; });   // neuestes Jahr links (am Handy sichtbar)
+      if (rs.length < 2) return '';
+      var zeilen = [], nach = {};
+      if (rs.filter(function (r) { return r.minuten != null; }).length > 1) zeilen.push({ l: 'Stunden', v: rs.map(function (r) { return r.minuten == null ? '–' : (r.minuten_geschaetzt ? '≈ ' : '') + nf.format(hours(r.minuten)); }) });
+      rs.forEach(function (r, i) { (r.werte || []).forEach(function (w) {
+        var k = String(w.l).trim().toLowerCase(); if (!k || !w.v) return;
+        (nach[k] = nach[k] || { l: w.l, v: rs.map(function () { return '–'; }), n: 0 }).v[i] = w.v; nach[k].n++;
+      }); });
+      Object.keys(nach).forEach(function (k) { if (nach[k].n > 1) zeilen.push(nach[k]); });
+      if (!zeilen.length) return '';
+      return '<div class="rb-vgl"><h4 style="--c:' + x[3] + '"><i aria-hidden="true"></i>' + esc(x[1]) + '</h4><div class="rb-tab"><table><thead><tr><td></td>' +
+        rs.map(function (r) { return '<th scope="col">' + r.jahr + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        zeilen.map(function (z) { return '<tr><th scope="row">' + esc(z.l) + '</th>' + z.v.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    }).join('');
+    return boxes ? '<section class="rb-card"><h3>Jahresvergleich je Dienst</h3><div class="rb-vgls">' + boxes + '</div></section>' : '';
   }
 
   // ---------------------------------------------------------------- Popups
@@ -157,8 +181,9 @@
       '<label class="rb-field' + unsure(r.dienst) + '"><span>Dienst</span><select name="dienst">' + DIENSTE.map(function (d) { return '<option value="' + d[0] + '"' + (d[0] === d0 ? ' selected' : '') + '>' + esc(d[1]) + '</option>'; }).join('') + '</select></label>' +
       '<label class="rb-field rb-titel' + unsure(r.titel) + '"' + (d0 === 'sonstiges' ? '' : ' hidden') + '><span>Name des Dienstes</span><input name="titel" maxlength="60" value="' + esc(val(r.titel) || '') + '" placeholder="z. B. Apple Music"></label>' +
       '<label class="rb-field' + unsure(r.jahr) + '"><span>Jahr</span><input name="jahr" type="number" inputmode="numeric" min="2005" max="2100" value="' + esc(val(r.jahr) || jahrJetzt()) + '" required></label>' +
-      '<label class="rb-field' + unsure(r.minuten) + '"><span>Minuten im Jahr</span><input name="minuten" type="number" inputmode="numeric" min="0" max="1000000" value="' + esc(val(r.minuten) == null ? '' : val(r.minuten)) + '" placeholder="z. B. 48210"><small class="rb-hint" data-std></small></label>' +
+      '<label class="rb-field' + unsure(r.minuten) + '"><span>Minuten im Jahr' + (r.minuten_geschaetzt ? ' (geschätzt)' : '') + '</span><input name="minuten" type="number" inputmode="numeric" min="0" max="1000000" value="' + esc(val(r.minuten) == null ? '' : val(r.minuten)) + '" placeholder="z. B. 48210"><small class="rb-hint" data-std></small></label>' +
       '</div>' +
+      '<p class="rb-small" data-schaetz' + (d0 === 'steam' ? '' : ' hidden') + '>Steam nennt keine Stunden. Bleibt das Feld leer, schätzen wir sie beim Speichern aus den Anteilen („48 %“) und den Spielzeiten deiner verknüpften Bibliothek.</p>' +
       '<fieldset class="rb-set"><legend>Weitere Zahlen <small>z. B. Nachrichten: 12.345</small></legend><div data-werte></div><button type="button" class="rb-link" data-add-wert>+ Zahl</button></fieldset>' +
       '<div data-listen></div>' +
       '<fieldset class="rb-set" data-bilder-set hidden><legend>Bilder <small>bleiben als Erinnerung in der Ausstellung</small></legend><div class="rb-thumbs" data-bilder></div>' +
@@ -216,7 +241,7 @@
     f.addEventListener('input', function (e) { dirty = true; var u = e.target.closest('.rb-unsure'); if (u) u.classList.remove('rb-unsure'); if (e.target.name === 'minuten') paintStd(); });
     f.addEventListener('change', function (e) {
       dirty = true; var u = e.target.closest('.rb-unsure'); if (u) u.classList.remove('rb-unsure');
-      if (e.target.name === 'dienst') { readAll(); f.querySelector('.rb-titel').hidden = e.target.value !== 'sonstiges'; paintListen(); }
+      if (e.target.name === 'dienst') { readAll(); f.querySelector('.rb-titel').hidden = e.target.value !== 'sonstiges'; f.querySelector('[data-schaetz]').hidden = e.target.value !== 'steam'; paintListen(); }
     });
     f.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -430,23 +455,25 @@
     // Kennzahlen
     var ch = s.change == null ? '–' : (s.change > 0 ? '+' : '') + nf.format(s.change) + ' %';
     html += '<dl class="rb-kpis">' +
-      '<div><dt>Stunden gesamt</dt><dd>' + nf.format(hours(s.total)) + '</dd><small>' + nf.format(s.total) + ' Minuten</small></div>' +
+      '<div><dt>Stunden gesamt</dt><dd>' + nf.format(hours(s.total)) + '</dd><small>' + (s.est ? 'davon ≈ ' + nf.format(hours(s.est)) + ' geschätzt' : nf.format(s.total) + ' Minuten') + '</small></div>' +
       '<div><dt>Jahre</dt><dd>' + s.years.length + '</dd><small>' + (s.years.length ? s.years[0] + (s.years.length > 1 ? '–' + s.last : '') : '') + '</small></div>' +
-      '<div><dt>Zum Vorjahr</dt><dd class="' + (s.change > 0 ? 'up' : s.change < 0 ? 'down' : '') + '">' + ch + '</dd><small>' + (s.change == null ? 'braucht zwei Jahre in Folge' : s.last + ' zu ' + s.prev) + '</small></div>' +
+      '<div><dt>Zum Vorjahr</dt><dd class="' + (s.change > 0 ? 'up' : s.change < 0 ? 'down' : '') + '">' + ch + '</dd><small>' + (s.change == null ? 'braucht zwei Jahre in Folge' : s.last + ' zu ' + s.prev + (s.estYear[s.last] || s.estYear[s.prev] ? ', mit Schätzung' : '')) + '</small></div>' +
       '<div><dt>Rückblicke</dt><dd>' + s.count + '</dd><small>' + (f === 'alle' ? Object.keys(counts).length + (Object.keys(counts).length === 1 ? ' Dienst' : ' Dienste') : (BY[f] || {}).name) + '</small></div></dl>';
     // Stunden pro Jahr, gestapelt nach Dienst
     var max = 0; s.years.forEach(function (y) { max = Math.max(max, s.byYear[y]); });
     if (s.years.length && max > 0) {
       var used = DIENSTE.filter(function (x) { return list.some(function (r) { return r.dienst === x[0] && r.minuten; }); });
       html += '<section class="rb-card"><h3>Stunden pro Jahr</h3><div class="rb-chart" style="--n:' + s.years.length + '">' + s.years.map(function (y) {
-        var segs = DIENSTE.map(function (x) { var m = list.filter(function (r) { return r.jahr === y && r.dienst === x[0]; }).reduce(function (a, r) { return a + (r.minuten || 0); }, 0); return [x, m]; }).filter(function (z) { return z[1] > 0; });
-        return '<div class="rb-col"><span class="rb-val">' + nf.format(hours(s.byYear[y])) + '</span><div class="rb-stack" style="height:' + Math.max(2, Math.round(s.byYear[y] / max * 100)) + '%">' +
-          segs.map(function (z) { return '<i style="--c:' + z[0][3] + ';flex:' + z[1] + '" title="' + esc(z[0][1] + ' ' + y + ': ' + fmtH(z[1])) + '"></i>'; }).join('') + '</div><b>' + y + '</b></div>';
+        var segs = DIENSTE.map(function (x) { var rs = list.filter(function (r) { return r.jahr === y && r.dienst === x[0]; }); return [x, rs.reduce(function (a, r) { return a + (r.minuten || 0); }, 0), rs.some(function (r) { return r.minuten_geschaetzt; })]; }).filter(function (z) { return z[1] > 0; });
+        return '<div class="rb-col"><span class="rb-val">' + (s.estYear[y] ? '≈ ' : '') + nf.format(hours(s.byYear[y])) + '</span><div class="rb-stack" style="height:' + Math.max(2, Math.round(s.byYear[y] / max * 100)) + '%">' +
+          segs.map(function (z) { return '<i' + (z[2] ? ' class="rb-est"' : '') + ' style="--c:' + z[0][3] + ';flex:' + z[1] + '" title="' + esc(z[0][1] + ' ' + y + ': ' + (z[2] ? '≈ ' : '') + fmtH(z[1]) + (z[2] ? ' (geschätzt)' : '')) + '"></i>'; }).join('') + '</div><b>' + y + '</b></div>';
       }).join('') + '</div>' +
-        (used.length > 1 ? '<ul class="rb-legend">' + used.map(function (x) { return '<li style="--c:' + x[3] + '"><i aria-hidden="true"></i>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+        (used.length > 1 ? '<ul class="rb-legend">' + used.map(function (x) { return '<li style="--c:' + x[3] + '"><i aria-hidden="true"></i>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '') + (s.est ? '<p class="rb-small">≈ / schraffiert: geschätzt, weil der Steam-Rückblick keine Stunden nennt.</p>' : '') + '</section>';
     }
+    html += jahresvergleich(list);
     // Treueste Kuenstler / Songs / Genres
-    var loyalArts = [['kuenstler', 'Treueste Künstler'], ['song', 'Treueste Songs'], ['genre', 'Treueste Genres']].map(function (a) { return [a, loyal(list, a[0]).slice(0, 5)]; }).filter(function (x) { return x[1].length; });
+    var loyalArts = [['spiel', 'Treueste Spiele'], ['kanal', 'Treueste Kanäle'], ['kuenstler', 'Treueste Künstler'], ['song', 'Treueste Songs'], ['genre', 'Treueste Genres']].map(function (a) {
+      return [a, loyal(list, a[0]).filter(function (e) { return a[0] !== 'spiel' || !KEIN_SPIEL.test(e.name); }).slice(0, 5)]; }).filter(function (x) { return x[1].length; });
     if (loyalArts.length) {
       html += '<section class="rb-card"><h3>Treueste Favoriten <small>wie oft in den Top 5 über die Jahre</small></h3><div class="rb-loyal">' + loyalArts.map(function (x) {
         return '<div><h4>' + esc(x[0][1]) + '</h4><ol>' + x[1].map(function (e) {
@@ -477,7 +504,7 @@
       var firstArt = top.length ? top[0].art : null, tops = top.filter(function (e) { return e.art === firstArt; }).slice(0, 3);
       return '<article class="rb-c" style="--c:' + b.color + '"><header>' + badge(r.dienst) + '<div><b>' + esc(nameOf(r)) + '</b><small>' + r.jahr + '</small></div>' +
         (mine ? '<button type="button" class="rb-edit" data-edit="' + r.id + '" aria-label="' + esc(nameOf(r) + ' ' + r.jahr + ' bearbeiten') + '">✎</button>' : '') + '</header>' +
-        '<p class="rb-h">' + (r.minuten != null ? nf.format(hours(r.minuten)) + '<small> Std.</small>' : '<small>keine Zeit</small>') + '</p>' +
+        '<p class="rb-h">' + (r.minuten != null ? (r.minuten_geschaetzt ? '≈ ' : '') + nf.format(hours(r.minuten)) + '<small> Std.' + (r.minuten_geschaetzt ? ' geschätzt' : '') + '</small>' : '<small>keine Zeit</small>') + '</p>' +
         (tops.length ? '<p class="rb-sub">' + esc(ARTEN[firstArt][0]) + '</p><ol class="rb-top">' + tops.map(function (e) { return '<li>' + esc(e.name) + '</li>'; }).join('') + '</ol>' : '') +
         ((r.werte || []).length ? '<p class="rb-werte">' + r.werte.slice(0, 3).map(function (x) { return '<span>' + esc(x.l) + ': <b>' + esc(x.v) + '</b></span>'; }).join('') + '</p>' : '') +
         '<footer>' + (r.bilder.length ? '🖼 ' + r.bilder.length + (r.bilder.length === 1 ? ' Bild' : ' Bilder') : '') + (r.quelle === 'scan' ? '<span>ausgelesen</span>' : '<span>von Hand</span>') + '</footer></article>';
@@ -532,12 +559,12 @@
       var d = view(c.d, v);
       if (!d || (!d.mine && !(d.rueckblicke || []).length)) return;   // andere: Reiter nur mit Freigabe und Inhalt
       var s = stats(d.rueckblicke);
-      tabs.push({ key: 'rb', title: 'Rückblicke', sub: d.rueckblicke.length ? nf.format(hours(s.total)) + ' Std. · ' + s.years.length + (s.years.length === 1 ? ' Jahr' : ' Jahre') : 'Wrapped sammeln',
+      tabs.push({ key: 'rb', title: 'Rückblicke', sub: d.rueckblicke.length ? (s.est ? '≈ ' : '') + nf.format(hours(s.total)) + ' Std. · ' + s.years.length + (s.years.length === 1 ? ' Jahr' : ' Jahre') : 'Wrapped sammeln',
         color: '#ffcb05', word: 'RÜCKBLICKE', short: 'RB' });
       paint(p.querySelector('#rbBox'), d, st);
     };
   }
 
-  window.Rueckblicke = { DIENSTE: DIENSTE, BY: BY, ARTEN: ARTEN, load: load, cache: cache, stats: stats, loyal: loyal, hours: hours, fmtH: fmtH, badge: badge, nameOf: nameOf,
+  window.Rueckblicke = { DIENSTE: DIENSTE, BY: BY, ARTEN: ARTEN, load: load, cache: cache, stats: stats, loyal: loyal, hours: hours, fmtH: fmtH, fmtR: fmtR, badge: badge, nameOf: nameOf,
     esc: esc, nf: nf, signed: signed, errText: errText, openDlg: openDlg, closeDlg: closeDlg, paint: paint, wire: wire, einstellungen: einstellungen, asSeen: asSeen };
 })();
