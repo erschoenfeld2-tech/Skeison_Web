@@ -2139,3 +2139,15 @@
   window.HaushaltPage = { reload: function () { if (S && !dlgOpen) load().catch(function () {}); } };
   boot();
 })();
+
+// Hoehe der Reiterleiste messen: grosse Systemschrift macht sie hoeher als die 66px aus der CSS
+(function () {
+  var t = document.getElementById('tabs'), root = document.documentElement;
+  if (!t || !window.ResizeObserver) return;
+  new ResizeObserver(function () {
+    var c = getComputedStyle(t);
+    if (c.position !== 'fixed' || !t.offsetHeight) { root.style.removeProperty('--tabbar'); return; }
+    // der sichere Bereich unten wird in der CSS noch dazugerechnet, deshalb hier abziehen
+    root.style.setProperty('--tabbar', (t.offsetHeight - (parseFloat(c.paddingBottom) - 6)) + 'px');
+  }).observe(t);
+})();
