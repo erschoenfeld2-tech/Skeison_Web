@@ -2,10 +2,11 @@
 // Braucht window.Api (wunschliste/api.js) und die Datenbank-Funktionen aus supabase/freunde_bekannte_v2.sql.
 // Stufen: Freund (beide wollen es) oder Bekannt. Freund werden geht nur mit Zustimmung beider, zurueckstufen darf jeder allein.
 //
-//   MeineLeute.open({ tab, href, onChange, look })   Fenster mit Reitern Freunde / Bekannte / Anfragen
+//   MeineLeute.open({ tab, href, onChange, look })   Fenster mit Reitern Alle / Favoriten / Bekannte / Anfragen
 //                                              look 'ged': Aufbau wie "Bearbeiten" im Gaming-Profil (Klassen aus gaming/editor.css)
 //   MeineLeute.navButton(el, opts)             Knopf "Personen" mit Zaehler offener Anfragen in eine Navigation haengen
-//   MeineLeute.load(force)                     alle Verbindungen (wl_my_people), kurz zwischengespeichert
+//   MeineLeute.load(force)                     alle Verbindungen (wl_my_people), kurz zwischengespeichert; p.fav = mein Stern
+//   MeineLeute.favFirst(list)                  Favoriten nach vorn (fuer Auswahllisten), Reihenfolge sonst wie gehabt
 //   MeineLeute.state(p) / badge(p) / actions(p) / run(act, p)   fuer eigene Ansichten (Profilseiten, Auswahllisten)
 //   MeineLeute.request(id, level)              Anfrage an jemanden, dessen Profil man sehen darf (Gaming)
 //
@@ -13,6 +14,8 @@
 (function () {
   'use strict';
   var cache = null, cacheAt = 0, dlg = null, cur = {}, buttons = [];
+  // Favoriten (supabase/favoriten.sql): solange die Datenbank sie nicht kennt, gibt es nirgends Sterne
+  var favOk = false;
 
   // Stile mitbringen, falls die Seite sie nicht selbst einbindet (gleicher Ordner und gleiche Versionsnummer wie dieses Skript)
   (function () {
@@ -27,8 +30,15 @@
   function load(force) {
     if (!window.Api || !Api.user) return Promise.resolve([]);
     if (!force && cache && Date.now() - cacheAt < 15000) return Promise.resolve(cache);
-    return Api.rpc('wl_my_people').then(function (rows) { cache = rows || []; cacheAt = Date.now(); paintButtons(); return cache; });
+    return Promise.all([Api.rpc('wl_my_people'), Api.rpc('wl_my_favs').catch(function () { return null; })]).then(function (r) {
+      var favs = r[1];
+      favOk = Array.isArray(favs);
+      cache = r[0] || []; cacheAt = Date.now();
+      cache.forEach(function (p) { p.fav = favOk && favs.indexOf(p.id) >= 0; });
+      paintButtons(); return cache;
+    });
   }
+  function favFirst(list) { return (list || []).slice().sort(function (a, b) { return (b.fav ? 1 : 0) - (a.fav ? 1 : 0); }); }
 
   // friend | known | known-out (ich habe Freundschaft angefragt) | known-in (wurde angefragt) | in | out (offene Anfrage)
   // Personen aus anderen Quellen tragen die Verbindung in p.link (Wunschliste loadFriends, Gaming gp_view)
@@ -109,18 +119,52 @@
         (CONFIRM[a[0]] ? ' data-ml-confirm="' + esc(CONFIRM[a[0]]) + '"' : '') + '>' + esc(a[1]) + '</button>';
     }).join('');
   }
-  function row(p) {
+  // ---------------------------------------------------------------- Fenster
+  // Zeile unter dem Namen: was gerade offen ist
+  var SUB = { 'known-in': 'Möchte befreundet sein', 'known-out': 'Freundschaft angefragt', out: 'Anfrage gesendet' };
+  function subline(p) {
+    var s = state(p);
+    if (s === 'in') return p.level === 'known' ? 'Möchte mit dir bekannt sein' : 'Möchte befreundet sein';
+    if (s === 'out') return SUB.out + (p.level === 'known' ? ' (Bekannte)' : ' (Freundschaft)');
+    return SUB[s] || '';
+  }
+  function connected(p) { return p.status === 'accepted'; }
+  function byName(a, b) { return String(a.name).localeCompare(String(b.name), 'de'); }
+  function nameLink(p, inner, cls) {
     var href = cur.href ? cur.href(p) : '';
-    var name = href ? '<a href="' + esc(href) + '">' + esc(p.name) + '</a>' : '<b>' + esc(p.name) + '</b>';
-    return '<li class="ml-row" data-ml-row="' + esc(p.id) + '">' + avatar(p) + '<span class="ml-who">' + name + badge(p) + '</span><span class="ml-acts">' + btns(p, null, cur.look === 'ged') + '</span></li>';
+    return href ? '<a class="' + cls + '" href="' + esc(href) + '">' + inner + '</a>' : '<span class="' + cls + '">' + inner + '</span>';
+  }
+  function starBtn(p) {
+    return '<button type="button" class="ml-star' + (p.fav ? ' on' : '') + '" data-ml-fav="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '" aria-label="' +
+      esc(p.name + (p.fav ? ' aus den Favoriten nehmen' : ' als Favorit merken')) + '" title="' + (p.fav ? 'Favorit' : 'Als Favorit merken') + ' (nur für dich sichtbar)">' + (p.fav ? '★' : '☆') + '</button>';
+  }
+  // Menue je Zeile: alles ausser dem Annehmen (das ist der einzige grosse Knopf)
+  function menu(p) {
+    var acts = actions(p).filter(function (a) { return a[0] !== 'accept' && a[0] !== 'accept-up'; });
+    if (state(p) === 'known-in') acts.push(['remove', 'Verbindung beenden', 'danger']);
+    return '<div class="ml-menu">' + (favOk && connected(p) ? '<button type="button" class="ml-mi" data-ml-fav="' + esc(p.id) + '">' + (p.fav ? '★ Aus Favoriten nehmen' : '☆ Als Favorit merken') + '</button>' : '') +
+      acts.map(function (a) {
+        return '<button type="button" class="ml-mi' + (a[2] === 'danger' ? ' ml-danger' : '') + '" data-ml-act="' + a[0] + '" data-ml-id="' + esc(p.id) + '"' +
+          (CONFIRM[a[0]] ? ' data-ml-confirm="' + esc(CONFIRM[a[0]]) + '"' : '') + '>' + esc(a[1]) + '</button>';
+      }).join('') + '</div>';
+  }
+  function row(p) {
+    var s = state(p), sub = subline(p), open = cur.menu === p.id;
+    var main = actions(p).filter(function (a) { return a[0] === 'accept' || a[0] === 'accept-up'; })[0];
+    var tag = /^known/.test(s) ? '<span class="ml-tag">Bekannt</span>' : '';
+    return '<li class="ml-row" data-ml-row="' + esc(p.id) + '">' + avatar(p) +
+      '<span class="ml-who"><span class="ml-line1">' + nameLink(p, esc(p.name), 'ml-name') + tag + '</span>' + (sub ? '<small class="ml-sub">' + esc(sub) + '</small>' : '') + '</span>' +
+      '<span class="ml-acts">' + (main ? '<button type="button" class="ml-btn ml-main" data-ml-act="' + main[0] + '" data-ml-id="' + esc(p.id) + '">Annehmen</button>' : '') +
+      (favOk && connected(p) ? starBtn(p) : '') +
+      '<button type="button" class="ml-more" data-ml-more="' + esc(p.id) + '" aria-expanded="' + open + '" aria-label="' + esc('Mehr zu ' + p.name) + '">⋯</button></span>' +
+      (open ? menu(p) : '') + '</li>';
   }
   function groups(list) {
-    var g = { freunde: [], bekannte: [], anfragen: [] };
-    list.forEach(function (p) {
+    var g = { alle: [], favoriten: [], freunde: [], bekannte: [], anfragen: [] };
+    list.slice().sort(byName).forEach(function (p) {
       var s = state(p);
-      if (s === 'friend') g.freunde.push(p);
-      else if (s === 'known' || s === 'known-out') g.bekannte.push(p);
-      else g.anfragen.push(p);   // in, out, known-in
+      if (connected(p)) { g.alle.push(p); (s === 'friend' ? g.freunde : g.bekannte).push(p); if (p.fav) g.favoriten.push(p); }
+      if (s === 'in' || s === 'out' || s === 'known-in') g.anfragen.push(p);
     });
     g.anfragen.sort(function (a, b) { return (state(a) === 'out') - (state(b) === 'out'); });
     return g;
@@ -128,59 +172,97 @@
   function incoming(list) { return list.filter(function (p) { var s = state(p); return s === 'in' || s === 'known-in'; }).length; }
 
   var EMPTY = {
-    freunde: 'Noch keine Freunde. Freund wird man, wenn beide es wollen: per Code, Einladungslink oder mit „Freundschaft anfragen“ bei Bekannten.',
+    alle: 'Noch niemand. Freund wird man, wenn beide es wollen: per Code, Einladungslink oder mit „Freundschaft anfragen“ bei Bekannten.',
+    favoriten: 'Noch keine Favoriten. Tippe bei jemandem auf den Stern ☆, dann steht die Person überall vorn. Das siehst nur du.',
     bekannte: 'Keine Bekannten. Bekannte entstehen über geteilte Links (Liste oder Gaming-Profil) oder wenn ihr einen Freund zurückstuft.',
     anfragen: 'Keine offenen Anfragen.'
   };
   var HELP = {
-    freunde: 'Freunde sehen alles, was ihr für „Freunde“ freigebt. Zurückstufen gilt für beide und geht ohne Rückfrage.',
+    alle: 'Freunde sehen alles, was ihr für „Freunde“ freigebt. Bekannte nur, was ihr ihnen gezielt freigebt.',
+    favoriten: 'Favoriten stehen in Auswahllisten vorn. Niemand erfährt, wen du markiert hast.',
     bekannte: 'Bekannte sehen nur, was ihr ihnen gezielt freigebt (z. B. per Link) und was ihr für „Bekannte“ freigebt. Größen und Persönliches sehen standardmäßig nur Freunde.',
     anfragen: 'Freundschaft und Bekanntschaft brauchen immer die Zustimmung beider.'
   };
+  var TABS = [['alle', 'Alle', '👥', 'Deine Leute'], ['favoriten', '★ Favoriten', '★', 'Deine Favoriten'], ['bekannte', 'Bekannte', '👋', 'Deine Bekannten'], ['anfragen', 'Anfragen', '📨', 'Offene Anfragen']];
+  function tabs() { return TABS.filter(function (t) { return favOk || t[0] !== 'favoriten'; }); }
+
+  function rows(l) { return '<ul class="ml-list">' + l.map(row).join('') + '</ul>'; }
+  function section(title, l) { return l.length ? '<h3 class="ml-sec">' + title + ' <small>' + l.length + '</small></h3>' + rows(l) : ''; }
+  function favRow(l) {
+    if (!l.length) return '';
+    return '<div class="ml-favs"><h3 class="ml-sec">★ Favoriten <small>nur für dich sichtbar</small></h3><ul>' + l.map(function (p) {
+      return '<li>' + nameLink(p, '<span class="ml-favav">' + avatar(p) + '<i aria-hidden="true">★</i></span><span class="ml-favname">' + esc(p.name) + '</span>', 'ml-fav') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+  // Inhalt eines Reiters: Suche, Favoriten-Reihe und Abschnitte
+  function content(g, tab) {
+    var q = (cur.q || '').trim().toLowerCase();
+    var match = function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; };
+    var shown = g[tab].filter(match);
+    var h = cur.flash ? '<p class="ml-msg bad" role="alert">' + esc(cur.flash) + '</p>' : '';
+    if (tab !== 'anfragen' && (g[tab].length > 3 || q)) h += '<input type="search" class="ml-q" placeholder="Name suchen" aria-label="Name suchen" value="' + esc(cur.q || '') + '">';
+    if (!shown.length) return h + '<p class="ml-empty">' + (q ? 'Niemand mit diesem Namen.' : EMPTY[tab]) + '</p>';
+    if (tab !== 'alle') return h + rows(shown);
+    return h + (q ? '' : favRow(g.favoriten)) + section('Freunde', g.freunde.filter(match)) + section('Bekannte', g.bekannte.filter(match));
+  }
 
   function paint(list) {
-    var g = groups(list), tab = cur.tab || 'freunde', q = (cur.q || '').toLowerCase();
-    var tabs = [['freunde', 'Freunde'], ['bekannte', 'Bekannte'], ['anfragen', 'Anfragen']];
-    var shown = g[tab].filter(function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; });
-    var n = incoming(list);
-    if (cur.look === 'ged') return paintGed(g, tab, shown, n, q);
-    dlg.innerHTML = '<div class="ml-head"><div><p class="ml-eyebrow">Skeison</p><h2 id="mlTitle">Personen</h2></div>' +
+    if (!favOk && cur.tab === 'favoriten') cur.tab = 'alle';
+    var g = groups(list), tab = cur.tab, n = incoming(list);
+    var top = dlg.scrollTop, inner = dlg.querySelector('.ged-body'), innerTop = inner ? inner.scrollTop : 0;
+    if (cur.look === 'ged') paintGed(g, tab, n);
+    else dlg.innerHTML = '<div class="ml-head"><div><p class="ml-eyebrow">Skeison</p><h2 id="mlTitle">Personen</h2></div>' +
       '<button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div>' +
-      '<div class="ml-tabs" role="tablist">' + tabs.map(function (t) {
-        var c = g[t[0]].length, extra = t[0] === 'anfragen' && n ? '<b class="ml-dot">' + n + '</b>' : '<small>' + c + '</small>';
+      '<div class="ml-tabs" role="tablist">' + tabs().map(function (t) {
+        var extra = t[0] === 'anfragen' && n ? '<b class="ml-dot">' + n + '</b>' : '<small>' + g[t[0]].length + '</small>';
         return '<button type="button" role="tab" aria-selected="' + (t[0] === tab) + '" data-ml-tab="' + t[0] + '">' + t[1] + ' ' + extra + '</button>';
       }).join('') + '</div>' +
-      '<div class="ml-body"><p class="ml-help">' + HELP[tab] + '</p>' +
-      (tab !== 'anfragen' && g[tab].length > 6 ? '<input type="search" class="ml-q" placeholder="Name suchen" aria-label="Name suchen" value="' + esc(cur.q || '') + '">' : '') +
-      (shown.length ? '<ul class="ml-list">' + shown.map(row).join('') + '</ul>' : '<p class="ml-empty">' + (q ? 'Niemand mit diesem Namen.' : EMPTY[tab]) + '</p>') +
+      '<div class="ml-body"><p class="ml-help">' + HELP[tab] + '</p>' + content(g, tab) +
       '<form class="ml-add" novalidate><label>Freund per Code hinzufügen<span><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40"><button type="submit" class="ml-btn ml-main">Anfrage senden</button></span></label><p class="ml-msg" role="status"></p></form>' +
       '</div>';
+    dlg.scrollTop = top; inner = dlg.querySelector('.ged-body'); if (inner) inner.scrollTop = innerTop;
     var qi = dlg.querySelector('.ml-q');
     if (qi && cur.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
   }
 
   // Gleicher Aufbau wie das Bearbeiten-Fenster im Gaming-Profil: Kopf mit "Schliessen", links die Reiter als Bereiche,
   // rechts Kopf des Bereichs und Karten. Daten-Attribute und Formular wie oben, damit alle Aktionen gleich bleiben.
-  var GED_TABS = [['freunde', 'Freunde', '🤝', 'Deine Freunde'], ['bekannte', 'Bekannte', '👋', 'Deine Bekannten'], ['anfragen', 'Anfragen', '📨', 'Offene Anfragen']];
-  function paintGed(g, tab, shown, n, q) {
-    var t = GED_TABS.filter(function (x) { return x[0] === tab; })[0] || GED_TABS[0], num = GED_TABS.indexOf(t) + 1;
+  function paintGed(g, tab, n) {
+    var list = tabs(), t = list.filter(function (x) { return x[0] === tab; })[0] || list[0], num = list.indexOf(t) + 1;
     dlg.innerHTML = '<header class="ged-top"><button type="button" class="ged-back" data-ml-close aria-label="Schließen">✕ <span>Schließen</span></button>' +
       '<div class="ged-title"><p class="ged-eyebrow">Gaming-Profil</p><h2 id="mlTitle">Personen</h2></div></header>' +
-      '<div class="ged-main"><nav class="ged-nav" role="tablist" aria-label="Bereiche"><p class="ged-group" aria-hidden="true">Personen</p>' + GED_TABS.map(function (x, i) {
+      '<div class="ged-main"><nav class="ged-nav" role="tablist" aria-label="Bereiche"><p class="ged-group" aria-hidden="true">Personen</p>' + list.map(function (x, i) {
         var on = x[0] === tab, neu = x[0] === 'anfragen' && n;
         return '<button type="button" role="tab" aria-selected="' + on + '" data-ml-tab="' + x[0] + '"' + (on ? ' class="on"' : '') + '><span class="ti" aria-hidden="true">0' + (i + 1) + '</span>' +
           '<span class="tl">' + x[1] + '</span><i class="tc' + (neu ? ' ml-new' : '') + '">' + (neu ? n : g[x[0]].length) + '</i></button>'; }).join('') + '</nav>' +
       '<div class="ged-body"><header class="ed-head"><span class="ed-ic" aria-hidden="true">' + t[2] + '</span><div><p class="ed-step">0' + num + ' / Personen</p>' +
       '<h3>' + t[1] + '</h3><p class="muted">' + HELP[tab] + '</p></div></header><div class="ed-content">' +
-      '<section class="ecard"><h3>' + t[3] + '</h3>' +
-      (tab !== 'anfragen' && g[tab].length > 6 ? '<input type="search" class="ml-q" placeholder="Name suchen" aria-label="Name suchen" value="' + esc(cur.q || '') + '">' : '') +
-      (shown.length ? '<ul class="ml-list">' + shown.map(row).join('') + '</ul>' : '<p class="ml-empty">' + (q ? 'Niemand mit diesem Namen.' : EMPTY[tab]) + '</p>') + '</section>' +
+      '<section class="ecard"><h3>' + t[3] + '</h3>' + content(g, tab) + '</section>' +
       '<form class="ecard" novalidate><h3>Freund per Code hinzufügen</h3><label>Name und Code<span class="ml-addrow"><input name="handle" placeholder="Name#CODE" autocomplete="off" maxlength="40">' +
       '<button type="submit" class="btn">Anfrage senden</button></span></label><p class="ml-msg" role="status"></p></form>' +
       '</div></div></div>';
-    var qi = dlg.querySelector('.ml-q');
-    if (qi && cur.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
   }
+
+  // Stern setzen oder entfernen: sofort zeigen, bei Fehler zuruecknehmen
+  async function toggleFav(id) {
+    var p = (cache || []).filter(function (x) { return x.id === id; })[0];
+    if (!p || p.favBusy) return;
+    var on = !p.fav, sel = '[data-ml-row="' + id + '"] ' + (cur.menu === id ? '.ml-more' : '.ml-star');
+    var repaint = function () { paint(cache || []); var el = dlg.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+    p.favBusy = true; p.fav = on; cur.menu = null; cur.flash = ''; repaint();
+    try {
+      await Api.rpc('wl_fav_set', { p_other: id, p_on: on });
+      changed();
+    } catch (e) {
+      p.fav = !on;
+      cur.flash = /too_many/.test(e && (e.code || e.message || '')) ? 'Mehr als 50 Favoriten gehen nicht. Nimm erst jemanden heraus.' : errText(e);
+      repaint();
+    }
+    p.favBusy = false;
+  }
+
+  // Seite informieren; das Ereignis hoeren Ansichten, die das Fenster nicht selbst geoeffnet haben (Profil-Leiste)
+  function changed() { if (cur.onChange) cur.onChange(); window.dispatchEvent(new CustomEvent('ml-change')); }
 
   function toast(t) { if (window.FX && FX.toast) FX.toast(t); else if (cur.toast) cur.toast(t); }
 
@@ -197,10 +279,17 @@
       var bg = downOn && e.target === dlg; downOn = false;
       if (e.target === dlg && !bg) return;
       if (bg || e.target.closest('[data-ml-close]')) return dlg.close();
-      var t = e.target.closest('[data-ml-tab]'); if (t) { cur.tab = t.getAttribute('data-ml-tab'); cur.q = ''; paint(cache || []); return; }
+      var t = e.target.closest('[data-ml-tab]'); if (t) { cur.tab = t.getAttribute('data-ml-tab'); cur.q = ''; cur.menu = null; cur.flash = ''; dlg.scrollTop = 0; paint(cache || []); return; }
+      var star = e.target.closest('[data-ml-fav]'); if (star) return toggleFav(star.getAttribute('data-ml-fav'));
+      var more = e.target.closest('[data-ml-more]');
+      if (more) {
+        var id = more.getAttribute('data-ml-more'); cur.menu = cur.menu === id ? null : id; paint(cache || []);
+        var again = dlg.querySelector('[data-ml-more="' + id + '"]'); if (again) again.focus({ preventScroll: true });
+        return;
+      }
       var b = e.target.closest('[data-ml-act]'); if (!b) return;
       var ok = await act(b);
-      if (ok) { await refresh(); if (cur.onChange) cur.onChange(); }
+      if (ok) { cur.menu = null; await refresh(); changed(); }
     });
     dlg.addEventListener('input', function (e) { if (e.target.classList.contains('ml-q')) { cur.q = e.target.value; cur.focusQ = true; paint(cache || []); cur.focusQ = false; } });
     dlg.addEventListener('submit', async function (e) {
@@ -244,13 +333,14 @@
 
   function open(opts) {
     if (!window.Api || !Api.user) return;
-    cur = Object.assign({ tab: 'freunde' }, opts || {});
+    cur = Object.assign({ tab: 'alle' }, opts || {});
+    if (!cur.tab || cur.tab === 'freunde') cur.tab = 'alle';
     ensureDlg();
     dlg.className = cur.look === 'ged' ? 'gdlg ged ml-ged' : 'ml-dlg';
     dlg.innerHTML = '<p class="ml-empty">Lädt …</p>';
     if (!dlg.open) dlg.showModal();
     load(true).then(function (l) {
-      if (!opts || !opts.tab) cur.tab = incoming(l) ? 'anfragen' : 'freunde';
+      if (!opts || !opts.tab) cur.tab = incoming(l) ? 'anfragen' : 'alle';
       paint(l);
     }).catch(function () { dlg.innerHTML = '<div class="ml-head"><h2 id="mlTitle">Personen</h2><button type="button" class="ml-x" data-ml-close aria-label="Schließen">✕</button></div><p class="ml-empty">Konnte gerade nicht geladen werden.</p>'; });
   }
@@ -269,5 +359,5 @@
   }
 
   window.MeineLeute = { open: open, load: load, refresh: refresh, state: state, fromLink: fromLink, badge: badge, actions: actions, run: run, act: act,
-    request: request, navButton: navButton, buttons: btns, avatar: avatar, esc: esc, invalidate: function () { cache = null; } };
+    request: request, navButton: navButton, buttons: btns, favFirst: favFirst, avatar: avatar, esc: esc, invalidate: function () { cache = null; } };
 })();

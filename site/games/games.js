@@ -652,7 +652,7 @@
   async function people() {
     try {
       var rows = await MeineLeute.load(true);
-      var list = (rows || []).filter(function (p) { return p.status === 'accepted'; });
+      var list = MeineLeute.favFirst((rows || []).filter(function (p) { return p.status === 'accepted'; }));
       setLocal('people', list); return list;
     } catch (e) { return getLocal('people', []); }
   }
@@ -669,7 +669,7 @@
       };
       var guests = m.players.filter(function (p) { return p.guest_name; });
       return '<h3>Mit Konto</h3><div class="people">' + chip({ id: me.id, name: me.name, avatar: me.avatar, avatar_url: me.avatar_url, color: me.color }, inMeeting(me.id), 'du') +
-        all.map(function (p) { return chip(p, inMeeting(p.id), p.level === 'friend' ? 'Freund' : 'Bekannt'); }).join('') + '</div>' +
+        all.map(function (p) { return chip(p, inMeeting(p.id), (p.fav ? '★ ' : '') + (p.level === 'friend' ? 'Freund' : 'Bekannt')); }).join('') + '</div>' +
         (all.length ? '' : '<p class="hint" style="margin-top:10px">Noch keine Freunde oder Bekannten. Verbinden geht in der Wunschliste unter „Personen“, bis dahin als Gast.</p>') +
         '<h3>Gäste ohne Konto</h3>' + (guests.length ? '<div class="people" style="margin-bottom:12px">' + guests.map(function (g) { return chip({ name: g.guest_name }, g); }).join('') + '</div>' : '') +
         '<div class="inline"><input class="inp" id="guest" maxlength="30" placeholder="Name, z. B. Onkel Kurt" autocomplete="off"><button class="btn ghost" type="submit">Gast hinzufügen</button></div>' +

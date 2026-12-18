@@ -1911,13 +1911,20 @@
     try { await Api.rpc('wl_steam_stop', { p_list: st.list.id }); FX.toast('Abgleich beendet'); render(); } catch (e) { FX.toast(errText(e)); }
   }
 
+  // Favoriten (Stern unter "Personen") in Auswahllisten nach vorn, sonst gleiche Reihenfolge
+  async function withFavs(list) {
+    var fav = {};
+    try { (await MeineLeute.load(true)).forEach(function (x) { if (x.fav) fav[x.id] = 1; }); } catch (e) { /* ohne Sterne */ }
+    list.forEach(function (p) { p.fav = !!fav[p.id]; });
+    return MeineLeute.favFirst(list);
+  }
   async function listDialog(l) {
     var res = await Promise.all([loadFriends(), loadGroups(), l ? Api.get('wl_list_groups', 'list_id=eq.' + l.id) : [], l ? Api.get('wl_list_people', 'list_id=eq.' + l.id) : [],
       l ? null : ownSteamList().catch(function () { return null; })]).catch(function (e) { FX.toast(errText(e)); return null; });
     if (!res) return;
     // Steam-Einrichtung nur anbieten, solange es noch keine eigene Steam-Liste gibt
     var steamOffer = !l && !res[4];
-    var friends = res[0].friends, groups = res[1];
+    var friends = await withFavs(res[0].friends), groups = res[1];
     var gSel = res[2].map(function (x) { return x.group_id; }), pSel = res[3].map(function (x) { return x.person; });
     var x = l || { title: '', description: '', emoji: '🎁', theme: me.theme, occasion: '', event_date: null, visibility: 'friends', archived: false, prio_sections: false };
     openDlg(dlgHead(l ? 'Liste bearbeiten' : 'Neue Wunschliste') +
@@ -1942,7 +1949,7 @@
         return '<label class="cchip"><input type="checkbox" name="groups" value="' + g.id + '"' + (gSel.indexOf(g.id) >= 0 ? ' checked' : '') + '><span style="--c:' + esc(g.color) + '">' + esc(g.emoji) + ' ' + esc(g.name) + ' <small>' + g.wl_group_members.length + '</small></span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Gruppen. Lege sie unter <a href="./?seite=freunde">Freunde</a> an.</p>') +
       '<p class="eyebrow">Einzelne Personen <small class="muted">(Freunde und Bekannte)</small></p>' + (friends.length ? '<div class="checks">' + friends.map(function (p) {
-        return '<label class="cchip"><input type="checkbox" name="people" value="' + p.id + '"' + (pSel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
+        return '<label class="cchip"><input type="checkbox" name="people" value="' + p.id + '"' + (pSel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + (p.fav ? '★ ' : '') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Freunde.</p>') + '</div></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions">' + (l ? '<button type="button" class="btn ghost danger-text" data-act="del-list">Liste löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">' + (l ? 'Speichern' : 'Liste anlegen') + '</button></div></form>', 'wide');
@@ -2090,14 +2097,15 @@
     });
   }
 
-  function groupDialog(g, friends) {
+  async function groupDialog(g, friends) {
+    friends = await withFavs(friends.slice());
     var x = g || { name: '', emoji: '👪', color: '#5b85ff', wl_group_members: [] }, sel = x.wl_group_members.map(function (m) { return m.member; });
     openDlg(dlgHead(g ? 'Gruppe bearbeiten' : 'Neue Gruppe') +
       '<form class="form" novalidate><label>Name<input name="name" required maxlength="40" value="' + esc(x.name) + '" placeholder="z. B. Familie" autofocus></label>' +
       '<fieldset><legend>Symbol</legend>' + emojiPicker('emoji', GROUP_EMOJIS, x.emoji) + '</fieldset>' +
       '<fieldset><legend>Farbe</legend>' + colorPicker('color', x.color) + '</fieldset>' +
       '<fieldset><legend>Mitglieder</legend><div class="checks">' + friends.map(function (p) {
-        return '<label class="cchip"><input type="checkbox" name="members" value="' + p.id + '"' + (sel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
+        return '<label class="cchip"><input type="checkbox" name="members" value="' + p.id + '"' + (sel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + (p.fav ? '★ ' : '') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
       }).join('') + '</div></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions">' + (g ? '<button type="button" class="btn ghost danger-text" data-act="del-group">Gruppe löschen</button><span class="sp"></span>' : '') +
       '<button type="button" class="btn ghost" data-close>Abbrechen</button><button type="submit" class="btn">Speichern</button></div></form>');
