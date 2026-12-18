@@ -140,6 +140,24 @@ async function checkOne(row: { url: string; currency: string; price: number }) {
 
 const PAUSE_MS = 4000;
 
+// Steam nennt seine grossen Sales im Voraus auf einer oeffentlichen Seite. Einmal je Nacht lesen und die Termine
+// nachfuehren (wl_term_steam, supabase/1_wl_termine.sql). Aendert Steam den Aufbau, passiert einfach nichts.
+const STEAM_URL = 'https://partner.steamgames.com/doc/marketing/upcoming_events?l=english';
+const STEAM_NAME: Record<string, string> = { Winter: 'Steam Winter-Sale', Spring: 'Steam Frühlings-Sale', Summer: 'Steam Sommer-Sale', Autumn: 'Steam Herbst-Sale' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function steamTerms(html: string) {
+  const iso = (d: string, m: string, y: string) => MONTHS.includes(m) ? `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}` : null;
+  const re = /<strong>(Winter|Spring|Summer|Autumn) Sale \d{4}<\/strong>\s*\|\s*(\d{1,2}) (\w+), (\d{4}) - (\d{1,2}) (\w+), (\d{4})/g;
+  return [...html.matchAll(re)].map((m) => ({ title: STEAM_NAME[m[1]], day: iso(m[2], m[3], m[4]), end: iso(m[5], m[6], m[7]) }))
+    .filter((t) => t.day && t.end);
+}
+async function syncSteam() {
+  const page = await fetchPage(STEAM_URL);
+  const terms = page.ok ? steamTerms(page.html) : [];
+  const changed = terms.length ? await rpc('wl_term_steam', { p_rows: terms }) : 0;
+  console.log(`wl-price-check: ${terms.length} Steam-Termine gelesen, ${changed} geaendert`);
+}
+
 async function run() {
   const t0 = Date.now();
   const queue: { url: string; currency: string; price: number }[] = await rpc('wl_price_queue', { p_limit: 40 });
@@ -174,7 +192,9 @@ Deno.serve(async (req: Request) => {
   const cfg = await fetch(`${supa}/rest/v1/app_config?key=eq.price_check_secret&select=value`, { headers: H }).then((r) => r.json()).catch(() => null);
   const secret = cfg?.[0]?.value;
   if (!secret || req.headers.get('x-webhook-secret') !== secret) return new Response('forbidden', { status: 403 });
-  const job = run().catch((e) => { console.error('wl-price-check', e); return { error: String(e) }; });
+  // Steam-Termine: im ersten Durchgang der Nacht (oder mit ?steam=1)
+  const now = new Date(), steam = new URL(req.url).searchParams.get('steam') || (now.getUTCHours() === 1 && now.getUTCMinutes() < 5);
+  const job = (steam ? syncSteam().catch((e) => console.error('wl-price-check steam', e)) : Promise.resolve()).then(run).catch((e) => { console.error('wl-price-check', e); return { error: String(e) }; });
   // Auf Wunsch (?wait=1) auf das Ergebnis warten, sonst im Hintergrund weiterarbeiten
   if (new URL(req.url).searchParams.get('wait')) return new Response(JSON.stringify(await job), { headers: { 'Content-Type': 'application/json' } });
   (globalThis as any).EdgeRuntime?.waitUntil?.(job);

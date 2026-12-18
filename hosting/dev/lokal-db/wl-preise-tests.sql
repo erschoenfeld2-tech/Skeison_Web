@@ -6,6 +6,7 @@ declare anna uuid; ben uuid; lst uuid; it uuid; n integer;
 begin
   select id into anna from auth.users where email = 'anna@skeison.test';
   select id into ben from auth.users where email = 'eric@skeison.test';
+  update public.wl_sale_days set offen = true where day <= current_date and coalesce(end_day, day) >= current_date;   -- laufende Aktion fuer den Test ausblenden
   insert into public.wl_lists (owner, title, visibility) values (anna, 'Preis-Test', 'private') returning id into lst;
   insert into public.wl_items (list_id, title, url, price, currency) values (lst, 'Testwunsch', u, 100, 'EUR') returning id into it;
 
@@ -64,6 +65,14 @@ begin
   perform private.wl_term_remind('2027-05-07');
   assert (select count(*) from public.wl_notices where user_id = anna and kind = 'termin') = 1, 'hoechstens eine je Woche';
   assert private.wl_sale_active('2027-11-26') and not private.wl_sale_active('2027-07-13'), 'offene Termine zaehlen nicht';
+  -- Steam-Termine: neu anlegen, verschieben, Admin-Aenderung bleibt
+  perform public.wl_term_steam('[{"title":"Steam Herbst-Sale","day":"2027-11-24","end":"2027-12-01"}]');
+  assert exists (select 1 from public.wl_sale_days where day = '2027-11-24' and quelle = 'steam'), 'Steam neu';
+  perform public.wl_term_steam('[{"title":"Steam Herbst-Sale","day":"2027-11-23","end":"2027-11-30"}]');
+  assert (select count(*) from public.wl_sale_days where title = 'Steam Herbst-Sale') = 1 and exists (select 1 from public.wl_sale_days where day = '2027-11-23'), 'Steam verschoben';
+  update public.wl_sale_days set quelle = null where day = '2027-11-23';
+  perform public.wl_term_steam('[{"title":"Steam Herbst-Sale","day":"2027-11-25","end":"2027-12-02"}]');
+  assert exists (select 1 from public.wl_sale_days where day = '2027-11-23') and not exists (select 1 from public.wl_sale_days where day = '2027-11-25'), 'Admin bleibt';
   raise notice 'wl-preise: alle Tests bestanden';
 end $$;
 rollback;

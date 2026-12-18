@@ -9,6 +9,7 @@ alter table public.wl_sale_days
   add column tail_days integer not null default 0 check (tail_days between 0 and 30),
   add column kind text not null default 'angebote' check (kind in ('angebote', 'erinnerung')),
   add column offen boolean not null default false,           -- Datum steht noch nicht fest: nicht anzeigen
+  add column quelle text,                                    -- 'steam' = wird automatisch nachgefuehrt
   add constraint wl_sale_days_ende check (end_day is null or end_day >= day);
 
 update public.wl_sale_days set lead_days = 7, tail_days = 1 where day = '2026-11-27';
@@ -19,7 +20,6 @@ insert into public.wl_sale_days (day, title, emoji, notify, kind, lead_days, tai
   ('2027-03-28', 'Ostern', '🐣', false, 'erinnerung', 14, 1, false),
   ('2027-05-06', 'Vatertag', '🧔', false, 'erinnerung', 10, 0, false),
   ('2027-05-09', 'Muttertag', '💐', false, 'erinnerung', 14, 0, false),
-  ('2027-06-24', 'Steam Sommer-Sale', '🎮', false, 'angebote', 3, 0, true),
   ('2027-07-13', 'Prime Day', '📦', false, 'angebote', 3, 1, true),
   ('2027-11-11', 'Singles Day', '🛒', true, 'angebote', 3, 0, false),
   ('2027-11-26', 'Black Friday', '🛍️', true, 'angebote', 7, 1, false),
@@ -27,6 +27,39 @@ insert into public.wl_sale_days (day, title, emoji, notify, kind, lead_days, tai
   ('2027-12-06', 'Nikolaus', '🎅', false, 'erinnerung', 10, 0, false),
   ('2027-12-24', 'Weihnachten', '🎄', false, 'erinnerung', 28, 0, false)
 on conflict (day) do nothing;
+
+-- Steam-Sales mit den von Steam veroeffentlichten Daten (partner.steamgames.com, Stand 18.12.2026). Der Herbst-Sale
+-- 2027 hat noch kein Datum; wl-price-check traegt ihn nach, sobald Steam es nennt.
+insert into public.wl_sale_days (day, end_day, title, emoji, notify, kind, lead_days, quelle) values
+  ('2026-12-17', '2027-01-04', 'Steam Winter-Sale', '🎮', true, 'angebote', 3, 'steam'),
+  ('2027-03-18', '2027-03-25', 'Steam Frühlings-Sale', '🎮', true, 'angebote', 3, 'steam'),
+  ('2027-06-24', '2027-07-08', 'Steam Sommer-Sale', '🎮', true, 'angebote', 3, 'steam')
+on conflict (day) do nothing;
+
+-- Von wl-price-check gelesene Steam-Termine uebernehmen. Was ein Admin angelegt oder geaendert hat (quelle leer),
+-- bleibt unangetastet; je Name und Jahr gibt es nur einen Termin.
+create function public.wl_term_steam(p_rows jsonb) returns integer language plpgsql security definer set search_path = '' as $$
+declare r record; alt record; n integer := 0; c integer;
+begin
+  for r in select x->>'title' title, (x->>'day')::date d, (x->>'end')::date e from jsonb_array_elements(p_rows) x loop
+    continue when r.title is null or r.d is null or r.e is null or r.e < r.d or r.e - r.d > 31;
+    select day, end_day, quelle into alt from public.wl_sale_days
+      where title = r.title and extract(year from day) = extract(year from r.d) order by day limit 1;
+    if found then
+      continue when alt.quelle is distinct from 'steam' or (alt.day = r.d and alt.end_day = r.e);
+      continue when r.d <> alt.day and exists (select 1 from public.wl_sale_days where day = r.d);
+      update public.wl_sale_days set day = r.d, end_day = r.e where day = alt.day;
+    else
+      insert into public.wl_sale_days (day, end_day, title, emoji, notify, kind, lead_days, quelle)
+      values (r.d, r.e, r.title, '🎮', true, 'angebote', 3, 'steam') on conflict (day) do nothing;
+    end if;
+    get diagnostics c = row_count;
+    n := n + c;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.wl_term_steam(jsonb) from public, anon, authenticated;
+grant execute on function public.wl_term_steam(jsonb) to service_role;
 
 -- Einstellungen je Kategorie (ohne Zeile ist alles an)
 create table public.wl_prefs (

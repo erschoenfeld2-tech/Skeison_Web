@@ -26,13 +26,14 @@ begin
   return n;
 end $$;
 drop function private.wl_term_remind(date);
+drop function public.wl_term_steam(jsonb);
 drop function private.wl_sale_active(date);
 drop function public.wl_term_delete(date);
 drop function public.wl_term_save(date, date, date, text, text, text, integer, integer, boolean);
 drop function public.wl_prefs_save(boolean, boolean, boolean);
 drop table public.wl_prefs;
 delete from public.wl_notices where kind = 'termin';
-delete from public.wl_sale_days where day = '2026-12-24' or day >= '2027-01-01';
+delete from public.wl_sale_days where day in ('2026-12-17', '2026-12-24') or day >= '2027-01-01';
 alter table public.wl_sale_days drop constraint wl_sale_days_ende, drop column end_day, drop column lead_days, drop column tail_days,
-  drop column kind, drop column offen;
+  drop column kind, drop column offen, drop column quelle;
 commit;

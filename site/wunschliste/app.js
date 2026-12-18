@@ -907,7 +907,7 @@
   function termBanner(x) {
     var t = x.t, n = daysUntil(t.day), href = x.deals && x.phase !== 'vorlauf' ? './?seite=angebote' : './?seite=geschenke';
     var sub = x.phase === 'vorlauf' ? fmtDate(t.day) + (x.deals ? ' · Preise werden geprüft, sobald es losgeht' : ' · Sind alle Geschenke besorgt?')
-      : x.phase === 'aktion' ? (x.deals ? 'Läuft gerade. Schau, was bei deinen Freunden reduziert ist.' : 'Heute ist es so weit.')
+      : x.phase === 'aktion' ? (x.deals ? (t.end_day ? 'Läuft bis ' + fmtDate(t.end_day) + '.' : 'Läuft gerade.') + ' Schau, was bei deinen Freunden reduziert ist.' : 'Heute ist es so weit.')
         : (x.deals ? 'Gerade vorbei. Manche Angebote gelten noch.' : 'Schön war es.');
     return '<div class="banner term" data-term="' + esc(t.day + ':' + x.phase) + '"><span>' + esc(t.emoji) + '</span>' +
       '<a class="nt-text" href="' + href + '"><b>' + esc(t.title) + '</b><small>' + esc(sub) + '</small></a>' +
