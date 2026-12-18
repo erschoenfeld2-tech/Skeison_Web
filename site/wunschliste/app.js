@@ -764,6 +764,7 @@
       (deal ? '<p class="price-line deal">' + dealPrice(it, deal) + ' <span class="deal-pct">−' + deal.pct + ' %</span></p>'
         : it.price != null ? '<p class="price-line">' + esc(money(it.price, it.currency)) + '</p>' : '') +
       (deal ? '<p class="deal-line" title="' + esc(dealHint) + '">🏷️ Gerade <b>' + esc(money(deal.save, it.currency)) + '</b> günstiger</p>' : '') +
+      shopInfo(it, o) +
       (it.note ? '<p class="use"><span>Wofür</span>' + esc(it.note) + '</p>' : '') +
       '<div class="wish-meta"><span class="dots" title="' + PRIO[it.priority] + '">' + '●●●'.slice(0, it.priority) + '<i>' + '●●●'.slice(it.priority) + '</i> ' + PRIO[it.priority] + '</span>' +
       (url ? '<a class="shop" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(host(url)) + ' ↗</a>' : '') +
@@ -853,24 +854,150 @@
     }).join('');
   }
 
+  // ---------- Preisueberwachung: Shop-Preis mit Datum und 90-Tage-Verlauf (supabase/2_wl_preise.sql) ----------
+  // Der Besitzer sieht bewusst nur "nicht pruefbar": Reservierte Wuensche werden nicht geprueft, Datum und Verlauf
+  // wuerden sonst die Ueberraschung verraten.
+  function spark(pts) {
+    var t1 = Date.now(), t0 = Math.max(t1 - 90 * 864e5, pts[0].t), vals = pts.map(function (p) { return p.v; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), span = Math.max(t1 - t0, 1);
+    function x(t) { return Math.round(Math.max(0, Math.min(1, (t - t0) / span)) * 1000) / 10; }
+    function y(v) { return max === min ? 12 : Math.round((3 + (max - v) / (max - min) * 18) * 10) / 10; }
+    var d = 'M' + x(pts[0].t) + ' ' + y(pts[0].v);
+    pts.slice(1).forEach(function (p) { d += 'H' + x(p.t) + 'V' + y(p.v); });
+    return '<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label="Preisverlauf"><path d="' + d + 'H100"/></svg>';
+  }
+  function shopInfo(it, o) {
+    if (o.demo || o.preview || it.received || it.price == null) return '';
+    if (it.price_state === 'nicht_pruefbar')
+      return '<p class="shopline warn" title="Dreimal hintereinander war kein Preis zu lesen. Es wird einmal im Monat neu versucht.">⚠︎ Preis nicht prüfbar' + (o.owner ? ', schau im Shop nach' : '') + '</p>';
+    if (o.owner || it.price_now == null || !it.price_checked_at) return '';
+    var now = Number(it.price_now), age = Math.floor((Date.now() - Date.parse(it.price_checked_at)) / 864e5);
+    var pts = (o.hist || []).map(function (h) { return { t: Date.parse(h.checked_at), v: Number(h.price) }; });
+    var vals = pts.map(function (p) { return p.v; }), low = pts.length > 1 && now <= Math.min.apply(null, vals) && Math.max.apply(null, vals) > now;
+    return '<div class="shopline"><p>Im Shop <b>' + esc(money(now, it.currency)) + '</b><span>Wunschpreis ' + esc(money(it.price, it.currency)) + '</span></p>' +
+      (pts.length > 1 ? spark(pts) : '') +
+      '<small>' + (age > 8 ? 'zuletzt geprüft vor ' + age + ' Tagen' : 'Stand ' + new Date(it.price_checked_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })) +
+      (low ? ' · <b class="low">Tiefstpreis der letzten 90 Tage</b>' : '') + '</small></div>';
+  }
+
+  // ---------- Jahreskalender und Erinnerungen (supabase/1_wl_termine.sql) ----------
+  function loadTerms() {
+    return Api.get('wl_sale_days', 'day=gte.' + isoDate(new Date(today().getTime() - 40 * 864e5)) + '&order=day&limit=60&select=*').catch(function () { return []; });
+  }
+  // Ohne Zeile (oder ohne Tabelle) ist alles an
+  function loadPrefs() {
+    return Api.get('wl_prefs', 'select=angebote,erinnerungen,geburtstage').catch(function () { return []; })
+      .then(function (r) { return Object.assign({ angebote: true, erinnerungen: true, geburtstage: true }, r && r[0]); });
+  }
+  function termPhase(t) {
+    var start = daysUntil(t.day), end = daysUntil(t.end_day || t.day);
+    if (t.offen) return null;
+    if (start > 0) return start <= (t.lead_days || 0) ? 'vorlauf' : null;
+    if (end >= 0) return 'aktion';
+    return -end <= (t.tail_days || 0) ? 'nachlauf' : null;
+  }
+  var TERM_OFF = 'wl-term-off';
+  function termsOff() { try { return JSON.parse(localStorage.getItem(TERM_OFF)) || []; } catch (e) { return []; } }
+  function activeTerms(terms, prefs) {
+    var off = termsOff();
+    return terms.map(function (t) { return { t: t, phase: termPhase(t), deals: t.kind !== 'erinnerung' }; })
+      .filter(function (x) { return x.phase && (x.deals ? prefs.angebote : prefs.erinnerungen) && off.indexOf(x.t.day + ':' + x.phase) < 0; })
+      .slice(0, 2);
+  }
+  function termBanner(x) {
+    var t = x.t, n = daysUntil(t.day), href = x.deals && x.phase !== 'vorlauf' ? './?seite=angebote' : './?seite=geschenke';
+    var sub = x.phase === 'vorlauf' ? fmtDate(t.day) + (x.deals ? ' · Preise werden geprüft, sobald es losgeht' : ' · Sind alle Geschenke besorgt?')
+      : x.phase === 'aktion' ? (x.deals ? 'Läuft gerade. Schau, was bei deinen Freunden reduziert ist.' : 'Heute ist es so weit.')
+        : (x.deals ? 'Gerade vorbei. Manche Angebote gelten noch.' : 'Schön war es.');
+    return '<div class="banner term" data-term="' + esc(t.day + ':' + x.phase) + '"><span>' + esc(t.emoji) + '</span>' +
+      '<a class="nt-text" href="' + href + '"><b>' + esc(t.title) + '</b><small>' + esc(sub) + '</small></a>' +
+      '<span class="term-cd">' + (x.phase === 'vorlauf' ? '<b>' + n + '</b>' + (n === 1 ? 'Tag' : 'Tage') : x.phase === 'aktion' ? '<b>Jetzt</b>' : '<b>Vorbei</b>') + '</span>' +
+      '<button type="button" class="icon-btn" data-act="term-off" aria-label="Hinweis ausblenden" title="Ausblenden">✕</button></div>';
+  }
+  async function prefsDialog() {
+    var p = await loadPrefs();
+    function box(name, label, hint) { return '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '> ' + label + ' <small class="muted">' + hint + '</small></label>'; }
+    openDlg(dlgHead('🔔 Erinnerungen') + '<form class="form" id="prefsForm">' +
+      box('angebote', 'Angebote', 'Black Friday, Prime Day und Co.: Hinweis und Nachricht') +
+      box('erinnerungen', 'Erinnerungen', 'Weihnachten, Muttertag und Co., höchstens eine Nachricht pro Woche') +
+      box('geburtstage', 'Geburtstage', 'Geburtstage deiner Freunde unter „Bald anstehend“') +
+      '<div class="dlg-actions"><button type="submit" class="btn">Speichern</button></div></form>', 'small');
+    $('#prefsForm', dlg).addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var v = vals(e.target);
+      try {
+        await Api.rpc('wl_prefs_save', { p_angebote: v.angebote, p_erinnerungen: v.erinnerungen, p_geburtstage: v.geburtstage });
+        dlg.close(); FX.toast('Gespeichert'); lastSync = 0; render();
+      } catch (err) { FX.toast(errText(err)); }
+    });
+  }
+  // Termine pflegen (nur Admins; die Datenbank prueft das selbst)
+  async function termsPage(ctx) {
+    if (!isAdmin) return go('./', true);
+    var terms = await Api.get('wl_sale_days', 'order=day&select=*');
+    setTheme(me.theme);
+    // Kommende Termine zuerst, Vergangene ans Ende
+    function past(t) { return daysUntil(t.end_day || t.day) < -(t.tail_days || 0) ? 1 : 0; }
+    terms.sort(function (a, b) { return past(a) - past(b) || (a.day < b.day ? -1 : 1); });
+    function row(t) {
+      var k = t.kind || 'angebote';
+      return '<form class="panel form term-row' + (t.day && past(t) ? ' past' : '') + '" data-day="' + esc(t.day || '') + '">' +
+        '<label>Datum<input type="date" name="day" required value="' + esc(t.day || '') + '"></label>' +
+        '<label>Bis (optional)<input type="date" name="end" value="' + esc(t.end_day || '') + '"></label>' +
+        '<label class="t-emoji">Symbol<input name="emoji" maxlength="4" value="' + esc(t.emoji || '🏷️') + '"></label>' +
+        '<label class="t-title">Name<input name="title" required maxlength="60" value="' + esc(t.title || '') + '"></label>' +
+        '<label>Art<select name="kind"><option value="angebote"' + (k === 'angebote' ? ' selected' : '') + '>Angebote</option><option value="erinnerung"' + (k === 'erinnerung' ? ' selected' : '') + '>Erinnerung</option></select></label>' +
+        '<label>Vorlauf (Tage)<input type="number" name="lead" min="0" max="90" value="' + (t.lead_days || 0) + '"></label>' +
+        '<label>Nachlauf (Tage)<input type="number" name="tail" min="0" max="30" value="' + (t.tail_days || 0) + '"></label>' +
+        '<label class="check"><input type="checkbox" name="offen"' + (t.offen ? ' checked' : '') + '> Datum noch offen <small class="muted">wird nicht angezeigt</small></label>' +
+        '<div class="t-act"><button type="submit" class="btn small">' + (t.day ? 'Speichern' : '+ Anlegen') + '</button>' +
+        (t.day ? '<button type="button" class="btn small ghost" data-act="term-del">Löschen</button>' : '') + '</div></form>';
+    }
+    view(ctx,
+      '<p class="back"><a href="./"><span class="arr">←</span> Übersicht</a></p>' +
+      '<header class="page-head"><p class="eyebrow">Nur für Admins</p><h1>Termine</h1><p class="lead">Angebots-Tage prüfen alle Preise und benachrichtigen, Erinnerungen weisen nur auf den Anlass hin.</p></header>' +
+      '<section><div class="sec-head"><h2>Neuer Termin</h2></div>' + row({ lead_days: 7 }) + '</section>' +
+      '<section><div class="sec-head"><h2>Alle Termine</h2></div>' + terms.map(row).join('') + '</section>');
+    app.onsubmit = async function (e) {
+      e.preventDefault();
+      var f = e.target, v = vals(f);
+      try {
+        await busy($('[type=submit]', f), function () {
+          return Api.rpc('wl_term_save', { p_alt: f.dataset.day || null, p_day: v.day, p_end: v.end || null, p_title: v.title, p_emoji: v.emoji, p_kind: v.kind,
+            p_lead: Number(v.lead) || 0, p_tail: Number(v.tail) || 0, p_offen: v.offen });
+        });
+        FX.toast('Gespeichert'); render();
+      } catch (err) { FX.toast(/term_exists/.test(err.code || err.message) ? 'An diesem Tag gibt es schon einen Termin.' : errText(err)); }
+    };
+    app.onclick = async function (e) {
+      var b = e.target.closest('[data-act="term-del"]'); if (!b) return;
+      var f = b.closest('form');
+      if (!(await confirmDlg('Termin „' + $('[name=title]', f).value + '“ löschen?', 'Löschen'))) return;
+      try { await Api.rpc('wl_term_delete', { p_day: f.dataset.day }); FX.toast('Gelöscht'); render(); } catch (err) { FX.toast(errText(err)); }
+    };
+  }
+
   // ---------- Uebersicht ----------
   // Daten der Uebersicht; beim Start schon parallel zum Profil geholt (pre in render)
   function homeData(uid) {
     return Promise.all([
       Api.get('wl_lists', 'owner=eq.' + uid + '&select=*,wl_items(count)&order=archived.asc,created_at.desc'),
       Api.get('wl_lists', 'owner=neq.' + uid + '&archived=is.false&select=*,owner:wl_profiles!wl_lists_owner_fkey(id,name,avatar,color),wl_items(count)&order=event_date.asc.nullslast,created_at.desc'),
-      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true), grpInvites()
+      friendRows(uid), Api.rpc('wl_my_reservations'), loadNotices(true), grpInvites(), loadTerms(), loadPrefs()
     ]);
   }
   async function home(ctx, r, pre) {
     var res = await (pre || homeData(me.id));
     var mine = res[0], others = res[1], fr = await loadFriends(res[2]), gifts = res[3], notes = res[4], invs = res[5] || [];
     setInvBadge(invs.length);
+    var prefs = res[7], terms = activeTerms(res[6], prefs);
+    // Die Termin-Nachricht zum selben Tag steckt schon im Banner
+    notes = notes.filter(function (n) { return !(n.kind === 'termin' && terms.some(function (x) { return n.data && n.data.day === x.t.day; })); });
     setTheme(me.theme);
     var open = gifts.filter(function (g) { return !g.purchased; }).length;
     var ev = [];
     fr.friends.forEach(function (f) {
-      if (!f.birthday) return;
+      if (!f.birthday || !prefs.geburtstage) return;
       var b = nextBirthday(f.birthday);
       if (b.days <= 60) ev.push({ days: b.days, ico: f.avatar, color: f.color, title: esc(f.name) + ' hat Geburtstag', sub: fmtDate(b.date), href: './?seite=freund&id=' + f.id });
     });
@@ -899,6 +1026,7 @@
       '<header class="page-head"><p class="eyebrow">' + hello + ', ' + esc(me.name) + '</p><h1>Deine Wunschwelt</h1></header>' +
       (fr.incoming.length + fr.upIn.length ? '<a class="banner" href="./?seite=freunde"><span>🤝</span><b>' + plural(fr.incoming.length + fr.upIn.length, 'offene Anfrage', 'offene Anfragen') + '</b><span class="arr">→</span></a>' : '') +
       invs.map(grpInviteBanner).join('') +
+      terms.map(termBanner).join('') +
       notes.map(noticeBanner).join('') +
       current +
       '<div class="home-top' + (TABS ? ' solo' : '') + '" data-stagger>' + (TABS ? '' : profileCard(me, { self: true, copy: true })) +
@@ -907,7 +1035,7 @@
       // Kachel zaehlt nur Freunde (Stufe friend), Bekannte stehen klein darunter
       '<a class="tile" href="./?seite=freunde"><b>' + fr.close.length + '</b><span>' + (fr.close.length === 1 ? 'Freund' : 'Freunde') + (fr.known.length ? ' · ' + fr.known.length + ' Bekannte' : '') + '</span></a>' +
       '<a class="tile" href="./?seite=geschenke"><b>' + open + '</b><span>noch zu besorgen</span></a>' +
-      '<div class="tile soon"><h3>Bald anstehend</h3>' + (ev.length ? '<ul class="events">' + ev.slice(0, 5).map(function (e) {
+      '<div class="tile soon"><h3>Bald anstehend <a class="soon-set" href="./?erinnerungen" title="Erinnerungen einstellen" aria-label="Erinnerungen einstellen">🔔</a></h3>' + (ev.length ? '<ul class="events">' + ev.slice(0, 5).map(function (e) {
         return '<li><a href="' + e.href + '"><span class="ev-ico"' + (e.color ? ' style="--c:' + esc(e.color) + '"' : '') + '>' + glyph(e.ico) + '</span><span><b>' + e.title + '</b><small>' + e.sub + '</small></span><em>' + inDays(e.days) + '</em></a></li>';
       }).join('') + '</ul>' : '<p class="muted">Keine Anlässe in den nächsten Wochen. Trag Geburtstage im Profil und Daten bei Listen ein.</p>') + '</div>' +
       '</div></div>' +
@@ -919,6 +1047,12 @@
         : emptyBox('🔭', 'Noch nichts zu sehen', fr.friends.length ? 'Deine Freunde haben noch keine Liste für dich freigegeben.' : 'Füge Freunde mit ihrem Namen und Code hinzu, dann siehst du hier ihre freigegebenen Listen.', '<a class="btn ghost" href="./?seite=freunde">Freunde hinzufügen</a>')) + '</section>');
     app.onclick = function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'term-off') {
+        var tb = b.closest('[data-term]');
+        try { localStorage.setItem(TERM_OFF, JSON.stringify(termsOff().concat(tb.getAttribute('data-term')).slice(-40))); } catch (err) {}
+        tb.remove();
+        return;
+      }
       if (b.dataset.act === 'notice-off') {
         e.preventDefault();
         var box = b.closest('[data-nid]'); readNotice(box.getAttribute('data-nid')); box.remove();
@@ -943,6 +1077,7 @@
       if (b.dataset.act === 'new-list') listDialog(null);
       if (b.dataset.act === 'copy-handle') copy(me.name + '#' + me.code, 'Code kopiert');
     };
+    if (new URLSearchParams(location.search).has('erinnerungen')) { history.replaceState(history.state, '', './'); lastSearch = location.search; prefsDialog(); }
     maybeTutorial(ctx, mine.length + others.length + fr.friends.length + fr.incoming.length + fr.outgoing.length === 0);
   }
 
@@ -1027,8 +1162,11 @@
         Api.get('wl_list_groups', 'list_id=eq.' + st.list.id + '&select=group:wl_groups(name,emoji)'),
         Api.get('wl_list_people', 'list_id=eq.' + st.list.id + '&select=person:wl_profiles(name)')]) : Promise.resolve(null),
       st.owner ? Api.get('wl_suggestions', 'list_id=eq.' + st.list.id + '&select=*,author:wl_profiles!wl_suggestions_author_fkey(name,avatar,color)&order=created_at') : Promise.resolve([]),
-      st.owner ? Promise.resolve(false) : Api.rpc('wl_can_suggest', { p_list: st.list.id }).catch(function () { return false; })
+      st.owner ? Promise.resolve(false) : Api.rpc('wl_can_suggest', { p_list: st.list.id }).catch(function () { return false; }),
+      st.owner ? Promise.resolve([]) : Api.rpc('wl_price_history_list', { p_list: st.list.id }).catch(function () { return []; })
     ]);
+    st.hist = {};
+    (res[5] || []).forEach(function (h) { (st.hist[h.item_id] = st.hist[h.item_id] || []).push(h); });
     st.sugg = res[3]; st.canSuggest = !!res[4];
     st.items = res[0];
     st.res = {};
@@ -1211,7 +1349,7 @@
   }
   function listResults(st, v) {
     var l = st.list;
-    var card = function (it) { return wishCard(it, { owner: st.owner, res: st.res[it.id], emoji: l.emoji, links: linksOf(st, it) }); };
+    var card = function (it) { return wishCard(it, { owner: st.owner, res: st.res[it.id], emoji: l.emoji, links: linksOf(st, it), hist: st.hist[it.id] }); };
     return v.items.length ? (v.sections ? wishSections(v.items, card) : '<div class="wishes" data-stagger>' + v.items.map(card).join('') + '</div>')
       : st.items.length ? (v.filtered ? emptyBox('🔎', 'Nichts gefunden', 'Mit diesen Filtern passt gerade kein Wunsch.', '<button type="button" class="btn ghost" data-act="reset-filters">Filter zurücksetzen</button>') : emptyBox('🎉', 'Alles vergeben', 'Mit diesem Filter ist gerade nichts übrig.'))
         : st.owner ? emptyBox('✨', 'Füge deinen ersten Wunsch hinzu', 'Produktlink einfügen genügt: Bild, Titel und Preis werden automatisch übernommen.', '<button type="button" class="btn" data-act="add-item">+ Wunsch hinzufügen</button>')
@@ -1438,7 +1576,7 @@
       '<div class="fs-stage">' + (img ? '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer" data-ph="' + esc(l.emoji || '🎁') + '">' : placeholder(l.emoji, it.title)) + '</div>' +
       '<div class="fs-rail">' + rail.join('') + '</div>' +
       '<div class="fs-info">' + (it.priority === 3 ? '<span class="fs-prio">♥ Herzenswunsch</span>' : '') + '<h2>' + esc(it.title) + '</h2>' +
-      (meta ? '<p class="fs-meta">' + meta + '</p>' : '') + (it.note ? '<p class="use"><span>Wofür</span>' + esc(it.note) + '</p>' : '') + line + '</div></section>';
+      (meta ? '<p class="fs-meta">' + meta + '</p>' : '') + shopInfo(it, { owner: st.owner, hist: st.hist[it.id] }) + (it.note ? '<p class="use"><span>Wofür</span>' + esc(it.note) + '</p>' : '') + line + '</div></section>';
   }
   function feedCurrent() {
     var sc = $('.feed-scroll', feed), slides = $$('.fslide', feed);
@@ -2133,6 +2271,7 @@
   document.addEventListener('sk:profil', function () { if (me) { me = null; render(); } });
   // "In diesem Bereich" im Profil-Fenster
   window.SkKontoArea = { title: 'Wunschliste', rows: [
+    { ic: '🔔', t: 'Erinnerungen', sub: 'Angebote, Termine, Geburtstage', href: './?erinnerungen' },
     { ic: '👥', t: 'Personen & Gruppen', sub: 'Gruppen für Listen-Freigaben, Kennzeichnungen', href: './?seite=freunde' },
     { ic: '🎓', t: 'Tutorial ansehen', sub: '', href: './?tutorial' },
     { ic: '📱', t: 'Wunschliste als App', sub: 'Anleitung mit Bildern', href: 'app.html' }] };
@@ -2659,8 +2798,9 @@
       // damit die App auch erinnert, wenn sie an dem Tag nicht geoeffnet wird
       var extra = await Promise.all([
         Api.get('wl_sale_days', 'day=gte.' + t + '&notify=is.true&select=day,title,emoji&order=day&limit=5').catch(function () { return []; }),
-        loadNotices(false)
+        loadNotices(false), loadPrefs()
       ]);
+      if (!extra[2].angebote) extra[0] = [];
       var deals = extra[0].map(function (s) {
         var n = extra[1].filter(function (x) { return x.kind === 'deals' && x.data && x.data.day === s.day; })[0];
         return { date: s.day, title: n ? n.title : s.emoji + ' ' + s.title, text: n ? n.body : 'Schau nach, welche Wünsche deiner Freunde und Bekannten gerade reduziert sind.', exact: !!n };
@@ -2778,7 +2918,7 @@
           (people.length ? ' (' + esc(people.slice(0, 4).join(', ')) + (people.length > 4 ? ' und ' + (people.length - 4) + ' weitere' : '') + ')' : '') +
           '. Du kannst bis zu <b>' + esc(save) + '</b> sparen.'
         : 'Gerade ist auf den Listen deiner Freunde nichts reduziert, oder es ist schon alles reserviert.') + '</p>' +
-      '<p class="muted small">Preise aus den Shops vom letzten Aktionstag. Der Rabatt kann inzwischen vorbei sein; im Shop gilt der dort angezeigte Preis.</p></header>' +
+      '<p class="muted small">Zuletzt geprüfte Preise aus den Shops. Der Rabatt kann inzwischen vorbei sein; im Shop gilt der dort angezeigte Preis.</p></header>' +
       (rows && rows.length ? '<div class="deal-grid" data-stagger>' + rows.map(function (r) {
         var img = /^https:\/\//.test(r.image_url || '') ? r.image_url : '', url = safeUrl(r.url);
         return '<article class="deal-card">' +
@@ -2824,7 +2964,7 @@
       (lists.length ? '' : emptyBox('🗓️', 'Keine Listen an diesem Tag', 'Für dieses Datum ist gerade keine Liste für dich sichtbar.', '<a class="btn" href="./">Zur Übersicht</a>')));
   }
 
-  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePopup, admin: adminPopup, anlass: eventPage, feedback: feedbackPage, angebote: dealsPage, kalender: giftsPage };
+  var VIEWS = { teilen: redeemPage, einladung: invitePage, home: home, liste: listPage, freunde: friendsPage, freund: friendPage, geschenke: giftsPage, profil: profilePopup, admin: adminPopup, anlass: eventPage, termine: termsPage, feedback: feedbackPage, angebote: dealsPage, kalender: giftsPage };
 
   // ---------- Startseite fuer Abgemeldete ----------
   var DEMO = [

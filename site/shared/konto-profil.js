@@ -295,6 +295,7 @@
             '<input type="search" class="skk-search" placeholder="Name, Code oder E-Mail …" aria-label="Konten suchen" value="' + esc(q) + '">' +
             '<ul class="skk-users">' + (list.length ? list.map(urow).join('') : '<li class="skk-fine">Keine Treffer.</li>') + '</ul>'
           : (fb.length ? '<ul class="skk-users">' + fb.map(fbrow).join('') + '</ul>' : '<p class="skk-lead">Noch kein Feedback eingegangen.</p>')) +
+        '<p class="skk-fine"><a href="../wunschliste/?seite=termine">📅 Aktions- und Erinnerungstermine pflegen</a></p>' +
         '<p class="skk-fine">Passwort-Reset: Die Person bekommt ein Einmal-Passwort und legt beim nächsten Anmelden ein eigenes fest.</p>',
         function (bd) {
           var s = $('.skk-search', bd);

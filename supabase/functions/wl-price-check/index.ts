@@ -1,6 +1,7 @@
-// Prueft an Aktionstagen (Black Week, Black Friday, Cyber Monday …) die Preise aller Produktlinks der Wunschlisten.
+// Prueft nachts die Preise der Produktlinks der Wunschlisten. Welche Links dran sind, entscheidet die Datenbank
+// (wl_price_queue, supabase/2_wl_preise.sql): taeglich bei nahem Anlass und an Aktionstagen, sonst woechentlich.
 // Aufruf nur aus pg_cron (private.wl_price_run, Header x-webhook-secret = app_config.price_check_secret).
-// Je Aufruf bis zu 40 Links, die laenger als 6 Stunden nicht geprueft wurden; die Arbeit laeuft im Hintergrund weiter,
+// Je Aufruf bis zu 40 Links, je Shop nacheinander mit Pause; die Arbeit laeuft im Hintergrund weiter,
 // die Antwort kommt sofort. Der eingetragene Preis bleibt unveraendert, das Ergebnis landet in wl_items.price_now.
 // Seitenabruf und Preis-Erkennung wie in wl-link-preview (dort auch die Erklaerungen).
 const supa = Deno.env.get('SUPABASE_URL')!, key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -137,14 +138,30 @@ async function checkOne(row: { url: string; currency: string; price: number }) {
   }
 }
 
+const PAUSE_MS = 4000;
+
 async function run() {
   const t0 = Date.now();
   const queue: { url: string; currency: string; price: number }[] = await rpc('wl_price_queue', { p_limit: 40 });
   const out: any[] = [];
-  let i = 0;
-  // 6 Abrufe gleichzeitig, hoechstens ~90 s
+  // Je Shop nacheinander mit Pause, verschiedene Shops gleichzeitig (hoechstens 6). Was nach ~90 s noch offen ist,
+  // kommt im naechsten Durchgang dran.
+  const shops = new Map<string, typeof queue>();
+  for (const row of queue) {
+    let h = row.url;
+    try { h = new URL(row.url).hostname.replace(/^www\./, ''); } catch { /* bleibt die ganze Adresse */ }
+    shops.set(h, [...(shops.get(h) ?? []), row]);
+  }
+  const groups = [...shops.values()];
+  let g = 0;
   await Promise.all(Array.from({ length: 6 }, async () => {
-    while (i < queue.length && Date.now() - t0 < 90_000) out.push(await checkOne(queue[i++]));
+    while (g < groups.length) {
+      const rows = groups[g++];
+      for (let j = 0; j < rows.length && Date.now() - t0 < 90_000; j++) {
+        if (j) await new Promise((ok) => setTimeout(ok, PAUSE_MS));
+        out.push(await checkOne(rows[j]));
+      }
+    }
   }));
   if (out.length) await rpc('wl_price_store', { p_rows: out });
   const n = (s: string) => out.filter((x) => x.status === s).length;
