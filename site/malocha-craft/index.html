@@ -30,6 +30,7 @@
       <a href="#uebersicht" data-view="uebersicht">Übersicht</a>
       <a href="#statistik" data-view="statistik">Statistik</a>
       <a href="#alle" data-view="alle">Alle Statistiken</a>
+      <a href="#karte" data-view="karte" data-nur-konto hidden>Karte</a>
       <a href="#regeln" data-view="regeln">Regeln</a>
       <a href="#mods" data-view="mods">Erlaubte Mods</a>
       <a href="#handbuch" data-view="handbuch">Handbuch</a>
@@ -147,6 +148,7 @@
       <div class="chips unter" role="tablist" aria-label="Unterkategorie" id="unter-tabs" hidden></div>
       <p class="muted klein" id="kat-info"></p>
       <ol class="rang gross" id="rang"></ol>
+      <div id="rang-verlauf"></div>
     </section>
 
     <section class="block" aria-labelledby="h-ratio">
@@ -195,6 +197,17 @@
     <ul class="alle-liste" id="alle-liste"></ul>
     <p class="mitte"><button type="button" class="btn ghost" id="alle-mehr" hidden>Mehr anzeigen</button></p>
     <p class="muted klein">Namen aus der deutschen Sprachdatei von Minecraft. Favoriten bleiben auf diesem Gerät gespeichert, mit Skeison-Konto auch auf allen anderen.</p>
+  </section>
+
+  <!-- ============ KARTE ============ -->
+  <section class="view" id="v-karte" data-view="karte" aria-labelledby="h-karte" hidden>
+    <div class="seiten-kopf">
+      <p class="eyebrow">Overworld</p>
+      <h1 id="h-karte">Weltkarte</h1>
+      <p class="muted">Die Welt aus dem Server-Seed in 3D, Radius 4.000 Blöcke. Ohne eure Bauten, sie ändert sich nicht. Ziehen dreht, Mausrad zoomt. <a id="karte-gross" target="_blank" rel="noopener" hidden>In eigenem Tab öffnen</a></p>
+    </div>
+    <div class="karte" id="karte-hinweis"><p id="karte-text">Die Karte sehen nur Leute mit Skeison-Konto.</p><button type="button" class="btn" id="karte-login" data-skk-open="login">Anmelden</button></div>
+    <div id="karte-rahmen" hidden></div>
   </section>
 
   <!-- ============ REGELN ============ -->
@@ -419,6 +432,14 @@
   </div>
 </dialog>
 
+<dialog class="pop" id="verlauf-pop" aria-labelledby="verlauf-titel">
+  <div class="pop-in">
+    <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
+    <div class="pop-kopf ohne-ava"><div><h2 id="verlauf-titel">Verlauf</h2></div></div>
+    <div id="verlauf-inhalt"></div>
+  </div>
+</dialog>
+
 <dialog class="pop" id="spieler-pop" aria-labelledby="pop-name">
   <div class="pop-in">
     <button type="button" class="pop-zu" data-close aria-label="Schließen">×</button>
@@ -444,7 +465,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../shared/konto.js"></script>
 <script src="app.js"></script>
+<script src="verlauf.js"></script>
 <script src="alle.js"></script>
+<script src="karte.js"></script>
 <script src="bearbeiten.js"></script>
 </body>
 </html>

@@ -178,6 +178,7 @@
       li.appendChild(b); ol.appendChild(li);
     });
     box.appendChild(ol);
+    if (MC.verlauf) { var v = el('div'); box.appendChild(v); MC.verlauf(v, [kurz(x.kat) + '/' + kurz(x.key)], function (n) { return fmt(n, x.e); }); box.insertBefore(v, ol); }
     if (pop.showModal) pop.showModal(); else pop.setAttribute('open', '');
     document.documentElement.classList.add('pop-open');
     pop.querySelector('.pop-in').scrollTop = 0;

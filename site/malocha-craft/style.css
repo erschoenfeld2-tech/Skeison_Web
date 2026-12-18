@@ -324,3 +324,37 @@ html.pop-open { overflow: hidden; }
 }
 .ticker li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; }
 .ticker .ava .ic { width: 16px; height: 16px; border-radius: 50%; font-size: .55rem; right: -5px; bottom: -5px; display: grid; place-items: center; }
+
+/* ---------- Teich: hellgruene Statistik-Ansichten ---------- */
+#v-statistik, #v-alle, #gesamt, #alle-pop, #spieler-pop, #verlauf-pop { --panel: #17201a; --panel2: #1f2c21; --line: #31482f; }
+#v-statistik .seiten-kopf h1, #v-alle .seiten-kopf h1, #v-statistik .block-kopf h2 { color: #b8ec8a; }
+.kachel b, .rang .wert, .alle-wert > b, .rekord .gross { color: #b8ec8a; }
+#gesamt .kachel, #v-statistik .karte { background: linear-gradient(165deg, #223a22, var(--panel) 65%); }
+#v-statistik .segment button[aria-checked="true"], #v-alle .segment button[aria-checked="true"],
+#v-statistik .chip[aria-selected="true"], #v-alle .chip[aria-selected="true"], .verlauf .chip[aria-selected="true"] { background: #a6e36b; border-color: #a6e36b; color: #10200a; }
+.rang .balken { background: #8fd14f; }
+button.kachel { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.kachel:hover { border-color: #8fd14f; }
+.kachel i { display: block; margin-top: 4px; font-style: normal; font-size: .74rem; color: #8fd14f; }
+
+/* ---------- Verlauf ---------- */
+.verlauf { margin-top: 18px; padding: 14px 16px; border-radius: var(--r); border: 1px solid #31482f; background: linear-gradient(180deg, #1c2b1d, #151b16); }
+.v-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, #31482f); }
+.verlauf h3 { margin: 0; color: #b8ec8a; }
+.v-kopf .chips { margin: 0; }
+.v-flaeche svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.v-gitter { stroke: #31482f; stroke-width: 1; }
+.v-achse { fill: var(--muted); font-size: 11px; }
+.v-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.v-grund { opacity: .16; }
+.v-lot { stroke: var(--accent); stroke-width: 1; }
+.v-leer { padding: 24px 8px; text-align: center; }
+.v-info { min-height: 1.6em; }
+.v-spieler { margin: 8px 0 0; max-height: 96px; overflow-y: auto; }
+.v-pkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ---------- Karte ---------- */
+#karte-rahmen { height: min(72vh, 720px); min-height: 360px; margin-top: 16px; border-radius: var(--r); overflow: hidden; border: 1px solid #31482f; }
+#karte-rahmen iframe { width: 100%; height: 100%; border: 0; display: block; background: #161615; }
+#karte-hinweis { margin-top: 18px; text-align: center; padding: 36px 20px; }
+#karte-hinweis .btn { margin-top: 12px; }
