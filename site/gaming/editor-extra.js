@@ -18,12 +18,15 @@
     var r = await Promise.all([
       Api.get('wl_friendships', 'status=eq.accepted&select=requester,addressee'),
       Api.get('wl_profiles', 'select=id,name,avatar,color,avatar_url&id=neq.' + st().me),
-      Api.rpc('gp_known_list')
+      Api.rpc('gp_known_list'),
+      Api.rpc('wl_my_favs').catch(function () { return []; })
     ]);
     var ids = {}; r[0].forEach(function (f) { ids[f.requester === st().me ? f.addressee : f.requester] = 'friend'; });
     var people = r[1].filter(function (p) { return ids[p.id]; }).map(function (p) { return Object.assign({ rel: 'Freund' }, p); });
     (r[2] || []).forEach(function (k) { if (k.state === 'known' && !ids[k.id]) people.push({ id: k.id, name: k.name, avatar: k.avatar, avatar_url: k.avatar_url, color: k.color, rel: 'Bekannt' }); });
-    people.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+    // Favoriten zuerst, dann A-Z
+    people.forEach(function (p) { p.fav = (r[3] || []).indexOf(p.id) >= 0; });
+    people.sort(function (a, b) { return b.fav - a.fav || a.name.localeCompare(b.name, 'de'); });
     return { people: people, known: r[2] || [] };
   }
   function av(p) { var G = window.Gaming && window.Gaming.u; return G ? G.avatar(p).outerHTML : '<i class="av" style="--c:' + esc(p.color) + '">' + esc(p.avatar) + '</i>'; }

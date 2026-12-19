@@ -188,3 +188,21 @@
   .ax-row { gap: 24px; }
   .rbdlg.ax-big { width: 100vw; }
 }
+
+/* geschaetzte Zeiten: schraffiert */
+.rb-stack i.rb-est { background: repeating-linear-gradient(45deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 45%, transparent) 5px 9px); }
+/* Jahresvergleich je Dienst */
+.rb-vgls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 14px 20px; }
+.rb-vgl { min-width: 0; }
+.rb-vgl h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 7px; }
+.rb-vgl h4 i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.rb-tab { overflow-x: auto; border-radius: 10px; background: var(--rb-karte); }
+.rb-tab table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.rb-tab th, .rb-tab td { padding: 6px 8px; text-align: right; white-space: nowrap; }
+.rb-tab thead th { color: var(--rb-gelb); border-bottom: 1px solid var(--rb-linie); }
+.rb-tab tbody th { text-align: left; font-weight: 500; color: var(--rb-muted); white-space: normal; }
+/* Hell-Modus: die Karten bleiben grau, also auch die Schrift darauf hell */
+.rb .rb-card, .rb .rb-kpis > div { color: var(--rb-text); --text: var(--rb-text); --ink: var(--rb-text); --muted: var(--rb-muted); }
+.rb .rb-card :is(h3, h4, article, header b, li, p, td, b), .rb .rb-kpis dd:not(.up):not(.down) { color: inherit; }
+.rb .rb-card :is(h3 small, .rb-sub, .rb-tab tbody th) { color: var(--rb-muted); }
+.rb .rb-loyal h4, .rb .rb-tab thead th, .rb .rb-times { color: var(--rb-gelb); }

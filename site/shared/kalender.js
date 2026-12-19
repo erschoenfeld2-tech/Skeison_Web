@@ -1265,12 +1265,15 @@
       var d = popup(head('Gruppe', 'Lädt …') + '<p class="kal-muted">…</p>', { form: true });
       var link = null;
       function paint() {
-        Promise.all([rpc('grp_my_groups'), rpc('grp_members_of', { p_group: id }), rpc('wl_my_people').catch(function () { return []; })]).then(function (x) {
+        Promise.all([rpc('grp_my_groups'), rpc('grp_members_of', { p_group: id }), rpc('wl_my_people').catch(function () { return []; }),
+          rpc('wl_my_favs').catch(function () { return []; })]).then(function (x) {
           st.groups = x[0] || [];
           var g = groupById(id); if (!g) { d.close(); return; }
           var members = x[1] || [], inGroup = {}; members.forEach(function (m) { inGroup[m.id] = m.status; });
           var admin = g.role === 'admin', me = members.filter(function (m) { return m.me; })[0] || {};
-          var people = (x[2] || []).filter(function (p) { return p.status === 'accepted' && !inGroup[p.id]; });
+          // Favoriten (Stern unter "Personen") zuerst, sonst wie von der Datenbank sortiert
+          var favs = x[3] || [], isFav = function (p) { return favs.indexOf(p.id) >= 0; };
+          var people = (x[2] || []).filter(function (p) { return p.status === 'accepted' && !inGroup[p.id]; }).sort(function (a, b) { return isFav(b) - isFav(a); });
           var url = link ? ROOT + 'gruppen/?beitreten=' + encodeURIComponent(link.token) : '';
           var abs = url ? new URL(url, location.href).href : '';
           setBody(d, head('Gruppe', esc(g.emoji) + ' ' + esc(g.name)) +
@@ -1287,7 +1290,7 @@
             }).join('') + '</ul>' +
             '<h4>Einladen</h4><p class="kal-muted small">Jede Einladung muss die Person annehmen oder ablehnen. Bis dahin ist sie nicht in der Gruppe.</p>' +
             (people.length ? '<ul class="kal-mlist">' + people.map(function (p) {
-              return '<li>' + avatar(p, 'sm') + '<span><b>' + esc(p.name) + '</b><small>' + (p.level === 'friend' ? 'Freund' : 'Bekannt') + '</small></span><span class="kal-bact"><button type="button" class="kal-btn small" data-invite="' + esc(p.id) + '">Einladen</button></span></li>';
+              return '<li>' + avatar(p, 'sm') + '<span><b>' + (isFav(p) ? '★ ' : '') + esc(p.name) + '</b><small>' + (p.level === 'friend' ? 'Freund' : 'Bekannt') + '</small></span><span class="kal-bact"><button type="button" class="kal-btn small" data-invite="' + esc(p.id) + '">Einladen</button></span></li>';
             }).join('') + '</ul>' : '<p class="kal-muted small">Alle deine Personen sind schon drin oder eingeladen.</p>') +
             '<form class="kal-form kal-handle" data-f="handle" novalidate><label>Jemand anderen per Name#CODE <small>(wie beim Freund-Hinzufügen)</small>' +
             '<span class="kal-inline"><input name="handle" maxlength="60" placeholder="z. B. Lena#K7Q2P" autocomplete="off" spellcheck="false"><button type="submit" class="kal-btn small">Einladen</button></span></label><p class="kal-msg" role="status"></p></form>' +

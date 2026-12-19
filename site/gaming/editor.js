@@ -354,10 +354,14 @@
       Api.get('wl_profiles', 'select=id,name,avatar,color,avatar_url&id=neq.' + st.me),
       Api.get('wl_groups', 'select=id,name,emoji,color&order=created_at'),
       Api.get('gp_share_people', 'select=person'),
-      Api.get('gp_share_groups', 'select=group_id')
+      Api.get('gp_share_groups', 'select=group_id'),
+      Api.rpc('wl_my_favs').catch(function () { return []; })
     ]);
     var ids = {}; r[0].forEach(function (f) { ids[f.requester === st.me ? f.addressee : f.requester] = 1; });
-    return { friends: r[1].filter(function (p) { return ids[p.id]; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }),
+    // Favoriten zuerst, dann A-Z
+    var fav = function (p) { return (r[5] || []).indexOf(p.id) >= 0; };
+    return { friends: r[1].filter(function (p) { return ids[p.id]; }).map(function (p) { p.fav = fav(p); return p; })
+        .sort(function (a, b) { return b.fav - a.fav || a.name.localeCompare(b.name, 'de'); }),
       groups: r[2], people: r[3].map(function (x) { return x.person; }), groupSel: r[4].map(function (x) { return x.group_id; }) };
   }
   function tabProfil(body) {
@@ -384,7 +388,7 @@
       who.innerHTML = (d.groups.length ? '<p class="small"><b>Gruppen</b></p><div class="pick-list">' + d.groups.map(function (g) {
         return '<label class="pick"><input type="checkbox" name="groups" value="' + g.id + '"' + (d.groupSel.indexOf(g.id) >= 0 ? ' checked' : '') + '><span>' + esc(g.emoji) + ' ' + esc(g.name) + '</span></label>'; }).join('') + '</div>' : '') +
         '<p class="small"><b>Personen</b></p>' + (d.friends.length ? '<div class="pick-list">' + d.friends.map(function (p) {
-          return '<label class="pick"><input type="checkbox" name="people" value="' + p.id + '"' + (d.people.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + (window.Gaming ? window.Gaming.u.avatar(p).outerHTML : '') + ' ' + esc(p.name) + '</span></label>'; }).join('') + '</div>'
+          return '<label class="pick"><input type="checkbox" name="people" value="' + p.id + '"' + (d.people.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + (window.Gaming ? window.Gaming.u.avatar(p).outerHTML : '') + ' ' + (p.fav ? '★ ' : '') + esc(p.name) + '</span></label>'; }).join('') + '</div>'
           : '<p class="muted">Noch keine Freunde. Füge sie in der Wunschliste hinzu oder teile deinen Link.</p>');
       draft.more(); paintWho();
     }).catch(function (e) { who.innerHTML = '<p class="msg err">' + esc(errText(e)) + '</p>'; });

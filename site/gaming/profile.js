@@ -92,7 +92,7 @@
     if (window.MeineLeute) {
       try { (await MeineLeute.load(true)).forEach(function (x) { links[x.id] = x; }); } catch (e) { /* alte Datenbank: nur tier */ }
     }
-    list.forEach(function (p) { var l = links[p.id]; p.level = l && l.status === 'accepted' ? l.level : null; });
+    list.forEach(function (p) { var l = links[p.id]; p.level = l && l.status === 'accepted' ? l.level : null; p.fav = !!(l && l.fav); });
     if (!list.some(function (p) { return p.id === me; })) list.unshift({ id: me, name: 'Ich', avatar: '🎮', color: '#5b85ff', me: true });
   }
   async function app() {
@@ -113,6 +113,8 @@
     checkRequests();
   }
   var mlBtn = null, links = {};
+  // Aenderung im Fenster "Personen" (auch aus dem Konto-Menue): Leiste neu ordnen
+  window.addEventListener('ml-change', function () { if (me) loadPeople().then(paintBar); });
   function mlOpts(tab) {
     // look 'ged': Personen im gleichen Aufbau wie das Bearbeiten-Fenster (editor.css)
     return { tab: tab, look: 'ged', href: function (x) { return x.gaming ? './?u=' + x.id : '../wunschliste/?seite=freund&id=' + x.id; },
@@ -136,12 +138,14 @@
   // Profil-Leiste: nur ich und meine Freunde (plus das gerade gezeigte Profil); alle anderen im Fenster "Alle Profile"
   function paintBar() {
     var box = $('pbarList'); box.textContent = '';
-    var shownList = list.filter(function (p) { return p.me || p.id === me || !p.tier || p.tier === 'friend' || p.id === current; });
+    var shownList = list.filter(function (p) { return p.me || p.id === me || !p.tier || p.tier === 'friend' || p.fav || p.id === current; });
+    // Ich zuerst, dann die Favoriten (Stern unter "Personen"), dann wie gehabt
+    shownList.sort(function (a, b) { return (b.me || b.id === me ? 2 : b.fav ? 1 : 0) - (a.me || a.id === me ? 2 : a.fav ? 1 : 0); });
     if (current && !shownList.some(function (p) { return p.id === current; }) && shown && shown.owner) shownList.push({ id: current, name: shown.owner.name, avatar: shown.owner.avatar, avatar_url: shown.owner.avatar_url, color: shown.owner.color, tier: shown.tier });
     shownList.forEach(function (p) {
       var b = el('button', 'pchip' + (p.id === current ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(p.id === current));
       b.appendChild(Gaming.u.avatar(p));
-      b.appendChild(el('span', '', p.me ? 'Ich' : p.name));
+      b.appendChild(el('span', '', p.me ? 'Ich' : (p.fav ? '★ ' : '') + p.name));
       if (!p.me && p.tier && p.tier !== 'friend') b.appendChild(el('small', 'pchip-tier', TIER[p.tier] || ''));
       b.addEventListener('click', function () { if (p.id !== current) open(p.id); });
       box.appendChild(b);
@@ -178,11 +182,12 @@
       groups.forEach(function (g) {
         // nach Stufe der Verbindung gruppieren (ohne Verbindungsdaten wie bisher nach tier)
         var l = ppl.filter(function (p) { return (p.level || p.tier || 'friend') === g[0]; }); if (!l.length) return;
+        l.sort(function (a, b) { return (b.fav ? 1 : 0) - (a.fav ? 1 : 0); });
         var sec = el('div', 'ppl-group'); sec.appendChild(el('p', 'gt-group', g[1] + ' · ' + l.length));
         var grid = el('div', 'ppl-grid');
         l.forEach(function (p) {
           var c = el('button', 'ppl-card' + (p.id === current ? ' on' : '')); c.type = 'button'; c.setAttribute('data-open', p.id); c.style.setProperty('--c', p.color);
-          c.appendChild(Gaming.u.avatar(p, 'big')); var t = el('span'); t.appendChild(el('b', '', p.name)); t.appendChild(el('small', '', p.id === current ? 'wird gerade gezeigt' : p.level && p.level !== p.tier ? 'Profil: ' + (p.tier === 'friend' ? 'für Freunde' : 'für Bekannte') : TIER[p.tier || 'friend'])); c.appendChild(t);
+          c.appendChild(Gaming.u.avatar(p, 'big')); var t = el('span'); t.appendChild(el('b', '', (p.fav ? '★ ' : '') + p.name)); t.appendChild(el('small', '', p.id === current ? 'wird gerade gezeigt' : p.level && p.level !== p.tier ? 'Profil: ' + (p.tier === 'friend' ? 'für Freunde' : 'für Bekannte') : TIER[p.tier || 'friend'])); c.appendChild(t);
           grid.appendChild(c);
         });
         sec.appendChild(grid); box.appendChild(sec);

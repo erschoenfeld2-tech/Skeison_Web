@@ -238,26 +238,26 @@
   function fZahl(v) { return nf.format(v); }
 
   var KATS = [
-    { id: 'spielzeit', label: 'Spielzeit', wert: function (z) { return c(z, 'play_time'); }, fmt: fZeit },
-    { id: 'abgebaut', label: 'Blöcke abgebaut', wert: abgebaut, fmt: fZahl },
-    { id: 'platziert', label: 'Blöcke platziert', wert: platziert, fmt: fZahl, info: 'Gezählt über benutzte Block-Items (Vanilla zählt Platzieren nicht direkt).' },
-    { id: 'tode', label: 'Tode', wert: function (z) { return c(z, 'deaths'); }, fmt: fZahl },
-    { id: 'pvp', label: 'Spieler-Kills', wert: function (z) { return c(z, 'player_kills'); }, fmt: fZahl, leer: 'Noch keine Spieler-Kills. PvP nur im Rahmen von Roleplay.' },
-    { id: 'mobs', label: 'Mob-Kills', wert: function (z) { return c(z, 'mob_kills'); }, fmt: fZahl },
-    { id: 'strecke', label: 'Strecke', unter: [{ id: 'gesamt', label: 'Gesamt', wert: strecke, fmt: fKm }].concat(BEWEGUNG.map(function (b) {
-      return { id: b[0], label: b[1], wert: function (z) { return c(z, b[0] + '_one_cm'); }, fmt: fKm, leer: b[0] === 'aviate' ? 'Noch niemand mit Elytra unterwegs – die gibt es erst im End.' : null };
+    { id: 'spielzeit', reihe: ['custom/play_time'], label: 'Spielzeit', wert: function (z) { return c(z, 'play_time'); }, fmt: fZeit },
+    { id: 'abgebaut', reihe: ['mined/*'], label: 'Blöcke abgebaut', wert: abgebaut, fmt: fZahl },
+    { id: 'platziert', reihe: ['abgeleitet/platziert'], label: 'Blöcke platziert', wert: platziert, fmt: fZahl, info: 'Gezählt über benutzte Block-Items (Vanilla zählt Platzieren nicht direkt).' },
+    { id: 'tode', reihe: ['custom/deaths'], label: 'Tode', wert: function (z) { return c(z, 'deaths'); }, fmt: fZahl },
+    { id: 'pvp', reihe: ['custom/player_kills'], label: 'Spieler-Kills', wert: function (z) { return c(z, 'player_kills'); }, fmt: fZahl, leer: 'Noch keine Spieler-Kills. PvP nur im Rahmen von Roleplay.' },
+    { id: 'mobs', reihe: ['custom/mob_kills'], label: 'Mob-Kills', wert: function (z) { return c(z, 'mob_kills'); }, fmt: fZahl },
+    { id: 'strecke', label: 'Strecke', unter: [{ id: 'gesamt', reihe: ['abgeleitet/strecke'], label: 'Gesamt', wert: strecke, fmt: fKm }].concat(BEWEGUNG.map(function (b) {
+      return { id: b[0], reihe: ['custom/' + b[0] + '_one_cm'], label: b[1], wert: function (z) { return c(z, b[0] + '_one_cm'); }, fmt: fKm, leer: b[0] === 'aviate' ? 'Noch niemand mit Elytra unterwegs – die gibt es erst im End.' : null };
     })) },
-    { id: 'spruenge', label: 'Sprünge', wert: function (z) { return c(z, 'jump'); }, fmt: fZahl },
+    { id: 'spruenge', reihe: ['custom/jump'], label: 'Sprünge', wert: function (z) { return c(z, 'jump'); }, fmt: fZahl },
     { id: 'erze', label: 'Diamanten & Trümmer', unter: [
-      { id: 'diamanten', label: 'Diamanten', wert: function (z) { return erz(z, ['diamond_ore', 'deepslate_diamond_ore']); }, fmt: fZahl, info: 'Abgebaute Diamanterze (normal und Tiefenschiefer).' },
-      { id: 'truemmer', label: 'Antike Trümmer', wert: function (z) { return erz(z, ['ancient_debris']); }, fmt: fZahl, leer: 'Noch keine Antiken Trümmer – der Nether öffnet erst am 16.12.' }] },
-    { id: 'adv', label: 'Advancements', wert: null, fmt: fZahl, info: 'Erzielte Fortschritte insgesamt (ohne Rezepte), unabhängig vom Zeitraum.' },
-    { id: 'fischen', label: 'Fischen', wert: function (z) { return c(z, 'fish_caught'); }, fmt: fZahl },
-    { id: 'handel', label: 'Handel', wert: function (z) { return c(z, 'traded_with_villager'); }, fmt: fZahl, info: 'Handel mit Dorfbewohnern.' },
+      { id: 'diamanten', reihe: ['mined/diamond_ore','mined/deepslate_diamond_ore'], label: 'Diamanten', wert: function (z) { return erz(z, ['diamond_ore', 'deepslate_diamond_ore']); }, fmt: fZahl, info: 'Abgebaute Diamanterze (normal und Tiefenschiefer).' },
+      { id: 'truemmer', reihe: ['mined/ancient_debris'], label: 'Antike Trümmer', wert: function (z) { return erz(z, ['ancient_debris']); }, fmt: fZahl, leer: 'Noch keine Antiken Trümmer – der Nether öffnet erst am 16.12.' }] },
+    { id: 'adv', reihe: ['abgeleitet/adv'], label: 'Advancements', wert: null, fmt: fZahl, info: 'Erzielte Fortschritte insgesamt (ohne Rezepte), unabhängig vom Zeitraum.' },
+    { id: 'fischen', reihe: ['custom/fish_caught'], label: 'Fischen', wert: function (z) { return c(z, 'fish_caught'); }, fmt: fZahl },
+    { id: 'handel', reihe: ['custom/traded_with_villager'], label: 'Handel', wert: function (z) { return c(z, 'traded_with_villager'); }, fmt: fZahl, info: 'Handel mit Dorfbewohnern.' },
     { id: 'schaden', label: 'Schaden', unter: [
-      { id: 'aus', label: 'Ausgeteilt', wert: function (z) { return c(z, 'damage_dealt'); }, fmt: fHerz, info: 'In Herzen.' },
-      { id: 'ein', label: 'Eingesteckt', wert: function (z) { return c(z, 'damage_taken'); }, fmt: fHerz, info: 'In Herzen.' }] },
-    { id: 'zucht', label: 'Tiere gezüchtet', wert: function (z) { return c(z, 'animals_bred'); }, fmt: fZahl }
+      { id: 'aus', reihe: ['custom/damage_dealt'], label: 'Ausgeteilt', wert: function (z) { return c(z, 'damage_dealt'); }, fmt: fHerz, info: 'In Herzen.' },
+      { id: 'ein', reihe: ['custom/damage_taken'], label: 'Eingesteckt', wert: function (z) { return c(z, 'damage_taken'); }, fmt: fHerz, info: 'In Herzen.' }] },
+    { id: 'zucht', reihe: ['custom/animals_bred'], label: 'Tiere gezüchtet', wert: function (z) { return c(z, 'animals_bred'); }, fmt: fZahl }
   ];
 
   var DATEN = null, ZR = 'gesamt', KAT = KATS[0], UNTER = {}, AUFSTEIGEND = false;
@@ -306,10 +306,12 @@
   function uebersicht() {
     var sp = DATEN.spieler, g = $('gesamt'); g.textContent = '';
     function sum(f) { return sp.reduce(function (a, p) { return a + f(p.zeitraeume.gesamt, p); }, 0); }
-    [[nf.format(Math.round(sum(function (z) { return c(z, 'play_time'); }) / 72000)) + ' h', 'Spielzeit gesamt'], [fZahl(sp.length), 'Spieler'], [fZahl(sum(abgebaut)), 'Blöcke abgebaut'],
-     [fZahl(sum(platziert)), 'Blöcke platziert'], [fKm(sum(strecke)), 'Strecke'], [fZahl(sum(function (z) { return c(z, 'mob_kills'); })), 'Mobs besiegt'],
-     [fZahl(sum(function (z) { return c(z, 'deaths'); })), 'Tode'], [fZahl(sum(function (z, p) { return advAnzahl(p); })), 'Advancements']].forEach(function (x) {
-      var d = el('div', 'kachel'); d.appendChild(el('b', '', x[0])); d.appendChild(el('span', '', x[1])); g.appendChild(d);
+    [[nf.format(Math.round(sum(function (z) { return c(z, 'play_time'); }) / 72000)) + ' h', 'Spielzeit gesamt', 'custom/play_time', fZeit], [fZahl(sp.length), 'Spieler'], [fZahl(sum(abgebaut)), 'Blöcke abgebaut', 'mined/*', fZahl],
+     [fZahl(sum(platziert)), 'Blöcke platziert', 'abgeleitet/platziert', fZahl], [fKm(sum(strecke)), 'Strecke', 'abgeleitet/strecke', fKm], [fZahl(sum(function (z) { return c(z, 'mob_kills'); })), 'Mobs besiegt', 'custom/mob_kills', fZahl],
+     [fZahl(sum(function (z) { return c(z, 'deaths'); })), 'Tode', 'custom/deaths', fZahl], [fZahl(sum(function (z, p) { return advAnzahl(p); })), 'Advancements', 'abgeleitet/adv', fZahl]].forEach(function (x) {
+      var d = el(x[2] ? 'button' : 'div', 'kachel'); d.appendChild(el('b', '', x[0])); d.appendChild(el('span', '', x[1]));
+      if (x[2]) { d.type = 'button'; d.appendChild(el('i', '', 'Verlauf ansehen')); d.addEventListener('click', function () { verlaufPopup(x[1], [x[2]], x[3]); }); }
+      g.appendChild(d);
     });
     function mini() {
       var ks = KATS.filter(function (k) { return MINI.indexOf(k.id) >= 0; });
@@ -330,9 +332,11 @@
     $('umdrehen').textContent = AUFSTEIGEND ? '↑ Niedrigste zuerst' : '↓ Höchste zuerst';
     $('umdrehen').setAttribute('aria-pressed', AUFSTEIGEND ? 'true' : 'false');
     rangliste($('rang'), k, DATEN.spieler, { auf: AUFSTEIGEND });
+    if (MC.verlauf && !$('v-statistik').hidden) MC.verlauf($('rang-verlauf'), k.reihe, k.fmt);
     $('zeitraum-info').textContent = (DATEN.zeitraeume && DATEN.zeitraeume[ZR]) || '';
     verhaeltnisse(); rekorde(); tabelle();
   }
+  window.addEventListener('hashchange', function () { if (DATEN && MC.verlauf && !$('v-statistik').hidden) { var k = aktiv(KAT); MC.verlauf($('rang-verlauf'), k.reihe, k.fmt); } });
   $('umdrehen').addEventListener('click', function () { AUFSTEIGEND = !AUFSTEIGEND; if (DATEN) statistik(); });
   Array.prototype.forEach.call($('zeitraum').querySelectorAll('button'), function (b) {
     b.addEventListener('click', function () {
@@ -430,6 +434,12 @@
   var downOn = false;
   dlg.addEventListener('pointerdown', function (e) { downOn = e.target === dlg; });
   dlg.addEventListener('click', function (e) { var bg = downOn && e.target === dlg; downOn = false; if (bg || e.target.closest('[data-close]')) dlg.close(); });
+
+  var vdlg = $('verlauf-pop'), vDown = false;
+  vdlg.addEventListener('close', function () { document.documentElement.classList.remove('pop-open'); });
+  vdlg.addEventListener('pointerdown', function (e) { vDown = e.target === vdlg; });
+  vdlg.addEventListener('click', function (e) { var bg = vDown && e.target === vdlg; vDown = false; if (bg || e.target.closest('[data-close]')) vdlg.close(); });
+  function verlaufPopup(titel, keys, fmt) { if (!MC.verlauf) return; $('verlauf-titel').textContent = titel; MC.verlauf($('verlauf-inhalt'), keys, fmt); oeffne(vdlg); }
 
   function werte(titel, paare, box) {
     box.appendChild(el('h3', '', titel));

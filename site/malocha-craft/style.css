@@ -36,13 +36,13 @@ button { font: inherit; color: inherit; }
 .bearbeiten-leiste .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 0; font-size: .92rem; }
 .bearbeiten-leiste .btn { background: var(--gruen); }
 .nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
-@media (min-width: 861px) { .nav { margin-right: 6px; } }
+@media (min-width: 1024px) { .nav { margin-right: 6px; } }
 .nav a { text-decoration: none; padding: 7px 12px; border-radius: 999px; font-size: .92rem; color: var(--muted); border: 1px solid transparent; }
 .nav a:hover { color: var(--text); border-color: var(--line); }
 .nav a[aria-current="page"] { color: #141410; background: var(--accent); font-weight: 600; }
 .menu-btn { display: none; width: 42px; height: 42px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--panel); cursor: pointer; padding: 11px 10px; flex-direction: column; justify-content: space-between; }
 .menu-btn span { display: block; height: 2px; border-radius: 2px; background: var(--text); }
-@media (max-width: 860px) {
+@media (max-width: 1023px) {
   .menu-btn { display: flex; }
   .konto-knopf { margin-left: auto; max-width: 120px; }
   .nav { display: none; position: absolute; left: 12px; right: 12px; top: 64px; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 40px -20px rgba(0,0,0,.6); }
@@ -324,3 +324,41 @@ html.pop-open { overflow: hidden; }
 }
 .ticker li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; }
 .ticker .ava .ic { width: 16px; height: 16px; border-radius: 50%; font-size: .55rem; right: -5px; bottom: -5px; display: grid; place-items: center; }
+
+/* ---------- Teich: hellgruene Statistik-Ansichten ---------- */
+#v-statistik, #v-alle, #gesamt, #alle-pop, #spieler-pop, #verlauf-pop { --panel: #17201a; --panel2: #1f2c21; --line: #31482f; }
+#v-statistik .seiten-kopf h1, #v-alle .seiten-kopf h1, #v-statistik .block-kopf h2 { color: #b8ec8a; }
+.kachel b, .rang .wert, .alle-wert > b, .rekord .gross { color: #b8ec8a; }
+#gesamt .kachel, #v-statistik .karte { background: linear-gradient(165deg, #223a22, var(--panel) 65%); }
+#v-statistik .segment button[aria-checked="true"], #v-alle .segment button[aria-checked="true"],
+#v-statistik .chip[aria-selected="true"], #v-alle .chip[aria-selected="true"], .verlauf .chip[aria-selected="true"] { background: #a6e36b; border-color: #a6e36b; color: #10200a; }
+.rang .balken { background: #8fd14f; }
+button.kachel { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.kachel:hover { border-color: #8fd14f; }
+.kachel i { display: block; margin-top: 4px; font-style: normal; font-size: .74rem; color: #8fd14f; }
+
+/* ---------- Verlauf ---------- */
+.verlauf { margin-top: 18px; padding: 14px 16px; border-radius: var(--r); border: 1px solid #31482f; background: linear-gradient(180deg, #1c2b1d, #151b16); }
+.v-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, #31482f); }
+.verlauf h3 { margin: 0; color: #b8ec8a; }
+.v-kopf .chips { margin: 0; }
+.v-flaeche svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.v-gitter { stroke: #31482f; stroke-width: 1; }
+.v-achse { fill: var(--muted); font-size: 11px; }
+.v-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.v-grund { opacity: .16; }
+.v-lot { stroke: var(--accent); stroke-width: 1; }
+.v-leer { padding: 24px 8px; text-align: center; }
+.v-info { min-height: 1.6em; }
+.v-spieler { margin: 8px 0 0; max-height: 96px; overflow-y: auto; }
+.v-pkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ---------- Karte ---------- */
+#karte-rahmen { height: min(72vh, 720px); min-height: 360px; margin-top: 16px; border-radius: var(--r); overflow: hidden; border: 1px solid #31482f; }
+#karte-rahmen iframe { width: 100%; height: 100%; border: 0; display: block; background: #161615; }
+#karte-hinweis { margin-top: 18px; text-align: center; padding: 36px 20px; }
+#karte-hinweis .btn { margin-top: 12px; }
+
+/* Handy-Breiten und Foldables */
+@media (max-width: 380px) { .hero h1 { font-size: 2.1rem; } }
+@media (min-width: 600px) and (max-width: 1100px) { .gesamt { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

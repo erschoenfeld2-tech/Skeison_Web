@@ -14,6 +14,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { pngLesen, kopfAusSkin, steveKopf } from './png.mjs';
+import { flach, melden } from './verlauf.mjs';
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HIER, '..', '..');
@@ -293,6 +294,16 @@ try {
       body: JSON.stringify({ p_seite: 'malochcraft-4', p_token: z.token, p_daten: aus, p_ticker: tick }) });
     if (!r.ok) throw new Error('Hochladen fehlgeschlagen: ' + r.status + ' ' + (await r.text()).slice(0, 200).replace(z.token, '***'));
     console.log('Hochgeladen.');
+    // Verlaeufe (einmal je Stunde). Fehlt das SQL noch, laeuft der Rest trotzdem weiter.
+    try {
+      const n = await melden({ werte: flach(spieler.map(p => ({ uuid: p.uuid, stats: p.stats, platziert: platziert(p.stats), adv: Object.values(p.advancements.kategorien).reduce((x, y) => x + y, 0) }))),
+        zeit: JETZT, standDatei: path.join(HEIM, 'verlauf-stand.json'), senden: async (zeit, werte) => {
+          const v = await fetch(z.url.replace(/\/$/, '') + '/rest/v1/rpc/mc_zeitreihe_schreiben', { method: 'POST', headers: { apikey: z.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_seite: 'malochcraft-4', p_token: z.token, p_zeit: zeit, p_werte: werte }) });
+          if (!v.ok) throw new Error(v.status + ' ' + (await v.text()).slice(0, 200).replace(z.token, '***'));
+        } });
+      if (n) console.log('Verlauf: ' + n + ' Statistiken gemeldet.');
+    } catch (e) { console.warn('Verlauf nicht gemeldet: ' + e.message); }
   }
   console.log('Collector: ' + spieler.length + ' Spieler, Welt "' + welt + '", ' + tick.eintraege.length + ' Ticker-Eintraege, Quelle ' + q.art + ' -> ' + AUSGABE);
 } finally { q.ende(); }

@@ -145,7 +145,7 @@
       return '<button class="sc-chip' + (on ? ' on' : '') + '" type="button" data-sc-owner="' + (id || '') + '"' + (on ? ' aria-pressed="true"' : '') + '>' + SG.av(p, 'sm') + '<span>' + esc(label) + '</span></button>';
     };
     return '<div class="sc-owners" role="group" aria-label="Wessen Sammlung">' + chip(null, me, 'Meine') +
-      friends.map(function (p) { return chip(p.id, p, String(p.name || '').split(' ')[0]); }).join('') + '</div>';
+      friends.map(function (p) { return chip(p.id, p, (p.fav ? '★ ' : '') + String(p.name || '').split(' ')[0]); }).join('') + '</div>';
   }
   function stats(d, cat) {
     var n = 0, v = 0, priced = 0, on = null;

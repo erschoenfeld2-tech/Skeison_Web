@@ -551,3 +551,11 @@ select.inp { appearance: auto; }
   .sc-cnt button { width: 28px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .sc3d-in.ease, .sc-img { transition: none; } }
+
+/* Zwischenbreiten (aufgeklapptes Foldable): Marke und Reiter oben ueberlappten sich */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .top-in { gap: 8px; }
+  .brand { flex: none; } .brand small, .brand span { display: none; }
+  .tabs button { padding: 6px 9px; }
+  .tabs .ti { display: none; }
+}
