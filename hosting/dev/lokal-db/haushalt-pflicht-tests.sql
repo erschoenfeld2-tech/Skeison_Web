@@ -49,13 +49,13 @@ select public.hh_done((select val from v where k = 'd')::uuid);
 select public.hh_done((select val from v where k = 'd')::uuid);
 select public.hh_done((select val from v where k = 'd')::uuid);
 select t.ok((t.json((select val from v where k = 'd')::uuid)->>'duty_open')::boolean, 'fremde Durchgaenge erfuellen die Pflicht nicht');
-select t.ok(t.punkte((select val from v where k = 'd')::uuid) = array[1,1,1,0], 'nach 3 Durchgaengen keine Punkte');
+select t.ok(t.punkte((select val from v where k = 'd')::uuid) = array[1,1,1,1], 'jeder Durchgang gibt Punkte, auch der vierte');
 select t.als('Anna');
 select public.hh_done((select val from v where k = 'd')::uuid);
-select t.ok((t.punkte((select val from v where k = 'd')::uuid))[5] = 1, 'Pflicht-Durchgang zaehlt trotz Deckel');
+select t.ok((t.punkte((select val from v where k = 'd')::uuid))[5] = 1, 'Pflicht-Durchgang gibt Punkte');
 select t.ok(not (t.json((select val from v where k = 'd')::uuid)->>'duty_open')::boolean, 'Pflicht erledigt');
 select public.hh_done((select val from v where k = 'd')::uuid);
-select t.ok((t.punkte((select val from v where k = 'd')::uuid))[6] = 0, 'danach wieder gedeckelt');
+select t.ok((t.punkte((select val from v where k = 'd')::uuid))[6] = 1, 'auch danach Punkte');
 select t.ok(jsonb_array_length(t.json((select val from v where k = 'd')::uuid)->'today_log') = 4, 'Verlauf von heute (hoechstens 4)');
 -- woechentlich: eine Woche dieselbe Person
 select public.hh_task_duty((select val from v where k = 'd')::uuid, 'rotation', 7);

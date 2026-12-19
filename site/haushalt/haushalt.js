@@ -270,9 +270,8 @@
   function dauerCount(t) { var n = t.today_n || 0; return '<span class="tally' + (n ? ' on' : '') + '">' + n + '×</span>'; }
   // Reiter "Dauer": Pflichtperson und wer heute schon dran war
   function dauerRow(t) {
-    var n = t.today_n || 0, cap = t.today_cap || 3;
     var log = (t.today_log || []).map(function (l) { var m = member(l.user); return (m ? first(m.name) + ' ' : '') + hm(l.at); }).join(' · ');
-    var pts = n >= cap && !t.duty_open ? 'heute keine Punkte mehr' : '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte');
+    var pts = '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte');
     return '<div class="drow' + (dutyMine(t) ? ' hot' : '') + '" data-t="' + t.id + '"><div class="t-main" data-open="' + t.id + '">' +
       '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta"><span>' + esc(dutyText(t)) + '</span><span>' + pts + '</span></div>' +
@@ -714,7 +713,7 @@
           }).join('') + '</select>' +
           '<label class="check-l" id="fSplitL"><input type="checkbox" id="fSplit"' + (t.split || place === '' ? ' checked' : '') + '> Raum für Raum abhaken (Pause zwischendurch möglich)</label></div>' : '') +
         '<div id="fFreq"' + (unload ? ' hidden' : '') + '><div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']].concat(mach ? [] : [['dauer', 'Dauernd']]), t.freq_unit) + '</div>' +
-        '<p class="hint" id="fDauerHint" hidden>Alle können sie jederzeit abhaken, so oft es nötig ist. Punkte gibt es für die ersten 3 Durchgänge am Tag, der Pflicht-Durchgang zählt immer.</p>' +
+        '<p class="hint" id="fDauerHint" hidden>Alle können sie jederzeit abhaken, so oft es nötig ist. Jeder Durchgang gibt Punkte.</p>' +
         '<div class="field" id="fDutyWrap" hidden><span class="lb">Wer muss mindestens einmal?</span>' + seg('duty', [['rotation', '🔁 Reihum'], ['fest', '👤 Feste Person'], ['none', 'Niemand']], duty0) + '</div>' +
         '<div class="field" id="fDutyDaysWrap" hidden><span class="lb">Wie oft ist das Pflicht?</span>' + seg('dutydays', [[1, 'täglich'], [2, 'alle 2 Tage'], [7, 'wöchentlich']], t.duty_days || 1) + '</div>' +
         '<div class="field" id="fDutyWhoWrap" hidden><span class="lb">Wer hat die Pflicht?</span><div class="people" data-duser>' + S.members.map(function (m) {
@@ -961,7 +960,7 @@
       var lid = await Api.rpc('hh_done', { p_task: t.id, p_user: by || null });
       await load();
       var m = by && by !== S.me ? member(by) : null;
-      var pts = isDauer(t) && (t.today_n || 0) >= (t.today_cap || 3) && !(t.duty_open && t.duty_who === (by || S.me)) ? 0 : t.level;
+      var pts = t.level;
       toast((m ? first(m.name) + ': ' : '') + t.title + (isDauer(t) ? ' · ' + ((t.today_n || 0) + 1) + '× heute' : ' erledigt') + ' · +' + pts + (pts === 1 ? ' Punkt' : ' Punkte'), function () {
         act(function () { return Api.rpc('hh_undo', { p_log: lid }); }, 'Zurückgenommen');
       });

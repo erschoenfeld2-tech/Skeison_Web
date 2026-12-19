@@ -5,7 +5,7 @@
 --   - Eine dauernde Aufgabe darf weiter jeder jederzeit abhaken. Zusaetzlich kann eine Person die Pflicht haben, sie je
 --     Zeitraum (taeglich, alle 2 Tage, woechentlich) mindestens einmal selbst zu machen: reihum oder eine feste Person.
 --     Nur der eigene Durchgang erfuellt die Pflicht; bleibt sie liegen, verfaellt sie und die naechste Person ist dran.
---   - Punkte: weiter die ersten 3 Durchgaenge je Aufgabe und Tag, der offene Pflicht-Durchgang zaehlt immer.
+--   - Punkte: jeder Durchgang gibt Punkte (der bisherige Deckel von 3 je Aufgabe und Tag faellt weg).
 --   - Offene Pflichten erscheinen im Widget und in der Wohnzimmer-Ansicht, der Kalender zeigt die Pflichtperson.
 -- Abwaertskompatibel: Ohne Pflicht (Standard '') ist alles wie bisher.
 
@@ -85,7 +85,6 @@ AS $function$
   -- dauernd: wie oft heute erledigt, wann zuletzt und von wem (fuer "heute 2x · zuletzt 14:10 Anna")
   || case when t.freq_unit = 'dauer' then (select jsonb_build_object('today_n', count(*), 'today_last', max(l.at),
         'today_by', (select l2.user_id from public.hh_log l2 where l2.task_id = t.id and l2.kind = 'done' and (l2.at at time zone 'Europe/Berlin')::date = p_day order by l2.id desc limit 1),
-        'today_cap', 3,
         -- Durchgaenge von heute (neueste zuletzt) fuer den Reiter "Dauer"
         'today_log', coalesce((select jsonb_agg(jsonb_build_object('user', y.user_id, 'at', y.at) order by y.at) from (select l3.user_id, l3.at from public.hh_log l3
           where l3.task_id = t.id and l3.kind = 'done' and (l3.at at time zone 'Europe/Berlin')::date = p_day order by l3.id desc limit 4) y), '[]'))
@@ -105,11 +104,7 @@ begin
   if not found or private.hh_role(t.household_id, p_by) is null then raise exception 'forbidden'; end if;
   if p_user is distinct from p_by and private.hh_role(t.household_id, p_user) is null then raise exception 'bad_user'; end if;
   lvl := private.hh_level(t, day);
-  -- dauernd: Punkte nur fuer die ersten 3 Durchgaenge je Aufgabe und Tag (alle zusammen), danach zaehlt es nur in der Statistik
-  pts := case when t.freq_unit = 'dauer' and (select count(*) from public.hh_log l where l.task_id = t.id and l.kind = 'done'
-      and (l.at at time zone 'Europe/Berlin')::date = day) >= 3
-      -- der offene Pflicht-Durchgang der eingeteilten Person zaehlt immer
-      and not (private.hh_duty_open(t, day) and private.hh_duty_who(t, day) is not distinct from p_user) then 0 else lvl end;
+  pts := lvl;   -- jeder Durchgang gibt Punkte, auch bei dauernden Aufgaben
   nd := private.hh_next_due(t, greatest(day, least(t.next_due, day)));
   insert into public.hh_log (task_id, household_id, user_id, kind, level, points, prev_due, prev_assignee)
     values (t.id, t.household_id, p_user, 'done', lvl, pts, t.next_due, t.assignee) returning id into lid;
