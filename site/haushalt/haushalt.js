@@ -12,6 +12,7 @@
   function native(o) { if (NATIVE) try { NATIVE.postMessage(JSON.stringify(o)); } catch (e) {} }
 
   var S = null, view = 'heute', filter = 'alle', showDone = false;
+  var openSect = {}, dauerArea = '';
   var main = $('inhalt');
   var HOUSE_EMOJI = ['🏠', '🏡', '🏢', '🏘️', '🛖', '🏰', '⛺', '🚐'];
   var TASK_EMOJI = ['🧹', '🧽', '🍽️', '🗑️', '🛁', '🚽', '👕', '🧺', '🪴', '🛒', '🪟', '🛏️', '🧊', '🐾', '♻️', '🍳', '🧼', '🚗', '🌿', '📦', '🔧', '💡', '🐕', '📬'];
@@ -234,28 +235,78 @@
   }
   // Dauernde Aufgaben (supabase/haushalt_dauer.sql) sind nie "offen": sie stehen in eigener Liste und zaehlen nicht im Ring/Abzeichen
   function isDauer(t) { return t.freq_unit === 'dauer'; }
-  function openToday() { return S && S.household ? S.tasks.filter(function (t) { return t.due_in <= 0 && mine(t) && !isDauer(t); }) : []; }
+  function openToday() { return S && S.household ? S.tasks.filter(function (t) { return t.due_in <= 0 && (isDauer(t) ? dutyMine(t) : mine(t)); }) : []; }
   function dauerToday() { return S && S.household ? S.tasks.filter(function (t) { return isDauer(t) && t.due_in <= 0 && mine(t); }) : []; }
+  // Pflichtperson (supabase/haushalt_pflicht.sql): die eingeteilte Person muss mindestens einmal selbst ran
+  function dutyMine(t) { return isDauer(t) && !!t.duty && t.duty_open && t.duty_who === S.me; }
+  function dutySpan(t) { return t.duty_days === 7 ? 'diese Woche' : t.duty_days === 2 ? '(alle 2 Tage)' : 'heute'; }
+  function dutyText(t) {
+    if (!t.duty) return 'ohne Pflicht';
+    var name = function (id) { var m = member(id); return id === S.me ? 'du' : m ? first(m.name) : 'niemand'; };
+    return 'Pflicht: ' + name(t.duty_who) + (t.duty_open ? '' : ' ✓') + (t.duty_next && t.duty_next !== t.duty_who ? ' · dann ' + name(t.duty_next) : '');
+  }
+  function dutyDoneToday() {
+    var seen = {};
+    return S.log.filter(function (l) {
+      var t = S.tasks.filter(function (x) { return x.id === l.task; })[0];
+      if (!t || !isDauer(t) || !t.duty || t.duty_who !== S.me || t.duty_open || seen[l.task]) return false;
+      if (l.kind !== 'done' || l.user !== S.me || dayOf(l.at) !== S.today) return false;
+      return (seen[l.task] = true);
+    });
+  }
   function hm(ts) { return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
   // "heute 2x · zuletzt 14:10 Anna"
   function dauerInfo(t) {
     var n = t.today_n || 0, by = member(t.today_by);
     return n ? 'heute ' + n + '× · zuletzt ' + hm(t.today_last) + (by ? ' ' + first(by.name) : '') : 'heute noch nicht';
   }
-  // Zeile einer dauernden Aufgabe: bleibt stehen, Haken zaehlt einen Durchgang. Gehoert sie zu einer Maschine, startet der Haken die Maschine.
+  // Knopf einer dauernden Aufgabe: Haken zaehlt einen Durchgang. Gehoert sie zu einer Maschine, startet er die Maschine.
+  function dauerBtn(t, cls) {
+    var m = t.machine_kind === 'start' ? machineOf(t) : null, run = m && m.run;
+    if (run) return '<span class="' + cls + ' run" aria-label="' + esc(m.name) + ' läuft">⏱ ' + hm(run.ends_at) + '</span>';
+    return m ? '<button class="' + cls + '" type="button" data-mstart="' + m.id + '" aria-label="' + esc(m.name) + ' starten">▶</button>'
+      : '<button class="' + cls + '" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ': einmal erledigt">＋</button>';
+  }
+  function dauerCount(t) { var n = t.today_n || 0; return '<span class="tally' + (n ? ' on' : '') + '">' + n + '×</span>'; }
+  // Reiter "Dauer": Pflichtperson und wer heute schon dran war
   function dauerRow(t) {
-    var m = t.machine_kind === 'start' ? machineOf(t) : null, run = m && m.run, n = t.today_n || 0, cap = t.today_cap || 3;
-    var btn = m ? (run ? '<span class="check plus run" aria-label="' + esc(m.name) + ' läuft">⏱</span>'
-        : '<button class="check plus" type="button" data-mstart="' + m.id + '" aria-label="' + esc(m.name) + ' starten">▶</button>')
-      : '<button class="check plus" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ': einmal erledigt">＋</button>';
-    var meta = ['<span class="cnt' + (n ? ' on' : '') + '">' + esc(dauerInfo(t)) + '</span>'];
-    if (run) meta.push('<span class="late">⏱ läuft bis ' + hm(run.ends_at) + '</span>');
-    meta.push('<span>' + (n >= cap ? 'heute keine Punkte mehr' : '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte') + ' · noch ' + (cap - n) + '× heute') + '</span>');
-    var pl = placeName(t); if (pl) meta.push('<span>📍 ' + esc(pl) + '</span>');
-    return '<div class="task dauer" data-t="' + t.id + '">' + btn +
-      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
-      '<div class="t-meta">' + meta.join('') + '</div></div>' +
-      '<div class="t-side"><span class="tally" aria-hidden="true">' + n + '×</span><button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
+    var n = t.today_n || 0, cap = t.today_cap || 3;
+    var log = (t.today_log || []).map(function (l) { var m = member(l.user); return (m ? first(m.name) + ' ' : '') + hm(l.at); }).join(' · ');
+    var pts = n >= cap && !t.duty_open ? 'heute keine Punkte mehr' : '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte');
+    return '<div class="drow' + (dutyMine(t) ? ' hot' : '') + '" data-t="' + t.id + '"><div class="t-main" data-open="' + t.id + '">' +
+      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-meta"><span>' + esc(dutyText(t)) + '</span><span>' + pts + '</span></div>' +
+      '<div class="t-meta log">' + esc(log || dauerInfo(t)) + '</div></div>' + dauerCount(t) + dauerBtn(t, 'plus') + '</div>';
+  }
+  // Heute, "Du bist dran": offene Pflicht
+  function dutyRow(t) {
+    var m = t.machine_kind === 'start' ? machineOf(t) : null;
+    var btn = m && m.run ? '<span class="check plus run">⏱</span>' : m ? '<button class="check" type="button" data-mstart="' + m.id + '" aria-label="' + esc(m.name) + ' starten">▶</button>'
+      : '<button class="check" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ' erledigt">✓</button>';
+    return '<div class="task duty" data-t="' + t.id + '">' + btn + '<div class="t-main" data-open="' + t.id + '">' +
+      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-meta"><span class="mineduty">Deine Pflicht ' + dutySpan(t) + '</span><span>+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte') + '</span></div></div>' +
+      '<div class="t-side"><button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
+  }
+  // Heute, "Immer moeglich": kompakte Kachel
+  function dauerTile(t) {
+    var by = member(t.today_by), sub = t.duty && t.duty_open ? dutyText(t).split(' · ')[0] : t.today_n ? (by ? first(by.name) + ' · ' : '') + hm(t.today_last) : 'noch nicht';
+    return '<div class="tile" data-t="' + t.id + '"><button class="tile-main" type="button" data-open="' + t.id + '">' +
+      '<span class="tile-top"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span>' + dauerCount(t) + '</span>' +
+      '<b>' + esc(t.title) + '</b><small>' + esc(sub) + '</small></button>' + dauerBtn(t, 'tile-go') + '</div>';
+  }
+  function dauerSort(a, b) { return (a.today_n || 0) - (b.today_n || 0) || a.title.localeCompare(b.title, 'de'); }
+  function renderDauer() {
+    var all = S.tasks.filter(isDauer).sort(dauerSort);
+    var areas = all.map(function (t) { return t.area; }).filter(function (a, i, l) { return a && l.indexOf(a) === i; }).sort();
+    if (areas.indexOf(dauerArea) < 0) dauerArea = '';
+    var list = all.filter(function (t) { return !dauerArea || t.area === dauerArea; });
+    main.innerHTML = '<div class="view"><div><div class="sec-h"><h2>Daueraufgaben</h2><span>heute</span></div>' +
+      (areas.length > 1 ? '<div class="chips dchips">' + [''].concat(areas).map(function (a) {
+        return '<button type="button" class="chip' + (a === dauerArea ? ' on' : '') + '" data-darea="' + esc(a) + '">' + esc(a || 'Alle') + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="tasks">' + (list.length ? list.map(dauerRow).join('')
+        : '<div class="empty"><span class="em">🔁</span><b>Noch keine Daueraufgabe</b>Zum Beispiel „Spülmaschine ausräumen“: Alle können sie jederzeit abhaken, eine Person muss mindestens einmal ran.</div>') +
+      '</div></div></div><button class="btn fab" type="button" data-newdauer>+ Daueraufgabe</button>';
   }
 
   // ---------------------------------------------------------------- Ansichten
@@ -263,7 +314,7 @@
     header();
     if (!S.household) return renderWelcome();
     if (view === 'essen' && window.HHEssen) return window.HHEssen.render(main);
-    if (view === 'aufgaben') renderTasks(); else if (view === 'haushalt') renderHouse(); else renderToday();
+    if (view === 'dauer') renderDauer(); else if (view === 'aufgaben') renderTasks(); else if (view === 'haushalt') renderHouse(); else renderToday();
   }
 
   function row(t, opts) {
@@ -293,50 +344,54 @@
       '<div class="t-meta"><span>+' + l.points + (l.points === 1 ? ' Punkt · ' : ' Punkte · ') + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
   }
 
+  // Eingeklappte Abschnitte auf "Heute": am Handy zu, am Rechner offen; die Wahl bleibt beim Neuzeichnen erhalten
+  function sect(key, title, info, body) {
+    var on = key in openSect ? openSect[key] : window.matchMedia('(min-width: 861px)').matches;
+    return '<details class="sect" data-sect="' + key + '"' + (on ? ' open' : '') + '><summary><h2>' + title + '</h2><span>' + info + '</span></summary>' + body + '</details>';
+  }
   function renderToday() {
     var open = openToday().sort(rank);
     var dauerIds = {}; S.tasks.forEach(function (t) { if (isDauer(t)) dauerIds[t.id] = 1; });
-    var doneToday = S.log.filter(function (l) { return l.kind === 'done' && l.user === S.me && dayOf(l.at) === S.today && l.title && !dauerIds[l.task]; });
+    var doneToday = S.log.filter(function (l) { return l.kind === 'done' && l.user === S.me && dayOf(l.at) === S.today && l.title && !dauerIds[l.task]; }).concat(dutyDoneToday());
     var soon = S.tasks.filter(function (t) { return t.due_in > 0 && t.due_in <= 7 && mine(t) && !isDauer(t); }).sort(rank);
-    var dauer = dauerToday().sort(function (a, b) { return (a.today_n || 0) - (b.today_n || 0) || a.title.localeCompare(b.title, 'de'); });
+    var dauer = dauerToday().filter(function (t) { return !dutyMine(t); }).sort(dauerSort);
     var total = open.length + doneToday.length, pct = total ? doneToday.length / total : 1;
     var me = member(S.me) || {}, hour = new Date().getHours();
     var hi = hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : 'Guten Abend';
     var date = new Date(S.today + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     var C = 2 * Math.PI * 44;
     var others = S.members.filter(function (m) { return m.id !== S.me; }).map(function (m) {
-      var t = S.tasks.filter(function (x) { return x.due_in <= 0 && x.mode !== 'frei' && x.assignee === m.id; });
+      var t = S.tasks.filter(function (x) { return x.due_in <= 0 && (isDauer(x) ? x.duty_open && x.duty_who === m.id : x.mode !== 'frei' && x.assignee === m.id); });
       return '<div class="other">' + av(m, 'lg') + '<div class="nm">' + esc(m.name) + '<small>' +
         (t.length ? esc(t.map(function (x) { return x.emoji + ' ' + x.title; }).join(', ')) : 'heute nichts offen') + '</small></div>' +
         '<span class="tag' + (t.length ? ' gold' : '') + '">' + t.length + ' offen</span></div>';
     }).join('');
     main.innerHTML = '<div class="view">' +
       '<section class="card hello"><div><p class="eyebrow">' + esc(date) + '</p><h1>' + hi + ', ' + esc(first(me.name || (S.profile && S.profile.name))) + '</h1>' +
-      '<p>' + (open.length ? (open.length === 1 ? 'Eine Sache steht heute an.' : open.length + ' Dinge stehen heute an.') + (open.some(function (t) { return t.urgent; }) ? ' Einiges davon ist schon länger liegen geblieben.' : '')
+      '<p class="long">' + (open.length ? (open.length === 1 ? 'Eine Sache steht heute an.' : open.length + ' Dinge stehen heute an.') + (open.some(function (t) { return t.urgent; }) ? ' Einiges davon ist schon länger liegen geblieben.' : '')
         : total ? 'Alles erledigt für heute. Stark!' : 'Heute steht nichts für dich an.') + '</p>' +
+      '<p class="short">' + (open.length ? open.length + ' offen' : 'Nichts offen') + ' · ' + (me.points || 0) + ' Punkte diese Woche</p>' +
       '<div class="stats"><span class="stat"><b>' + (me.points || 0) + '</b> Punkte diese Woche</span><span class="stat"><b>' + (me.done || 0) + '</b> erledigt</span></div></div>' +
       '<div class="ring' + (total && !open.length ? ' full' : '') + '" role="img" aria-label="' + doneToday.length + ' von ' + total + ' erledigt"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/>' +
       '<circle class="fgc" cx="50" cy="50" r="44" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)) + '"/></svg>' +
       '<div class="lbl"><b>' + doneToday.length + '/' + total + '</b><span>erledigt</span></div></div></section>' +
-      // Maschinen und dauernde Aufgaben oben (Feedback 09.12.: Spuel-/Waschmaschine mehrmals am Tag)
       '<div class="cols"><div>' +
-        machinesBox() +
-        (dauer.length ? '<div class="sec-h"><h2>Immer wieder</h2><span>so oft wie nötig</span></div><div class="tasks">' + dauer.map(dauerRow).join('') + '</div><div style="height:18px"></div>' : '') +
-        '<div class="sec-h"><h2>Deine Daily Doings</h2><span>' + open.length + ' offen</span></div>' +
-        '<div class="tasks">' + (open.length ? open.map(function (t) { return row(t); }).join('')
-          : '<div class="empty"><span class="em">✨</span><b>Nichts offen</b>' + (S.tasks.length ? 'Genieß den Tag.' : 'Leg unter „Aufgaben“ los, z. B. mit einer Vorlage.') + '</div>') + '</div>' +
-        (doneToday.length ? '<div class="sec-h" style="margin-top:18px"><h2>Heute erledigt</h2><button class="fold" type="button" data-fold>' + (showDone ? 'Ausblenden' : 'Zeigen (' + doneToday.length + ')') + '</button></div>' +
+        '<div class="sec-h"><h2>Du bist dran</h2><span>' + open.length + ' offen</span></div>' +
+        '<div class="tasks">' + (open.length ? open.map(function (t) { return isDauer(t) ? dutyRow(t) : row(t); }).join('')
+          : '<div class="empty slim"><b>✨ Nichts offen</b>' + (S.tasks.length ? '' : 'Leg unter „Aufgaben“ los, z. B. mit einer Vorlage.') + '</div>') + '</div>' +
+        (dauer.length ? '<div class="sec-h gap"><h2>Immer möglich</h2><span>so oft wie nötig</span></div><div class="tiles">' + dauer.map(dauerTile).join('') + '</div>' : '') +
+        '<div class="gap">' + machinesBox() + '</div>' +
+        (doneToday.length ? '<div class="sec-h gap"><h2>Heute erledigt</h2><button class="fold" type="button" data-fold>' + (showDone ? 'Ausblenden' : 'Zeigen (' + doneToday.length + ')') + '</button></div>' +
           (showDone ? '<div class="tasks">' + doneToday.map(doneRow).join('') + '</div>' : '') : '') +
-        (soon.length ? '<div class="sec-h" style="margin-top:18px"><h2>Demnächst</h2><span>7 Tage</span></div><div class="tasks">' + soon.slice(0, 8).map(function (t) { return row(t); }).join('') + '</div>' : '') +
+        (soon.length ? sect('soon', 'Demnächst', soon.length + ' in 7 Tagen', '<div class="tasks">' + soon.slice(0, 8).map(function (t) { return row(t); }).join('') + '</div>') : '') +
       '</div><div>' +
-        (others ? '<div class="sec-h"><h2>Die anderen heute</h2></div><div class="others">' + others + '</div>' : '') +
-        weekBox() +
+        sect('others', S.members.length > 1 ? 'Die anderen · Woche' : 'Diese Woche', 'Punkte', (others ? '<div class="others">' + others + '</div>' : '') + weekBox()) +
       '</div></div></div>';
   }
 
   function weekBox() {
     var max = Math.max.apply(null, S.members.map(function (m) { return m.points; }).concat([1]));
-    return '<div class="sec-h" style="margin-top:18px"><h2>Diese Woche</h2><span>Punkte</span></div><div class="rows">' +
+    return '<div class="rows week">' +
       S.members.slice().sort(function (a, b) { return b.points - a.points; }).map(function (m) {
         return '<div class="row">' + av(m, 'lg') + '<div class="grow"><b>' + esc(m.name) + (m.id === S.me ? ' <span class="muted">(du)</span>' : '') + (isWinner(m.id) ? ' <span title="Haushaltssieger der Woche">👑</span>' : '') + '</b>' +
           '<div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * m.points / max) + '%"></i></div></div><span class="pts">' + m.points + '</span></div>';
@@ -618,7 +673,7 @@
       '<button type="button" class="icon-btn" data-srm aria-label="Diese Tage entfernen">✕</button></div></div>';
   }
 
-  function taskDialog(t, tpl, pre) {
+  function taskDialog(t, tpl, pre, asDauer) {
     var isNew = !t;
     t = t || { title: '', emoji: '🧹', area: '', note: '', effort: 2, freq_unit: 'woche', freq_n: 1, weekdays: 0, mode: 'rotation', group_id: null, assignee: S.me,
       floor_id: null, room_id: null, split: false, rot_order: [], rot_every: 'done', rot_n: 1, slots: [] };
@@ -643,6 +698,8 @@
     var skip = !isNew && t.mode === 'rotation' && t.pool ? orderedCircle(t.group_id, t.rot_order).map(function (m) { return m.id; })
       .filter(function (id) { return t.pool.indexOf(id) < 0; }) : [];
     var skip0 = skip.join(',');
+    if (asDauer) { t.freq_unit = 'dauer'; t.mode = 'frei'; t.effort = 1; }
+    var duty0 = t.duty ? t.duty : t.id && t.freq_unit === 'dauer' ? 'none' : 'rotation';
     openDlg({ eyebrow: isNew ? 'Neue Aufgabe' : 'Aufgabe bearbeiten', title: isNew ? (t.title || 'Neue Aufgabe') : t.title,
       body: (mach ? '<div class="row mach-link"><span class="av lg">' + esc(mach.emoji) + '</span><div class="grow"><b>Gehört zur Maschine „' + esc(mach.name) + '“</b><small>' +
           (unload ? 'Wird fällig, sobald die Maschine gestartet wurde, am Tag, an dem sie fertig ist. Abhaken beendet den Timer.' : 'Wird automatisch abgehakt, wenn jemand die Maschine startet.') + '</small></div></div>' : '') +
@@ -657,7 +714,11 @@
           }).join('') + '</select>' +
           '<label class="check-l" id="fSplitL"><input type="checkbox" id="fSplit"' + (t.split || place === '' ? ' checked' : '') + '> Raum für Raum abhaken (Pause zwischendurch möglich)</label></div>' : '') +
         '<div id="fFreq"' + (unload ? ' hidden' : '') + '><div class="field"><span class="lb">Wie oft?</span>' + seg('unit', [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['einmal', 'Einmalig']].concat(mach ? [] : [['dauer', 'Dauernd']]), t.freq_unit) + '</div>' +
-        '<p class="hint" id="fDauerHint" hidden>Bleibt den ganzen Tag in „Heute“ stehen. Alle im Haushalt können es abhaken, so oft es nötig ist; Punkte gibt es für die ersten 3 Durchgänge am Tag.</p>' +
+        '<p class="hint" id="fDauerHint" hidden>Alle können sie jederzeit abhaken, so oft es nötig ist. Punkte gibt es für die ersten 3 Durchgänge am Tag, der Pflicht-Durchgang zählt immer.</p>' +
+        '<div class="field" id="fDutyWrap" hidden><span class="lb">Wer muss mindestens einmal?</span>' + seg('duty', [['rotation', '🔁 Reihum'], ['fest', '👤 Feste Person'], ['none', 'Niemand']], duty0) + '</div>' +
+        '<div class="field" id="fDutyDaysWrap" hidden><span class="lb">Wie oft ist das Pflicht?</span>' + seg('dutydays', [[1, 'täglich'], [2, 'alle 2 Tage'], [7, 'wöchentlich']], t.duty_days || 1) + '</div>' +
+        '<div class="field" id="fDutyWhoWrap" hidden><span class="lb">Wer hat die Pflicht?</span><div class="people" data-duser>' + S.members.map(function (m) {
+          return '<button type="button" data-id="' + m.id + '" class="' + (t.duty_user === m.id ? 'on' : '') + '">' + av(m) + esc(first(m.name)) + '</button>'; }).join('') + '</div></div>' +
         '<div class="field" id="fNWrap"><label for="fN">Abstand</label><div class="inline">alle <input class="inp" id="fN" type="number" min="1" max="365" value="' + t.freq_n + '" style="width:90px"> <span id="fNUnit"></span></div></div>' +
         '<div class="field" id="fDaysWrap"><span class="lb">An festen Tagen (optional)</span><div class="days" data-days>' + DAYS.map(function (d, i) {
           return '<button type="button" data-i="' + i + '" class="' + (t.weekdays & (1 << i) ? 'on' : '') + '">' + d + '</button>'; }).join('') + '</div></div>' +
@@ -709,6 +770,8 @@
           // dauernd: immer "wer Zeit hat", ohne Abstand, Tage und Termin
           if (unit === 'dauer' && segVal(b, 'mode') !== 'frei') b.querySelectorAll('[data-seg="mode"] button').forEach(function (x) { x.classList.toggle('on', x.dataset.val === 'frei'); });
           var mode = segVal(b, 'mode');
+          var dv = segVal(b, 'duty'), dauernd = unit === 'dauer' && !unload;
+          $('fDutyWrap').hidden = !dauernd; $('fDutyDaysWrap').hidden = !dauernd || dv === 'none'; $('fDutyWhoWrap').hidden = !dauernd || dv !== 'fest';
           $('fModeWrap').hidden = unit === 'dauer'; $('fDauerHint').hidden = unit !== 'dauer'; $('fDWrap').hidden = unload || unit === 'dauer';
           var plan = mode === 'plan', rot = mode === 'rotation';
           if (!unload) $('fFreq').hidden = plan;
@@ -766,7 +829,7 @@
           if (up) { var li = up.closest('li'), ids = curOrder(), k = ids.indexOf(li.dataset.id), j = k + ('up' in up.dataset ? -1 : 1);
             if (j >= 0 && j < ids.length) { ids.splice(j, 0, ids.splice(k, 1)[0]); order = ids; paintOrder(); sync();
               var f = b.querySelector('[data-order] li[data-id="' + li.dataset.id + '"] [' + ('up' in up.dataset ? 'data-up' : 'data-dn') + ']'); if (f && !f.disabled) f.focus(); } }
-          var p = e.target.closest('[data-group] button, [data-who] button');
+          var p = e.target.closest('[data-group] button, [data-who] button, [data-duser] button');
           if (p) { p.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === p); }); if (p.closest('[data-group]')) paintOrder(); sync(); }
         });
         // Reihenfolge per Ziehen am Griff (Maus und Finger)
@@ -825,7 +888,18 @@
           p.split = /^(f:|all)/.test(pv) && $('fSplit').checked;
         }
         if (!isNew) p.id = t.id;
+        var duty = null, du = b.querySelector('[data-duser] .on');
+        if (unit === 'dauer' && !unload) {
+          var dv = segVal(b, 'duty');
+          if (dv === 'fest' && !du) throw userErr('Bitte auswählen, wer die Pflicht hat.');
+          duty = { p_duty: dv === 'none' ? '' : dv, p_days: +segVal(b, 'dutydays'), p_user: dv === 'fest' ? du.dataset.id : null };
+        }
         var tid = await Api.rpc('hh_task_save', { p_household: S.household, p: p });
+        // Pflicht nur senden, wenn sie sich geaendert hat (Funktion gibt es erst mit haushalt_pflicht.sql)
+        if (duty && (duty.p_duty !== (t.duty || '') || (duty.p_duty && (duty.p_days !== t.duty_days || duty.p_user !== (t.duty_user || null))))) {
+          try { await Api.rpc('hh_task_duty', Object.assign({ p_task: tid || t.id }, duty)); }
+          catch (e) { toast('Gespeichert. Die Pflichtperson geht erst nach dem nächsten Update.'); closeDlg(); await load(); return; }
+        }
         // Auswahl nur senden, wenn sie sich geaendert hat (Funktion gibt es erst mit haushalt_rotation_auswahl.sql)
         var skipNow = mode === 'rotation' ? skip.filter(function (id) { return orderedCircle(p.group_id, []).some(function (m) { return m.id === id; }); }) : [];
         if (skipNow.join(',') !== skip0 && (skipNow.length || skip0)) {
@@ -858,6 +932,7 @@
         '<div class="row"><span class="av lg">' + (t.mode === 'rotation' ? '🔁' : t.mode === 'frei' ? '🙋' : t.mode === 'plan' ? '📅' : '👤') + '</span><div class="grow"><b>' + who(t) + '</b><small>' +
           (t.mode === 'rotation' ? 'Abwechselnd, Wechsel ' + rotEveryText(t) : t.mode === 'plan' ? 'Nach Plan: ' + esc(planText(t))
             : { fest: 'Immer dieselbe Person', frei: 'Wer Zeit hat' }[t.mode] || '') + '</small></div></div>' +
+        (isDauer(t) && t.duty ? '<div class="row"><span class="av lg">📌</span><div class="grow"><b>' + esc(dutyText(t)) + '</b><small>Mindestens einmal ' + (t.duty_days === 7 ? 'pro Woche' : t.duty_days === 2 ? 'in 2 Tagen' : 'am Tag') + '</small></div></div>' : '') +
         (machineOf(t) ? '<div class="row"><span class="av lg">' + esc(machineOf(t).emoji) + '</span><div class="grow"><b>' + esc(machineOf(t).name) + '</b><small>' +
           (t.machine_kind === 'unload' ? 'Abhaken heißt: ausgeräumt, der Timer endet' : 'Wird abgehakt, wenn jemand die Maschine startet') + '</small></div></div>' : '') +
         (last ? '<div class="row"><span class="av lg">✅</span><div class="grow"><b>Zuletzt ' + last.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + '</b><small>von ' + esc(lb ? lb.name : 'jemandem') + '</small></div></div>' : '') +
@@ -879,14 +954,14 @@
   }
 
   async function done(t, by) {
-    var el = main.querySelector('.task[data-t="' + t.id + '"]');
+    var el = main.querySelector('[data-t="' + t.id + '"]');
     if (el && isDauer(t)) { el.classList.add('bump'); el = null; }      // bleibt stehen, nur kurz aufleuchten
     if (el) { var c = el.querySelector('.check'); if (c) c.classList.add('on'); el.classList.add('leaving'); }
     try {
       var lid = await Api.rpc('hh_done', { p_task: t.id, p_user: by || null });
       await load();
       var m = by && by !== S.me ? member(by) : null;
-      var pts = isDauer(t) && (t.today_n || 0) >= (t.today_cap || 3) ? 0 : t.level;
+      var pts = isDauer(t) && (t.today_n || 0) >= (t.today_cap || 3) && !(t.duty_open && t.duty_who === (by || S.me)) ? 0 : t.level;
       toast((m ? first(m.name) + ': ' : '') + t.title + (isDauer(t) ? ' · ' + ((t.today_n || 0) + 1) + '× heute' : ' erledigt') + ' · +' + pts + (pts === 1 ? ' Punkt' : ' Punkte'), function () {
         act(function () { return Api.rpc('hh_undo', { p_log: lid }); }, 'Zurückgenommen');
       });
@@ -2075,6 +2150,8 @@
   }
 
   // ---------------------------------------------------------------- Essensplaner (essen.js)
+  document.addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sect; if (k) openSect[k] = e.target.open; }, true);
+
   // essen.js bekommt die Fenster und Helfer dieser Seite; der Reiter "Essen" laedt seine Daten selbst (hh_meal_state).
   window.HH = { esc: esc, openDlg: openDlg, closeDlg: closeDlg, ask: ask, toast: toast, errText: errText, userErr: userErr, confirmDlg: confirmDlg,
     state: function () { return S; }, isOpen: function () { return dlgOpen; } };
@@ -2102,6 +2179,8 @@
     if ('fold' in d && !('group' in d)) { showDone = !showDone; return render(); }
     if (d.f) { filter = d.f; return render(); }
     if ('new' in d) return taskDialog(null);
+    if ('newdauer' in d) return taskDialog(null, null, null, true);
+    if ('darea' in d) { dauerArea = d.darea; return render(); }
     if ('tpl' in d) return templates();
     if ('invite' in d) return invite();
     if ('editHouse' in d) return houseDialog(house());
