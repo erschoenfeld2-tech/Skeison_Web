@@ -505,3 +505,57 @@ html[data-sks-design][data-sks-design] :is(.grp-login, .grp-tabs) { background: 
 html[data-sks-design][data-sks-design] :is(.grp-login input, .grp-points span) { background: var(--panel2); }
 html[data-sks-design][data-sks-design] :is(.kal:not([data-theme]), .kal-dlg:not([data-theme])) {
   --k-bg: var(--panel); --k-panel: var(--panel2); --k-panel2: var(--panel3); --k-line: var(--line); --k-text: var(--text); --k-muted: var(--muted); }
+
+/* ================================================ Wunschlisten-Designs als Kapsel-Designs (legendaer, 10_pk_wl_designs.sql)
+   Klasse design-wl-<id>. Farben aus wunschliste/themes.css (hell und dunkel je eigene Fassung), dunkle Hintergruende auf
+   Mitteltoene angehoben (nie Schwarz). Verzierungen nachgebaut aus Verlaeufen. */
+:is(.sks-design-wl-geschenkpapier, html[data-sks-design="design-wl-geschenkpapier"]) { --p-bg: #2b2118; --p-panel: #3a2d20; --p-panel2: #473828; --p-line: #6a543b; --p-text: #f4e8d2; --p-muted: #c4ab86; --p-ac: #e2695d; --p-ac2: #7fc79a; --sks-on: #2b0d08;
+  --q-bg: #c9a77e; --q-panel: #fbf6ea; --q-panel2: #f1e6cf; --q-line: #dcc79f; --q-text: #3a2a1a; --q-muted: #7d6448; --q-ac: #b83a2c; --q-ac2: #2e7d4f; --q-on: #fff;
+  --p-deko: linear-gradient(90deg, transparent calc(91% - 21px), color-mix(in srgb, var(--p-ac) calc(var(--p-a) * .55), transparent) calc(91% - 21px) calc(91% + 21px), transparent 0), linear-gradient(180deg, transparent 150px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * .55), transparent) 150px 192px, transparent 0), radial-gradient(circle, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent) 3px, transparent 4px) 0 0 / 38px 38px; }
+:is(.sks-design-wl-pixel, html[data-sks-design="design-wl-pixel"]) { --p-bg: #2a1f16; --p-panel: #4a4a4a; --p-panel2: #3a3a3a; --p-line: #111; --p-text: #ffffff; --p-muted: #d8d8d8; --p-ac: #6fc24a; --p-ac2: #3f76e4; --sks-on: #fff;
+  --q-bg: #33261b; --q-panel: #c6c6c6; --q-panel2: #8b8b8b; --q-line: #000; --q-text: #1b1b1b; --q-muted: #3a3a3a; --q-ac: #5d9c32; --q-ac2: #3f76e4; --q-on: #fff;
+  --p-deko: repeating-linear-gradient(90deg, #5d9c32 0 16px, #4f8a2a 16px 32px, #6aad3b 32px 48px) 0 0 / 100% 16px no-repeat, repeating-conic-gradient(color-mix(in srgb, #000 calc(var(--p-a) / 2), transparent) 0 25%, transparent 0 50%) 0 0 / 32px 32px; }
+:is(.sks-design-wl-kaufhaus, html[data-sks-design="design-wl-kaufhaus"]) { --p-bg: #1a1a18; --p-panel: #222220; --p-panel2: #2b2b28; --p-line: #3a3a36; --p-text: #f1f1ed; --p-muted: #a4a49e; --p-ac: #f1f1ed; --p-ac2: #c9a55a; --sks-on: #111;
+  --q-bg: #fafaf8; --q-panel: #ffffff; --q-panel2: #f1f1ee; --q-line: #e2e2de; --q-text: #141414; --q-muted: #6c6c68; --q-ac: #141414; --q-ac2: #b08d3c; --q-on: #fff;
+  --p-deko: linear-gradient(var(--p-text), var(--p-text)) 0 0 / 100% 3px no-repeat, repeating-linear-gradient(90deg, transparent 0 119px, color-mix(in srgb, var(--p-text) calc(var(--p-a) / 5), transparent) 119px 120px); }
+:is(.sks-design-wl-magazin, html[data-sks-design="design-wl-magazin"]) { --p-bg: #1e1b17; --p-panel: #26221d; --p-panel2: #312c25; --p-line: #cfc7b6; --p-text: #f2ecdf; --p-muted: #a59d8d; --p-ac: #ff5d68; --p-ac2: #a9c1e6; --sks-on: #1a0507;
+  --q-bg: #f1ece1; --q-panel: #fbf8f1; --q-panel2: #e8e1d2; --q-line: #1b1b1b; --q-text: #141414; --q-muted: #5d584f; --q-ac: #d7313f; --q-ac2: #1d3557; --q-on: #fff;
+  --p-deko: linear-gradient(var(--p-ac), var(--p-ac)) 0 0 / 100% 6px no-repeat, radial-gradient(color-mix(in srgb, var(--p-text) 9%, transparent) 1px, transparent 1px) 0 0 / 4px 4px; }
+:is(.sks-design-wl-weihnacht, html[data-sks-design="design-wl-weihnacht"]) { --p-bg: #163020; --p-panel: #1e3d2b; --p-panel2: #28493a; --p-line: #5a6b3c; --p-text: #fff6e6; --p-muted: #dcc9a8; --p-ac: #e04a44; --p-ac2: #f4c95d; --sks-on: #fff;
+  --q-bg: #163020; --q-panel: #1e3d2b; --q-panel2: #28493a; --q-line: #5a6b3c; --q-text: #fff6e6; --q-muted: #dcc9a8; --q-ac: #e04a44; --q-ac2: #f4c95d; --q-on: #fff;
+  --p-deko: radial-gradient(70% 45% at 50% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 2px, transparent 3px) 0 0 / 70px 70px, radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.6), transparent) 3px, transparent 4px) 35px 12px / 70px 70px; }
+:is(.sks-design-wl-ostern, html[data-sks-design="design-wl-ostern"]) { --p-bg: #1c1929; --p-panel: #282339; --p-panel2: #332d48; --p-line: #4a4166; --p-text: #f2ecfb; --p-muted: #b3a7ce; --p-ac: #c4a4ff; --p-ac2: #7fdcb4; --sks-on: #1c1033;
+  --q-bg: #f6f0e4; --q-panel: #fffdf8; --q-panel2: #f0e8f6; --q-line: #e2d5ea; --q-text: #3d2e4f; --q-muted: #7d6c93; --q-ac: #9a78d6; --q-ac2: #3fa57f; --q-on: #fff;
+  --p-deko: radial-gradient(55% 38% at 8% 0%, color-mix(in srgb, #ffb3c7 var(--p-a), transparent), transparent 70%), radial-gradient(50% 38% at 96% 6%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(ellipse 7px 9px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.5), transparent) 98%, transparent) 0 0 / 80px 80px; }
+:is(.sks-design-wl-herbst, html[data-sks-design="design-wl-herbst"]) { --p-bg: #2e1d12; --p-panel: #3a2415; --p-panel2: #4a2f1c; --p-line: #7a5130; --p-text: #fbe9d0; --p-muted: #cfa77a; --p-ac: #f08a24; --p-ac2: #e0624a; --sks-on: #2b1204;
+  --q-bg: #2e1d12; --q-panel: #3a2415; --q-panel2: #4a2f1c; --q-line: #7a5130; --q-text: #fbe9d0; --q-muted: #cfa77a; --q-ac: #f08a24; --q-ac2: #e0624a; --q-on: #2b1204;
+  --p-deko: radial-gradient(40% 30% at 15% 0%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), radial-gradient(35% 30% at 90% 10%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(ellipse 8px 5px, color-mix(in srgb, #f2c14e calc(var(--p-a) * 1.4), transparent) 98%, transparent) 0 0 / 90px 70px; }
+:is(.sks-design-wl-winter, html[data-sks-design="design-wl-winter"]) { --p-bg: #13223a; --p-panel: #1b3150; --p-panel2: #243c5c; --p-line: #3f6188; --p-text: #e6f0fb; --p-muted: #9bb3cd; --p-ac: #8fd0ff; --p-ac2: #c2e6ff; --sks-on: #062033;
+  --q-bg: #cfdbe7; --q-panel: #f3f7fb; --q-panel2: #e2eaf2; --q-line: #b3c6d8; --q-text: #1b3350; --q-muted: #557089; --q-ac: #2f79c2; --q-ac2: #5a9bd4; --q-on: #fff;
+  --p-deko: radial-gradient(circle at 92% 10%, color-mix(in srgb, #f6fbff calc(var(--p-a) * 2), transparent) 0 30px, transparent 90px), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.2), transparent) 2.5px, transparent 3.5px) 0 0 / 54px 54px, linear-gradient(0deg, color-mix(in srgb, #fff var(--p-a), transparent), transparent 20%); }
+:is(.sks-design-wl-gold, html[data-sks-design="design-wl-gold"]) { --p-bg: #1d1b15; --p-panel: #262319; --p-panel2: #312d20; --p-line: #5c4f2a; --p-text: #f3ead2; --p-muted: #a9987a; --p-ac: #d4af37; --p-ac2: #f0d77b; --sks-on: #1a1405;
+  --q-bg: #1d1b15; --q-panel: #262319; --q-panel2: #312d20; --q-line: #5c4f2a; --q-text: #f3ead2; --q-muted: #a9987a; --q-ac: #d4af37; --q-ac2: #f0d77b; --q-on: #1a1405;
+  --p-deko: radial-gradient(50% 35% at 50% 0%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), repeating-radial-gradient(circle at 50% 100%, transparent 0 22px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 3), transparent) 22px 23px) 0 0 / 92px 46px; }
+:is(.sks-design-wl-sommer, html[data-sks-design="design-wl-sommer"]) { --p-bg: #14293a; --p-panel: #1b3647; --p-panel2: #244456; --p-line: #3f6a7a; --p-text: #f6ecd8; --p-muted: #a8bcc2; --p-ac: #ffa552; --p-ac2: #5fd6dc; --sks-on: #2b1200;
+  --q-bg: #f4ead2; --q-panel: #fffaf0; --q-panel2: #f6ecd2; --q-line: #ead7a8; --q-text: #123a4a; --q-muted: #55757f; --q-ac: #ee6c3b; --q-ac2: #0f97a8; --q-on: #fff;
+  --p-deko: radial-gradient(circle at 96% -2%, color-mix(in srgb, #ffcf5c calc(var(--p-a) * 2.4), transparent) 0 70px, transparent 200px), linear-gradient(0deg, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 30%), repeating-linear-gradient(170deg, transparent 0 40px, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 4), transparent) 40px 42px); }
+:is(.sks-design-wl-barbie, html[data-sks-design="design-wl-barbie"]) { --p-bg: #2a1020; --p-panel: #3a1530; --p-panel2: #4a1d3f; --p-line: #7a2d5f; --p-text: #ffe6f3; --p-muted: #d596b9; --p-ac: #ff4fa6; --p-ac2: #ff9bd2; --sks-on: #2b0018;
+  --q-bg: #fbe3ee; --q-panel: #fff7fb; --q-panel2: #fbd3e5; --q-line: #f3a9cd; --q-text: #56113a; --q-muted: #9c4a78; --q-ac: #d81b84; --q-ac2: #f25cab; --q-on: #fff;
+  --p-deko: radial-gradient(50% 36% at 0% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(46% 36% at 100% 100%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.2), transparent) 1.5px, transparent 2.5px) 0 0 / 46px 46px, radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.8), transparent) 2.5px, transparent 3.5px) 23px 23px / 46px 46px; }
+/* Hell: eigene helle Fassung des Wunschlisten-Designs statt der abgeleiteten */
+html[data-sks-design^="design-wl-"][data-sks-design][data-sks-design][data-mode="light"] {
+  --bg: var(--q-bg); --panel: var(--q-panel); --panel2: var(--q-panel2); --panel3: color-mix(in srgb, var(--q-panel2) 80%, var(--q-ac)); --line: var(--q-line);
+  --text: var(--q-text); --muted: var(--q-muted); --faint: color-mix(in srgb, var(--q-muted) 70%, var(--q-bg)); --accent: var(--q-ac); --accent2: var(--q-ac2);
+  --pink: var(--q-ac); --on-accent: var(--q-on); --on-pink: var(--q-on); --gold-line: color-mix(in srgb, var(--q-ac) 50%, transparent); --gold-soft: color-mix(in srgb, var(--q-ac) 14%, transparent);
+  --gp-grund: var(--q-bg); --gp-karte: var(--q-panel); --gp-hoch: var(--q-panel2); --gp-linie: var(--q-line);
+  --p-bg: var(--q-bg); --p-panel: var(--q-panel); --p-panel2: var(--q-panel2); --p-line: var(--q-line); --p-text: var(--q-text); --p-muted: var(--q-muted); --p-ac: var(--q-ac); --p-ac2: var(--q-ac2); }
+html[data-sks-design^="design-wl-"][data-sks-design][data-sks-design][data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: var(--q-bg); --skk-panel: var(--q-panel); --skk-panel2: var(--q-panel2); --skk-line: var(--q-line); --skk-gold: var(--q-ac); --skk-on-gold: var(--q-on);
+  --skk-text: var(--q-text); --skk-muted: var(--q-muted); --skk-gold-line: color-mix(in srgb, var(--q-ac) 50%, transparent); --skk-gold-soft: color-mix(in srgb, var(--q-ac) 14%, transparent); }
+html[data-sks-design^="design-wl-"][data-sks-design][data-sks-design][data-mode="light"] .sks-show-card { background: var(--q-panel); }
+html[data-sks-design^="design-wl-"][data-sks-design][data-sks-design][data-mode="light"] .sks-sr { background: var(--q-panel2); }
+html[data-sks-design^="design-wl-"][data-sks-design][data-sks-design][data-mode="light"] h1 { background-image: linear-gradient(95deg, var(--q-text) 0 45%, var(--q-ac) 75%, var(--q-ac2)); }
+/* Kaufhaus: schlicht, kein Verlauf in Ueberschriften */
+html[data-sks-design="design-wl-kaufhaus"][data-sks-design] h1 { background: none; color: var(--text); }
+/* Pixel: eckig */
+html[data-sks-design="design-wl-pixel"] :is(.card, .panel, .tile, .hub-card, .game, .sks-card, button, .btn) { border-radius: 0 !important; }
