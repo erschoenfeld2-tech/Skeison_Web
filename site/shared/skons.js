@@ -248,8 +248,8 @@
   function preview(it) {
     if (it.art === 'emoji' || it.art === 'emoji_paket') return '<div class="sks-pv emo">' + esc(it.wert) + '</div>';
     if (it.art === 'rahmen') return '<div class="sks-pv">' + K.avatar(K.profile() || { avatar: '🙂', color: '#ffcb05' }, 'lg').replace('class="skk-av', 'class="skk-av sks-' + esc(it.klasse)) + '</div>';
-    if (it.art === 'design') return '<div class="sks-pv"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span></div>';
-    if (it.art === 'bereich') return '<div class="sks-pv" style="display:grid;gap:4px"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span><small>' + esc(BEREICH[it.bereich] || '') + '</small></div>';
+    if (it.art === 'design') return '<div class="sks-pv"><span class="sks-design-pv sks-' + esc(it.klasse) + '"><i></i></span></div>';
+    if (it.art === 'bereich') return '<div class="sks-pv" style="display:grid;gap:4px"><span class="sks-design-pv sks-' + esc(it.klasse) + '"><i></i></span><small>' + esc(BEREICH[it.bereich] || '') + '</small></div>';
     if (it.art === 'profil') return '<div class="sks-pv" style="padding:4px"><span class="sks-profil-pv sks-' + esc(it.klasse) + '">' + esc(myName()) + '</span></div>';
     return '<div class="sks-pv">' + namePv(it) + '</div>';
   }
@@ -461,6 +461,12 @@
     var unten = false;
     el.addEventListener('mousedown', function (e) { unten = e.target === el; });
     el.addEventListener('mouseup', function (e) { if (unten && e.target === el && fertig) zu(); unten = false; });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-anlegen]'); if (!b || b.disabled) return;
+      b.disabled = true; b.textContent = 'Wird angelegt …';
+      rpc('pk_anlegen', { p_slot: b.dataset.slot, p_item: b.dataset.anlegen }).then(function () { b.textContent = 'Angelegt ✓'; return load(true); },
+        function () { b.disabled = false; b.textContent = 'Gleich anlegen'; });
+    });
     knopf.onclick = function () { if (fertig) zu(); else { aufgeladen(); el.classList.add('schnell'); } };
     function funken(rang, farbe) {
       var n = FUNKEN[rang] + (ev ? 10 : 0), html = '';
@@ -485,10 +491,11 @@
           res.innerHTML = '<p class="sks-show-best sks-r-' + best + '" style="--v:' + verz + 's">' +
             (rang >= 5 ? 'LEGENDÄR!' : rang >= 4 ? 'Episch!' : rang >= 3 ? 'Selten!' : rang === 2 ? (z.length > 1 ? 'Geschafft!' : 'Neu dabei') : best === 'zurueck' ? 'Skons zurück' : 'Leider nichts') + '</p>' +
             '<div class="sks-show-grid' + (z.length > 1 ? ' viele' : '') + '">' + z.map(function (x, i) {
-              var it = x.item;
+              var it = x.item && (S.byId[x.item.id] || x.item);
               return '<div class="sks-sr sks-sr-' + x.ergebnis + '" style="--v:' + (verz + .1 + i * (z.length > 1 ? .09 : 0)).toFixed(2) + 's">' +
                 '<span class="sks-rar sks-r-' + x.ergebnis + '">' + STUFE[x.ergebnis] + '</span>' +
-                (it ? '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (x.duplikat ? ' · doppelt, +' + x.skons + ' ✦' : ' · neu!') + '</small>'
+                (it ? preview(it) + '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (x.duplikat ? ' · doppelt, +' + x.skons + ' ✦' : ' · neu!') + '</small>' +
+                    (!x.duplikat && SLOTS.some(function (s) { return s[0] === it.art; }) ? '<button type="button" class="skk-btn" data-anlegen="' + esc(it.id) + '" data-slot="' + esc(slotOf(it)) + '">Gleich anlegen</button>' : '')
                   : x.ergebnis === 'zurueck' || x.duplikat ? '<b>+' + fmt(x.skons) + ' ✦</b>' : '<b>Nichts</b>') + '</div>';
             }).join('') + '</div>';
           knopf.textContent = 'Weiter'; knopf.classList.add('skk-primary');

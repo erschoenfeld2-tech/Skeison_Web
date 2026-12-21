@@ -381,3 +381,66 @@ html[data-mode="light"] .sks-show { --skk-panel: #ffffff; --skk-panel2: #f2eee4;
 
 html[data-mode="light"] .sks-show-card { background: #fbfaf5; } html[data-mode="light"] .sks-sr { background: #f1efe6; }
 @media (prefers-reduced-motion: reduce) { .sks-show *, .sks-show *::before, .sks-show *::after { animation: none !important; transition: none !important; } }
+
+/* ================================================ Komplette Farbwelt der Seiten- und Bereichs-Designs (Kapsel-Update 21.12.)
+   Jedes Design stellt die ganze Seite um (Hintergrund, Karten, Linien, Text, Akzent), nicht nur einen Streifen.
+   Dunkel: getoente Mitteltoene, nie Schwarz. Hell: aus dem Akzent abgeleitet. Gesetzt wird auf <html data-sks-design>,
+   die Seiten lesen --bg/--panel/--accent ... (home.css, gaming.css, haushalt.css, games.css, hub.css, gruppen.css). */
+.sks-design-polarlicht, .sks-design-tannenzauber, .sks-design-kupfer, .sks-design-wald, .sks-design-nachthimmel, .sks-design-winternacht,
+.sks-design-schneegestoeber, .sks-design-zuckerstange, .sks-bx-tanne, .sks-bx-schnee, .sks-bx-zucker,
+html[data-sks-design] { --sks-on: #141410; }
+:is(.sks-design-polarlicht, html[data-sks-design="design-polarlicht"]) { --p-bg: #1b3a3a; --p-panel: #234a47; --p-panel2: #2c5a55; --p-line: #3f7a72; --p-text: #eafff8; --p-muted: #9fd6c6; --p-ac: #7ef0c8; --sks-on: #06231b; }
+:is(.sks-design-kupfer, html[data-sks-design="design-kupfer"]) { --p-bg: #3a2a21; --p-panel: #48352a; --p-panel2: #57412f; --p-line: #7a5a40; --p-text: #fff1e6; --p-muted: #d1ab8e; --p-ac: #e08a4f; --sks-on: #2a1407; }
+:is(.sks-design-wald, html[data-sks-design="design-wald"]) { --p-bg: #22331f; --p-panel: #2b4027; --p-panel2: #35502f; --p-line: #4f7447; --p-text: #effbe9; --p-muted: #a9cba0; --p-ac: #79c46b; --sks-on: #0f2210; }
+:is(.sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"]) { --p-bg: #272c55; --p-panel: #313867; --p-panel2: #3c4580; --p-line: #5a66b0; --p-text: #eef1ff; --p-muted: #aeb7e8; --p-ac: #8fa8ff; --sks-on: #0d1236; }
+:is(.sks-design-winternacht, html[data-sks-design="design-winternacht"]) { --p-bg: #2a3b4d; --p-panel: #34495e; --p-panel2: #3f5870; --p-line: #5d7f9c; --p-text: #f2faff; --p-muted: #b5d0e4; --p-ac: #9fd8ff; --sks-on: #0b2133; }
+:is(.sks-design-tannenzauber, .sks-bx-tanne, html[data-sks-design="design-tannenzauber"], html[data-sks-design="bx-tanne"]) { --p-bg: #1f3a2a; --p-panel: #284a35; --p-panel2: #325c42; --p-line: #4f8a63; --p-text: #fff8e6; --p-muted: #bfdcc6; --p-ac: #f4c95d; --sks-on: #2a1c00; }
+:is(.sks-design-schneegestoeber, .sks-bx-schnee, html[data-sks-design="design-schneegestoeber"], html[data-sks-design="bx-schnee"]) { --p-bg: #2c4258; --p-panel: #365069; --p-panel2: #416079; --p-line: #6b93b3; --p-text: #ffffff; --p-muted: #c4dcef; --p-ac: #8fd0ff; --sks-on: #0a2236; }
+:is(.sks-design-zuckerstange, .sks-bx-zucker, html[data-sks-design="design-zuckerstange"], html[data-sks-design="bx-zucker"]) { --p-bg: #4a2328; --p-panel: #5a2d33; --p-panel2: #6b3840; --p-line: #9a5560; --p-text: #fff6e6; --p-muted: #f0c4c0; --p-ac: #ff8a8a; --sks-on: #3a0a0e; }
+
+/* Anwenden: doppeltes Attribut = hoehere Spezifitaet als :root und html[data-mode] der Seiten */
+html[data-sks-design][data-sks-design] {
+  --bg: var(--p-bg); --panel: var(--p-panel); --panel2: var(--p-panel2); --panel3: color-mix(in srgb, var(--p-panel2) 80%, var(--p-ac));
+  --line: var(--p-line); --text: var(--p-text); --muted: var(--p-muted); --faint: color-mix(in srgb, var(--p-muted) 70%, var(--p-bg));
+  --accent: var(--p-ac); --accent2: var(--p-text); --pink: var(--p-ac); --on-accent: var(--sks-on); --on-pink: var(--sks-on);
+  --gold-line: color-mix(in srgb, var(--p-ac) 50%, transparent); --gold-soft: color-mix(in srgb, var(--p-ac) 14%, transparent);
+  --gp-grund: var(--p-bg); --gp-karte: var(--p-panel); --gp-hoch: var(--p-panel2); --gp-linie: var(--p-line);
+  --shadow: rgba(0, 0, 0, .35); color-scheme: dark;
+}
+html[data-sks-design][data-sks-design][data-mode="light"] {
+  --bg: color-mix(in srgb, var(--p-ac) 9%, #f6f5f1); --panel: #ffffff; --panel2: color-mix(in srgb, var(--p-ac) 14%, #f1f0ea);
+  --panel3: color-mix(in srgb, var(--p-ac) 22%, #ebe9e1); --line: color-mix(in srgb, var(--p-ac) 35%, #d9d7cf);
+  --text: #151513; --muted: #5d5c56; --faint: #8a8880; --accent: color-mix(in srgb, var(--p-ac) 58%, #000); --accent2: #151513;
+  --pink: var(--accent); --on-accent: #ffffff; --on-pink: #ffffff;
+  --gp-grund: var(--bg); --gp-karte: var(--panel); --gp-hoch: var(--panel2); --gp-linie: var(--line); --shadow: rgba(30, 30, 20, .18); color-scheme: light;
+}
+html[data-sks-design][data-sks-design] body { background-color: var(--bg); color: var(--text); }
+/* Konto-Leiste und Fenster (eigene --skk-Variablen) */
+html[data-sks-design][data-sks-design] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: var(--p-bg); --skk-panel: var(--p-panel); --skk-panel2: var(--p-panel2); --skk-line: var(--p-line); --skk-gold: var(--p-ac);
+  --skk-gold-line: color-mix(in srgb, var(--p-ac) 50%, transparent); --skk-gold-soft: color-mix(in srgb, var(--p-ac) 14%, transparent);
+  --skk-on-gold: var(--sks-on); --skk-text: var(--p-text); --skk-muted: var(--p-muted);
+}
+html[data-sks-design][data-sks-design][data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: color-mix(in srgb, var(--p-ac) 9%, #fbf8f1); --skk-panel: #fff; --skk-panel2: color-mix(in srgb, var(--p-ac) 14%, #f2eee4);
+  --skk-line: color-mix(in srgb, var(--p-ac) 35%, #ddd6c6); --skk-gold: color-mix(in srgb, var(--p-ac) 58%, #000); --skk-on-gold: #fff;
+  --skk-text: #17150f; --skk-muted: #6b6659; --skk-gold-line: color-mix(in srgb, var(--p-ac) 55%, transparent);
+}
+/* Vorschau (Shop, Meins, Kapsel-Ergebnis): kleine Seite in der Farbwelt */
+.sks-design-pv { background: var(--p-bg, var(--skk-panel2)); border: 1px solid var(--p-line, transparent); }
+.sks-design-pv::after { background: var(--p-ac, var(--sks-akzent)); }
+.sks-design-pv i { position: absolute; left: 10px; right: 10px; top: 14px; height: 14px; border-radius: 6px; background: var(--p-panel2, transparent); border: 1px solid var(--p-line, transparent); }
+.sks-design-pv.gross { height: 92px; }
+.sks-design-pv.gross i { top: 20px; height: 26px; }
+.sks-design-pv.gross::after { bottom: 14px; height: 14px; }
+.sks-pv-neu { display: grid; gap: 6px; width: 100%; }
+.sks-pv-neu small { font-weight: 600; font-size: .72rem; }
+/* Ergebnis in der Kapsel-Animation: Vorschau und Anlegen-Knopf */
+.sks-sr .sks-pv { margin: 4px 0 2px; background: var(--skk-panel2, rgba(255, 255, 255, .06)); min-height: 64px; }
+.sks-sr .sks-pv.emo { font-size: 1.7rem; }
+.sks-show-grid:not(.viele) .sks-sr .sks-pv { min-height: 92px; }
+.sks-sr .skk-btn { margin-top: 6px; }
+html[data-sks-design][data-sks-design] .sks-show-card { background: var(--p-panel); border-color: color-mix(in srgb, var(--p-ac) 45%, transparent); }
+html[data-sks-design][data-sks-design] .sks-sr { background: var(--p-panel2); }
+html[data-sks-design][data-sks-design][data-mode="light"] .sks-show-card { background: #fff; }
+html[data-sks-design][data-sks-design][data-mode="light"] .sks-sr { background: color-mix(in srgb, var(--p-ac) 12%, #f1efe6); }
