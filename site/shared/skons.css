@@ -444,3 +444,64 @@ html[data-sks-design][data-sks-design] .sks-show-card { background: var(--p-pane
 html[data-sks-design][data-sks-design] .sks-sr { background: var(--p-panel2); }
 html[data-sks-design][data-sks-design][data-mode="light"] .sks-show-card { background: #fff; }
 html[data-sks-design][data-sks-design][data-mode="light"] .sks-sr { background: color-mix(in srgb, var(--p-ac) 12%, #f1efe6); }
+
+/* ================================================ Leben in den Designs (Feedback 21.12.): zweite Farbe und Verzierungen
+   --p-ac2: zweite Farbe, --p-deko: Hintergrund-Verzierung (fest stehend), --p-a: Staerke (hell schwaecher).
+   Alle Verzierungen nur aus Verlaeufen, keine Bilder. */
+html[data-sks-design] { --p-a: 34%; }
+html[data-sks-design][data-mode="light"] { --p-a: 16%; }
+:is(.sks-design-polarlicht, html[data-sks-design="design-polarlicht"]) { --p-ac2: #c58bff;
+  --p-deko: radial-gradient(120% 45% at 15% -5%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 60%),
+    radial-gradient(90% 40% at 85% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 60%),
+    repeating-linear-gradient(100deg, transparent 0 60px, color-mix(in srgb, var(--p-ac) 5%, transparent) 60px 64px); }
+:is(.sks-design-kupfer, html[data-sks-design="design-kupfer"]) { --p-ac2: #f3c27a;
+  --p-deko: linear-gradient(125deg, transparent 30%, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 2), transparent) 45%, transparent 60%),
+    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent) 2px, transparent 3px) 0 0 / 48px 48px,
+    radial-gradient(70% 50% at 100% 100%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%); }
+:is(.sks-design-wald, html[data-sks-design="design-wald"]) { --p-ac2: #f0d676;
+  --p-deko: radial-gradient(60% 35% at 80% -5%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%),
+    conic-gradient(from 150deg at 50% 0%, transparent 0 60deg, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 2.5), transparent) 60deg 0) 0 100% / 70px 90px repeat-x,
+    linear-gradient(0deg, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 2), transparent), transparent 35%); }
+:is(.sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"]) { --p-ac2: #ffe082;
+  --p-deko: radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.6), transparent) 0 26px, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 2), transparent) 27px, transparent 120px),
+    radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 1px, transparent 1.6px) 0 0 / 90px 90px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 2), transparent) 1.2px, transparent 2px) 45px 30px / 140px 140px; }
+:is(.sks-design-winternacht, html[data-sks-design="design-winternacht"]) { --p-ac2: #ff6b6b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 1.5px, transparent 2.2px) 0 0 / 60px 60px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 2), transparent) 1px, transparent 1.8px) 30px 20px / 90px 90px,
+    linear-gradient(0deg, color-mix(in srgb, #fff calc(var(--p-a) / 2), transparent), transparent 18%); }
+:is(.sks-design-tannenzauber, .sks-bx-tanne, html[data-sks-design="design-tannenzauber"], html[data-sks-design="bx-tanne"]) { --p-ac2: #e5534b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.6), transparent) 2px, transparent 3px) 0 0 / 56px 56px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.6), transparent) 2px, transparent 3px) 28px 28px / 56px 56px,
+    radial-gradient(80% 40% at 50% -10%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%); }
+:is(.sks-design-schneegestoeber, .sks-bx-schnee, html[data-sks-design="design-schneegestoeber"], html[data-sks-design="bx-schnee"]) { --p-ac2: #ff6b6b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.4), transparent) 2px, transparent 2.8px) 0 0 / 44px 44px,
+    radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 1.6), transparent) 1.2px, transparent 2px) 22px 14px / 70px 70px,
+    linear-gradient(0deg, color-mix(in srgb, #fff var(--p-a), transparent), transparent 22%); }
+:is(.sks-design-zuckerstange, .sks-bx-zucker, html[data-sks-design="design-zuckerstange"], html[data-sks-design="bx-zucker"]) { --p-ac2: #7fdc9a;
+  --p-deko: repeating-linear-gradient(135deg, color-mix(in srgb, #fff6e6 calc(var(--p-a) / 2.4), transparent) 0 18px, transparent 18px 46px),
+    radial-gradient(60% 40% at 100% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%); }
+
+/* Anwenden: Verzierung im Hintergrund, zweifarbiger Streifen, Ueberschriften und Hauptknoepfe im Verlauf */
+html[data-sks-design][data-sks-design] { --accent2: var(--p-ac2); }
+html[data-sks-design][data-sks-design] body { background: var(--p-deko), var(--bg); background-attachment: fixed; }
+html[data-sks-design][data-sks-design] body::before { height: 5px; background: linear-gradient(90deg, var(--p-ac), var(--p-ac2), var(--p-ac)); box-shadow: 0 2px 12px -2px var(--p-ac2); }
+html[data-sks-design][data-sks-design] :is(h1, h2) { text-decoration-color: var(--p-ac2); }
+html[data-sks-design][data-sks-design] h1 { background: linear-gradient(95deg, var(--text) 0 45%, var(--p-ac) 75%, var(--p-ac2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-sks-design][data-sks-design][data-mode="light"] h1 { background-image: linear-gradient(95deg, var(--text) 0 45%, var(--accent) 75%, color-mix(in srgb, var(--p-ac2) 60%, #000)); }
+html[data-sks-design][data-sks-design] :is(.nav-cta, .btn.primary, .btn-primary, .skk-primary, .skk-in-btn, button.primary) {
+  background-image: linear-gradient(120deg, var(--p-ac), color-mix(in srgb, var(--p-ac) 45%, var(--p-ac2))); border-color: var(--p-ac); }
+html[data-sks-design][data-sks-design] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--p-ac) 50%, var(--p-ac2)); }
+html[data-sks-design][data-sks-design] { scrollbar-color: color-mix(in srgb, var(--p-ac) 60%, var(--p-ac2)) var(--bg); }
+/* Karten bekommen eine zweifarbige Kante oben (gaengige Kartenklassen der Bereiche) */
+html[data-sks-design][data-sks-design] :is(.card, .panel, .tile, .hub-card, .pcard, .game, .kal, .sks-card) {
+  border-image: linear-gradient(90deg, var(--p-ac), var(--p-ac2)) 1 0 0 0 / 2px 0 0 0; }
+/* Vorschau in Shop und Kapsel: Verzierung und zweite Farbe sichtbar */
+.sks-design-pv { background: var(--p-deko, none), var(--p-bg, var(--skk-panel2)); --p-a: 45%; }
+.sks-design-pv::before { background: linear-gradient(90deg, var(--p-ac, transparent), var(--p-ac2, transparent)); height: 6px; }
+.sks-design-pv i { box-shadow: inset 3px 0 0 var(--p-ac2, transparent); }
+/* Kalender und Gruppen: feste Grautoene durch die Farbwelt ersetzen */
+html[data-sks-design][data-sks-design] :is(.grp-login, .grp-tabs) { background: var(--panel); }
+html[data-sks-design][data-sks-design] :is(.grp-login input, .grp-points span) { background: var(--panel2); }
+html[data-sks-design][data-sks-design] :is(.kal:not([data-theme]), .kal-dlg:not([data-theme])) {
+  --k-bg: var(--panel); --k-panel: var(--panel2); --k-panel2: var(--panel3); --k-line: var(--line); --k-text: var(--text); --k-muted: var(--muted); }
