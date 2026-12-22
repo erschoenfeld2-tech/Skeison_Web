@@ -2,7 +2,8 @@
 // SkDesign.set('design-wl-pixel') setzt html[data-sks-design]. Die Wunschlisten-Designs kommen im Original aus
 // wunschliste/themes.css: dafuer bekommt <body> ausserhalb der Wunschliste dasselbe data-theme und die Deko-Ebene (.deco),
 // Schriften, Formen und Farben fuer die Bausteine der anderen Seiten stehen in skons.css (Abschnitt Formen).
-// In der Wunschliste bleibt das dort gewaehlte Design bestehen.
+// In der Wunschliste bleibt das dort gewaehlte Design (auch das fremder Listen) bestehen, dort gibt es nur den Streifen oben;
+// data-sks-voll steht fuer "ganze Seite faerben".
 (function () {
   'use strict';
   if (window.SkDesign) return;
@@ -33,7 +34,7 @@
   }
   function set(k) {
     cur = k && /^(design|bx)-[a-z0-9-]+$/.test(k) ? k : null;
-    if (cur) { de.setAttribute('data-sks-design', cur); if (!INWL) css(); } else de.removeAttribute('data-sks-design');
+    if (cur) { de.setAttribute('data-sks-design', cur); if (!INWL) { css(); de.setAttribute('data-sks-voll', ''); } } else { de.removeAttribute('data-sks-design'); de.removeAttribute('data-sks-voll'); }
     if (document.body) koerper(); else document.addEventListener('DOMContentLoaded', koerper);
   }
   window.SkDesign = { set: set, get: function () { return cur; } };
