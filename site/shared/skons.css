@@ -720,3 +720,7 @@ html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(.fig-nam
 html[data-sks-wl="magazin"][data-sks-wl] body :is(.card, .panel, .grp-login) h1 { font-size: clamp(1.7rem, 4vw, 2.3rem) !important; line-height: 1.15 !important; }
 html[data-sks-wl="herbst"][data-sks-wl][data-mode="dark"] body { --bg: #2c1c12; background-color: #2c1c12; background-image: radial-gradient(60% 40% at 85% 0, rgba(240, 138, 36, .2), transparent 70%); }
 html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background: #3d3d3d; color: #fff; }
+/* Kapsel-Ergebnis: Schriftfarbe folgt dem Design auch direkt nach dem Anlegen, Muster gross genug zum Erkennen */
+.sks-show-card { color: var(--skk-text, #f2f2ee); }
+.sks-show-grid:not(.viele) .sks-sr .sks-design-pv { height: 92px; }
+.sks-show-grid:not(.viele) .sks-sr .sks-design-pv i { top: 20px; height: 26px; }
