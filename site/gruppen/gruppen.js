@@ -19,7 +19,8 @@
   if (window.Kalender && Kalender.ohneDesign) Kalender.ohneDesign(true);
   var metaColor = $('meta[name="theme-color"]');
   function pageTheme() {
-    document.body.removeAttribute('data-theme');
+    // Ausnahme: ein angelegtes Kapsel-Design (shared/skons-design.js) faerbt die ganze Seite
+    if (!document.documentElement.hasAttribute('data-sks-wl')) document.body.removeAttribute('data-theme');
     var c = getComputedStyle(document.body).getPropertyValue('--bg').trim();
     if (metaColor) metaColor.setAttribute('content', /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#0f0f0e');
   }

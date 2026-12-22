@@ -52,8 +52,7 @@
   // Seiten-Design sofort aus dem Zwischenspeicher (kein Aufblitzen), dann vom Server bestaetigt.
   // Ein Bereichs-Design fuer diese Seite hat Vorrang vor dem Seiten-Design.
   function setDesign(klasse) {
-    var de = document.documentElement;
-    if (klasse && /^(design|bx)-[a-z0-9-]+$/.test(klasse)) de.setAttribute('data-sks-design', klasse); else de.removeAttribute('data-sks-design');
+    window.SkDesign.set(klasse);
     store(DESIGN_KEY + (HIER ? '-' + HIER : ''), klasse || null);
   }
   function designAus(eq) {

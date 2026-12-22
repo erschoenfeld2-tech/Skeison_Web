@@ -413,7 +413,8 @@
     if (!document.querySelector('link[href*="shared/skons.css"]')) {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'shared/skons.css'; document.head.appendChild(l);
     }
-    skonsWait = api().then(function () { return loadScript('shared/skons.js', function () { return !!window.SkSkons; }); })
+    skonsWait = api().then(function () { return loadScript('shared/skons-design.js', function () { return !!window.SkDesign; }); })
+      .then(function () { return loadScript('shared/skons.js', function () { return !!window.SkSkons; }); })
       .then(function () { return window.SkSkons; }, function (e) { skonsWait = null; throw e; });
     return skonsWait;
   }
