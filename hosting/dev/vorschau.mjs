@@ -17,7 +17,8 @@ const TYPEN = {
   '.txt': 'text/plain; charset=utf-8', '.ps1': 'text/plain; charset=utf-8', '.zip': 'application/zip',
   '.mrpack': 'application/zip', '.stl': 'model/stl',
 };
-const RELOAD = "<script>/* vorschau */new EventSource('/__vorschau').onmessage=function(){location.reload()};</script>";
+const RELOAD_JS = "new EventSource('/__vorschau').onmessage=function(){location.reload()};";
+const RELOAD = '<script src="/__vorschau.js"></script>';   // als Datei, inline blockiert die Content-Security-Policy der Seiten
 
 // Startet den Server und gibt { url, schliessen } zurueck. Auch vom Rauchtest genutzt (reload: false).
 export function starteServer(ordner, { port = 5500, host = '127.0.0.1', reload = true, leise = false } = {}) {
@@ -33,6 +34,7 @@ export function starteServer(ordner, { port = 5500, host = '127.0.0.1', reload =
   }
   const server = createServer((req, res) => {
     const pfadTeil = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (reload && pfadTeil === '/__vorschau.js') { res.writeHead(200, { 'Content-Type': TYPEN['.js'] }); res.end(RELOAD_JS); return; }
     if (reload && pfadTeil === '/__vorschau') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       res.write(': verbunden\n\n'); hoerer.add(res); req.on('close', () => hoerer.delete(res)); return;

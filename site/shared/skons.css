@@ -592,7 +592,11 @@ html[data-sks-wl][data-sks-wl] body :is(.skk-slot, .skk-dlg, .skk-pill, .skk-app
 html[data-sks-wl][data-sks-wl] body :is(.grp-login, .grp-tabs) { background: var(--card-solid); }
 
 /* ---- Hintergruende nie schwarz: dunkle Fassungen angehoben */
-html[data-sks-wl="gold"][data-sks-wl] body { --bg: #1d1b15; --panel: #262319; --card: linear-gradient(160deg, #2c281c, #211e15); --card-solid: var(--card); background-color: #1d1b15; }
+/* Skeison Games: Karton-Farben aus dem Design ableiten, sonst bleiben im hellen Modus weisse Karten unter heller Schrift */
+html[data-mode="light"][data-sks-wl] body { --stock-a: var(--panel); --stock-b: color-mix(in srgb, var(--panel) 80%, var(--bg)); --stack: color-mix(in srgb, var(--panel) 50%, var(--bg)); --edge: var(--line); }
+/* dunkle Designs im hellen Modus: Ocker-Schrift waere unlesbar, also der Akzent des Designs */
+html[data-mode="light"]:is([data-sks-wl="polarlicht"], [data-sks-wl="pixel"], [data-sks-wl="weihnacht"], [data-sks-wl="herbst"])[data-sks-wl] body { --accent-ink: var(--accent); }
+html[data-sks-wl="gold"][data-sks-wl] body { --stock-a: #2c281c; --stock-b: #211e15; --stack: #1a1811; --edge: #57492a; --accent-ink: var(--accent); --panel2: #302b1e; --panel3: #3b3524; --text: #f3ecd8; --muted: #b9ad8c; --bg: #1d1b15; --panel: #262319; --card: linear-gradient(160deg, #2c281c, #211e15); --card-solid: var(--card); background-color: #1d1b15; }
 html[data-sks-wl="polarlicht"][data-sks-wl] body { --bg: #14213f; --panel: #1c2a52; background-color: #14213f; background-image: linear-gradient(180deg, #121d3a 0, #182a50 55%, #1b3356 100%); }
 html[data-sks-wl="kaufhaus"][data-sks-wl][data-mode="dark"] body { --bg: #1f1f1d; --panel: #282826; --panel2: #32322f; --line: #474743; --card-solid: #282826; }
 html[data-sks-wl="magazin"][data-sks-wl][data-mode="dark"] body { --bg: #211d18; --panel: #2a2620; --panel2: #363029; --card-solid: #2a2620; }
@@ -697,7 +701,7 @@ html[data-sks-design="design-wald"] .deco[data-sks] i { display: block; width: c
 html.fx-still .deco[data-sks] i { animation: none !important; top: calc(var(--y) * 1vh); }
 
 /* ---- Lesbarkeit: Schrift auf Akzentflaechen kommt aus dem Design (die Seiten setzen dort sonst fest Dunkel) */
-html[data-sks-voll][data-sks-design] body :is(.btn:not(.ghost):not(.danger), .links .nav-cta, .gate-tabs button.on, .seg button.on, .grp-tabs button[aria-selected="true"], .demo-badge, .tag:not(.ghost), .gm-tile:hover .gm-go, .hcard.click:hover .go .arr, .skk-in-btn, .skk-primary, .hh-steps li::before) { color: var(--on-accent); }
+html[data-sks-voll][data-sks-design] body :is(.btn:not(.ghost):not(.danger), .links .nav-cta, .gate-tabs button.on, .seg button.on, .grp-tabs button[aria-selected="true"], .demo-badge, .gm-tile:hover .gm-go, .hcard.click:hover .go .arr, .skk-in-btn, .skk-primary, .hh-steps li::before) { color: var(--on-accent); }
 html[data-sks-voll][data-sks-design] body .tag.ghost { color: var(--text); }
 html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .look[data-look]) { --b-bg: var(--px-slot); --bg: var(--px-slot); --line: var(--px-lo); }
 html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .hub-stat, .game, .server) :is(h1, h2, h3) { text-shadow: none; color: var(--px-ink); }

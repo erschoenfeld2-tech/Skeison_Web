@@ -20,7 +20,7 @@
     if (kal && host && main.contains(host)) return;
     leave();
     if (!window.Kalender) { main.innerHTML = '<div class="view"><div class="empty"><span class="em">📅</span><b>Kalender nicht geladen</b>Bitte die Seite neu laden.</div></div>'; return; }
-    main.innerHTML = '<div class="view"><section class="kal-host"><div class="sec-h"><h2>Gruppen-Kalender</h2><span>dieselben Termine wie in der Wunschliste</span></div>' +
+    main.innerHTML = '<div class="view"><section class="kal-host"><div class="sec-h"><h2>Kalender</h2><span>dieselben Termine wie in der Wunschliste</span></div>' +
       '<div id="gkal"></div></section></div>';
     host = main.querySelector('#gkal');
     kal = Kalender.mount(host, { eventActions: actions, geschenkHinweise: false });
@@ -63,7 +63,7 @@
       return;
     }
     if (!groups.length) return;
-    el.innerHTML = '<div class="field" style="margin:14px 0 0"><label for="kalGroup">Im Gruppen-Kalender eintragen</label><select class="inp" id="kalGroup">' +
+    el.innerHTML = '<div class="field" style="margin:14px 0 0"><label for="kalGroup">Im Kalender eintragen</label><select class="inp" id="kalGroup">' +
       '<option value="">Nicht eintragen</option>' + groups.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.emoji + ' ' + g.name) + '</option>'; }).join('') +
       '</select></div><p class="hint" style="margin:6px 0 0">Alle in der Gruppe sehen dann „Spielrunde“ mit dem Tagessieger.</p>';
   }

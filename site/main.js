@@ -17,7 +17,7 @@
       text: 'Räume über einen interaktiven Grundriss buchen und per NFC-Karte am Kartenleser einchecken. Statische Web-App mit Supabase und Row-Level-Security.',
       tags: ['NFC-Check-in', 'Grundriss', 'Supabase', 'Python'] },
     { repo: 'skeison_web', look: 'gm', title: 'Skeison Web', sub: 'Diese Seite', live: false,
-      text: 'Projektübersicht, Wunschliste, Gaming-Profil und Cobblemon Server mit Ranglisten, Whitelist-Bewerbung und Live-Status.',
+      text: 'Projektübersicht, Wunschliste, Gaming-Profil und Cobblemon Server mit Ranglisten im Archiv.',
       tags: ['Vanilla JS', 'GitHub Pages', 'Supabase'] }
   ];
 

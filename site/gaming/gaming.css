@@ -5,6 +5,9 @@
   --bg: var(--gp-grund); --panel: var(--gp-karte); --panel2: var(--gp-hoch); --line: var(--gp-linie); --text: #ecebe6; --muted: #a09e96; --shadow: rgba(0,0,0,.5); }
 /* Hintergrund-Schimmer oben (fx.css) ohne Blau, passend zum Grau */
 html:not([data-mode="light"]) .fx-bg i:nth-child(1) { --c: rgba(236, 235, 230, .05); }
+/* Helle Grundfarben der Hauptseite (home.css) statt des blaeulichen Tons aus main.css; gelbe Schrift als Ocker */
+html[data-mode="light"] { --bg: #f5f4f0; --panel: #ffffff; --panel2: #eeede8; --line: #d9d7cf; --text: #151513; --muted: #5d5c56; --accent: #f2bd00; --accent2: #2a2a27; --on-pink: #151513; --ok: #13804a; --bad: #c62f2f; --shadow: rgba(0,0,0,.12); }
+html[data-mode="light"] :is(.me h1 em, .gate-card h2 em, a.team-game:hover b, .gdlg-status:is(.saving, .pending), .eyebrow, .face-ctrl, .go, .crumbs a:hover, .ged-eyebrow, .ged-group) { color: #7a5c00; }
 html[data-mode="light"] { --fn: #7a32d6; --steam: #1b78b8; --mc: #3f7a1d; --val: #e02f40; --sat: #c96a1c; }
 .crumbs { margin: 4px 0 14px; font-size: .88rem; color: var(--muted); display: flex; gap: 8px; } .crumbs a { color: var(--muted); text-decoration: none; } .crumbs a:hover { color: var(--text); }
 

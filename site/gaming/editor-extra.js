@@ -3,7 +3,7 @@
 //                sieht, Weg zu Freunde & Bekannte und Kreise
 //   reiter       "Buehne & Reihenfolge": Reihenfolge und Sichtbarkeit der Reiter, Statistik-Kacheln, eigene Reiter (Spiele aus
 //                Launchern, Steam-Spiele) mit eigenen Zahlen und Errungenschaften
-//   account      Skeison Account: Name, Avatar, Farbe, Passwort (gilt auch fuer die Wunschliste)
+//   account      Skeison-Konto: Name, Avatar, Farbe, Passwort (gilt auch fuer die Wunschliste)
 (function () {
   'use strict';
   var E = window.Editor._, $ = E.$, $$ = E.$$, esc = E.esc, toast = E.toast, busy = E.busy, errText = E.errText;
@@ -35,7 +35,7 @@
     var S = st(), pub = S.p.public || { enabled: false, tagline: '' }, aud = E.audience();
     body.innerHTML =
       '<form class="gform ecard" id="fPub" novalidate data-auto><h3>Öffentliches Profil</h3>' +
-      '<p class="muted">Ein eigenes, abgespecktes Profil für alle mit Skeison Account, die selbst ein öffentliches Profil haben. Nur sie sehen dich in der <b>Ausstellung</b>, und du siehst nur dann die Ausstellung. Dein Freundes-Profil bleibt davon unberührt.</p>' +
+      '<p class="muted">Ein eigenes, abgespecktes Profil für alle mit Skeison-Konto, die selbst ein öffentliches Profil haben. Nur sie sehen dich in der <b>Ausstellung</b>, und du siehst nur dann die Ausstellung. Dein Freundes-Profil bleibt davon unberührt.</p>' +
       '<label class="pick"><input type="checkbox" name="enabled"' + (pub.enabled ? ' checked' : '') + '><span>Öffentliches Profil zeigen</span></label>' +
       '<label class="pick"><input type="checkbox" name="hub"' + (pub.enabled ? '' : ' disabled') + '><span>Im Hub zeigen <small class="muted">auf <a href="../hub/" target="_blank" rel="noopener">skeison.de/hub</a>, auch für Besucher ohne Anmeldung: Name, Emoji, Spruch, Kontoarten, Lieblingsspiele und Stunden, soweit hier öffentlich</small></span></label>' +
       '<label>Spruch im öffentlichen Profil<input name="tagline" maxlength="120" value="' + esc(pub.tagline) + '" placeholder="z. B. Suche Leute für Ranked am Abend"></label>' +
@@ -447,7 +447,7 @@
     paintList();
   }
 
-  // ---------------------------------------------------------------- Skeison Account
+  // ---------------------------------------------------------------- Skeison-Konto
   // wl_profiles: angemeldete Nutzer duerfen nicht alle Spalten lesen (code ist verborgen, wunschliste_hide_codes.sql). Ein PATCH
   // mit return=representation liest sonst alle Spalten und scheitert mit "permission denied for table wl_profiles".
   var ME_SEL = '&select=id';
@@ -458,7 +458,7 @@
       '<p class="muted small">Ein eigenes Bild statt des Emojis: Es wird quadratisch aus der Mitte zugeschnitten und auf 256 × 256 Pixel verkleinert. Es erscheint oben rechts, in der Profilauswahl und bei deinen Freunden.</p>' +
       '<div class="dlg-actions start"><label class="btn small file-btn">Bild wählen<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>' +
       '<button type="button" class="btn ghost small" data-rmpic' + (o.avatar_url ? '' : ' hidden') + '>Entfernen</button></div></div></div><p class="msg" hidden></p></section>' +
-      '<form class="gform ecard" id="fAcc" novalidate><h3>Skeison Account</h3><p class="muted">Gilt für alle Skeison-Seiten (Gaming-Profil und Wunschliste). Geburtstag, Größen und „Über mich“ pflegst du im <a href="../wunschliste/?seite=profil">Profil der Wunschliste</a>.</p>' +
+      '<form class="gform ecard" id="fAcc" novalidate><h3>Skeison-Konto</h3><p class="muted">Gilt für alle Skeison-Seiten (Gaming-Profil und Wunschliste). Geburtstag, Größen und „Über mich“ pflegst du im <a href="../wunschliste/?seite=profil">Profil der Wunschliste</a>.</p>' +
       '<div class="row2"><label>Name<input name="name" maxlength="24" required value="' + esc(o.name) + '"></label><label>Avatar (Emoji)<input name="avatar" maxlength="8" value="' + esc(o.avatar) + '"></label></div>' +
       '<fieldset class="colors"><legend>Farbe</legend>' + COLORS.concat(COLORS.indexOf(o.color) < 0 && o.color ? [o.color] : []).map(function (c) {
         return '<label class="color-dot" style="--c:' + c + '"><input type="radio" name="color" value="' + c + '"' + (c === o.color ? ' checked' : '') + '><span aria-label="' + c + '"></span></label>'; }).join('') + '</fieldset>' +

@@ -10,6 +10,8 @@
   var WL = ['polarlicht', 'geschenkpapier', 'pixel', 'kaufhaus', 'magazin', 'weihnacht', 'ostern', 'herbst', 'winter', 'gold', 'sommer', 'barbie'];
   var de = document.documentElement, src = (document.currentScript || {}).src || '';
   var ROOT = src.replace(/shared\/skons-design\.js.*$/, ''), INWL = /\/wunschliste\//.test(location.pathname), cur = null;
+  // Malochcraft hat ein eigenes Gesicht (Logo, Kacheln, Karte) und bleibt vorerst ohne Seiten-Design
+  var OHNE = /\/malocha-craft\//.test(location.pathname);
   // Das Kapsel-Polarlicht ist dasselbe Motiv wie das der Wunschliste
   function thema(k) {
     var m = /^design-(?:wl-)?([a-z]+)$/.exec(k || '');
@@ -33,7 +35,7 @@
     } else if (!cur && d) d.remove();
   }
   function set(k) {
-    cur = k && /^(design|bx)-[a-z0-9-]+$/.test(k) ? k : null;
+    cur = !OHNE && k && /^(design|bx)-[a-z0-9-]+$/.test(k) ? k : null;
     if (cur) { de.setAttribute('data-sks-design', cur); if (!INWL) { css(); de.setAttribute('data-sks-voll', ''); } } else { de.removeAttribute('data-sks-design'); de.removeAttribute('data-sks-voll'); }
     if (document.body) koerper(); else document.addEventListener('DOMContentLoaded', koerper);
   }

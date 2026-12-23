@@ -1,4 +1,4 @@
-// Gaming-Profile mit dem Skeison Account (gleiche Anmeldung wie die Wunschliste, Sitzung aus wunschliste/api.js).
+// Gaming-Profile mit dem Skeison-Konto (gleiche Anmeldung wie die Wunschliste, Sitzung aus wunschliste/api.js).
 // Ohne Anmeldung: Anmelden/Registrieren, Beispiel-Buehne (Gaming.demo) und Karte zum Cobblemon Server; ein geteilter Link
 // (?profil=<token>) zeigt eine Vorschau (gp_preview). Angemeldet: Profile waehlen (?u=<id>; Freunde, Bekannte und aus der
 // Ausstellung auch oeffentliche Profile), gp_view laden (liefert nur, was ich sehen darf), zeichnen (Gaming.render) und die

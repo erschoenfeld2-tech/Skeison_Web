@@ -323,7 +323,7 @@
       '<form id="startForm" novalidate><div class="field" style="margin:0"><label for="place">Ort (optional)</label>' +
       '<input class="inp" id="place" maxlength="60" placeholder="z. B. Bar, bei Ben" autocomplete="off"></div>' +
       '<button class="btn big" type="submit">Treffen starten</button></form></div>' +
-      '<div class="deco" aria-hidden="true"><div><span>🃏</span><span>🏆</span></div></div></section>' +
+      '<div class="start-bild" aria-hidden="true"><div><span>🃏</span><span>🏆</span></div></div></section>' +
       (open ? '<section><div class="sec-h"><h2>Läuft gerade</h2><span>' + st.open.length + '</span></div><div class="list">' + open + '</div></section>' : '') +
       '<section><div class="sec-h"><h2>Letzte Treffen</h2><span>' + st.recent.length + '</span></div>' +
       (recent ? '<div class="list">' + recent + '</div>' : '<div class="empty"><span class="em">🎴</span><b>Noch keine Treffen</b>Nach dem ersten Abend stehen hier die Tagessieger.</div>') +

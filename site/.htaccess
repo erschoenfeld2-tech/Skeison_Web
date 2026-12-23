@@ -1,5 +1,6 @@
 # Hetzner Webhosting (skeison.de). GitHub Pages beachtet diese Datei nicht.
 Options -Indexes
+ErrorDocument 404 /404.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -14,12 +15,17 @@ Options -Indexes
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
+  # Browser merken sich ein halbes Jahr, dass es die Seite nur ueber https gibt
+  Header always set Strict-Transport-Security "max-age=15552000"
+  # Fremde Seiten duerfen skeison.de nicht einbetten (die Weltkarte liegt auf derselben Adresse)
+  Header set Content-Security-Policy "frame-ancestors 'self'"
   <FilesMatch "\.(html|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  # Zwischenspeichern: CSS/JS ohne Versionsnummer 1 Stunde, Schriften und Bilder 1 Woche
+  # Zwischenspeichern: CSS/JS ohne Versionsnummer (von Skripten nachgeladen) immer nachfragen, sonst mischt sich
+  # nach einem Update Altes mit Neuem; Schriften und Bilder 1 Woche
   <FilesMatch "\.(css|js)$">
-    Header set Cache-Control "public, max-age=3600"
+    Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.(woff2|png|jpe?g|webp|gif|svg|ico)$">
     Header set Cache-Control "public, max-age=604800"

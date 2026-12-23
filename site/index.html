@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zf6Gx6bnieC1Ph1PL213i/W0spHBhzSwD9dy1/VCYj8='; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co https://lkxfxsadfxrxpsxnsqnb.supabase.co https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Skeison · Projekte und Seiten</title>
-<meta name="description" content="Projekte und Seiten von Skeison: Wunschliste, 3D-Druck, Raumbuchungssystem (Hausmesse am 24.11., Stand 23), Kurslot und weitere GitHub-Projekte.">
+<meta name="description" content="Skeison: Wunschliste, Kalender, Haushaltsmanager, Skeison Games, Gaming-Profil und 3D-Druck, dazu Projekte wie Raumbuchung und Kurslot.">
 <meta name="theme-color" content="#0f0f0e">
 <meta property="og:title" content="Skeison · Projekte und Seiten">
-<meta property="og:description" content="Wunschliste, Raumbuchungssystem auf der Hausmesse (Stand 23), Kurslot und weitere Projekte.">
+<meta property="og:description" content="Wunschliste, Kalender, Haushaltsmanager, Skeison Games, Gaming-Profil und 3D-Druck an einem Ort.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -41,6 +42,8 @@
   <p class="eyebrow">Projekte · Tools · Seiten</p>
   <h1>Skeison</h1>
   <p class="lead">Web-Apps, Tools und Server an einem Ort: von der Raumbuchung mit NFC-Check-in über Kursanalysen bis zur Wunschliste für Freunde und Familie.</p>
+  <!-- Direkt in die Apps (die Kacheln unten erklaeren sie) -->
+  <nav class="app-row" aria-label="Apps öffnen"><a href="wunschliste/"><span aria-hidden="true">🎁</span>Wunschliste</a><a href="gruppen/"><span aria-hidden="true">📅</span>Kalender</a><a href="haushalt/"><span aria-hidden="true">🏠</span>Haushalt</a><a href="games/"><span aria-hidden="true">🃏</span>Games</a><a href="gaming/"><span aria-hidden="true">🎮</span>Gaming</a><a href="3d/"><span aria-hidden="true">🧊</span>3D-Druck</a></nav>
 </header>
 
 <!-- Aufbau (home-grid.css): Reihe A Wunschliste | Kalender, Reihe B Gaming + Minecraft, Reihe C 3D-Druck | Haushalt, unten Projekte.
@@ -300,7 +303,7 @@
     <figure class="hh-fig"><img src="assets/home/haushalt-aufgabe.webp" alt="Aufgabe bearbeiten: Symbol, Bereich, Rhythmus und Intensität" width="560" height="1101" loading="lazy"><figcaption>Aufgabe bearbeiten: Symbol, Rhythmus, Intensität</figcaption></figure>
   </div>
   <div class="pop-foot">
-    <p class="muted">Im Browser und als Android-App. Gerätetimer für Spül- und Waschmaschine folgt.</p>
+    <p class="muted">Im Browser und als Android-App, mit Gerätetimer für Spül- und Waschmaschine.</p>
     <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
   </div>
 </dialog>
@@ -308,10 +311,10 @@
   <div class="pop-head"><p class="eyebrow" id="shotCap"></p><button class="pop-x" type="button" data-close aria-label="Schließen">×</button></div>
   <img id="shotImg" alt="">
 </dialog>
+<script src="shared/zurueck.js"></script>
 <script src="assets/fx.js"></script>
 <script src="main.js"></script>
 <script src="home-kalender.js"></script>
-<script src="shared/zurueck.js"></script>
 <script src="shared/konto.js"></script>
 <script src="shared/feedback.js"></script>
 </body>

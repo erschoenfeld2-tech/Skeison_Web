@@ -28,6 +28,11 @@ button { font: inherit; color: inherit; }
 .kopf { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .kopf-in { display: flex; align-items: center; gap: 16px; min-height: 60px; }
 .marke { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+/* Weg zurueck zur Hauptseite, schmal nur der Pfeil */
+.heim { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 36px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .85rem; font-weight: 600; text-decoration: none; }
+.heim:hover { color: var(--text); border-color: var(--accent); }
+@media (max-width: 1180px) { .heim-t { display: none; } }
+@media (max-width: 480px) { .heim { min-width: 34px; padding: 5px 8px; } .kopf-in { gap: 8px; } .marke { min-width: 0; } .marke .m4 { display: none; } }
 .m4 { flex: none; display: block; width: 38px; height: 38px; }
 .konto-knopf { flex: none; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: .9rem; font-weight: 600; }
 .konto-knopf:hover { border-color: var(--accent); }

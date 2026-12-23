@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob: https://pumdupjmmvimlxqvuymg.supabase.co; media-src 'self' blob:; connect-src https://pumdupjmmvimlxqvuymg.supabase.co https://api.tcgdex.net https://api.scryfall.com https://db.ygoprodeck.com https://assets.tcgdex.net https://cards.scryfall.io 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Skeison Games</title>
 <meta name="description" content="Skeison Games: Kartenspiel-Tracker für Spieleabende. Ein Tipp auf den Rundensieger, am Ende der Tagessieger mit Podium.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0f0f0e">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,7 +30,7 @@
       <button type="button" data-v="runde" class="on" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.2" y="5.5" width="10" height="14" rx="2" transform="rotate(-11 8.2 12.5)"/><rect x="10.6" y="4.4" width="10" height="14" rx="2" transform="rotate(9 15.6 11.4)"/><path d="M15.6 8.9l1.6 2.4-1.6 2.4-1.6-2.4z"/></svg></span>Runde</button>
       <button type="button" data-v="statistik"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><rect x="5" y="12" width="3.6" height="5.5" rx="1"/><rect x="10.2" y="5.5" width="3.6" height="12" rx="1"/><rect x="15.4" y="9" width="3.6" height="8.5" rx="1"/></svg></span>Statistik</button>
       <button type="button" data-v="sammlung"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="17" rx="2.2"/><path d="M4 7v12.3A1.7 1.7 0 0 0 5.7 21H15"/><path d="M13.5 8.3l2.3 3.2-2.3 3.2-2.3-3.2z"/></svg></span>Sammlung</button>
-      <button type="button" data-v="hub"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><circle cx="5.2" cy="17.3" r="2.6"/><circle cx="18.8" cy="17.3" r="2.6"/><path d="M10.2 9.8 6.6 15M13.8 9.8l3.6 5.2M7.9 17.3h8.2"/></svg></span>Hub</button>
+      <button type="button" data-v="hub"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><circle cx="5.2" cy="17.3" r="2.6"/><circle cx="18.8" cy="17.3" r="2.6"/><path d="M10.2 9.8 6.6 15M13.8 9.8l3.6 5.2M7.9 17.3h8.2"/></svg></span>Leute</button>
     </nav>
     <button class="sync" id="sync" type="button" hidden title="Speicherstand"><i></i><span id="syncText">gespeichert</span></button>
     <button class="me-btn" id="meBtn" type="button" hidden aria-label="Konto"></button>
@@ -49,6 +49,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastBtn" hidden>Rückgängig</button></div>
 
+<script src="../shared/zurueck.js"></script>
 <script src="../wunschliste/api.js"></script>
 <script src="../shared/meine-leute.js"></script>
 <script src="../wunschliste/qrcode.js"></script>
@@ -57,7 +58,6 @@
 <script src="../shared/kalender.js"></script>
 <script src="kalhub.js"></script>
 <script src="games.js"></script>
-<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

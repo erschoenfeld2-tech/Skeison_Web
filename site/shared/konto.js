@@ -23,7 +23,7 @@
   var PATH = location.pathname.indexOf(REL) === 0 ? location.pathname.slice(REL.length) : location.pathname.replace(/^\//, '');
   var AREA_KEY = (PATH.split('/')[0] || '').toLowerCase();
   var AREAS = { '': 'Hauptseite', 'index.html': 'Hauptseite', wunschliste: 'Wunschliste', haushalt: 'Haushalt', games: 'Skeison Games', gaming: 'Gaming',
-    gruppen: 'Gruppen-Kalender', hub: 'Hub', '3d': '3D-Druck', cobblemon: 'Cobblemon', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+    gruppen: 'Kalender', hub: 'Hub', '3d': '3D-Druck', cobblemon: 'Cobblemon', impressum: 'Impressum', datenschutz: 'Datenschutz' };
   var AREA = AREAS[AREA_KEY] || AREA_KEY;
 
   var APPS = [
@@ -246,9 +246,9 @@
           row('💬', 'Hilfe im Discord', '', 'href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener"') +
           '</div></div>' +
         '<div class="skk-sec skk-admin" id="skkAdmin"' + (mine && extra.admin ? '' : ' hidden') + '><p class="skk-label">Admin</p><div class="skk-list">' +
-          row('🛠', 'Admin-Panel', 'Konten, Passwort-Reset, Feedback', 'data-skk="admin"') + '</div></div>' +
+          row('🛠', 'Admin-Panel', 'Konten, Feedback, 3D-Druck-Freigaben', 'data-skk="admin"') + '</div></div>' +
         '<nav class="skk-areas" aria-label="Deine Bereiche">' + [['wunschliste/', '🎁', 'Wunschliste'], ['haushalt/', '🏠', 'Haushalt'], ['games/', '🃏', 'Games'],
-          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Gruppen']].map(function (a) {
+          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Kalender']].map(function (a) {
           var on = a[0] === AREA_KEY + '/';
           return '<a href="' + ROOT + a[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + a[1] + '</span>' + a[2] + '</a>';
         }).join('') + '</nav>' +
@@ -298,7 +298,7 @@
   }
   function loginDialog(after) {
     open({ eyebrow: 'Ein Konto für alles', title: 'Anmelden', cls: 'skk-login',
-      body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Gruppen.</small></span></p>' +
+      body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Kalender.</small></span></p>' +
         '<form class="skk-form" novalidate><label>E-Mail<input name="email" type="email" autocomplete="username" required autofocus></label>' +
         '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
         '<p class="skk-msg" role="status"></p><button class="skk-btn skk-primary skk-wide" type="submit">Anmelden</button></form>' +

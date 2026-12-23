@@ -256,12 +256,30 @@
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   async function admin(opt) {
     loading('Admin-Panel');
-    var users, fb;
+    var users, fb, druck;   // druck: 3D-Freigaben (supabase/12_p3d_freigabe.sql), null solange die Funktion fehlt
     try {
-      var r = await Promise.all([Api.rpc('wl_admin_users'), Api.get('wl_feedback', 'order=created_at.desc&limit=200').catch(function () { return []; })]);
-      users = r[0] || []; fb = r[1] || [];
+      var r = await Promise.all([Api.rpc('wl_admin_users'), Api.get('wl_feedback', 'order=created_at.desc&limit=200').catch(function () { return []; }),
+        Api.rpc('p3d_freigaben_liste').catch(function () { return null; })]);
+      users = r[0] || []; fb = r[1] || []; druck = Array.isArray(r[2]) ? r[2] : null;
     } catch (e) { return dlg('Admin-Panel', '<p class="skk-msg bad">' + esc(errText(e)) + '</p>'); }
-    var tab = opt.tab || 'konten', q = '';
+    var tab = { feedback: 1, druck: druck }[opt.tab] ? opt.tab : 'konten', q = '';
+    var DRUCK_ST = { offen: 'wartet', frei: 'freigegeben', abgelehnt: 'nicht freigegeben' };
+    function drow(x) {
+      return '<li data-druck="' + esc(x.user_id) + '">' + K.avatar(x) + '<span class="skk-rt"><b>' + esc(x.name) + (x.code ? '#' + esc(x.code) : '') +
+        '<span class="skk-tag' + (x.status === 'offen' ? ' warn' : '') + '">' + DRUCK_ST[x.status] + '</span></b>' +
+        '<small>' + (x.nachricht ? '„' + esc(x.nachricht) + '“' : 'ohne Nachricht') + ' · ' + when(x.angefragt_am) + (+x.auftraege ? ' · ' + plural(+x.auftraege, 'Auftrag', 'Aufträge') : '') + '</small></span>' +
+        '<span class="skk-act">' + (x.status === 'frei' ? '' : '<button type="button" class="skk-btn skk-small skk-primary" data-frei="1">Freigeben</button>') +
+        (x.status === 'abgelehnt' ? '' : '<button type="button" class="skk-btn skk-small" data-frei="0">' + (x.status === 'frei' ? 'Entziehen' : 'Ablehnen') + '</button>') + '</span></li>';
+    }
+    function druckHtml() {
+      var drin = {}; druck.forEach(function (x) { drin[x.user_id] = 1; });
+      var rest = users.filter(function (u) { return !drin[u.id] && !u.is_admin; });
+      return '<p class="skk-fine">Nur freigegebene Konten können beim 3D-Druck etwas anfragen. Admins dürfen immer.</p>' +
+        (druck.length ? '<ul class="skk-users">' + druck.map(drow).join('') + '</ul>' : '<p class="skk-lead">Noch keine Anfragen.</p>') +
+        (rest.length ? '<div class="skk-fb"><div class="skk-fb-edit skk-druck"><select id="skkDruckWer" aria-label="Konto ohne Anfrage freigeben"><option value="">Konto direkt freigeben …</option>' +
+          rest.map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>'; }).join('') + '</select>' +
+          '<button type="button" class="skk-btn skk-small" data-frei="neu">Freigeben</button></div></div>' : '');
+    }
     var fbOpen = function () { return fb.filter(function (x) { return x.status === 'neu'; }).length; };
     function sum(k) { return users.reduce(function (s, u) { return s + Number(u[k] || 0); }, 0); }
     function urow(u) {
@@ -285,15 +303,18 @@
         '<button type="button" class="skk-btn skk-small" data-fbset="abgelehnt"' + (x.status === 'abgelehnt' ? ' disabled' : '') + '>🚫 Ablehnen</button></div>' + fbDelHint(x) + '</div></li>';
     }
     function paint() {
+      var dn = (druck || []).filter(function (x) { return x.status === 'offen'; }).length;
       var n = fbOpen(), list = users.filter(function (u) { return !q || (u.name + '#' + u.code + ' ' + u.email).toLowerCase().indexOf(q) >= 0; });
       var b = dlg('Admin-Panel',
         '<div class="skk-tabs" role="tablist"><button type="button" data-tab="konten"' + (tab === 'konten' ? ' class="on"' : '') + '>Konten ' + users.length + '</button>' +
-        '<button type="button" data-tab="feedback"' + (tab === 'feedback' ? ' class="on"' : '') + '>Feedback' + (n ? '<em>' + n + ' neu</em>' : '') + '</button></div>' +
+        '<button type="button" data-tab="feedback"' + (tab === 'feedback' ? ' class="on"' : '') + '>Feedback' + (n ? '<em>' + n + ' neu</em>' : '') + '</button>' +
+        (druck ? '<button type="button" data-tab="druck"' + (tab === 'druck' ? ' class="on"' : '') + '>3D-Druck' + (dn ? '<em>' + dn + ' neu</em>' : '') + '</button>' : '') + '</div>' +
         (tab === 'konten'
           ? '<div class="skk-stats">' + [[users.length, 'Konten'], [sum('lists'), 'Listen'], [sum('items'), 'Wünsche'], [sum('reservations'), 'Reserviert']].map(function (t) {
               return '<div><b>' + t[0] + '</b><span>' + t[1] + '</span></div>'; }).join('') + '</div>' +
             '<input type="search" class="skk-search" placeholder="Name, Code oder E-Mail …" aria-label="Konten suchen" value="' + esc(q) + '">' +
             '<ul class="skk-users">' + (list.length ? list.map(urow).join('') : '<li class="skk-fine">Keine Treffer.</li>') + '</ul>'
+          : tab === 'druck' ? druckHtml()
           : (fb.length ? '<ul class="skk-users">' + fb.map(fbrow).join('') + '</ul>' : '<p class="skk-lead">Noch kein Feedback eingegangen.</p>')) +
         '<p class="skk-fine"><a href="../wunschliste/?seite=termine">📅 Aktions- und Erinnerungstermine pflegen</a></p>' +
         '<p class="skk-fine">Passwort-Reset: Die Person bekommt ein Einmal-Passwort und legt beim nächsten Anmelden ein eigenes fest.</p>',
@@ -302,6 +323,16 @@
           if (s) { s.addEventListener('input', function () { q = s.value.trim().toLowerCase(); var pos = s.selectionStart; paint(); var ns = $('.skk-search'); if (ns) { ns.focus(); try { ns.setSelectionRange(pos, pos); } catch (e) {} } }); }
           bd.addEventListener('click', async function (e) {
             var t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; return paint(); }
+            var fr = e.target.closest('[data-frei]');
+            if (fr) {   // 3D-Druck freigeben oder ablehnen
+              var dli = fr.closest('[data-druck]'), wer = dli ? dli.dataset.druck : $('#skkDruckWer', bd).value, ja = fr.dataset.frei !== '0';
+              if (!wer) return;
+              try {
+                await busy(fr, function () { return Api.rpc('p3d_freigabe_setzen', { p_user: wer, p_frei: ja }); });
+                druck = await Api.rpc('p3d_freigaben_liste'); K.toast(ja ? 'Freigegeben' : 'Nicht freigegeben'); paint();
+              } catch (err) { K.toast(errText(err)); }
+              return;
+            }
             var fi = e.target.closest('[data-fid]'), x = fi && fb.filter(function (y) { return y.id === fi.dataset.fid; })[0];
             var qb = x && e.target.closest('[data-fbset]');
             if (qb) {   // Schnellknoepfe Bearbeitet/Geplant/Ablehnen (Antwort aus dem Feld wird mitgeschickt)

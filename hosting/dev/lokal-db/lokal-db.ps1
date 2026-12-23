@@ -53,13 +53,11 @@ if ($RueckwegTesten) {
 }
 
 if (-not $NurTests) {
-  # Reihenfolge wie im Haupt-README (Wunschliste, Ergaenzungen, Gaming, 3D-Druck, zuletzt Freunde/Bekannte v2)
-  $reihe = @('whitelist', 'wunschliste', 'wunschliste_sharing', 'wunschliste_profile_suggestions', 'wunschliste_fixes',
-    'wunschliste_friend_links', 'wunschliste_hide_codes', 'wunschliste_hidden_lists', 'wunschliste_linked_items',
-    'wunschliste_clone_prio_feedback', 'wunschliste_deals', 'gaming', 'gaming_ausbau', 'gaming_spotify', 'gaming_launcher',
-    'gaming_profilbild', 'druck3d', 'druck3d_server', 'druck3d_settings', 'druck3d_host', 'wunschliste_steam', 'hub', 'haushalt', 'gruppen_kalender', 'spiele', 'spiele_statistik', 'spiele_sammlung', 'spiele_kalender')
-  $fehlt = Get-ChildItem "$repo\supabase\*.sql" | % BaseName | ? { $_ -notin $reihe -and $_ -notin 'freunde_bekannte_v2', 'freunde_bekannte_v2_rueckweg' }
-  if ($fehlt) { throw "Nicht in der Reihenfolge: $($fehlt -join ', ') (lokal-db.ps1 ergaenzen)" }
+  # Reihenfolge aus supabase/reihenfolge.txt; die alten Testdaten kommen direkt vor freunde_bekannte_v2 (-OhneV2: dort Schluss)
+  $reihe = @([IO.File]::ReadAllLines("$repo\supabase\reihenfolge.txt") | % { $_.Trim() } | ? { $_ -and $_ -notlike '#*' })
+  $namen = $reihe -replace '^einmal:', ''
+  $fehlt = Get-ChildItem "$repo\supabase\*.sql" | % BaseName | ? { $_ -notin $namen -and $_ -notlike '*rueckweg*' }
+  if ($fehlt) { throw "Nicht in der Reihenfolge: $($fehlt -join ', ') (supabase\reihenfolge.txt ergaenzen)" }
 
   $mig = "$repo\supabase\migrations"
   if (Test-Path $mig) { Remove-Item $mig -Recurse -Force }
@@ -71,9 +69,10 @@ if (-not $NurTests) {
     $ziel = Join-Path $mig ('{0:D14}_{1}.sql' -f (20260101000000 + $script:n), $name)
     [IO.File]::WriteAllText($ziel, [IO.File]::ReadAllText($quelle, [Text.Encoding]::UTF8), $utf8)
   }
-  foreach ($r in $reihe) { Add-Mig "$repo\supabase\$r.sql" $r }
-  Add-Mig "$PSScriptRoot\testdaten.sql" 'testdaten_alt'
-  if (-not $OhneV2) { Add-Mig "$repo\supabase\freunde_bekannte_v2.sql" 'freunde_bekannte_v2' }
+  foreach ($r in $reihe) {
+    if ($r -eq 'freunde_bekannte_v2') { Add-Mig "$PSScriptRoot\testdaten.sql" 'testdaten_alt'; if ($OhneV2) { break } }
+    if ($r -notlike 'einmal:*') { Add-Mig "$repo\supabase\$r.sql" $r }
+  }
   Write-Host "$n Migrationen erzeugt."
 
   # Stack starten (erstes Mal: Images laden, dauert) und alles frisch einspielen

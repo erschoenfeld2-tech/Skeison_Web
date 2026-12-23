@@ -37,6 +37,8 @@ body.is-preview #landing { display: none !important; }
   color: var(--muted); font-size: .85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .home-btn:hover { color: var(--text); border-color: var(--accent); }
 @media (max-width: 420px) { .home-btn { padding: 6px 10px; } .home-btn .hb-t { font-size: 0; } .home-btn .hb-t::after { content: "skeison.de"; font-size: .8rem; } }
+/* Fold zugeklappt (344 px) und kleiner: nur der Pfeil, sonst schiebt der Knopf das Menue aus dem Bild */
+@media (max-width: 374px) { .home-btn { padding: 6px 12px; } .home-btn .hb-t { display: none; } }
 .me-link { display: inline-flex !important; align-items: center; gap: 8px; }
 .badge { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 4px; border-radius: 10px; font-size: .72rem; color: #fff; background: var(--bad); }
 

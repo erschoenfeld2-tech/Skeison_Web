@@ -442,20 +442,24 @@ textarea.inp { min-height: 74px; resize: vertical; }
 .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .cols > *, .grid2 > * { min-width: 0; }
 @media (max-width: 860px) { .cols, .grid2 { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 700px) {
+/* Reiter unten wie in einer App: am Handy und auf schmalen Tablets/Foldables (dort passte die Kopfzeile nicht) */
+@media (max-width: 1000px) {
   :root { --tabbar: 66px; }
   /* Ohne Unschaerfe am Kopf: backdrop-filter macht ihn sonst zum Bezugsrahmen der festen Reiterleiste (WebView) */
   .top { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
-  .top-in { min-height: 58px; gap: 8px; }
-  .brand span, .brand small { display: none; }
-  .hh-switch { max-width: none; flex: 1; min-width: 0; }
-  /* Reiter unten wie in einer App */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 4px; border-radius: 18px 18px 0 0;
     border-width: 1px 0 0; border-top-color: var(--gold-line); background: color-mix(in srgb, var(--panel) 96%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .tabs button { flex: 1; flex-direction: column; gap: 1px; min-height: 52px; padding: 4px; font-size: .74rem; }
   .tabs .ti { font-size: 1.25rem; }
   .tabs .badge { position: absolute; margin: -2px 0 0 26px; }
   .tabs button { position: relative; }
+  .top-in .me-btn, .top-in .skk-slot { margin-left: auto; }
+
+@media (min-width: 701px) and (max-width: 1000px) { .tabs .badge { margin-left: 34px; } }
+@media (max-width: 700px) {
+  .top-in { min-height: 58px; gap: 8px; }
+  .brand span, .brand small { display: none; }
+  .hh-switch { max-width: none; flex: 1; min-width: 0; }
   main { padding-top: 16px; }
   .hello { grid-template-columns: 1fr; padding: 18px; }
   .hello .ring { position: absolute; right: 16px; top: 16px; width: 76px; height: 76px; }
