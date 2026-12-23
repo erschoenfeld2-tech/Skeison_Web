@@ -17,6 +17,18 @@ html[data-mode="light"] .sks-pill b { color: #7a5c00; }
   box-shadow: 0 0 0 2px var(--skk-panel); }
 @media (max-width: 760px) { .sks-pill { padding: 0 10px; } .sks-pill .sks-fire { display: none; } }
 
+/* Handy-App: Meldung ueber der unteren Leiste, Punkt am Profil-Symbol, solange etwas wartet */
+html[data-sks-app] .skk-toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+html[data-sks-wartet] :is(.me-btn, #tabbar [data-tab="profil"]) { position: relative; }
+html[data-sks-wartet] :is(.me-btn, #tabbar [data-tab="profil"], .skk-row[data-skk="skons"] .skk-ic)::after { content: ""; position: absolute; top: 4px; right: 4px;
+  width: 10px; height: 10px; border-radius: 50%; background: #ffcb05; box-shadow: 0 0 0 2px #14130f; }
+html[data-sks-wartet] #tabbar [data-tab="profil"]::after { right: auto; left: calc(50% + 8px); }
+html[data-sks-wartet] .skk-row[data-skk="skons"] .skk-ic { position: relative; }
+html[data-sks-wartet] .skk-row[data-skk="skons"] .skk-ic::after { top: -2px; right: -2px; }
+/* Handy-App: offenes Geschenk im Reiter Heute */
+.sks-geschenk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.sks-geschenk .skk-lead { margin: 0; }
+
 /* ------------------------------------------------ Fenster */
 @media (min-width: 561px) { .skk-dlg.sks-dlg { width: min(720px, calc(100vw - 24px)); } .skk-dlg.sks-ask { width: min(420px, calc(100vw - 24px)); } }
 .sks-dlg .skk-head, .sks-ask .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }

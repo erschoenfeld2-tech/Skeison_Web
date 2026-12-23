@@ -134,10 +134,10 @@
   function close() { if (dlg && dlg.open) dlg.close(); else if (dlg) dlg.removeAttribute('open'); }
 
   var toastEl = null, toastT = 0;
-  function toast(t) {
+  function toast(t, ms) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'skk-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
     toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 2600);
   }
 
   // ---------------------------------------------------------------- Konto-Fenster
@@ -219,6 +219,7 @@
     var u = sessionUser(); if (!u) return loginDialog();
     var p = prof || { name: '', avatar: '🙂', color: '#ffcb05' };
     var mine = extra.uid === u.id;
+    var wartet = window.SkSkons && SkSkons.wartet ? SkSkons.wartet() : '';
     var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
     open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
       body: '<div class="skk-me"' + (prof ? ' data-sks-card="' + esc(u.id) + '"' : '') + '>' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
@@ -228,7 +229,7 @@
         sec('Konto',
           row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Design', 'data-skk="profil"') +
           row('🎂', 'Über mich', 'Geburtstag, Größen, Mag ich / Lieber nicht', 'data-skk="about"') +
-          row('✦', 'Skons', 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
+          row('✦', 'Skons', wartet || 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
           row('🔒', 'Passwort &amp; Sicherheit', 'Passwort ändern, E-Mail', 'data-skk="security"')) +
         sec('Personen',
           row('🤝', 'Freunde &amp; Bekannte', 'Anfragen, Code teilen, Stufe ändern', 'data-skk="people"').replace('<span class="skk-chev"', '<b class="skk-badge" id="skkReq"' + (mine && extra.req ? '' : ' hidden') + '>' + (mine ? extra.req : 0) + ' Anfragen</b><span class="skk-chev"') +
@@ -266,7 +267,7 @@
           if (w === 'apps') appsDialog();
           else if (w === 'feedback' && window.SkFeedback) SkFeedback.open();
           else if (w === 'logout') logout();
-          else if (w === 'skons') { close(); skons().then(function (S) { S.open(); }); }
+          else if (w === 'skons') { close(); skons().then(function (S) { S.open(S.wartet && S.wartet() ? 'heute' : undefined); }); }
           else if (w === 'people') people(extra.req ? 'anfragen' : undefined);
           else sub(w);
         };
@@ -425,6 +426,7 @@
 
   window.SkKonto = {
     root: ROOT, area: AREA, areaKey: AREA_KEY, path: PATH, native: NATIVE,
+    app: NATIVE || STANDALONE,   // Handy-App oder vom Startbildschirm geoeffnet
     api: api, user: sessionUser, profile: function () { return prof; }, avatar: avatar, esc: esc,
     open: accountDialog, login: loginDialog, apps: appsDialog,
     // Unterfenster: 'profil' | 'about' | 'security' | 'visible' | 'admin'; Personen: people(tab)
