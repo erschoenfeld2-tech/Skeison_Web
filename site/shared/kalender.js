@@ -212,9 +212,11 @@
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-k-close]')) { e.preventDefault(); d.close(); return; }
       var bg = downOn && e.target === d; downOn = false;
-      if (bg && !opts.form) d.close();
+      if (!bg) return;
+      if (!opts.form) d.close(); else if (window.SkZurueck) SkZurueck.wackeln(d);
     });
     d.addEventListener('close', function () { openDlgs = openDlgs.filter(function (x) { return x !== d; }); d.remove(); if (opts.onClose) opts.onClose(); });
+    if (opts.form && window.SkZurueck) SkZurueck.schutz(d);
     d.showModal();
     openDlgs.push(d);
     return d;

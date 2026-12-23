@@ -7,7 +7,7 @@
   var out = $('#out'), box = $('#kalender'), bar = $('#bar'), wlBox = $('#watchlist'), k = null, w = null;
   var q = new URLSearchParams(location.search);
 
-  function clean(key) { q.delete(key); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }
+  function clean(key) { q.delete(key); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '')); }
   function dot() {
     if (!k) return;
     var n = k.unread, d = $('#barDot');
@@ -32,7 +32,7 @@
   function setUrl() {
     if (tab === 'watchlist') q.set('ansicht', 'watchlist'); else q.delete('ansicht');
     if (tab === 'watchlist' && w && w.reihe) q.set('reihe', w.reihe); else q.delete('reihe');
-    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : ''));
   }
   function planen(pre) {
     // Filmabend: Termin-Dialog des Kalenders vorbefuellt (Gruppe waehlbar); ohne Anmeldung erst anmelden
@@ -46,12 +46,18 @@
     if (tab === 'watchlist' && !w) w = Watchlist.mount(wlBox, { planen: planen, reihe: q.get('reihe'), onView: setUrl });
     show(); setUrl(); pageTheme();
   }
+  var merkeReiter = SkZurueck.reiter('grp', function (t) { setTab(t); });
   document.querySelector('.grp-tabs').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-tab]'); if (b && b.getAttribute('data-tab') !== tab) setTab(b.getAttribute('data-tab'));
+    var b = e.target.closest('[data-tab]'); if (!b || b.getAttribute('data-tab') === tab) return;
+    merkeReiter(tab, b.getAttribute('data-tab'));
+    setTab(b.getAttribute('data-tab'));
   });
 
   function show() {
     var inn = !!(window.Api && Api.user), wl = tab === 'watchlist';
+    // Einladung (?beitreten=...) ueber das Registrieren hinweg mitnehmen
+    var reg = $('#regLink'), ein = q.get('beitreten');
+    if (reg && ein) reg.href = '../wunschliste/?registrieren&zurueck=' + encodeURIComponent('gruppen/?beitreten=' + ein);
     out.hidden = inn || wl; box.hidden = !inn || wl; bar.hidden = !inn || wl; wlBox.hidden = !wl;
     document.body.classList.toggle('grp-signed', inn && !wl);
     document.body.classList.toggle('grp-wl-on', wl);

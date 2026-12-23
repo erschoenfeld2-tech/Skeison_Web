@@ -63,7 +63,7 @@
 </main>
 
 <!-- Fenster: ein Profil im Ueberblick (hub.js fuellt den Inhalt) -->
-<dialog class="hub-dlg" id="pfDlg" aria-labelledby="pfName">
+<dialog class="hub-dlg" id="pfDlg" data-verlauf="selbst" aria-labelledby="pfName">
   <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Profil</p><h2 id="pfName">Profil</h2></div>
     <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
   <div class="dlg-body" id="pfBody"></div>
@@ -71,7 +71,7 @@
 </dialog>
 
 <!-- Fenster: was der Hub zeigt (statt Sprung auf die Datenschutz-Seite) -->
-<dialog class="hub-dlg" id="infoDlg" aria-labelledby="infoH">
+<dialog class="hub-dlg" id="infoDlg" data-verlauf="selbst" aria-labelledby="infoH">
   <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Datenschutz</p><h2 id="infoH">Was wird gezeigt?</h2></div>
     <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
   <div class="dlg-body">
@@ -103,6 +103,7 @@
 <script src="../wunschliste/api.js"></script>
 <script src="hub-rueckblicke.js"></script>
 <script src="hub.js"></script>
+<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

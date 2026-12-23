@@ -123,6 +123,13 @@ Prüfung am Ende: .venv\Scripts\python -c "import fastapi, requests, anthropic, 
 icacls .env (nur die Rechte, nicht den Inhalt).
 ```
 
+### Eigener Windows-Benutzer für den Worker (empfohlen)
+
+Der Worker führt Modellier-Skripte in Blender aus. Lege dafür einen eigenen, normalen Windows-Benutzer ohne Adminrechte an
+(z. B. `skeison3d`) und lass die Aufgabe unter ihm laufen. Er darf nur `repo\3d-server` lesen und `3d-server\data` schreiben,
+nicht aber `tools\admin.config.json`, den Minecraft-Ordner und die Benutzerordner. Blender selbst bekommt vom Worker keine
+Schlüssel mit (`_clean_env` in `blender_runner.py`).
+
 ## Prompt 4 – Testen, ohne Guthaben zu verbrauchen
 
 ```text

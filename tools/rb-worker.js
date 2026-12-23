@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), net = requ
 
 const MODEL = process.env.RB_MODEL || 'claude-sonnet-5-5';
 const TIMEOUT_MS = (+process.env.RB_TIMEOUT_S || 180) * 1000;
-const POLL_MS = 4000, HEARTBEAT_MS = 60000;
+const POLL_MS = 4000, RUHE_MS = 20000, WACH_MS = 600000, HEARTBEAT_MS = 60000;   // im Leerlauf (10 min ohne Auftrag) nur alle 20 s fragen
 const MAX_PER_HOUR = +process.env.RB_MAX_PRO_STUNDE || 30;   // schont das Abo (KI-Bot und 3D-Druck nutzen es mit)
 const MAX_BYTES = 6 * 1024 * 1024;
 const LOCK_PORT = +process.env.RB_PORT || 8096;              // nur als Sperre gegen doppelten Start, nimmt nichts an
@@ -205,11 +205,12 @@ async function main() {
   if (n) log(n + ' abgebrochene Auftraege wieder eingereiht');
   await puls();
   setInterval(puls, HEARTBEAT_MS);
+  let zuletzt = 0;
   for (;;) {
     let a = null;
     try { a = await rpc('rb_auftrag_holen'); } catch (e) { log('Abholen gescheitert: ' + e.message); }
-    if (a && a.id) await bearbeiten(a);
-    else await new Promise((r) => setTimeout(r, POLL_MS));
+    if (a && a.id) { await bearbeiten(a); zuletzt = Date.now(); }
+    else await new Promise((r) => setTimeout(r, Date.now() - zuletzt < WACH_MS ? POLL_MS : RUHE_MS));
   }
 }
 if (require.main === module) main();

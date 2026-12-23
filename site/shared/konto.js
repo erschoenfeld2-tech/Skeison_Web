@@ -111,9 +111,11 @@
     dlg.addEventListener('pointerdown', function (e) { downOn = onBackdrop(e); });
     dlg.addEventListener('click', function (e) {
       var hit = downOn && onBackdrop(e); downOn = false;
-      if (hit || e.target.closest('[data-skk-close]')) return close();
+      if (e.target.closest('[data-skk-close]')) return close();
+      if (hit) { if (window.SkZurueck && SkZurueck.felder(dlg)) return SkZurueck.wackeln(dlg); return close(); }
       var a = e.target.closest('a[href]'); if (a && !a.target) close();   // Links fuehren weg: Fenster vorher zu
     });
+    if (window.SkZurueck) SkZurueck.schutz(dlg);
     dlg.addEventListener('close', function () { document.documentElement.classList.remove('skk-lock'); var f = onClose; onClose = null; if (f) f(); });
     return dlg;
   }
@@ -290,13 +292,17 @@
   // ---------------------------------------------------------------- Anmelden im Fenster
   var ERR = { invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.',
     email_not_confirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Mail).', over_request_rate_limit: 'Zu viele Versuche. Bitte warte kurz.' };
+  // Eigener Pfad dieser Seite relativ zur Hauptseite, damit es nach dem Registrieren hier weitergeht
+  function hier() {
+    try { var w = new URL(ROOT || './', location.href).pathname; return location.pathname.indexOf(w) === 0 ? location.pathname.slice(w.length).replace(/index\.html$/, '') : ''; } catch (e) { return ''; }
+  }
   function loginDialog(after) {
     open({ eyebrow: 'Ein Konto für alles', title: 'Anmelden', cls: 'skk-login',
       body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Gruppen.</small></span></p>' +
         '<form class="skk-form" novalidate><label>E-Mail<input name="email" type="email" autocomplete="username" required autofocus></label>' +
         '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
         '<p class="skk-msg" role="status"></p><button class="skk-btn skk-primary skk-wide" type="submit">Anmelden</button></form>' +
-        '<p class="skk-alt">Noch kein Konto? <a href="' + ROOT + 'wunschliste/?registrieren">Konto erstellen</a> · <a href="' + ROOT + 'wunschliste/?login">Passwort vergessen?</a></p>',
+        '<p class="skk-alt">Noch kein Konto? <a href="' + ROOT + 'wunschliste/?registrieren&zurueck=' + encodeURIComponent(hier()) + '">Konto erstellen</a> · <a href="' + ROOT + 'wunschliste/?login">Passwort vergessen?</a></p>',
       init: function (b) {
         b.onsubmit = function (e) {
           e.preventDefault();

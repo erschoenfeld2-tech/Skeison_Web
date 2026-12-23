@@ -49,10 +49,13 @@
   <span class="rule" aria-hidden="true"></span>
   <p class="lead">Beschreibe ein Objekt oder lade ein Foto hoch. Du bekommst eine druckfertige STL- oder 3MF-Datei: wasserdicht, in Millimetern und mit flacher Standfläche.</p>
   <p class="notice" id="notice" hidden></p>
+  <p class="fine" id="gateAdmin" hidden><a href="../wunschliste/?seite=admin#druck">3D-Druck-Freigaben verwalten</a></p>
 </header>
 
 <main class="wrap" id="inhalt">
   <section class="studio" id="erstellen" aria-label="Modell erstellen">
+    <!-- Ohne Freigabe steht hier der Hinweis statt des Formulars (app.js, checkAccess) -->
+    <div class="panel gate" id="gate" hidden></div>
     <!-- Eingabe -->
     <form class="panel form" id="form" novalidate data-stagger>
       <div class="field">
@@ -295,6 +298,7 @@
 </footer>
 <script src="../assets/fx.js"></script>
 <script type="module" src="app.js"></script>
+<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

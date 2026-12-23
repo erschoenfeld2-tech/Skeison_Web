@@ -84,7 +84,7 @@ begin
 
   select coalesce(jsonb_agg(c.j order by c.ord), '[]'::jsonb) into v_vitrine from (
     select jsonb_build_object('id', k.id, 'category', k.category, 'source', k.source, 'name', k.name, 'set_name', k.set_name, 'number', k.number,
-      'variant', k.variant, 'image_url', k.image_url, 'photo_path', k.photo_path, 'scanned', k.scanned) j,
+      'variant', k.variant, 'image_url', k.image_url, 'photo_path', case when p_user = me then k.photo_path end, 'scanned', k.scanned) j,
       row_number() over (order by k.updated_at desc) ord
     from public.sc_cards k
     where k.owner = p_user and k.favorite and private.sc_visible(p_user, k.category)

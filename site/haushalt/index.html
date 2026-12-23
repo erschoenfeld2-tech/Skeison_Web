@@ -38,7 +38,7 @@
 <main class="wrap" id="inhalt"><p class="loading">Lädt …</p></main>
 
 <!-- Ein Fenster fuer alles (Aufgabe bearbeiten, Details, Einladen, Gruppen ...); haushalt.js fuellt Kopf, Inhalt und Fuss -->
-<dialog class="dlg" id="dlg" aria-labelledby="dlgTitle">
+<dialog class="dlg" id="dlg" data-verlauf="selbst" aria-labelledby="dlgTitle">
   <div class="dlg-top"><div class="t"><p class="eyebrow" id="dlgEyebrow">Haushalt</p><h2 id="dlgTitle">…</h2></div>
     <button class="icon-btn" type="button" data-close aria-label="Schließen">×</button></div>
   <form class="dlg-body" id="dlgBody" novalidate></form>
@@ -52,6 +52,7 @@
 <script src="../wunschliste/qrcode.js"></script>
 <script src="haushalt.js"></script>
 <script src="essen.js"></script>
+<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

@@ -40,7 +40,7 @@
 <main class="wrap" id="inhalt"><p class="loading">Lädt …</p></main>
 
 <!-- Ein Fenster fuer alles (Spieler, Spiel waehlen, Beenden, Konto); games.js fuellt Kopf, Inhalt und Fuss -->
-<dialog class="dlg" id="dlg" aria-labelledby="dlgTitle">
+<dialog class="dlg" id="dlg" data-verlauf="selbst" aria-labelledby="dlgTitle">
   <div class="dlg-top"><div class="t"><p class="eyebrow" id="dlgEyebrow">Skeison Games</p><h2 id="dlgTitle">…</h2></div>
     <button class="icon-btn" type="button" data-close aria-label="Schließen">×</button></div>
   <form class="dlg-body" id="dlgBody" novalidate></form>
@@ -57,6 +57,7 @@
 <script src="../shared/kalender.js"></script>
 <script src="kalhub.js"></script>
 <script src="games.js"></script>
+<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

@@ -277,3 +277,9 @@ html[data-mode="light"] .how-n { background-image: linear-gradient(180deg, var(-
   .viewer.busy .scan, .empty svg, .steps li.active .dot { animation: none; opacity: 1; }
   .viewer.busy .scan { opacity: .5; transform: translateY(120%); }
 }
+
+/* Freigabe (app.js, checkAccess): steht links anstelle des Formulars */
+.gate { display: grid; gap: 14px; align-content: center; min-height: 260px; }
+.gate h2, .gate p { margin: 0; }
+.gate-act { display: grid; gap: 12px; justify-items: start; }
+.gate-act:empty { display: none; }

@@ -2498,6 +2498,26 @@
     var fbOpen = fb.filter(function (x) { return x.status === 'neu'; }).length;
     setTheme(me.theme);
     var byId = {}; users.forEach(function (u) { byId[u.id] = u; });
+    // 3D-Druck-Freigaben (supabase/12_p3d_freigabe.sql). Vor dem Einspielen fehlt die Funktion: dann ohne den Abschnitt.
+    var druck = await Api.rpc('p3d_freigaben_liste').catch(function () { return null; });
+    var druckNeu = (druck || []).filter(function (x) { return x.status === 'offen'; }).length;
+    var DRUCK_ST = { offen: 'wartet', frei: 'freigegeben', abgelehnt: 'nicht freigegeben' };
+    function druckRow(x) {
+      var knopf = function (frei, text) { return '<button type="button" class="btn small' + (frei ? '' : ' ghost') + '" data-act="' + (frei ? 'druck-ja' : 'druck-nein') + '">' + text + '</button>'; };
+      return '<li data-druck="' + x.user_id + '">' + avatar(x, 'sm') +
+        '<span class="au-main"><b>' + handle(x, true) + ' <span class="tagchip' + (x.status === 'offen' ? ' warn' : '') + '">' + DRUCK_ST[x.status] + '</span></b><small>' + (x.nachricht ? '„' + esc(x.nachricht) + '“' : 'ohne Nachricht') + '</small></span>' +
+        '<span class="au-stats"><small>Angefragt am ' + when(x.angefragt_am) + (x.entschieden_am ? ' · entschieden am ' + when(x.entschieden_am) : '') + '</small></span>' +
+        '<span class="au-act">' + (x.status === 'frei' ? knopf(false, 'Freigabe entziehen') : knopf(true, 'Freigeben') + (x.status === 'offen' ? knopf(false, 'Ablehnen') : '')) + '</span></li>';
+    }
+    function druckHtml() {
+      var drin = {}; druck.forEach(function (x) { drin[x.user_id] = 1; });
+      var rest = users.filter(function (u) { return !u.is_admin && !drin[u.id]; });
+      return '<div class="sec-head"><h2>3D-Druck' + (druckNeu ? ' <b class="badge">' + druckNeu + ' neu</b>' : '') + '</h2></div>' +
+        '<p class="muted">Nur diese Konten und Admins dürfen Modelle anfragen.</p>' +
+        (druck.length ? '<ul class="ulist">' + druck.map(druckRow).join('') + '</ul>' : '<p class="muted">Noch keine Anfragen.</p>') +
+        (rest.length ? '<div class="filters"><select id="druckWer" aria-label="Konto ohne Anfrage freigeben"><option value="">Konto direkt freigeben …</option>' + rest.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name + '#' + u.code) + '</option>'; }).join('') + '</select>' +
+          '<button type="button" class="btn small" data-act="druck-neu">Freigeben</button></div>' : '');
+    }
     function sum(k) { return users.reduce(function (s, u) { return s + Number(u[k]); }, 0); }
     function when(t) { return t ? new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'nie'; }
     function row(u) {
@@ -2519,9 +2539,11 @@
       }).join('') + '</div>' +
       '<section><div class="sec-head"><h2>Konten</h2><div class="filters"><input type="search" name="q" placeholder="Name, Code oder E-Mail …" aria-label="Konten suchen"></div></div>' +
       '<ul class="ulist" id="ulist"></ul></section>' +
+      (druck ? '<section id="druck">' + druckHtml() + '</section>' : '') +
       '<section id="fbAdmin"><div class="sec-head"><h2>Feedback' + (fbOpen ? ' <b class="badge">' + fbOpen + ' neu</b>' : '') + '</h2></div>' +
       (fb.length ? '<ul class="fb-list">' + fb.map(function (x) { return fbItem(x, true); }).join('') + '</ul>' : '<p class="muted">Noch kein Feedback eingegangen.</p>') + '</section>');
     paintRows();
+    if (location.hash === '#druck' && $('#druck')) $('#druck').scrollIntoView();
     app.oninput = function (e) { if (e.target.name === 'q') { q = e.target.value.trim().toLowerCase(); paintRows(); } };
     app.onclick = async function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -2531,6 +2553,17 @@
           if (b.dataset.act === 'fb-set') { await busy(b, function () { return Api.rpc('wl_feedback_update', { p_id: fi.dataset.fid, p_status: b.dataset.st, p_reply: $('[name=reply]', fi).value.trim() || null }); }); FX.toast(FB_STATUS[b.dataset.st][1]); render(); }
           else if (b.dataset.act === 'fb-save') { await busy(b, function () { return Api.rpc('wl_feedback_update', { p_id: fi.dataset.fid, p_status: $('[name=status]', fi).value, p_reply: $('[name=reply]', fi).value.trim() }); }); FX.toast('Gespeichert'); }
           else if (b.dataset.act === 'fb-del') { if (!(await confirmDlg('Dieses Feedback endgültig löschen?', 'Löschen'))) return; await Api.remove('wl_feedback', 'id=eq.' + fi.dataset.fid); FX.toast('Gelöscht'); render(); }
+        } catch (err) { FX.toast(errText(err)); }
+        return;
+      }
+      if (/^druck-/.test(b.dataset.act)) {
+        var dw = b.dataset.act === 'druck-neu' ? $('#druckWer').value : b.closest('[data-druck]').dataset.druck, frei = b.dataset.act !== 'druck-nein';
+        if (!dw) return FX.toast('Bitte zuerst ein Konto wählen');
+        try {
+          await busy(b, function () { return Api.rpc('p3d_freigabe_setzen', { p_user: dw, p_frei: frei }); });
+          FX.toast(frei ? 'Für den 3D-Druck freigegeben' : 'Freigabe entzogen');
+          druck = await Api.rpc('p3d_freigaben_liste'); druckNeu = druck.filter(function (x) { return x.status === 'offen'; }).length;
+          $('#druck').innerHTML = druckHtml();
         } catch (err) { FX.toast(errText(err)); }
         return;
       }
@@ -3030,12 +3063,21 @@
     var first = $('form:not([hidden]) input', authEl);
     if (first) try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
   }
+  // Von einer anderen Seite zum Registrieren oder Anmelden gekommen (?zurueck=haushalt/): danach dorthin zurueck.
+  // Nur feste eigene Bereiche, nie eine fremde Adresse. Einladungen (Code, Gruppe, Runde) merkt sich die jeweilige
+  // Seite selbst in sessionStorage bzw. stehen in der Adresse hinter dem Bereich.
+  function rueckZiel() {
+    var z = new URLSearchParams(location.search).get('zurueck') || '';
+    var m = /^(haushalt|games|gruppen|gaming|hub|3d|cobblemon|malocha-craft)\/(\?(?:beitreten|join|code|gruppe|event|u)=[\w-]{1,80})?$/.exec(z);
+    return m ? '../' + z : z === 'start' ? '../' : '';
+  }
+  function hinein() { var z = rueckZiel(); if (z) { location.replace(z); return true; } return false; }
   $('#loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     var f = e.target, m = $('.msg', f), email = f.email.value.trim(), pw = f.password.value;
     if (!email || !pw) return say(m, 'Bitte E-Mail und Passwort eingeben.', false);
     say(m, 'Anmelden …', true);
-    try { await busy($('[type=submit]', f), function () { return Api.signIn(email, pw); }); f.reset(); say(m, '', true); history.replaceState(null, '', /liste=|seite=|teilen=|einladung=/.test(location.search) ? location.search : './'); render(); }
+    try { await busy($('[type=submit]', f), function () { return Api.signIn(email, pw); }); f.reset(); say(m, '', true); if (hinein()) return; history.replaceState(null, '', /liste=|seite=|teilen=|einladung=/.test(location.search) ? location.search : './'); render(); }
     catch (err) { say(m, errText(err), false); }
   });
   $('#registerForm').addEventListener('submit', async function (e) {
@@ -3053,7 +3095,7 @@
         // Neues Konto: das Tutorial erscheint auf der Uebersicht (auch wenn ein geteilter Link zuerst eine andere Seite zeigt)
         try { sessionStorage.setItem(TUT_NEW, Api.user.id); } catch (e) {}
       });
-      f.reset(); say(m, '', true); history.replaceState(null, '', /teilen=|einladung=/.test(location.search) ? location.search : './'); FX.toast('Willkommen, ' + v.name + '! 🎉'); render();
+      f.reset(); say(m, '', true); if (hinein()) return; history.replaceState(null, '', /teilen=|einladung=/.test(location.search) ? location.search : './'); FX.toast('Willkommen, ' + v.name + '! 🎉'); render();
     } catch (err) {
       if (err.code === 'invite') $('.invite', f).hidden = false;
       say(m, errText(err), false);
