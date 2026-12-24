@@ -54,7 +54,7 @@
 </header>
 
 <main class="wrap" id="inhalt">
-  <section class="studio" id="erstellen" aria-label="Modell erstellen">
+  <section class="studio" id="erstellen" data-lumi-sitz aria-label="Modell erstellen">
     <!-- Ohne Freigabe steht hier der Hinweis statt des Formulars (app.js, checkAccess) -->
     <div class="panel gate" id="gate" hidden></div>
     <!-- Eingabe -->
@@ -284,7 +284,7 @@
   </section>
 </main>
 
-<footer class="foot">
+<footer data-lumi-sitz class="foot">
   <div class="wrap foot-in" data-reveal>
     <div>
       <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
@@ -302,5 +302,6 @@
 <script type="module" src="app.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
+<script src="../shared/lumi.js" data-z="19" defer></script>
 </body>
 </html>
