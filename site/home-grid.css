@@ -207,3 +207,16 @@ main#inhalt > .hg-row:first-child { border-top: 0; padding-top: 0; }
 .app-row a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-weight: 600; font-size: .95rem; text-decoration: none; transition: border-color .2s; }
 .app-row a:hover { border-color: var(--accent); }
 @media (max-width: 560px) { .app-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .app-row a { flex-direction: column; gap: 2px; padding: 9px 4px; font-size: .84rem; } }
+
+/* ---------- Foldables (aufgeklappt, ca. 600-900px): zwei Spalten statt einer langen Liste ---------- */
+@container hg (min-width: 520px) and (max-width: 959px) {
+  .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .projects .project.wide { grid-column: 1 / -1; }
+}
+@container hg (min-width: 640px) and (max-width: 959px) {
+  #gaming.hg-b .gm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-grid .feature.hg-tile > .feature-text { flex-basis: 260px; }
+  .home-grid .feature.hg-tile > :is(.wl-demo, .p3d-demo, .hh-shots) { flex-basis: 220px; }
+  .home-grid .sg-text { flex-basis: 260px; }
+  .home-grid .sg-demo { flex-basis: 210px; }
+}

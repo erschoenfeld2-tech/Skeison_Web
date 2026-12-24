@@ -585,3 +585,14 @@ main.wrap:has(.fab) { padding-bottom: 96px; }
   .tabs button { font-size: .68rem; padding: 4px 0; min-width: 0; }
   .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* ---------- Seitenende am Handy (Feedback 18.12.): nichts darf hinter Reiterleiste oder "Neue Aufgabe" liegen ---------- */
+/* .wrap setzt den Innenabstand von main sonst auf 0 */
+main.wrap { padding-bottom: 32px; }
+main.wrap:has(.fab) { padding-bottom: 96px; }
+/* lange Namen verbreiterten "Die anderen heute" ueber den Rand hinaus */
+.others { grid-template-columns: minmax(0, 1fr); }
+/* schmale Handys (Fold zugeklappt): Aufgabentitel zweizeilig statt abgeschnitten */
+@media (max-width: 420px) {
+  .t-title span:last-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+}
