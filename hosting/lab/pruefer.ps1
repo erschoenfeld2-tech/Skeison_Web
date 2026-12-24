@@ -3,6 +3,9 @@
 # Web-Tiny. Der Waechter dort meldet seine eigenen Fehler selbst; hier geht es um den Fall, dass er das nicht mehr
 # kann (Tiny aus, Netz weg, Waechter steht):
 #   Webseite   Produktion (http://<Web-Tiny>:8080/) antwortet mit 200 und Ueberschrift
+#   Skeison.de die oeffentliche Seite (Hetzner) antwortet mit 200 und Ueberschrift
+#   Datenbank  Supabase nimmt Anfragen an (Anmeldedienst, ohne Daten zu lesen)
+#   Sicherung  die Datenbank wurde in den letzten 30 Stunden gesichert (erst ab eingerichteter db-sicherung.ps1)
 #   Puls       der Waechter hat in den letzten 20 Minuten ein Lebenszeichen an ntfy (Thema skeison-puls) geschickt
 # Alarm (Thema skeison-alarm) erst, wenn eine Pruefung 10 Minuten lang nicht ok ist (Neustart nach Updates),
 # Entwarnung, sobald sie wieder ok ist. Sonntags ab 10 Uhr eine leise Wochenmeldung, damit klar ist, dass der
@@ -13,9 +16,13 @@
 param([switch]$Test,
   [string]$Ordner = 'C:\ProgramData\skeison-pruefer',
   [string]$WebUrl = 'http://100.98.62.103:8080/',
+  [string]$LiveUrl = 'https://skeison.de/',
+  [string]$DbUrl = 'https://pumdupjmmvimlxqvuymg.supabase.co/auth/v1/health',
+  [string]$DbSicherung = 'C:\ProgramData\skeison-dbsicherung',
   [string]$Ntfy = 'http://127.0.0.1:8090',
   [int]$PulsMinuten = 20, [int]$AlarmNachMinuten = 10)
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $jetzt = Get-Date
 $utf8 = New-Object Text.UTF8Encoding($false)
 $log = Join-Path $Ordner 'pruefer.log'
@@ -58,6 +65,22 @@ $ergebnis['Webseite'] = if ($w.Status -eq 0) { @('fehler', "keine Antwort von ${
   elseif ($w.Text -notmatch '<h1') { @('fehler', 'Startseite ohne Ueberschrift') }
   else { @('ok', 'HTTP 200') }
 
+$l = Anfrage 'GET' $LiveUrl
+$ergebnis['Skeison.de'] = if ($l.Status -eq 0) { @('fehler', "keine Antwort: $($l.Fehler)") }
+  elseif ($l.Status -ne 200) { @('fehler', "HTTP $($l.Status)") }
+  elseif ($l.Text -notmatch '<h1') { @('fehler', 'Startseite ohne Ueberschrift') }
+  else { @('ok', 'HTTP 200') }
+
+# Ohne Schluessel antwortet der Dienst mit 401: auch das heisst "laeuft". Pausiert oder gestoert: 5xx, 540 oder keine Antwort
+$d = Anfrage 'GET' $DbUrl
+$ergebnis['Datenbank'] = if ($d.Status -in 200, 401) { @('ok', 'antwortet') } else { @('fehler', "Supabase: HTTP $($d.Status) $($d.Fehler)") }
+
+if (Test-Path $DbSicherung) {
+  $z = Join-Path $DbSicherung 'zuletzt.txt'
+  $alter = if (Test-Path $z) { ($jetzt - (Get-Item $z).LastWriteTime).TotalHours } else { 999 }
+  $ergebnis['Sicherung'] = if ($alter -le 30) { @('ok', "vor $([int]$alter) Stunden") } else { @('fehler', 'Datenbank seit ueber 30 Stunden nicht gesichert (sicherung.log)') }
+}
+
 $p = Anfrage 'GET' "$Ntfy/skeison-puls/json?poll=1&since=$($PulsMinuten)m" @{ Authorization = $auth }
 $ergebnis['Puls'] = if ($p.Status -ne 200) { @('unklar', "ntfy hier antwortet nicht (HTTP $($p.Status) $($p.Fehler))") }
   else {
@@ -82,7 +105,7 @@ foreach ($name in $ergebnis.Keys) {
   $neu[$name] = @{ Stufe = $stufe; Seit = $seit.ToString('o'); Gemeldet = $gemeldet }
 }
 if ($alarme.Count) {
-  if (-not (Melde 'Skeison: Web-Tiny gestoert' 5 'rotating_light' (($alarme -join "`n") + "`n(gemeldet von tiny-lab)"))) { foreach ($n in $neu.Keys) { if ($neu[$n].Stufe -ne 'ok') { $neu[$n].Gemeldet = $false } } }   # beim naechsten Lauf erneut
+  if (-not (Melde 'Skeison: Stoerung' 5 'rotating_light' (($alarme -join "`n") + "`n(gemeldet von tiny-lab)"))) { foreach ($n in $neu.Keys) { if ($neu[$n].Stufe -ne 'ok') { $neu[$n].Gemeldet = $false } } }   # beim naechsten Lauf erneut
   else { Log "Alarm gesendet: $($alarme -join ' | ')" }
 }
 if ($entwarnungen.Count -and (Melde 'Skeison: Entwarnung' 2 'white_check_mark' (($entwarnungen -join "`n") + "`n(gemeldet von tiny-lab)"))) { Log "Entwarnung gesendet: $($entwarnungen -join ' | ')" }

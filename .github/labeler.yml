@@ -50,6 +50,7 @@
           - server/**
           - tools/**
           - supabase/whitelist.sql
+          - supabase/malochcraft_*.sql
           - supabase/gaming*.sql
           - supabase/functions/gp-*/**
           - supabase/rb_*.sql
@@ -62,6 +63,7 @@
           - site/3d/**
           - 3d-server/**
           - supabase/druck3d*.sql
+          - supabase/*_p3d_*.sql
 
 # Anmeldung und Konten (heute noch Teil der Wunschliste, spaeter fuer alle Apps)
 "bereich: skeison-account":

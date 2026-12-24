@@ -2,7 +2,14 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+  # Rueckweg: Actions > Deploy GitHub Pages > Run workflow, bei "stand" den Commit eintragen, der wieder live soll.
+  # Haelt nur bis zum naechsten Push oder 6-Stunden-Lauf (der nimmt wieder main): den Fehler danach in main zuruecknehmen.
   workflow_dispatch:
+    inputs:
+      stand:
+        description: 'Aelteren Stand veroeffentlichen (Commit, leer = main)'
+        required: false
+        default: ''
   schedule:
     - cron: '17 */6 * * *'   # alle 6 Stunden Steam- und Valorant-Daten aktualisieren
 permissions:
@@ -20,9 +27,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.stand || github.sha }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       # Letzter erfolgreicher Steam-Stand bleibt zwischen den Laeufen erhalten (Steam blockt Abrufe manchmal)
       - name: Letzten Steam-Stand laden
         uses: actions/cache/restore@v4
@@ -76,7 +85,7 @@ jobs:
       - name: Versionsnummern an CSS und JS
         id: version
         run: |
-          v="${GITHUB_SHA::7}"
+          v="$(git rev-parse --short=7 HEAD)"
           find site -name '*.html' -exec sed -i -E "s#(href|src)=\"([A-Za-z0-9_./-]+\.(css|js))\"#\1=\"\2?v=${v}\"#g" {} +
           echo "Version ${v}:"; grep -rhoE '(href|src)="[^"]+\?v=[0-9a-f]+"' site --include='*.html' | sort -u | head -20
       # GitHub Pages zeigt seit dem Umzug nur noch Weiterleitungen auf skeison.de; die Seite selbst geht unten an Hetzner.
@@ -100,10 +109,23 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
+      # Pruefung vor dem Hochladen: Skripte lesbar, jede Seite startet ohne Fehler. Schlaegt sie fehl, bleibt Hetzner
+      # auf dem alten Stand. Der Runner bringt Chrome mit.
+      - name: Seiten pruefen
+        id: pruefen
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        env:
+          RAUCHTEST_BROWSER: chrome
+        run: |
+          set -euo pipefail
+          find site tools supabase/functions -name '*.js' -not -path '*/vendor/*' -not -name '*.min.js' -not -name '*.bundle.js' -print0 | xargs -0 -n1 -P4 node --check
+          npm ci --prefix hosting/test --no-audit --no-fund
+          node hosting/test/rauchtest.mjs site
+
       # Hetzner Webhosting (skeison.de), Einrichtung in HETZNER.md. Laeuft nur, wenn die Variable HETZNER_FTP_HOST gesetzt ist.
       # Ohne --delete: auf dem Server wird nichts geloescht.
       - name: Nach Hetzner hochladen
-        if: ${{ !cancelled() && steps.version.outcome == 'success' && vars.HETZNER_FTP_HOST != '' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && steps.pruefen.outcome == 'success' && vars.HETZNER_FTP_HOST != '' && github.ref == 'refs/heads/main' }}
         env:
           FTP_HOST: ${{ vars.HETZNER_FTP_HOST }}
           FTP_DIR: ${{ vars.HETZNER_FTP_DIR || 'public_html' }}

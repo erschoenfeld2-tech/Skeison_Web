@@ -228,17 +228,21 @@
   function runAfter() { var a = pendingAfter; pendingAfter = null; if (a) a(); }
   // Hintergrund schliesst nur, wenn Druecken UND Loslassen dort waren (sonst schliesst Text markieren und ausserhalb loslassen)
   function onBackdrop(e) { if (e.target !== dlg) return false; var r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
+  var schutz = SkZurueck.schutz(dlg);
   var downOnBackdrop = false;
   dlg.addEventListener('pointerdown', function (e) { downOnBackdrop = onBackdrop(e); });
   dlg.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
     var bg = downOnBackdrop && onBackdrop(e); downOnBackdrop = false;
-    if (bg) { closeDlg(); return; }
+    if (bg) { if (SkZurueck.felder(dlg)) SkZurueck.wackeln(dlg); else closeDlg(); return; }   // mit Eingabefeldern offen bleiben
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
   window.addEventListener('popstate', function () {
     if (selfBack) { selfBack = false; runAfter(); return; }
-    if (dlgOpen) closeDlg();
+    if (!dlgOpen) return;
+    // Geaenderte Eingaben: beim ersten Zurueck offen bleiben, der Verlaufseintrag kommt wieder dazu
+    if (!schutz.fragen()) { try { history.pushState({ sgDlg: 1 }, ''); } catch (e) {} return; }
+    closeDlg();
   });
   async function submit() {
     if (!dlgSubmit) return;
@@ -319,7 +323,7 @@
       '<form id="startForm" novalidate><div class="field" style="margin:0"><label for="place">Ort (optional)</label>' +
       '<input class="inp" id="place" maxlength="60" placeholder="z. B. Bar, bei Ben" autocomplete="off"></div>' +
       '<button class="btn big" type="submit">Treffen starten</button></form></div>' +
-      '<div class="deco" aria-hidden="true"><div><span>🃏</span><span>🏆</span></div></div></section>' +
+      '<div class="start-bild" aria-hidden="true"><div><span>🃏</span><span>🏆</span></div></div></section>' +
       (open ? '<section><div class="sec-h"><h2>Läuft gerade</h2><span>' + st.open.length + '</span></div><div class="list">' + open + '</div></section>' : '') +
       '<section><div class="sec-h"><h2>Letzte Treffen</h2><span>' + st.recent.length + '</span></div>' +
       (recent ? '<div class="list">' + recent + '</div>' : '<div class="empty"><span class="em">🎴</span><b>Noch keine Treffen</b>Nach dem ersten Abend stehen hier die Tagessieger.</div>') +
@@ -897,8 +901,11 @@
   });
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-v]'); if (!b) return;
+    merkeReiter(view, b.dataset.v);
     view = b.dataset.v; render(); window.scrollTo(0, 0);
   });
+  // Zurueck fuehrt zum vorigen Reiter statt aus Skeison Games heraus
+  var merkeReiter = SkZurueck.reiter('sg', function (v) { view = v; if (S) render(); window.scrollTo(0, 0); });
   // Profil-Knopf: das gemeinsame Profil-Fenster (shared/konto.js); Speicherstand und Abmelden mit Warteschlange
   // haengen sich dort ein. Ohne konto.js bleibt das alte Fenster.
   $('meBtn').addEventListener('click', function () {
@@ -941,7 +948,7 @@
       '<div class="field"><label for="em">E-Mail</label><input class="inp" id="em" type="email" autocomplete="username" required></div>' +
       '<div class="field"><label for="pw">Passwort</label><input class="inp" id="pw" type="password" autocomplete="current-password" required></div>' +
       '<button class="btn" type="submit">Anmelden</button>' +
-      '<p class="alt">Noch kein Konto? <a href="../wunschliste/?registrieren">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen</a></p></form>';
+      '<p class="alt">Noch kein Konto? <a href="../wunschliste/?registrieren&zurueck=games/">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen</a></p></form>';
     $('login').addEventListener('submit', async function (e) {
       e.preventDefault();
       var b = this.querySelector('button'), old = this.querySelector('.err'); if (old) old.remove();

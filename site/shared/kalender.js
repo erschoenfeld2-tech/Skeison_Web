@@ -212,9 +212,11 @@
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-k-close]')) { e.preventDefault(); d.close(); return; }
       var bg = downOn && e.target === d; downOn = false;
-      if (bg && !opts.form) d.close();
+      if (!bg) return;
+      if (!opts.form) d.close(); else if (window.SkZurueck) SkZurueck.wackeln(d);
     });
     d.addEventListener('close', function () { openDlgs = openDlgs.filter(function (x) { return x !== d; }); d.remove(); if (opts.onClose) opts.onClose(); });
+    if (opts.form && window.SkZurueck) SkZurueck.schutz(d);
     d.showModal();
     openDlgs.push(d);
     return d;
@@ -498,8 +500,8 @@
         byDay[k].push(it);
       });
       keys.sort();
-      if (!keys.length) return '<div class="kal-empty"><p class="kal-empty-ico">🗓️</p><p><b>Nichts geplant</b></p><p class="kal-muted">In den nächsten Wochen steht noch nichts an. Leg ein Event an oder such mit „Termin finden“ eine Zeit, die allen passt.</p>' +
-        '<div class="kal-actions center"><button type="button" class="kal-btn ghost" data-k="poll-new">Termin finden</button><button type="button" class="kal-btn" data-k="event-new">+ Event</button></div></div>';
+      if (!keys.length) return '<div class="kal-empty"><p class="kal-empty-ico">🗓️</p><p><b>Nichts geplant</b></p><p class="kal-muted">In den nächsten Wochen steht noch nichts an. Leg einen Termin an oder such mit „Termin finden“ eine Zeit, die allen passt.</p>' +
+        '<div class="kal-actions center"><button type="button" class="kal-btn ghost" data-k="poll-new">Termin finden</button><button type="button" class="kal-btn" data-k="event-new">+ Termin</button></div></div>';
       return '<div class="kal-list">' + keys.map(function (k) {
         var d = fromYmd(k);
         return '<section class="kal-day' + (sameDay(d, new Date()) ? ' today' : '') + '"><h3><span>' + relDay(d) + '</span>' + (relDay(d) !== fmtDay(d) ? '<small>' + fmtDay(d) + '</small>' : '') + '</h3>' +
@@ -666,7 +668,7 @@
     function openNew() {
       var d = popup(head('Neu', 'Was möchtest du anlegen?') +
         '<div class="kal-newgrid">' +
-        '<button type="button" class="kal-newbtn" data-n="event"><span>📅</span><b>Event</b><small>Feste Zeit: Zocken, Treffen, Party …</small></button>' +
+        '<button type="button" class="kal-newbtn" data-n="event"><span>📅</span><b>Termin</b><small>Feste Zeit: Zocken, Treffen, Party …</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="poll"><span>🗳️</span><b>Termin finden</b><small>2–5 Zeiten vorschlagen, alle stimmen ab</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="block"><span>🔒</span><b>Privater Eintrag</b><small>Nur für dich, zählt als belegt</small></button>' +
         '<button type="button" class="kal-newbtn" data-n="group"><span>👥</span><b>Gruppe</b><small>Neue Gruppe anlegen und Leute einladen</small></button></div>', { small: true });
@@ -682,7 +684,7 @@
       var d0 = fromYmd(k), list = items().filter(function (it) { return daysOf(it).indexOf(k) >= 0; });
       var d = popup(head(d0.getFullYear(), relDay(d0) === fmtDay(d0) ? fmtDay(d0) : relDay(d0) + ' · ' + fmtDay(d0)) +
         (list.length ? '<div class="kal-list in-dlg">' + list.map(function (it) { return itemRow(it); }).join('') + '</div>' : '<p class="kal-muted">An diesem Tag steht nichts an.</p>') +
-        '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-n="block">🔒 Privat</button><button type="button" class="kal-btn" data-n="event">+ Event an diesem Tag</button></div>', { small: true });
+        '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-n="block">🔒 Privat</button><button type="button" class="kal-btn" data-n="event">+ Termin an diesem Tag</button></div>', { small: true });
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-k],[data-n]');
         if (!b) { if (e.target.closest('a.kal-item')) d.close(); return; }
@@ -747,7 +749,7 @@
             (ev.can_edit ? '<button type="button" class="kal-btn ghost" data-n="edit">Bearbeiten</button><button type="button" class="kal-btn ghost danger" data-n="del">Löschen</button>' : '') + '</div>';
           setBody(d, h);
           d._ev = ev; d._extra = extra;
-        }, function (e) { setBody(d, head('', 'Event') + '<p class="kal-muted">' + esc(errText(e)) + '</p>'); });
+        }, function (e) { setBody(d, head('', 'Termin') + '<p class="kal-muted">' + esc(errText(e)) + '</p>'); });
       }
       d.addEventListener('click', function (e) {
         var ev = d._ev; if (!ev) return;
@@ -859,7 +861,7 @@
       var repeat = ev ? (REPEAT[ev.repeat] ? ev.repeat : 'none') : REPEAT[pre.repeat] ? pre.repeat : pre.type === 'geburtstag' ? 'yearly' : 'none';
       // laufende Abstimmung: nur Texte aendern, die Zeiten kommen aus den Vorschlaegen
       var poll = ev && ev.status === 'abstimmung';
-      var d = popup(head(ev ? (poll ? 'Abstimmung bearbeiten' : 'Event bearbeiten') : 'Neues Event', ev ? esc(ev.title) : 'Was steht an?') +
+      var d = popup(head(ev ? (poll ? 'Abstimmung bearbeiten' : 'Termin bearbeiten') : 'Neuer Termin', ev ? esc(ev.title) : 'Was steht an?') +
         '<form class="kal-form" novalidate>' + (ev ? '' : groupSelect(gid)) + typePicker(ev ? ev.type : pre.type) +
         '<label>Titel<input name="title" maxlength="80" required placeholder="z. B. Valorant-Abend, Grillen im Park" value="' + esc(ev ? ev.title : pre.title || '') + '"></label>' +
         '<div class="kal-whenf"' + (poll ? ' hidden' : '') + '><label class="kal-switch"><input type="checkbox" name="all_day"' + (allDay ? ' checked' : '') + '><span>Ganztägig</span></label>' +
@@ -869,13 +871,13 @@
         '<label class="kal-repeat">🔁 Wiederholen<select name="repeat">' + Object.keys(REPEAT).map(function (k) {
           return '<option value="' + k + '"' + (k === repeat ? ' selected' : '') + '>' + REPEAT[k] + '</option>'; }).join('') + '</select></label>' +
         (ev && isRep(ev) ? '<p class="kal-help">Änderungen gelten für alle Termine der Serie. Das Datum ist der erste Termin.</p>' : '') + '</div>' +
-        (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ im Event wird daraus ein fester Termin.</p>' : '') +
+        (poll ? '<p class="kal-help">Die Zeitvorschläge bleiben, wie sie sind. Mit „Festlegen“ wird daraus ein fester Termin.</p>' : '') +
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200" placeholder="z. B. bei Anna, Discord, Stadtpark" value="' + esc(ev ? ev.place : '') + '"></label>' +
         '<label>Link <small>(optional, z. B. Discord)</small><input name="link" type="url" maxlength="400" placeholder="https://" value="' + esc(ev ? ev.link : '') + '"></label>' +
         '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2">' + esc(ev ? ev.note : pre.note || '') + '</textarea></label>' +
         '<div class="kal-field"><span class="kal-lbl">@ Leute erwähnen <small>– sie bekommen eine Anfrage; frei/belegt laut Kalender</small></span><div class="kal-mwrap"></div></div>' +
         '<p class="kal-msg" role="status"></p>' +
-        '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">' + (ev ? 'Speichern' : 'Event anlegen') + '</button></div></form>', { form: true });
+        '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">' + (ev ? 'Speichern' : 'Termin anlegen') + '</button></div></form>', { form: true });
       var f = $('form', d);
       function times() {
         if (!f.date.value) return null;
@@ -913,7 +915,7 @@
         // p_repeat nur, wenn es um eine Wiederholung geht (so speichert die Seite auch mit einer Datenbank ohne die Erweiterung)
         if (!poll && (rp !== 'none' || (ev && isRep(ev)))) args.p_repeat = rp;
         busy(btn, rpc('grp_save_event', args)).then(function (id) {
-          toast(ev ? 'Gespeichert ✓' : 'Event angelegt 🎉'); d.close(); changed(); reload(); if (pre.onSaved) pre.onSaved(id);
+          toast(ev ? 'Gespeichert ✓' : 'Termin angelegt 🎉'); d.close(); changed(); reload(); if (pre.onSaved) pre.onSaved(id);
         }, function (err) { msg.textContent = errText(err); });
       });
       setTimeout(function () { if (!ev) f.title.focus(); }, 50);
@@ -938,7 +940,7 @@
         '<label>Ort <small>(optional)</small><input name="place" maxlength="200"></label>' +
         '<label>Notiz <small>(optional)</small><textarea name="note" maxlength="1000" rows="2"></textarea></label>' +
         '<div class="kal-field"><span class="kal-lbl">@ Leute erwähnen <small>(optional)</small></span><div class="kal-mwrap"></div></div>' +
-        '<p class="kal-help">Alle in der Gruppe stimmen ab. Pro Zeit siehst du, wer laut Kalender frei wäre. Mit „Festlegen“ machst du aus der besten Zeit ein festes Event.</p>' +
+        '<p class="kal-help">Alle in der Gruppe stimmen ab. Pro Zeit siehst du, wer laut Kalender frei wäre. Mit „Festlegen“ machst du aus der besten Zeit einen festen Termin.</p>' +
         '<p class="kal-msg" role="status"></p>' +
         '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">Abstimmung starten</button></div></form>', { form: true });
       var f = $('form', d), wrap = $('.kal-slots', f);
@@ -971,7 +973,7 @@
       var s = bl ? new Date(bl.starts_at) : day ? local(day, '09:00') : (function () { var x = new Date(); x.setMinutes(0, 0, 0); x.setHours(x.getHours() + 1); return x; })();
       var e2 = bl ? new Date(bl.ends_at) : new Date(s.getTime() + 2 * 3600e3);
       var d = popup(head('🔒 Privat · nur für dich', bl ? 'Privaten Eintrag bearbeiten' : 'Privater Eintrag') +
-        '<form class="kal-form" novalidate><p class="kal-help">Niemand sieht Titel oder Inhalt. Für andere zählt die Zeit nur als „belegt“, z. B. wenn sie dich bei einem Event erwähnen.</p>' +
+        '<form class="kal-form" novalidate><p class="kal-help">Niemand sieht Titel oder Inhalt. Für andere zählt die Zeit nur als „belegt“, z. B. wenn sie dich bei einem Termin erwähnen.</p>' +
         '<label>Titel <small>(nur für dich)</small><input name="title" maxlength="80" placeholder="z. B. Arbeit, Urlaub, Arzt" value="' + esc(bl ? bl.title : '') + '"></label>' +
         '<label class="kal-switch"><input type="checkbox" name="all_day"' + (bl && bl.all_day ? ' checked' : '') + '><span>Ganztägig</span></label>' +
         '<div class="kal-row"><label>Von<input type="date" name="d1" value="' + ymd(s) + '"></label><label class="t">Uhrzeit<input type="time" name="t1" value="' + hm(s) + '"></label></div>' +
@@ -1019,7 +1021,7 @@
           var t = feedText(it), fresh = new Date(it.at) > seen;
           return '<li class="' + (fresh ? 'new' : '') + '"><button type="button" data-i="' + i + '"><span class="kal-fico">' + t[0] + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></button>' +
             (it.kind === 'invite' ? '<span class="kal-bact"><button type="button" class="kal-btn small ghost" data-inv="no" data-id="' + esc(it.group.id) + '">Ablehnen</button><button type="button" class="kal-btn small" data-inv="yes" data-id="' + esc(it.group.id) + '">Annehmen</button></span>' : '') + '</li>';
-        }).join('') + '</ul>' : '<p class="kal-muted">Nichts Neues. Hier erscheinen Einladungen, neue Events, Erwähnungen, Abstimmungen, Erinnerungen und Geburtstage.</p>') +
+        }).join('') + '</ul>' : '<p class="kal-muted">Nichts Neues. Hier erscheinen Einladungen, neue Termine, Erwähnungen, Abstimmungen, Erinnerungen und Geburtstage.</p>') +
           '<div class="kal-actions"><button type="button" class="kal-btn ghost" data-n="notify">Benachrichtigungen einstellen</button></div>');
         d._items = list;
         rpc('grp_feed_seen').then(function () { if (st.feed) st.feed.unread = 0; var b = $('.bell .kal-dot', el); if (b) b.remove(); changed(); }, function () {});
@@ -1180,7 +1182,7 @@
       });
       paint();
     }
-    var NOTIFY = [['invites', 'Einladungen in Gruppen'], ['new_events', 'Neue Events und Abstimmungen'], ['mentions', 'Erwähnungen (@ du)'],
+    var NOTIFY = [['invites', 'Einladungen in Gruppen'], ['new_events', 'Neue Termine und Abstimmungen'], ['mentions', 'Erwähnungen (@ du)'],
       ['remind_1d', 'Erinnerung 1 Tag vorher'], ['remind_1h', 'Erinnerung 1 Stunde vorher'], ['birthdays', 'Geburtstage (heute/morgen)'], ['gift_hints', 'Geschenk-Hinweise vor Geburtstagen']];
     function notifyForm() {
       var d = popup(head('Einstellungen', 'Benachrichtigungen') + '<p class="kal-muted">Lädt …</p>', { form: true, small: true });
@@ -1188,7 +1190,7 @@
         var n = s.notify || {}, gs = myGroups();
         setBody(d, head('Einstellungen', 'Benachrichtigungen') + '<form class="kal-form" novalidate><p class="kal-help">Bestimmt, was in der Glocke „Neu in deinen Gruppen“ erscheint. Push-Nachrichten aufs Handy kommen später.</p>' +
           NOTIFY.map(function (x) { return '<label class="kal-switch"><input type="checkbox" name="' + x[0] + '"' + (n[x[0]] !== false ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') +
-          (gs.length ? '<h4>Gruppen stummschalten</h4><p class="kal-muted small">Neue Events und Erinnerungen dieser Gruppen erscheinen nicht in der Glocke. Einladungen und Erwähnungen schon.</p>' +
+          (gs.length ? '<h4>Gruppen stummschalten</h4><p class="kal-muted small">Neue Termine und Erinnerungen dieser Gruppen erscheinen nicht in der Glocke. Einladungen und Erwähnungen schon.</p>' +
             gs.map(function (g) { return '<label class="kal-switch"><input type="checkbox" data-mute="' + esc(g.id) + '"' + (g.muted ? ' checked' : '') + '><span>🔕 ' + esc(g.emoji) + ' ' + esc(g.name) + '</span></label>'; }).join('') : '') +
           '<p class="kal-msg" role="status"></p><div class="kal-actions"><button type="button" class="kal-btn ghost" data-k-close>Abbrechen</button><button type="submit" class="kal-btn">Speichern</button></div></form>');
         var f = $('form', d);
@@ -1300,7 +1302,7 @@
               (window.qrcode ? '<div class="kal-qr">' + qrSvg(abs) + '</div>' : '') +
               '<p class="kal-muted small">Gültig bis ' + fmtDay(new Date(link.expires_at)) + '.' + (admin ? ' <button type="button" class="kal-linkbtn" data-linkoff>Link abschalten</button>' : '') + '</p>'
               : '<button type="button" class="kal-btn small ghost" data-link>Link und QR-Code erzeugen</button>') + '</div>' +
-            '<h4>Für dich</h4><label class="kal-switch"><input type="checkbox" data-mute' + (g.muted ? ' checked' : '') + '><span>🔕 Gruppe stummschalten (keine neuen Events in der Glocke)</span></label>' +
+            '<h4>Für dich</h4><label class="kal-switch"><input type="checkbox" data-mute' + (g.muted ? ' checked' : '') + '><span>🔕 Gruppe stummschalten (keine neuen Termine in der Glocke)</span></label>' +
             '<div class="kal-actions wrap"><button type="button" class="kal-btn ghost danger" data-leave>Gruppe verlassen</button>' + (admin ? '<button type="button" class="kal-btn ghost danger" data-delgroup>Gruppe löschen</button>' : '') +
             '<button type="button" class="kal-btn" data-k-close>Fertig</button></div>');
           d._g = g; d._me = me;

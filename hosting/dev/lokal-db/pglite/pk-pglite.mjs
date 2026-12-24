@@ -35,6 +35,21 @@ try { await db.exec(tests, { onNotice: notice }); }
 catch (e) { console.error(e.message + (e.where ? '\n  ' + e.where : '')); process.exit(1); }
 console.log(ok + ' Pruefungen ok');
 
+// 10 (Wunschlisten-Designs) und 11 (Aufgaben ab Januar): zweimal einspielen, Werte und Rueckweg pruefen
+const eins = async (q) => (await db.query(q)).rows[0];
+const muss = (b, t) => { if (!b) { console.error('FEHLER: ' + t); process.exit(1); } console.log('ok ' + t); };
+const katalog = "select md5(string_agg(a::text, '|' order by id)) h from public.pk_aufgaben a";
+const vorher = (await eins(katalog)).h;
+for (let r = 0; r < 2; r++) for (const f of ['10_pk_wl_designs', '11_pk_aufgaben_januar']) await run(f, sql(sup(f)));
+muss((await eins("select count(*)::int n from public.pk_items where id like 'k-design-wl-%' and aktiv and stufe = 'legendaer'")).n === 11, '10: elf legendaere Designs');
+muss((await eins("select string_agg(id, ',' order by id) s from public.pk_items where aktiv_von = '2027-02-01' and id like 'k-design-wl-%'")).s === 'k-design-wl-ostern,k-design-wl-sommer', '10: Ostern und Sommer ab Februar');
+muss((await eins("select sum(a.skons)::int n from public.pk_aufgaben_monat m join public.pk_aufgaben a on a.id = m.aufgabe where m.monat = '2027-01'")).n === 320, '11: Januar bringt 320 Skons');
+muss((await eins("select ziel || '/' || skons s from public.pk_aufgaben where id = 'm-abholen'")).s === '12/80', '11: Abholen 12 Tage, 80 Skons');
+await run('11_rueckweg', sql(sup('11_pk_aufgaben_januar_rueckweg')));
+muss((await eins(katalog)).h === vorher, '11: Rueckweg stellt den Katalog genau wieder her');
+await run('10_rueckweg', sql(sup('10_pk_wl_designs_rueckweg')));
+muss((await eins("select count(*)::int n from public.pk_items where id like 'k-design-wl-%' and aktiv")).n === 0, '10: Rueckweg nimmt die Designs aus dem Pool');
+
 for (const f of ['7_pk_aufgaben_rueckweg', '6_pk_weihnachten_rueckweg', '5_pk_kapseln_rueckweg']) await run(f, sql(sup(f)));
 const rest = await db.query(`select string_agg(table_name, ', ') t from information_schema.tables where table_schema = 'public'
   and table_name in ('pk_kapseln', 'pk_kapsel_chancen', 'pk_kapsel_gutscheine', 'pk_boni', 'pk_aufgaben', 'pk_aufgaben_monat', 'pk_aufgaben_erledigt',

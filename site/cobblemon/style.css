@@ -291,3 +291,7 @@ main h2::before { content: ""; flex: none; width: 20px; height: 20px; image-rend
 @media (max-width: 520px) { .mon-peek { width: 44px; } .mon-peek img { width: 60px; height: 60px; margin-top: -16px; } .btn { font-size: .6rem; } .walker { height: 52px; } }
 @media (prefers-reduced-motion: reduce) { .walker.go { animation: none; transform: translateX(60vw); } }
 @media (max-width: 520px) { h2 { font-size: .8rem; gap: 8px; } main h2::before { width: 16px; height: 16px; } }
+
+/* Gelb als Schrift ist auf Hell zu blass: Ocker wie auf der Hauptseite (home.css) */
+html[data-mode="light"] :is(.eyebrow, .copy small, .val, .cd b, .more, .ms-date, .wk:hover, .cell, .wr-val, .wr-go, .crown) { color: #7a5c00; }
+html[data-mode="light"] :is(.steps h3, .hbtn)::before, html[data-mode="light"] .hbtn::after { color: #7a5c00; }

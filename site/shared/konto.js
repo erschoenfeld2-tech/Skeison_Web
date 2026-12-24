@@ -23,7 +23,7 @@
   var PATH = location.pathname.indexOf(REL) === 0 ? location.pathname.slice(REL.length) : location.pathname.replace(/^\//, '');
   var AREA_KEY = (PATH.split('/')[0] || '').toLowerCase();
   var AREAS = { '': 'Hauptseite', 'index.html': 'Hauptseite', wunschliste: 'Wunschliste', haushalt: 'Haushalt', games: 'Skeison Games', gaming: 'Gaming',
-    gruppen: 'Gruppen-Kalender', hub: 'Hub', '3d': '3D-Druck', cobblemon: 'Cobblemon', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+    gruppen: 'Kalender', hub: 'Hub', '3d': '3D-Druck', cobblemon: 'Cobblemon', impressum: 'Impressum', datenschutz: 'Datenschutz' };
   var AREA = AREAS[AREA_KEY] || AREA_KEY;
 
   var APPS = [
@@ -111,9 +111,11 @@
     dlg.addEventListener('pointerdown', function (e) { downOn = onBackdrop(e); });
     dlg.addEventListener('click', function (e) {
       var hit = downOn && onBackdrop(e); downOn = false;
-      if (hit || e.target.closest('[data-skk-close]')) return close();
+      if (e.target.closest('[data-skk-close]')) return close();
+      if (hit) { if (window.SkZurueck && SkZurueck.felder(dlg)) return SkZurueck.wackeln(dlg); return close(); }
       var a = e.target.closest('a[href]'); if (a && !a.target) close();   // Links fuehren weg: Fenster vorher zu
     });
+    if (window.SkZurueck) SkZurueck.schutz(dlg);
     dlg.addEventListener('close', function () { document.documentElement.classList.remove('skk-lock'); var f = onClose; onClose = null; if (f) f(); });
     return dlg;
   }
@@ -134,10 +136,10 @@
   function close() { if (dlg && dlg.open) dlg.close(); else if (dlg) dlg.removeAttribute('open'); }
 
   var toastEl = null, toastT = 0;
-  function toast(t) {
+  function toast(t, ms) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'skk-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
     toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 2600);
   }
 
   // ---------------------------------------------------------------- Konto-Fenster
@@ -219,6 +221,7 @@
     var u = sessionUser(); if (!u) return loginDialog();
     var p = prof || { name: '', avatar: '🙂', color: '#ffcb05' };
     var mine = extra.uid === u.id;
+    var wartet = window.SkSkons && SkSkons.wartet ? SkSkons.wartet() : '';
     var areaRows = area && area.rows && area.rows.length ? area.rows.map(function (r, i) { return row(r.ic, esc(r.t), r.sub ? esc(r.sub) : '', r.href ? 'href="' + esc(r.href) + '"' : 'data-skk-area="' + i + '"'); }).join('') : '';
     open({ eyebrow: 'Ein Konto für alles', title: 'Dein Profil', cls: 'skk-acc',
       body: '<div class="skk-me"' + (prof ? ' data-sks-card="' + esc(u.id) + '"' : '') + '>' + avatar(p, 'lg') + '<span><b id="skkMeName"' + (prof ? ' data-sks-name="' + esc(u.id) + '"' : '') + '>' + esc(p.name || 'Dein Konto') + '</b><small>' + esc(u.email || '') + '</small>' +
@@ -228,7 +231,7 @@
         sec('Konto',
           row('✎', 'Profil bearbeiten', 'Name, Bild, Farbe, Design', 'data-skk="profil"') +
           row('🎂', 'Über mich', 'Geburtstag, Größen, Mag ich / Lieber nicht', 'data-skk="about"') +
-          row('✦', 'Skons', 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
+          row('✦', 'Skons', wartet || 'Tägliche Punkte, Shop, Kapsel und deine Sachen', 'data-skk="skons"') +
           row('🔒', 'Passwort &amp; Sicherheit', 'Passwort ändern, E-Mail', 'data-skk="security"')) +
         sec('Personen',
           row('🤝', 'Freunde &amp; Bekannte', 'Anfragen, Code teilen, Stufe ändern', 'data-skk="people"').replace('<span class="skk-chev"', '<b class="skk-badge" id="skkReq"' + (mine && extra.req ? '' : ' hidden') + '>' + (mine ? extra.req : 0) + ' Anfragen</b><span class="skk-chev"') +
@@ -243,9 +246,9 @@
           row('💬', 'Hilfe im Discord', '', 'href="https://discord.gg/tjVKFGMRw7" target="_blank" rel="noopener"') +
           '</div></div>' +
         '<div class="skk-sec skk-admin" id="skkAdmin"' + (mine && extra.admin ? '' : ' hidden') + '><p class="skk-label">Admin</p><div class="skk-list">' +
-          row('🛠', 'Admin-Panel', 'Konten, Passwort-Reset, Feedback', 'data-skk="admin"') + '</div></div>' +
+          row('🛠', 'Admin-Panel', 'Konten, Feedback, 3D-Druck-Freigaben', 'data-skk="admin"') + '</div></div>' +
         '<nav class="skk-areas" aria-label="Deine Bereiche">' + [['wunschliste/', '🎁', 'Wunschliste'], ['haushalt/', '🏠', 'Haushalt'], ['games/', '🃏', 'Games'],
-          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Gruppen']].map(function (a) {
+          ['gaming/', '🎮', 'Gaming'], ['gruppen/', '📅', 'Kalender']].map(function (a) {
           var on = a[0] === AREA_KEY + '/';
           return '<a href="' + ROOT + a[0] + '"' + (on ? ' aria-current="page" class="on"' : '') + '><span aria-hidden="true">' + a[1] + '</span>' + a[2] + '</a>';
         }).join('') + '</nav>' +
@@ -266,7 +269,7 @@
           if (w === 'apps') appsDialog();
           else if (w === 'feedback' && window.SkFeedback) SkFeedback.open();
           else if (w === 'logout') logout();
-          else if (w === 'skons') { close(); skons().then(function (S) { S.open(); }); }
+          else if (w === 'skons') { close(); skons().then(function (S) { S.open(S.wartet && S.wartet() ? 'heute' : undefined); }); }
           else if (w === 'people') people(extra.req ? 'anfragen' : undefined);
           else sub(w);
         };
@@ -289,13 +292,17 @@
   // ---------------------------------------------------------------- Anmelden im Fenster
   var ERR = { invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.',
     email_not_confirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Mail).', over_request_rate_limit: 'Zu viele Versuche. Bitte warte kurz.' };
+  // Eigener Pfad dieser Seite relativ zur Hauptseite, damit es nach dem Registrieren hier weitergeht
+  function hier() {
+    try { var w = new URL(ROOT || './', location.href).pathname; return location.pathname.indexOf(w) === 0 ? location.pathname.slice(w.length).replace(/index\.html$/, '') : ''; } catch (e) { return ''; }
+  }
   function loginDialog(after) {
     open({ eyebrow: 'Ein Konto für alles', title: 'Anmelden', cls: 'skk-login',
-      body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Gruppen.</small></span></p>' +
+      body: '<p class="skk-one"><span aria-hidden="true">🔑</span><span><b>Ein Konto für ganz skeison.de</b><small>Einmal anmelden, dann bist du überall angemeldet: Wunschliste, Haushalt, Games, Gaming und Kalender.</small></span></p>' +
         '<form class="skk-form" novalidate><label>E-Mail<input name="email" type="email" autocomplete="username" required autofocus></label>' +
         '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
         '<p class="skk-msg" role="status"></p><button class="skk-btn skk-primary skk-wide" type="submit">Anmelden</button></form>' +
-        '<p class="skk-alt">Noch kein Konto? <a href="' + ROOT + 'wunschliste/?registrieren">Konto erstellen</a> · <a href="' + ROOT + 'wunschliste/?login">Passwort vergessen?</a></p>',
+        '<p class="skk-alt">Noch kein Konto? <a href="' + ROOT + 'wunschliste/?registrieren&zurueck=' + encodeURIComponent(hier()) + '">Konto erstellen</a> · <a href="' + ROOT + 'wunschliste/?login">Passwort vergessen?</a></p>',
       init: function (b) {
         b.onsubmit = function (e) {
           e.preventDefault();
@@ -413,7 +420,8 @@
     if (!document.querySelector('link[href*="shared/skons.css"]')) {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'shared/skons.css'; document.head.appendChild(l);
     }
-    skonsWait = api().then(function () { return loadScript('shared/skons.js', function () { return !!window.SkSkons; }); })
+    skonsWait = api().then(function () { return loadScript('shared/skons-design.js', function () { return !!window.SkDesign; }); })
+      .then(function () { return loadScript('shared/skons.js', function () { return !!window.SkSkons; }); })
       .then(function () { return window.SkSkons; }, function (e) { skonsWait = null; throw e; });
     return skonsWait;
   }
@@ -424,6 +432,7 @@
 
   window.SkKonto = {
     root: ROOT, area: AREA, areaKey: AREA_KEY, path: PATH, native: NATIVE,
+    app: NATIVE || STANDALONE,   // Handy-App oder vom Startbildschirm geoeffnet
     api: api, user: sessionUser, profile: function () { return prof; }, avatar: avatar, esc: esc,
     open: accountDialog, login: loginDialog, apps: appsDialog,
     // Unterfenster: 'profil' | 'about' | 'security' | 'visible' | 'admin'; Personen: people(tab)

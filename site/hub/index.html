@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Hub · Skeison</title>
 <meta name="description" content="Öffentliche Gaming-Profile der Skeison-Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt.">
 <meta name="theme-color" content="#0f0f0e">
@@ -63,7 +64,7 @@
 </main>
 
 <!-- Fenster: ein Profil im Ueberblick (hub.js fuellt den Inhalt) -->
-<dialog class="hub-dlg" id="pfDlg" aria-labelledby="pfName">
+<dialog class="hub-dlg" id="pfDlg" data-verlauf="selbst" aria-labelledby="pfName">
   <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Profil</p><h2 id="pfName">Profil</h2></div>
     <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
   <div class="dlg-body" id="pfBody"></div>
@@ -71,7 +72,7 @@
 </dialog>
 
 <!-- Fenster: was der Hub zeigt (statt Sprung auf die Datenschutz-Seite) -->
-<dialog class="hub-dlg" id="infoDlg" aria-labelledby="infoH">
+<dialog class="hub-dlg" id="infoDlg" data-verlauf="selbst" aria-labelledby="infoH">
   <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · Datenschutz</p><h2 id="infoH">Was wird gezeigt?</h2></div>
     <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
   <div class="dlg-body">
@@ -86,7 +87,7 @@
   <div class="dlg-foot"><a class="btn ghost" href="../datenschutz/#hub">Ganze Datenschutzerklärung</a><button class="btn" type="button" data-close>Verstanden</button></div>
 </dialog>
 
-<footer class="foot">
+<footer data-lumi-sitz class="foot">
   <div class="wrap foot-in">
     <div>
       <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
@@ -99,11 +100,13 @@
   <div class="wrap foot-bottom muted">© 2026 Skeison</div>
 <div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
 </footer>
+<script src="../shared/zurueck.js"></script>
 <script src="../assets/fx.js"></script>
 <script src="../wunschliste/api.js"></script>
 <script src="hub-rueckblicke.js"></script>
 <script src="hub.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
+<script src="../shared/lumi.js" data-z="19" defer></script>
 </body>
 </html>

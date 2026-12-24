@@ -274,7 +274,7 @@ Stand: **Wächter eingerichtet, Backup auf tiny-lab eingerichtet und getestet, A
   - `cache\` (letzter Datenstand) und `logs\` mit dem Verlauf
   - zusammen unter 2 MB
 - **Alles andere ist aus dem Repo wiederherstellbar:** Skripte, Caddyfile, Releases.
-- **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase und bleiben dort. Sie werden bewusst nicht auf den Tiny gesichert (Entscheidung vom 27.11.2026): Supabase verschlüsselt und sichert sie selbst, eine Kopie hier wäre schwerer abzusichern.
+- **Keine Nutzerdaten auf dem Tiny.** Wunschliste, Gaming-Profile und 3D-Aufträge liegen in Supabase und bleiben dort. Der kostenlose Supabase-Tarif macht davon keine Sicherungen. Deshalb gibt es `hosting/lab/db-sicherung.ps1` für tiny-lab: jede Nacht ein Stand, mit restic verschlüsselt, aufgehoben 14 Tage, 8 Wochen und 6 Monate (einmal mit `-Einrichten` als Administrator anlegen). Hochgeladene Bilder sind darin nicht enthalten.
 - **Drei unerwartete Abschaltungen** im November (Ereignis 41 am 15.11. zweimal und am 16.11.), vermutlich Stromausfall oder Stecker. Danach blieb der Tiny aus, bis jemand ihn einschaltete. Deshalb ist im BIOS jetzt „After Power Loss: Power On“ gesetzt (30.11.2026).
 - **Energie:** Standby ist aus.
 - **Updates:** Windows Update installiert um 03:00 und startet danach automatisch neu (Phase 1). Caddy, SSH und Tailscale starten von selbst wieder.

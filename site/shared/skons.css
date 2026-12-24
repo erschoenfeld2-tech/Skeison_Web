@@ -17,6 +17,18 @@ html[data-mode="light"] .sks-pill b { color: #7a5c00; }
   box-shadow: 0 0 0 2px var(--skk-panel); }
 @media (max-width: 760px) { .sks-pill { padding: 0 10px; } .sks-pill .sks-fire { display: none; } }
 
+/* Handy-App: Meldung ueber der unteren Leiste, Punkt am Profil-Symbol, solange etwas wartet */
+html[data-sks-app] .skk-toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+html[data-sks-wartet] :is(.me-btn, #tabbar [data-tab="profil"]) { position: relative; }
+html[data-sks-wartet] :is(.me-btn, #tabbar [data-tab="profil"], .skk-row[data-skk="skons"] .skk-ic)::after { content: ""; position: absolute; top: 4px; right: 4px;
+  width: 10px; height: 10px; border-radius: 50%; background: #ffcb05; box-shadow: 0 0 0 2px #14130f; }
+html[data-sks-wartet] #tabbar [data-tab="profil"]::after { right: auto; left: calc(50% + 8px); }
+html[data-sks-wartet] .skk-row[data-skk="skons"] .skk-ic { position: relative; }
+html[data-sks-wartet] .skk-row[data-skk="skons"] .skk-ic::after { top: -2px; right: -2px; }
+/* Handy-App: offenes Geschenk im Reiter Heute */
+.sks-geschenk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.sks-geschenk .skk-lead { margin: 0; }
+
 /* ------------------------------------------------ Fenster */
 @media (min-width: 561px) { .skk-dlg.sks-dlg { width: min(720px, calc(100vw - 24px)); } .skk-dlg.sks-ask { width: min(420px, calc(100vw - 24px)); } }
 .sks-dlg .skk-head, .sks-ask .skk-head { padding-bottom: 12px; border-bottom: 2px solid var(--skk-gold); }
@@ -381,3 +393,350 @@ html[data-mode="light"] .sks-show { --skk-panel: #ffffff; --skk-panel2: #f2eee4;
 
 html[data-mode="light"] .sks-show-card { background: #fbfaf5; } html[data-mode="light"] .sks-sr { background: #f1efe6; }
 @media (prefers-reduced-motion: reduce) { .sks-show *, .sks-show *::before, .sks-show *::after { animation: none !important; transition: none !important; } }
+
+/* ================================================ Komplette Farbwelt der Seiten- und Bereichs-Designs (Kapsel-Update 21.12.)
+   Jedes Design stellt die ganze Seite um (Hintergrund, Karten, Linien, Text, Akzent), nicht nur einen Streifen.
+   Dunkel: getoente Mitteltoene, nie Schwarz. Hell: aus dem Akzent abgeleitet. Gesetzt wird auf <html data-sks-design data-sks-voll> (voll: ueberall ausser in der Wunschliste, dort nur Streifen),
+   die Seiten lesen --bg/--panel/--accent ... (home.css, gaming.css, haushalt.css, games.css, hub.css, gruppen.css). */
+.sks-design-polarlicht, .sks-design-tannenzauber, .sks-design-kupfer, .sks-design-wald, .sks-design-nachthimmel, .sks-design-winternacht,
+.sks-design-schneegestoeber, .sks-design-zuckerstange, .sks-bx-tanne, .sks-bx-schnee, .sks-bx-zucker,
+html[data-sks-design] { --sks-on: #141410; }
+:is(.sks-design-polarlicht, html[data-sks-design="design-polarlicht"]) { --p-bg: #1b3a3a; --p-panel: #234a47; --p-panel2: #2c5a55; --p-line: #3f7a72; --p-text: #eafff8; --p-muted: #9fd6c6; --p-ac: #7ef0c8; --sks-on: #06231b; }
+:is(.sks-design-kupfer, html[data-sks-design="design-kupfer"]) { --p-bg: #3a2a21; --p-panel: #48352a; --p-panel2: #57412f; --p-line: #7a5a40; --p-text: #fff1e6; --p-muted: #d1ab8e; --p-ac: #e08a4f; --sks-on: #2a1407; }
+:is(.sks-design-wald, html[data-sks-design="design-wald"]) { --p-bg: #22331f; --p-panel: #2b4027; --p-panel2: #35502f; --p-line: #4f7447; --p-text: #effbe9; --p-muted: #a9cba0; --p-ac: #79c46b; --sks-on: #0f2210; }
+:is(.sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"]) { --p-bg: #272c55; --p-panel: #313867; --p-panel2: #3c4580; --p-line: #5a66b0; --p-text: #eef1ff; --p-muted: #aeb7e8; --p-ac: #8fa8ff; --sks-on: #0d1236; }
+:is(.sks-design-winternacht, html[data-sks-design="design-winternacht"]) { --p-bg: #2a3b4d; --p-panel: #34495e; --p-panel2: #3f5870; --p-line: #5d7f9c; --p-text: #f2faff; --p-muted: #b5d0e4; --p-ac: #9fd8ff; --sks-on: #0b2133; }
+:is(.sks-design-tannenzauber, .sks-bx-tanne, html[data-sks-design="design-tannenzauber"], html[data-sks-design="bx-tanne"]) { --p-bg: #1f3a2a; --p-panel: #284a35; --p-panel2: #325c42; --p-line: #4f8a63; --p-text: #fff8e6; --p-muted: #bfdcc6; --p-ac: #f4c95d; --sks-on: #2a1c00; }
+:is(.sks-design-schneegestoeber, .sks-bx-schnee, html[data-sks-design="design-schneegestoeber"], html[data-sks-design="bx-schnee"]) { --p-bg: #2c4258; --p-panel: #365069; --p-panel2: #416079; --p-line: #6b93b3; --p-text: #ffffff; --p-muted: #c4dcef; --p-ac: #8fd0ff; --sks-on: #0a2236; }
+:is(.sks-design-zuckerstange, .sks-bx-zucker, html[data-sks-design="design-zuckerstange"], html[data-sks-design="bx-zucker"]) { --p-bg: #4a2328; --p-panel: #5a2d33; --p-panel2: #6b3840; --p-line: #9a5560; --p-text: #fff6e6; --p-muted: #f0c4c0; --p-ac: #ff8a8a; --sks-on: #3a0a0e; }
+
+/* Anwenden: doppeltes Attribut = hoehere Spezifitaet als :root und html[data-mode] der Seiten */
+html[data-sks-voll][data-sks-design] {
+  --bg: var(--p-bg); --panel: var(--p-panel); --panel2: var(--p-panel2); --panel3: color-mix(in srgb, var(--p-panel2) 80%, var(--p-ac));
+  --line: var(--p-line); --text: var(--p-text); --muted: var(--p-muted); --faint: color-mix(in srgb, var(--p-muted) 70%, var(--p-bg));
+  --accent: var(--p-ac); --accent2: var(--p-text); --pink: var(--p-ac); --on-accent: var(--sks-on); --on-pink: var(--sks-on);
+  --gold-line: color-mix(in srgb, var(--p-ac) 50%, transparent); --gold-soft: color-mix(in srgb, var(--p-ac) 14%, transparent);
+  --gp-grund: var(--p-bg); --gp-karte: var(--p-panel); --gp-hoch: var(--p-panel2); --gp-linie: var(--p-line);
+  --shadow: rgba(0, 0, 0, .35); color-scheme: dark;
+}
+html[data-sks-voll][data-sks-design][data-mode="light"] {
+  --bg: color-mix(in srgb, var(--p-ac) 9%, #f6f5f1); --panel: #ffffff; --panel2: color-mix(in srgb, var(--p-ac) 14%, #f1f0ea);
+  --panel3: color-mix(in srgb, var(--p-ac) 22%, #ebe9e1); --line: color-mix(in srgb, var(--p-ac) 35%, #d9d7cf);
+  --text: #151513; --muted: #5d5c56; --faint: #8a8880; --accent: color-mix(in srgb, var(--p-ac) 58%, #000); --accent2: #151513;
+  --pink: var(--accent); --on-accent: #ffffff; --on-pink: #ffffff;
+  --gp-grund: var(--bg); --gp-karte: var(--panel); --gp-hoch: var(--panel2); --gp-linie: var(--line); --shadow: rgba(30, 30, 20, .18); color-scheme: light;
+}
+html[data-sks-voll][data-sks-design] body { background-color: var(--bg); color: var(--text); }
+/* Konto-Leiste und Fenster (eigene --skk-Variablen) */
+html[data-sks-voll][data-sks-design] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: var(--p-bg); --skk-panel: var(--p-panel); --skk-panel2: var(--p-panel2); --skk-line: var(--p-line); --skk-gold: var(--p-ac);
+  --skk-gold-line: color-mix(in srgb, var(--p-ac) 50%, transparent); --skk-gold-soft: color-mix(in srgb, var(--p-ac) 14%, transparent);
+  --skk-on-gold: var(--sks-on); --skk-text: var(--p-text); --skk-muted: var(--p-muted);
+}
+html[data-sks-voll][data-sks-design][data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: color-mix(in srgb, var(--p-ac) 9%, #fbf8f1); --skk-panel: #fff; --skk-panel2: color-mix(in srgb, var(--p-ac) 14%, #f2eee4);
+  --skk-line: color-mix(in srgb, var(--p-ac) 35%, #ddd6c6); --skk-gold: color-mix(in srgb, var(--p-ac) 58%, #000); --skk-on-gold: #fff;
+  --skk-text: #17150f; --skk-muted: #6b6659; --skk-gold-line: color-mix(in srgb, var(--p-ac) 55%, transparent);
+}
+/* Vorschau (Shop, Meins, Kapsel-Ergebnis): kleine Seite in der Farbwelt */
+.sks-design-pv { background: var(--p-bg, var(--skk-panel2)); border: 1px solid var(--p-line, transparent); }
+.sks-design-pv::after { background: var(--p-ac, var(--sks-akzent)); }
+.sks-design-pv i { position: absolute; left: 10px; right: 10px; top: 14px; height: 14px; border-radius: 6px; background: var(--p-panel2, transparent); border: 1px solid var(--p-line, transparent); }
+.sks-design-pv.gross { height: 92px; }
+.sks-design-pv.gross i { top: 20px; height: 26px; }
+.sks-design-pv.gross::after { bottom: 14px; height: 14px; }
+.sks-pv-neu { display: grid; gap: 6px; width: 100%; }
+.sks-pv-neu small { font-weight: 600; font-size: .72rem; }
+/* Ergebnis in der Kapsel-Animation: Vorschau und Anlegen-Knopf */
+.sks-sr .sks-pv { margin: 4px 0 2px; background: var(--skk-panel2, rgba(255, 255, 255, .06)); min-height: 64px; }
+.sks-sr .sks-pv.emo { font-size: 1.7rem; }
+.sks-show-grid:not(.viele) .sks-sr .sks-pv { min-height: 92px; }
+.sks-sr .skk-btn { margin-top: 6px; }
+html[data-sks-voll][data-sks-design] .sks-show-card { background: var(--p-panel); border-color: color-mix(in srgb, var(--p-ac) 45%, transparent); }
+html[data-sks-voll][data-sks-design] .sks-sr { background: var(--p-panel2); }
+html[data-sks-voll][data-sks-design][data-mode="light"] .sks-show-card { background: #fff; }
+html[data-sks-voll][data-sks-design][data-mode="light"] .sks-sr { background: color-mix(in srgb, var(--p-ac) 12%, #f1efe6); }
+
+/* ================================================ Leben in den Designs (Feedback 21.12.): zweite Farbe und Verzierungen
+   --p-ac2: zweite Farbe, --p-deko: Hintergrund-Verzierung (fest stehend), --p-a: Staerke (hell schwaecher).
+   Alle Verzierungen nur aus Verlaeufen, keine Bilder. */
+html[data-sks-design] { --p-a: 34%; }
+html[data-sks-design][data-mode="light"] { --p-a: 16%; }
+:is(.sks-design-polarlicht, html[data-sks-design="design-polarlicht"]) { --p-ac2: #c58bff;
+  --p-deko: radial-gradient(120% 45% at 15% -5%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 60%),
+    radial-gradient(90% 40% at 85% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 60%),
+    repeating-linear-gradient(100deg, transparent 0 60px, color-mix(in srgb, var(--p-ac) 5%, transparent) 60px 64px); }
+:is(.sks-design-kupfer, html[data-sks-design="design-kupfer"]) { --p-ac2: #f3c27a;
+  --p-deko: linear-gradient(125deg, transparent 30%, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 2), transparent) 45%, transparent 60%),
+    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent) 2px, transparent 3px) 0 0 / 48px 48px,
+    radial-gradient(70% 50% at 100% 100%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%); }
+:is(.sks-design-wald, html[data-sks-design="design-wald"]) { --p-ac2: #f0d676;
+  --p-deko: radial-gradient(60% 35% at 80% -5%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%),
+    conic-gradient(from 150deg at 50% 0%, transparent 0 60deg, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 2.5), transparent) 60deg 0) 0 100% / 70px 90px repeat-x,
+    linear-gradient(0deg, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 2), transparent), transparent 35%); }
+:is(.sks-design-nachthimmel, html[data-sks-design="design-nachthimmel"]) { --p-ac2: #ffe082;
+  --p-deko: radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.6), transparent) 0 26px, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 2), transparent) 27px, transparent 120px),
+    radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 1px, transparent 1.6px) 0 0 / 90px 90px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 2), transparent) 1.2px, transparent 2px) 45px 30px / 140px 140px; }
+:is(.sks-design-winternacht, html[data-sks-design="design-winternacht"]) { --p-ac2: #ff6b6b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 1.5px, transparent 2.2px) 0 0 / 60px 60px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 2), transparent) 1px, transparent 1.8px) 30px 20px / 90px 90px,
+    linear-gradient(0deg, color-mix(in srgb, #fff calc(var(--p-a) / 2), transparent), transparent 18%); }
+:is(.sks-design-tannenzauber, .sks-bx-tanne, html[data-sks-design="design-tannenzauber"], html[data-sks-design="bx-tanne"]) { --p-ac2: #e5534b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.6), transparent) 2px, transparent 3px) 0 0 / 56px 56px,
+    radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.6), transparent) 2px, transparent 3px) 28px 28px / 56px 56px,
+    radial-gradient(80% 40% at 50% -10%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%); }
+:is(.sks-design-schneegestoeber, .sks-bx-schnee, html[data-sks-design="design-schneegestoeber"], html[data-sks-design="bx-schnee"]) { --p-ac2: #ff6b6b;
+  --p-deko: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.4), transparent) 2px, transparent 2.8px) 0 0 / 44px 44px,
+    radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 1.6), transparent) 1.2px, transparent 2px) 22px 14px / 70px 70px,
+    linear-gradient(0deg, color-mix(in srgb, #fff var(--p-a), transparent), transparent 22%); }
+:is(.sks-design-zuckerstange, .sks-bx-zucker, html[data-sks-design="design-zuckerstange"], html[data-sks-design="bx-zucker"]) { --p-ac2: #7fdc9a;
+  --p-deko: repeating-linear-gradient(135deg, color-mix(in srgb, #fff6e6 calc(var(--p-a) / 2.4), transparent) 0 18px, transparent 18px 46px),
+    radial-gradient(60% 40% at 100% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%); }
+
+/* Anwenden: Verzierung im Hintergrund, zweifarbiger Streifen, Ueberschriften und Hauptknoepfe im Verlauf */
+html[data-sks-voll][data-sks-design] { --accent2: var(--p-ac2); }
+html[data-sks-voll][data-sks-design]:not([data-sks-wl]) body { background: var(--p-deko), var(--bg); background-attachment: fixed; }
+html[data-sks-voll][data-sks-design] body::before { height: 5px; background: linear-gradient(90deg, var(--p-ac), var(--p-ac2), var(--p-ac)); box-shadow: 0 2px 12px -2px var(--p-ac2); }
+html[data-sks-voll][data-sks-design] :is(h1, h2) { text-decoration-color: var(--p-ac2); }
+html[data-sks-voll][data-sks-design]:not([data-sks-wl]) h1 { background: linear-gradient(95deg, var(--text) 0 45%, var(--p-ac) 75%, var(--p-ac2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-sks-voll][data-sks-design]:not([data-sks-wl])[data-mode="light"] h1 { background-image: linear-gradient(95deg, var(--text) 0 45%, var(--accent) 75%, color-mix(in srgb, var(--p-ac2) 60%, #000)); }
+html[data-sks-voll][data-sks-design]:not([data-sks-wl]) :is(.nav-cta, .btn.primary, .btn-primary, .skk-primary, .skk-in-btn, button.primary) {
+  background-image: linear-gradient(120deg, var(--p-ac), color-mix(in srgb, var(--p-ac) 45%, var(--p-ac2))); border-color: var(--p-ac); }
+html[data-sks-voll][data-sks-design] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--p-ac) 50%, var(--p-ac2)); }
+html[data-sks-voll][data-sks-design] { scrollbar-color: color-mix(in srgb, var(--p-ac) 60%, var(--p-ac2)) var(--bg); }
+/* Vorschau in Shop und Kapsel: Verzierung und zweite Farbe sichtbar */
+.sks-design-pv { background: var(--p-deko, none), var(--p-bg, var(--skk-panel2)); --p-a: 45%; }
+.sks-design-pv::before { background: linear-gradient(90deg, var(--p-ac, transparent), var(--p-ac2, transparent)); height: 6px; }
+.sks-design-pv i { box-shadow: inset 3px 0 0 var(--p-ac2, transparent); }
+/* Kalender und Gruppen: feste Grautoene durch die Farbwelt ersetzen */
+html[data-sks-voll][data-sks-design] :is(.grp-login, .grp-tabs) { background: var(--panel); }
+html[data-sks-voll][data-sks-design] :is(.grp-login input, .grp-points span) { background: var(--panel2); }
+html[data-sks-voll][data-sks-design] :is(.kal:not([data-theme]), .kal-dlg:not([data-theme])) {
+  --k-bg: var(--panel); --k-panel: var(--panel2); --k-panel2: var(--panel3); --k-line: var(--line); --k-text: var(--text); --k-muted: var(--muted); }
+
+/* ================================================ Wunschlisten-Designs als Kapsel-Designs (legendaer, 10_pk_wl_designs.sql)
+   Klasse design-wl-<id>. Farben aus wunschliste/themes.css (hell und dunkel je eigene Fassung), dunkle Hintergruende auf
+   Mitteltoene angehoben (nie Schwarz). Verzierungen nachgebaut aus Verlaeufen. */
+:is(.sks-design-wl-geschenkpapier, html[data-sks-design="design-wl-geschenkpapier"]) { --p-bg: #2b2118; --p-panel: #3a2d20; --p-panel2: #473828; --p-line: #6a543b; --p-text: #f4e8d2; --p-muted: #c4ab86; --p-ac: #e2695d; --p-ac2: #7fc79a; --sks-on: #2b0d08;
+  --q-bg: #c9a77e; --q-panel: #fbf6ea; --q-panel2: #f1e6cf; --q-line: #dcc79f; --q-text: #3a2a1a; --q-muted: #7d6448; --q-ac: #b83a2c; --q-ac2: #2e7d4f; --q-on: #fff;
+  --p-deko: linear-gradient(90deg, transparent calc(91% - 21px), color-mix(in srgb, var(--p-ac) calc(var(--p-a) * .55), transparent) calc(91% - 21px) calc(91% + 21px), transparent 0), linear-gradient(180deg, transparent 150px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * .55), transparent) 150px 192px, transparent 0), radial-gradient(circle, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent) 3px, transparent 4px) 0 0 / 38px 38px; }
+:is(.sks-design-wl-pixel, html[data-sks-design="design-wl-pixel"]) { --p-bg: #2a1f16; --p-panel: #4a4a4a; --p-panel2: #3a3a3a; --p-line: #111; --p-text: #ffffff; --p-muted: #d8d8d8; --p-ac: #6fc24a; --p-ac2: #3f76e4; --sks-on: #fff;
+  --q-bg: #33261b; --q-panel: #c6c6c6; --q-panel2: #8b8b8b; --q-line: #000; --q-text: #1b1b1b; --q-muted: #3a3a3a; --q-ac: #5d9c32; --q-ac2: #3f76e4; --q-on: #fff;
+  --p-deko: repeating-linear-gradient(90deg, #5d9c32 0 16px, #4f8a2a 16px 32px, #6aad3b 32px 48px) 0 0 / 100% 16px no-repeat, repeating-conic-gradient(color-mix(in srgb, #000 calc(var(--p-a) / 2), transparent) 0 25%, transparent 0 50%) 0 0 / 32px 32px; }
+:is(.sks-design-wl-kaufhaus, html[data-sks-design="design-wl-kaufhaus"]) { --p-bg: #1a1a18; --p-panel: #222220; --p-panel2: #2b2b28; --p-line: #3a3a36; --p-text: #f1f1ed; --p-muted: #a4a49e; --p-ac: #f1f1ed; --p-ac2: #c9a55a; --sks-on: #111;
+  --q-bg: #fafaf8; --q-panel: #ffffff; --q-panel2: #f1f1ee; --q-line: #e2e2de; --q-text: #141414; --q-muted: #6c6c68; --q-ac: #141414; --q-ac2: #b08d3c; --q-on: #fff;
+  --p-deko: linear-gradient(var(--p-text), var(--p-text)) 0 0 / 100% 3px no-repeat, repeating-linear-gradient(90deg, transparent 0 119px, color-mix(in srgb, var(--p-text) calc(var(--p-a) / 5), transparent) 119px 120px); }
+:is(.sks-design-wl-magazin, html[data-sks-design="design-wl-magazin"]) { --p-bg: #1e1b17; --p-panel: #26221d; --p-panel2: #312c25; --p-line: #cfc7b6; --p-text: #f2ecdf; --p-muted: #a59d8d; --p-ac: #ff5d68; --p-ac2: #a9c1e6; --sks-on: #1a0507;
+  --q-bg: #f1ece1; --q-panel: #fbf8f1; --q-panel2: #e8e1d2; --q-line: #1b1b1b; --q-text: #141414; --q-muted: #5d584f; --q-ac: #d7313f; --q-ac2: #1d3557; --q-on: #fff;
+  --p-deko: linear-gradient(var(--p-ac), var(--p-ac)) 0 0 / 100% 6px no-repeat, radial-gradient(color-mix(in srgb, var(--p-text) 9%, transparent) 1px, transparent 1px) 0 0 / 4px 4px; }
+:is(.sks-design-wl-weihnacht, html[data-sks-design="design-wl-weihnacht"]) { --p-bg: #163020; --p-panel: #1e3d2b; --p-panel2: #28493a; --p-line: #5a6b3c; --p-text: #fff6e6; --p-muted: #dcc9a8; --p-ac: #e04a44; --p-ac2: #f4c95d; --sks-on: #fff;
+  --q-bg: #163020; --q-panel: #1e3d2b; --q-panel2: #28493a; --q-line: #5a6b3c; --q-text: #fff6e6; --q-muted: #dcc9a8; --q-ac: #e04a44; --q-ac2: #f4c95d; --q-on: #fff;
+  --p-deko: radial-gradient(70% 45% at 50% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2), transparent) 2px, transparent 3px) 0 0 / 70px 70px, radial-gradient(circle, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.6), transparent) 3px, transparent 4px) 35px 12px / 70px 70px; }
+:is(.sks-design-wl-ostern, html[data-sks-design="design-wl-ostern"]) { --p-bg: #1c1929; --p-panel: #282339; --p-panel2: #332d48; --p-line: #4a4166; --p-text: #f2ecfb; --p-muted: #b3a7ce; --p-ac: #c4a4ff; --p-ac2: #7fdcb4; --sks-on: #1c1033;
+  --q-bg: #f6f0e4; --q-panel: #fffdf8; --q-panel2: #f0e8f6; --q-line: #e2d5ea; --q-text: #3d2e4f; --q-muted: #7d6c93; --q-ac: #9a78d6; --q-ac2: #3fa57f; --q-on: #fff;
+  --p-deko: radial-gradient(55% 38% at 8% 0%, color-mix(in srgb, #ffb3c7 var(--p-a), transparent), transparent 70%), radial-gradient(50% 38% at 96% 6%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(ellipse 7px 9px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) * 1.5), transparent) 98%, transparent) 0 0 / 80px 80px; }
+:is(.sks-design-wl-herbst, html[data-sks-design="design-wl-herbst"]) { --p-bg: #2e1d12; --p-panel: #3a2415; --p-panel2: #4a2f1c; --p-line: #7a5130; --p-text: #fbe9d0; --p-muted: #cfa77a; --p-ac: #f08a24; --p-ac2: #e0624a; --sks-on: #2b1204;
+  --q-bg: #2e1d12; --q-panel: #3a2415; --q-panel2: #4a2f1c; --q-line: #7a5130; --q-text: #fbe9d0; --q-muted: #cfa77a; --q-ac: #f08a24; --q-ac2: #e0624a; --q-on: #2b1204;
+  --p-deko: radial-gradient(40% 30% at 15% 0%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), radial-gradient(35% 30% at 90% 10%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(ellipse 8px 5px, color-mix(in srgb, #f2c14e calc(var(--p-a) * 1.4), transparent) 98%, transparent) 0 0 / 90px 70px; }
+:is(.sks-design-wl-winter, html[data-sks-design="design-wl-winter"]) { --p-bg: #13223a; --p-panel: #1b3150; --p-panel2: #243c5c; --p-line: #3f6188; --p-text: #e6f0fb; --p-muted: #9bb3cd; --p-ac: #8fd0ff; --p-ac2: #c2e6ff; --sks-on: #062033;
+  --q-bg: #cfdbe7; --q-panel: #f3f7fb; --q-panel2: #e2eaf2; --q-line: #b3c6d8; --q-text: #1b3350; --q-muted: #557089; --q-ac: #2f79c2; --q-ac2: #5a9bd4; --q-on: #fff;
+  --p-deko: radial-gradient(circle at 92% 10%, color-mix(in srgb, #f6fbff calc(var(--p-a) * 2), transparent) 0 30px, transparent 90px), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.2), transparent) 2.5px, transparent 3.5px) 0 0 / 54px 54px, linear-gradient(0deg, color-mix(in srgb, #fff var(--p-a), transparent), transparent 20%); }
+:is(.sks-design-wl-gold, html[data-sks-design="design-wl-gold"]) { --p-bg: #1d1b15; --p-panel: #262319; --p-panel2: #312d20; --p-line: #5c4f2a; --p-text: #f3ead2; --p-muted: #a9987a; --p-ac: #d4af37; --p-ac2: #f0d77b; --sks-on: #1a1405;
+  --q-bg: #1d1b15; --q-panel: #262319; --q-panel2: #312d20; --q-line: #5c4f2a; --q-text: #f3ead2; --q-muted: #a9987a; --q-ac: #d4af37; --q-ac2: #f0d77b; --q-on: #1a1405;
+  --p-deko: radial-gradient(50% 35% at 50% 0%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), repeating-radial-gradient(circle at 50% 100%, transparent 0 22px, color-mix(in srgb, var(--p-ac) calc(var(--p-a) / 3), transparent) 22px 23px) 0 0 / 92px 46px; }
+:is(.sks-design-wl-sommer, html[data-sks-design="design-wl-sommer"]) { --p-bg: #14293a; --p-panel: #1b3647; --p-panel2: #244456; --p-line: #3f6a7a; --p-text: #f6ecd8; --p-muted: #a8bcc2; --p-ac: #ffa552; --p-ac2: #5fd6dc; --sks-on: #2b1200;
+  --q-bg: #f4ead2; --q-panel: #fffaf0; --q-panel2: #f6ecd2; --q-line: #ead7a8; --q-text: #123a4a; --q-muted: #55757f; --q-ac: #ee6c3b; --q-ac2: #0f97a8; --q-on: #fff;
+  --p-deko: radial-gradient(circle at 96% -2%, color-mix(in srgb, #ffcf5c calc(var(--p-a) * 2.4), transparent) 0 70px, transparent 200px), linear-gradient(0deg, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 30%), repeating-linear-gradient(170deg, transparent 0 40px, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) / 4), transparent) 40px 42px); }
+:is(.sks-design-wl-barbie, html[data-sks-design="design-wl-barbie"]) { --p-bg: #2a1020; --p-panel: #3a1530; --p-panel2: #4a1d3f; --p-line: #7a2d5f; --p-text: #ffe6f3; --p-muted: #d596b9; --p-ac: #ff4fa6; --p-ac2: #ff9bd2; --sks-on: #2b0018;
+  --q-bg: #fbe3ee; --q-panel: #fff7fb; --q-panel2: #fbd3e5; --q-line: #f3a9cd; --q-text: #56113a; --q-muted: #9c4a78; --q-ac: #d81b84; --q-ac2: #f25cab; --q-on: #fff;
+  --p-deko: radial-gradient(50% 36% at 0% 0%, color-mix(in srgb, var(--p-ac2) var(--p-a), transparent), transparent 70%), radial-gradient(46% 36% at 100% 100%, color-mix(in srgb, var(--p-ac) var(--p-a), transparent), transparent 70%), radial-gradient(circle, color-mix(in srgb, #fff calc(var(--p-a) * 2.2), transparent) 1.5px, transparent 2.5px) 0 0 / 46px 46px, radial-gradient(circle, color-mix(in srgb, var(--p-ac2) calc(var(--p-a) * 1.8), transparent) 2.5px, transparent 3.5px) 23px 23px / 46px 46px; }
+/* Hell: eigene helle Fassung des Wunschlisten-Designs statt der abgeleiteten */
+html[data-sks-design^="design-wl-"][data-sks-voll][data-sks-design][data-mode="light"] {
+  --bg: var(--q-bg); --panel: var(--q-panel); --panel2: var(--q-panel2); --panel3: color-mix(in srgb, var(--q-panel2) 80%, var(--q-ac)); --line: var(--q-line);
+  --text: var(--q-text); --muted: var(--q-muted); --faint: color-mix(in srgb, var(--q-muted) 70%, var(--q-bg)); --accent: var(--q-ac); --accent2: var(--q-ac2);
+  --pink: var(--q-ac); --on-accent: var(--q-on); --on-pink: var(--q-on); --gold-line: color-mix(in srgb, var(--q-ac) 50%, transparent); --gold-soft: color-mix(in srgb, var(--q-ac) 14%, transparent);
+  --gp-grund: var(--q-bg); --gp-karte: var(--q-panel); --gp-hoch: var(--q-panel2); --gp-linie: var(--q-line);
+  --p-bg: var(--q-bg); --p-panel: var(--q-panel); --p-panel2: var(--q-panel2); --p-line: var(--q-line); --p-text: var(--q-text); --p-muted: var(--q-muted); --p-ac: var(--q-ac); --p-ac2: var(--q-ac2); }
+html[data-sks-design^="design-wl-"][data-sks-voll][data-sks-design][data-mode="light"] :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show-card) {
+  --skk-bg: var(--q-bg); --skk-panel: var(--q-panel); --skk-panel2: var(--q-panel2); --skk-line: var(--q-line); --skk-gold: var(--q-ac); --skk-on-gold: var(--q-on);
+  --skk-text: var(--q-text); --skk-muted: var(--q-muted); --skk-gold-line: color-mix(in srgb, var(--q-ac) 50%, transparent); --skk-gold-soft: color-mix(in srgb, var(--q-ac) 14%, transparent); }
+html[data-sks-design^="design-wl-"][data-sks-voll][data-sks-design][data-mode="light"] .sks-show-card { background: var(--q-panel); }
+html[data-sks-design^="design-wl-"][data-sks-voll][data-sks-design][data-mode="light"] .sks-sr { background: var(--q-panel2); }
+
+/* ================================================ Formen (Feedback 22.12.): Ecken, Schraegen, Schriften wie im Original
+   Wunschlisten-Designs: Farben, Hintergrund, Deko und .btn/h1/h2 kommen aus wunschliste/themes.css (body[data-theme], gesetzt von
+   skons-design.js); hier bekommen die Bausteine der anderen Seiten dieselbe Form. corner-shape (schraege Ecken) ist eine Zugabe,
+   aeltere Browser zeigen dort runde Ecken. Karten und Knoepfe aller Bereiche in einer Liste: */
+html[data-sks-design] body { --form-r: 16px; --form-rb: 10px; --form-ecke: round; --form-kopf: inherit; }
+html[data-sks-wl] body { --form-r: var(--radius, 16px); --form-rb: calc(var(--radius, 16px) * .6); --form-kopf: var(--font-head);
+  --panel3: color-mix(in srgb, var(--panel) 82%, var(--accent)); --faint: color-mix(in srgb, var(--muted) 75%, var(--bg)); --pink: var(--accent); --on-pink: var(--on-accent);
+  --gold-line: color-mix(in srgb, var(--accent) 50%, transparent); --gold-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --gp-grund: var(--bg); --gp-karte: var(--panel); --gp-hoch: var(--panel2); --gp-linie: var(--line); }
+html[data-sks-wl][data-sks-wl] body { font-family: var(--font); color: var(--text); }
+html[data-sks-voll][data-sks-design] body { --r: var(--form-r); --r-s: var(--form-rb); }
+html[data-sks-voll][data-sks-design] body :is(h1, h2, h3, .brand) { font-family: var(--form-kopf); }
+html[data-sks-voll][data-sks-design] body :is(.hg-tile, .card, .panel, .tile, .ecard, .hcard, .hub-stat, .gm-tile, .hh-shot, .wl-demo, .wl-item, .gate-card, .gate-server, .server, .game, .skin-card, .rb-card, .fact,
+  .row, .winner, .grp-login, .grp-tabs, .tabs, .empty, .hub-empty, .stage, .acc-bar, .acc-row, .skk-dlg, .skk-me, .skk-list, .sks-card, .sks-box, .sks-q, .sks-show-card, .sks-sr, .tour, .pop, .hub-dlg, .gdlg, .look[data-look], .kal, .kal-dlg) {
+  border-radius: var(--form-r); corner-shape: var(--form-ecke); }
+html[data-sks-voll][data-sks-design] body :is(.btn, .skk-btn, .kal-btn, .nav-cta, .skk-in-btn, .skk-me-btn, .sks-pill, .skk-ea-pill, .chip, .tag, .pill, .link-btn, .grp-tabs button, .tabs button, .gate-tabs button, .icon-btn,
+  .fab, input:not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea) { border-radius: var(--form-rb); corner-shape: var(--form-ecke); }
+/* Projekt-Kacheln der Hauptseite tragen sonst ihre eigene Marke: im Design gehoeren sie dazu */
+html[data-sks-voll][data-sks-design] .look[data-look] { --b-bg: var(--bg); --b-surface: var(--panel); --b-raised: var(--panel2); --b-line: var(--line); --b-ink: var(--text); --b-muted: var(--muted);
+  --b-accent: var(--accent); --b-btn: var(--accent); --b-on-btn: var(--on-accent); --b-link: var(--accent); --b-hi: var(--accent); --b-tag: var(--accent); --b-on-tag: var(--on-accent); --b-check: var(--accent);
+  --b-radius: var(--form-r); --b-btn-radius: var(--form-rb); --b-font: inherit; --b-head: var(--form-kopf); }
+/* Kalender und Konto-Fenster lesen dieselben Farben */
+html[data-sks-wl][data-sks-wl] body :is(.kal, .kal-dlg) { --k-bg: var(--panel); --k-panel: color-mix(in srgb, var(--panel) 90%, var(--text)); --k-panel2: color-mix(in srgb, var(--panel) 82%, var(--text));
+  --k-line: var(--line); --k-text: var(--text); --k-muted: var(--muted); --k-acc: var(--accent); --k-on-acc: var(--on-accent); }
+html[data-sks-wl][data-sks-wl] body :is(.skk-slot, .skk-dlg, .skk-pill, .skk-appbar, .skk-toast, .sks-show, .sks-show-card) { --skk-font: var(--font); }
+html[data-sks-wl][data-sks-wl] body :is(.grp-login, .grp-tabs) { background: var(--card-solid); }
+
+/* ---- Hintergruende nie schwarz: dunkle Fassungen angehoben */
+/* Skeison Games: Karton-Farben aus dem Design ableiten, sonst bleiben im hellen Modus weisse Karten unter heller Schrift */
+html[data-mode="light"][data-sks-wl] body { --stock-a: var(--panel); --stock-b: color-mix(in srgb, var(--panel) 80%, var(--bg)); --stack: color-mix(in srgb, var(--panel) 50%, var(--bg)); --edge: var(--line); }
+/* dunkle Designs im hellen Modus: Ocker-Schrift waere unlesbar, also der Akzent des Designs */
+html[data-mode="light"]:is([data-sks-wl="polarlicht"], [data-sks-wl="pixel"], [data-sks-wl="weihnacht"], [data-sks-wl="herbst"])[data-sks-wl] body { --accent-ink: var(--accent); }
+html[data-sks-wl="gold"][data-sks-wl] body { --stock-a: #2c281c; --stock-b: #211e15; --stack: #1a1811; --edge: #57492a; --accent-ink: var(--accent); --panel2: #302b1e; --panel3: #3b3524; --text: #f3ecd8; --muted: #b9ad8c; --bg: #1d1b15; --panel: #262319; --card: linear-gradient(160deg, #2c281c, #211e15); --card-solid: var(--card); background-color: #1d1b15; }
+html[data-sks-wl="polarlicht"][data-sks-wl] body { --bg: #14213f; --panel: #1c2a52; background-color: #14213f; background-image: linear-gradient(180deg, #121d3a 0, #182a50 55%, #1b3356 100%); }
+html[data-sks-wl="kaufhaus"][data-sks-wl][data-mode="dark"] body { --bg: #1f1f1d; --panel: #282826; --panel2: #32322f; --line: #474743; --card-solid: #282826; }
+html[data-sks-wl="magazin"][data-sks-wl][data-mode="dark"] body { --bg: #211d18; --panel: #2a2620; --panel2: #363029; --card-solid: #2a2620; }
+html[data-sks-wl="winter"][data-sks-wl][data-mode="dark"] body { --bg: #13223a; --panel: #1c3150; background-image: radial-gradient(40% 30% at 82% 6%, rgba(190, 225, 255, .16), transparent 70%), linear-gradient(180deg, #11203a 0, #172b49 55%, #1e385a 100%); }
+html[data-sks-wl="sommer"][data-sks-wl][data-mode="dark"] body { --bg: #14293a; background-image: radial-gradient(70% 34% at 50% 100%, rgba(255, 140, 90, .28), transparent 70%), linear-gradient(180deg, #122536 0, #162c3e 50%, #223648 100%); }
+html[data-sks-wl="barbie"][data-sks-wl][data-mode="dark"] body { --bg: #2d1023; }
+html[data-sks-wl="pixel"][data-sks-wl][data-mode="dark"] body { background: #2a1f16 repeating-conic-gradient(#33261a 0 25%, #2c2016 0 50%) 0 0 / 32px 32px; }
+
+/* ---- Eckig: Pixel, Concept Store, Magazin (Profilbilder und Punkte duerfen rund bleiben, bei Pixel nicht) */
+html:is([data-sks-wl="kaufhaus"], [data-sks-wl="magazin"])[data-sks-wl] body :not(:is(.av, .skk-av, .avatar, .kal-av, .skk-dot, .kal-dots i, .deco i, .fx-bg i)) { border-radius: 0 !important; }
+html[data-sks-wl="pixel"][data-sks-wl] body :not(.deco i) { border-radius: 0 !important; }
+
+/* Pixel: Inventar-Flaechen mit Licht- und Schattenkante, Pixelschrift */
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .ecard, .hcard, .hub-stat, .gm-tile, .gate-card, .gate-server, .server, .game, .skin-card, .rb-card, .fact, .winner, .grp-login, .tabs, .grp-tabs,
+  .empty, .hub-empty, .look[data-look], .kal, .kal-dlg, .skk-dlg, .sks-card, .sks-show-card, .sks-sr, .hub-dlg, .gdlg, .tour, .pop) {
+  --text: var(--px-ink); --muted: var(--px-ink2); --panel: var(--px-face); --panel2: var(--px-slot); --skk-text: var(--px-ink); --skk-muted: var(--px-ink2); --skk-bg: var(--px-face); --skk-panel: var(--px-face); --skk-panel2: var(--px-face);
+  --b-ink: var(--px-ink); --b-muted: var(--px-ink2); --k-text: var(--px-ink); --k-muted: var(--px-ink2);
+  color: var(--px-ink); background: var(--px-face); border: 3px solid #000; box-shadow: inset 3px 3px 0 var(--px-hi), inset -3px -3px 0 var(--px-lo); }
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look[data-look], .kal, .kal-dlg, .skk-dlg, .sks-card, .sks-show-card) { --accent: #2f6418; --b-link: #2a5bc4; --k-acc: #2f6418; --skk-gold: #2f6418; }
+html[data-sks-wl="pixel"][data-sks-wl] body h1 { font-size: clamp(1.3rem, 3.6vw, 2.2rem) !important; line-height: 1.4 !important; letter-spacing: 0 !important; }
+html[data-sks-wl="pixel"][data-sks-wl] body h2 { font-size: clamp(.9rem, 2vw, 1.2rem) !important; line-height: 1.5 !important; letter-spacing: 0 !important; }
+html[data-sks-wl="pixel"][data-sks-wl] body h3 { font-size: .74rem !important; line-height: 1.6 !important; letter-spacing: 0 !important; }
+html[data-sks-wl="pixel"][data-sks-wl] body .brand { font-size: .74rem; }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look, .kal, .kal-dlg, .skk-dlg) :is(h1, h2, h3) { text-shadow: none; }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.skk-btn, .kal-btn, .nav-cta, .skk-in-btn) { border: 2px solid #000; font-family: var(--font-head); font-size: .58rem; color: #fff; text-shadow: 2px 2px 0 #2b2b2b; background: #5d9c32; box-shadow: inset 2px 2px 0 #8fd14f, inset -2px -3px 0 #2f5a16; }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hcard, .game, .tile):hover { transform: none; outline: 3px solid #fff; outline-offset: -3px; }
+
+/* Concept Store: Versalien auf Knoepfen, duenne Linien, keine Schatten */
+html[data-sks-wl="kaufhaus"][data-sks-wl] body :is(h1, h2, h3) { font-weight: 500; }
+html[data-sks-wl="kaufhaus"][data-sks-wl] body :is(.skk-btn, .kal-btn, .nav-cta, .skk-in-btn, .tag) { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 700; box-shadow: none; }
+html[data-sks-wl="kaufhaus"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .game, .look[data-look], .kal) { box-shadow: none; }
+
+/* Magazin: grosse kursive Serifen, dicke Linie ueber jeder Karte, Kopf mit Doppellinie */
+html[data-sks-wl="magazin"][data-sks-wl] body :is(h1, h2, h3) { font-weight: 400; font-style: italic; letter-spacing: -.01em; }
+html[data-sks-wl="magazin"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .game, .hub-stat, .gate-card, .grp-login, .look[data-look], .kal, .sks-card) { border: 0; border-top: 3px solid var(--line); box-shadow: none; }
+html[data-sks-wl="magazin"][data-sks-wl] body .nav-bar { border-bottom: 3px double var(--line); }
+html[data-sks-wl="magazin"][data-sks-wl] body :is(.game, .hcard) img:not(.av img) { filter: grayscale(.85) contrast(1.05); transition: filter .5s; }
+html[data-sks-wl="magazin"][data-sks-wl] body :is(.game, .hcard):hover img { filter: none; }
+
+/* ---- Schraegen. Geschenkpapier: Karten als Anhaenger, oben abgeschraegt, genaeht und leicht gedreht */
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body { --form-rb: 3px; }
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .gate-card, .gate-server, .server, .grp-login, .look[data-look], .sks-card, .sks-sr) {
+  border-radius: 24px 24px 4px 4px; corner-shape: bevel bevel round round; outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -8px; box-shadow: 0 12px 24px -14px var(--shadow); }
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body :is(.hcard, .hub-stat, .game, .gm-tile, .sks-card):nth-child(odd) { transform: rotate(-1.1deg); }
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body :is(.hcard, .hub-stat, .game, .gm-tile, .sks-card):nth-child(even) { transform: rotate(.9deg); }
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body :is(.tag, .chip) { border-radius: 2px; }
+/* Band hinter dem Inhalt etwas leiser: auf den anderen Seiten steht dort Text */
+html[data-sks-wl="geschenkpapier"][data-sks-wl] body .deco::after { top: auto; bottom: 90px; opacity: .4; }
+
+/* Schwarz & Gold: Art-Deco, eingezogene Ecken und doppelte Goldlinie */
+html[data-sks-wl="gold"][data-sks-wl] body { --form-r: 16px; --form-rb: 7px; --form-ecke: scoop; }
+html[data-sks-wl="gold"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .gate-card, .grp-login, .look[data-look], .kal, .sks-card) { border: 1px solid var(--accent); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 5px rgba(212, 175, 55, .4); }
+html[data-sks-wl="gold"][data-sks-wl] body h3 { font-weight: 400; letter-spacing: .02em; color: var(--accent2); }
+
+/* Polarlicht: Glas */
+html[data-sks-wl="polarlicht"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .gate-card, .gate-server, .grp-login, .look[data-look], .sks-card) { background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-color: rgba(170, 205, 255, .25); }
+
+/* Weihnachten: rote Schleife ueber der Kartenecke, goldene Kante */
+html[data-sks-wl="weihnacht"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look[data-look], .sks-card) { border-color: rgba(244, 201, 93, .45);
+  background: linear-gradient(45deg, transparent 50%, #c53a35 50% 62%, #f4c95d 62% 66%, #c53a35 66% 78%, transparent 78%) 100% 0 / 54px 54px no-repeat, var(--card-solid); }
+/* Ostern: farbige Eierkante, reihum */
+html[data-sks-wl="ostern"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .game, .gate-card, .grp-login, .look[data-look], .sks-card) { border-top: 5px solid var(--egg1); }
+html[data-sks-wl="ostern"][data-sks-wl] body :is(.card, .tile, .hcard, .hub-stat, .game, .sks-card):nth-child(3n+2) { border-top-color: var(--egg2); }
+html[data-sks-wl="ostern"][data-sks-wl] body :is(.card, .tile, .hcard, .hub-stat, .game, .sks-card):nth-child(3n) { border-top-color: var(--egg3); }
+/* Herbst: Karten wie ein Blatt geschwungen */
+html[data-sks-wl="herbst"][data-sks-wl] body { --form-r: 4px 28px 4px 28px; --form-rb: 3px 14px 3px 14px; }
+html[data-sks-wl="herbst"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look[data-look], .sks-card) { background: var(--card-solid); border-color: rgba(240, 138, 36, .4); }
+/* Winter und Schneegestoeber: Schneehaube auf jeder Karte */
+html:is([data-sks-wl="winter"], [data-sks-design="design-schneegestoeber"], [data-sks-design="bx-schnee"])[data-sks-voll] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .gate-card, .grp-login, .look[data-look], .sks-card) {
+  background: radial-gradient(ellipse 21px 9px at 20px 0, #f4f9ff 96%, transparent) 0 0 / 40px 12px repeat-x, radial-gradient(ellipse 30px 7px at 30px 0, #fff 96%, transparent) 17px 0 / 67px 12px repeat-x, var(--panel); }
+/* Barbie: Pillen, dicke Rahmen */
+html[data-sks-wl="barbie"][data-sks-wl] body { --form-rb: 999px; }
+html[data-sks-wl="barbie"][data-sks-wl] body textarea { border-radius: 20px; }
+html[data-sks-wl="barbie"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .game, .gate-card, .grp-login, .look[data-look], .kal, .sks-card) { border: 2px solid var(--line); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
+html[data-sks-wl="barbie"][data-sks-wl]:not([data-mode="dark"]) body h1 { text-shadow: 2px 2px 0 #fff; }
+/* Sommer: Karten mit Wellenkante unten */
+html[data-sks-wl="sommer"][data-sks-wl] body { --form-rb: 999px; }
+html[data-sks-wl="sommer"][data-sks-wl] body textarea { border-radius: 18px; }
+html[data-sks-wl="sommer"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look[data-look], .sks-card) { background: radial-gradient(circle at 50% -10px, transparent 17px, color-mix(in srgb, var(--sea1) 60%, transparent) 18px) 0 100% / 44px 14px repeat-x, var(--card-solid); }
+
+/* ---- Die eigenen Kapsel-Designs bekommen ebenso eine Form und Schrift */
+html[data-sks-design="design-kupfer"][data-sks-voll] body { --form-r: 18px; --form-rb: 9px; --form-ecke: bevel; --form-kopf: Rockwell, "Roboto Slab", "Courier New", serif; }
+html[data-sks-design="design-wald"][data-sks-voll] body { --form-r: 30px 6px 30px 6px; --form-rb: 14px 3px 14px 3px; --form-kopf: "Trebuchet MS", "Segoe UI", sans-serif; }
+html[data-sks-design="design-nachthimmel"][data-sks-voll] body { --form-r: 20px; --form-kopf: Georgia, "Times New Roman", serif; }
+html[data-sks-design="design-nachthimmel"][data-sks-voll] body :is(h1, h2) { font-style: italic; font-weight: 400; }
+html[data-sks-design="design-winternacht"][data-sks-voll] body { --form-r: 16px; --form-rb: 8px; --form-ecke: bevel; }
+html[data-sks-design="design-winternacht"][data-sks-voll] body :is(h1, h2) { font-weight: 300; letter-spacing: .01em; }
+html:is([data-sks-design="design-tannenzauber"], [data-sks-design="bx-tanne"])[data-sks-voll] body { --form-r: 14px; --form-kopf: Georgia, "Times New Roman", serif; }
+html:is([data-sks-design="design-schneegestoeber"], [data-sks-design="bx-schnee"])[data-sks-voll] body { --form-r: 22px; --form-rb: 999px; }
+html:is([data-sks-design="design-zuckerstange"], [data-sks-design="bx-zucker"])[data-sks-voll] body { --form-r: 24px; --form-rb: 999px; --form-kopf: "Trebuchet MS", "Segoe UI", sans-serif; }
+html:is([data-sks-design="design-schneegestoeber"], [data-sks-design="bx-schnee"], [data-sks-design="design-zuckerstange"], [data-sks-design="bx-zucker"])[data-sks-voll] body textarea { border-radius: 18px; }
+html:is([data-sks-design="design-zuckerstange"], [data-sks-design="bx-zucker"])[data-sks-voll] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .gate-card, .grp-login, .look[data-look], .sks-card) {
+  border: 4px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box, repeating-linear-gradient(135deg, #d32f2f 0 10px, #fff6e6 10px 20px) border-box; }
+html:is([data-sks-design="design-tannenzauber"], [data-sks-design="bx-tanne"])[data-sks-voll] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look[data-look], .sks-card) { border: 1px solid var(--accent); border-top: 4px solid var(--p-ac2); }
+/* Teilchen: Sterne, Schnee, Blaetter (Grundlage .deco i aus themes.css) */
+html:is([data-sks-design="design-nachthimmel"], [data-sks-design="design-tannenzauber"], [data-sks-design="bx-tanne"]) .deco[data-sks] i { display: block; top: calc(var(--y) * 1vh); width: calc(12px * var(--z)); height: calc(12px * var(--z)); background: var(--p-ac2);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: wl-twinkle calc(var(--t) / 4) ease-in-out var(--w) infinite; }
+html:is([data-sks-design="design-tannenzauber"], [data-sks-design="bx-tanne"]) .deco[data-sks] i { background: var(--p-ac); }
+html:is([data-sks-design="design-winternacht"], [data-sks-design="design-schneegestoeber"], [data-sks-design="bx-schnee"]) .deco[data-sks] i { display: block; width: calc(7px * var(--z)); height: calc(7px * var(--z)); border-radius: 50%; background: #fff; opacity: .85; animation: wl-drop var(--t) linear var(--w) infinite; }
+html[data-sks-design="design-wald"] .deco[data-sks] i { display: block; width: calc(16px * var(--z)); height: calc(16px * var(--z)); border-radius: 2px 70% 8px 70%; background: linear-gradient(135deg, var(--p-ac), #4f7447); opacity: .7; animation: wl-drop var(--t) linear var(--w) infinite; }
+@media (prefers-reduced-motion: reduce) { .deco[data-sks] i { animation: none !important; top: calc(var(--y) * 1vh); } }
+html.fx-still .deco[data-sks] i { animation: none !important; top: calc(var(--y) * 1vh); }
+
+/* ---- Lesbarkeit: Schrift auf Akzentflaechen kommt aus dem Design (die Seiten setzen dort sonst fest Dunkel) */
+html[data-sks-voll][data-sks-design] body :is(.btn:not(.ghost):not(.danger), .links .nav-cta, .gate-tabs button.on, .seg button.on, .grp-tabs button[aria-selected="true"], .demo-badge, .gm-tile:hover .gm-go, .hcard.click:hover .go .arr, .skk-in-btn, .skk-primary, .hh-steps li::before) { color: var(--on-accent); }
+html[data-sks-voll][data-sks-design] body .tag.ghost { color: var(--text); }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .look[data-look]) { --b-bg: var(--px-slot); --bg: var(--px-slot); --line: var(--px-lo); }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .hub-stat, .game, .server) :is(h1, h2, h3) { text-shadow: none; color: var(--px-ink); }
+html[data-sks-voll][data-sks-design] body .tag.pink { background: var(--accent); color: var(--on-accent); }
+html[data-sks-voll][data-sks-design] body .hero h1 em { color: inherit; }
+html[data-sks-voll][data-sks-design] body .skip { background: var(--accent); color: var(--on-accent); }
+html[data-sks-wl][data-sks-wl] body .skk-pill { color: var(--text); border-color: var(--accent); }
+html[data-sks-wl][data-sks-wl] body :is(.gm-kicker, .mc-kicker, .kw-next b, .kw-d i, .mc-go) { color: var(--text); }
+html[data-sks-wl][data-sks-wl] body .wl-st { color: var(--text); }
+/* Packpapier: Schrift direkt auf dem Papier braucht mehr Tinte; Pixel: Schrift direkt auf der Erde bleibt hell */
+html[data-sks-wl="geschenkpapier"][data-sks-wl]:not([data-mode="dark"]) body { --muted: #56401f; --accent: #a02c20; }
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body { --muted: #e4e4e4; --accent: #7fc24a; }
+html[data-sks-wl="pixel"][data-sks-wl] body .btn:not(.ghost) { color: #fff; }
+/* Pixel: Vertiefungen in den Inventar-Flaechen hell genug fuer dunkle Tinte */
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body { --px-slot: #a9a9a9; --px-ink: #262626; --px-ink2: #3a3a3a; }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .hub-stat, .hub-empty, .gate-card, .gate-server, .grp-login, .kal, .look) :is(.eyebrow, a:not(.btn), em) { color: var(--px-ink); text-shadow: none; }
+/* Sommer hell: dunkleres Orange, damit weisse Schrift auf Knoepfen lesbar ist */
+html[data-sks-wl="sommer"][data-sks-wl]:not([data-mode="dark"]) body { --accent: #c94a1c; }
+html[data-sks-wl="sommer"][data-sks-wl]:not([data-mode="dark"]) body .btn:not(.ghost) { background: linear-gradient(135deg, #d2561f, #b93f22); }
+html[data-sks-voll][data-sks-design] body .muted a:not(.btn) { color: var(--text); }
+html[data-sks-wl][data-sks-wl] body :is(.look .wl-st, .wl-st.res, .wl-st.free, .srv.soon, .mc-st, .mc-old .mc-go, .fig-name span, .c-ch, h2 em) { color: var(--text) !important; }
+/* Pixel hell: alles in den grauen Flaechen in dunkler Tinte, auf der Erde hell */
+html[data-sks-wl="pixel"][data-sks-wl] body .skip { background: #2f6418; color: #fff; }
+html[data-sks-wl="pixel"][data-sks-wl] body .grp-tabs button { color: var(--px-ink); }
+html[data-sks-wl="pixel"][data-sks-wl] body .grp-tabs button[aria-selected="true"] { background: #2f6418; color: #fff; }
+/* Flaechen ausserhalb der Inventar-Kaesten bleiben Erde (helle Schrift) */
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body { --panel: #3d2c20; --panel2: #4a3728; --line: #6b5340; }
+html[data-sks-wl="pixel"][data-sks-wl] body :is(.tag:not(.ghost), .demo-badge) { background: #2f6418; color: #fff; }
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(.hg-tile .lead, .tour .eyebrow) { color: var(--px-ink) !important; }
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(.fig-name b, .fig-name span, .empty-state h3, .empty-state p, .dc-stats .on, .dc-stats .on b) { color: #fff !important; }
+/* Ueberschriften in schmalen Karten nicht in Titelblatt-Groesse; Herbst dunkel angehoben */
+html[data-sks-wl="magazin"][data-sks-wl] body :is(.card, .panel, .grp-login) h1 { font-size: clamp(1.7rem, 4vw, 2.3rem) !important; line-height: 1.15 !important; }
+html[data-sks-wl="herbst"][data-sks-wl][data-mode="dark"] body { --bg: #2c1c12; background-color: #2c1c12; background-image: radial-gradient(60% 40% at 85% 0, rgba(240, 138, 36, .2), transparent 70%); }
+html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background: #3d3d3d; color: #fff; }
+/* Kapsel-Ergebnis: Schriftfarbe folgt dem Design auch direkt nach dem Anlegen, Muster gross genug zum Erkennen */
+.sks-show-card { color: var(--skk-text, #f2f2ee); }
+.sks-show-grid:not(.viele) .sks-sr .sks-design-pv { height: 92px; }
+.sks-show-grid:not(.viele) .sks-sr .sks-design-pv i { top: 20px; height: 26px; }

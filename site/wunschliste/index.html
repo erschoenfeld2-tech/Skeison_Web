@@ -63,7 +63,7 @@
         </div>
         <form id="loginForm" class="form" novalidate>
           <!-- Feedback 13.12.: Anmeldung gilt seitenweit (gleiche Sitzung wl-session fuer alle Bereiche) -->
-          <p class="fine muted one-acc">🔑 <b>Ein Konto für ganz skeison.de:</b> Einmal anmelden gilt auch für Haushalt, Games, Gaming und Gruppen.</p>
+          <p class="fine muted one-acc">🔑 <b>Ein Konto für ganz skeison.de:</b> Einmal anmelden gilt auch für Haushalt, Games, Gaming und Kalender.</p>
           <label>E-Mail<input name="email" type="email" autocomplete="username" required maxlength="200"></label>
           <label>Passwort<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></label>
           <p class="msg" role="status"></p>
@@ -163,10 +163,11 @@
   <a href="./?seite=profil" data-tab="profil" data-skk-open="konto"><span class="tb-av" id="tabAv"></span><span>Profil</span></a>
 </nav>
 
-<dialog id="dlg" class="dlg"></dialog>
+<dialog id="dlg" class="dlg" data-verlauf="selbst"></dialog>
 <!-- Swipe-Ansicht: Wuensche einzeln im Vollbild (steht nach #dlg, damit die App-Bruecke zuerst den Dialog schliesst) -->
-<dialog id="feed" class="feed" aria-label="Wünsche durchblättern"></dialog>
+<dialog id="feed" class="feed" data-verlauf="selbst" aria-label="Wünsche durchblättern"></dialog>
 
+<script src="../shared/zurueck.js"></script>
 <script src="../assets/fx.js"></script>
 <script src="qrcode.js"></script>
 <script src="api.js"></script>

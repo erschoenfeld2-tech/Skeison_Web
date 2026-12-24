@@ -154,10 +154,13 @@
     d.addEventListener('pointerdown', function (e) { downOn = onBackdrop(d, e); });
     d.addEventListener('click', function (e) { var hit = downOn && onBackdrop(d, e); downOn = false; if (hit) close(); });
   }
-  closeOnBackdrop(dlg, closeDlg);
+  // Fenster mit Eingabefeldern bleiben beim Klick daneben offen (wackeln kurz), wie in der Wunschliste
+  closeOnBackdrop(dlg, function () { if (SkZurueck.felder(dlg)) SkZurueck.wackeln(dlg); else closeDlg(); });
+  var schutz = SkZurueck.schutz(dlg);
   // Kleine Rueckfrage UEBER dem offenen Fenster (z. B. im Grundriss-Editor): ask({title, body, buttons: [[wert, text, 'ghost']],
   // cancel}) liefert den Wert des gedrueckten Knopfs; Hintergrund oder Esc liefern cancel.
   var dlg2 = document.createElement('dialog');
+  dlg2.dataset.verlauf = 'selbst';
   dlg2.className = 'dlg dlg-ask'; dlg2.setAttribute('aria-labelledby', 'askTitle');
   dlg2.innerHTML = '<div class="dlg-top"><div class="t"><p class="eyebrow">Etagenplan</p><h2 id="askTitle"></h2></div></div><div class="dlg-body" id="askBody"></div><div class="dlg-foot" id="askFoot"></div>';
   document.body.appendChild(dlg2);
@@ -179,7 +182,13 @@
     if (e.target.closest('[data-close]')) { closeDlg(); return; }
     var b = e.target.closest('[data-submit]'); if (b) { e.preventDefault(); submit(); }
   });
-  window.addEventListener('popstate', function () { if (askDone) askDone(null); if (dlgOpen) { dlgOpen = false; closeDlg(); } });
+  window.addEventListener('popstate', function () { 
+    if (askDone) askDone(null);
+    if (!dlgOpen) return;
+    // Geaenderte Eingaben: beim ersten Zurueck offen bleiben, der Verlaufseintrag kommt wieder dazu
+    if (!schutz.fragen()) { try { history.pushState({ hhDlg: 1 }, ''); } catch (e) {} return; }
+    dlgOpen = false; closeDlg();
+  });
   async function submit() {
     if (!dlgSubmit) return;
     var btn = $('dlgFoot').querySelector('[data-submit]'), body = $('dlgBody');
@@ -638,7 +647,7 @@
       '<div class="field"><label for="em">E-Mail</label><input class="inp" id="em" type="email" autocomplete="username" required></div>' +
       '<div class="field"><label for="pw">Passwort</label><input class="inp" id="pw" type="password" autocomplete="current-password" required></div>' +
       '<button class="btn" type="submit">Anmelden</button>' +
-      '<p class="alt">Noch kein Konto? <a href="../wunschliste/?registrieren">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen</a></p>' +
+      '<p class="alt">Noch kein Konto? <a href="../wunschliste/?registrieren&zurueck=haushalt/">Konto erstellen</a> · <a href="../wunschliste/?login">Passwort vergessen</a></p>' +
       '<ul class="feat"><li>Daily Doings: was heute für dich ansteht</li><li>Aufgaben wechseln sich zwischen euch ab</li><li>Erinnerungen und Widget in der App</li></ul></form>';
     $('login').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -2156,11 +2165,13 @@
     state: function () { return S; }, isOpen: function () { return dlgOpen; } };
 
   // ---------------------------------------------------------------- Klicks
+  // Zurueck fuehrt zum vorigen Reiter statt aus dem Haushalt heraus
+  var merkeReiter = SkZurueck.reiter('hh', function (v) { view = v; filter = 'alle'; if (S) render(); window.scrollTo(0, 0); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button, .t-main, .row.click'); if (!b || !S) return;
     var t = function (id) { return S.tasks.filter(function (x) { return x.id === id; })[0]; };
     var d = b.dataset;
-    if (d.v) { view = d.v; filter = view === 'aufgaben' ? filter : 'alle'; render(); window.scrollTo(0, 0); return; }
+    if (d.v) { merkeReiter(view, d.v); view = d.v; filter = view === 'aufgaben' ? filter : 'alle'; render(); window.scrollTo(0, 0); return; }
     if (b.id === 'hhSwitch' || 'houses' in d) return housesDialog();
     if (b.id === 'meBtn') return meDialog();
     if (dlg.contains(b) && !('settings' in d) && !('houses' in d) && !('join' in d) && !('newHouse' in d)) return;   // Fenster regelt seine Knoepfe selbst

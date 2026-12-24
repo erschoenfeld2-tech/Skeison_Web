@@ -760,9 +760,9 @@
       box.appendChild(el('span', 'tag', 'Mein Server')); box.appendChild(el('h3', '', 'Cobblemon Server'));
       box.appendChild(el('p', 'muted', 'Eigener Minecraft-Server mit Pokémon. Die Ranglisten und Wochensieger bleiben als Archiv mit dem Stand vom 06.12.2026.'));
       var line = el('p', 'srv'), dl = el('dl', 'stats'); line.hidden = true; dl.hidden = true; box.appendChild(line); box.appendChild(dl);
-      var row = el('div', 'cta-row'), a = el('a', 'btn'), b = el('a', 'btn ghost', 'Für die Whitelist bewerben');
-      a.href = '../cobblemon/'; a.textContent = 'Zur Server-Seite '; a.appendChild(el('span', 'arr', '→')); b.href = '../cobblemon/#bewerben';
-      row.appendChild(a); row.appendChild(b); box.appendChild(row);
+      var row = el('div', 'cta-row'), a = el('a', 'btn');
+      a.href = '../cobblemon/'; a.textContent = 'Zur Server-Seite '; a.appendChild(el('span', 'arr', '→'));
+      row.appendChild(a); box.appendChild(row);
       cobblemon(line, dl, function (t) { $('pkMc').textContent = t; });
       return;
     }

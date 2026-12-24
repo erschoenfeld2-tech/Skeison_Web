@@ -37,6 +37,8 @@ body.is-preview #landing { display: none !important; }
   color: var(--muted); font-size: .85rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .home-btn:hover { color: var(--text); border-color: var(--accent); }
 @media (max-width: 420px) { .home-btn { padding: 6px 10px; } .home-btn .hb-t { font-size: 0; } .home-btn .hb-t::after { content: "skeison.de"; font-size: .8rem; } }
+/* Fold zugeklappt (344 px) und kleiner: nur der Pfeil, sonst schiebt der Knopf das Menue aus dem Bild */
+@media (max-width: 374px) { .home-btn { padding: 6px 12px; } .home-btn .hb-t { display: none; } }
 .me-link { display: inline-flex !important; align-items: center; gap: 8px; }
 .badge { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 4px; border-radius: 10px; font-size: .72rem; color: #fff; background: var(--bad); }
 
@@ -806,6 +808,14 @@ html[data-mode="light"] { --sale: #d6164a; }
 .term-row .t-title { grid-column: span 2; }
 .term-row .t-act { display: flex; gap: 8px; flex-wrap: wrap; }
 .term-row.past { opacity: .6; }
+
+/* Zwischenbreiten (aufgeklapptes Foldable, Tablet hochkant): Kopfzeile passte nicht und lief rechts hinaus */
+@media (min-width: 761px) and (max-width: 1023px) {
+  .nav { gap: 8px; }
+  .home-btn { padding: 6px 10px; } .home-btn .hb-t { font-size: 0; } .home-btn .hb-t::after { content: "skeison.de"; font-size: .8rem; }
+  .links { gap: 2px; } .links a { padding-inline: 8px; font-size: .88rem; }
+  .nav .badge-early, .nav .early { display: none; }
+}
 
 /* Zwischenbreiten (aufgeklapptes Foldable, Tablet hochkant): Kopfzeile passte nicht und lief rechts hinaus */
 @media (min-width: 761px) and (max-width: 1023px) {

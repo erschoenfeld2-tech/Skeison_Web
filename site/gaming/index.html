@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zf6Gx6bnieC1Ph1PL213i/W0spHBhzSwD9dy1/VCYj8=' 'sha256-ErkHxpvOiQoombz+I9Bo/x6Psi6zBH81BreGxgkK2GQ=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co https://cdn.jsdelivr.net https://valorant-api.com https://fortnite-api.com https://raw.githubusercontent.com https://discord.com blob: data:; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Gaming-Profil · Skeison</title>
-<meta name="description" content="Gaming-Profile mit dem Skeison Account: Valorant-Rang und Skins, Steam-Lieblingsspiele, Minecraft-Skins und Lieblingsserver, verknüpfte Konten. Für Freunde und Gruppen freigeben wie bei der Wunschliste.">
+<meta name="description" content="Gaming-Profile mit dem Skeison-Konto: Valorant-Rang und Skins, Steam-Lieblingsspiele, Minecraft-Skins und Lieblingsserver, verknüpfte Konten. Für Freunde und Gruppen freigeben wie bei der Wunschliste.">
 <meta name="theme-color" content="#0b0f1c">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="../assets/mode.js"></script>
@@ -67,15 +68,15 @@
     </div>
   </div>
 
-  <!-- Ohne Anmeldung: Anmelden/Registrieren mit dem Skeison Account (wie die Wunschliste), geteilte Profile als Vorschau -->
+  <!-- Ohne Anmeldung: Anmelden/Registrieren mit dem Skeison-Konto (wie die Wunschliste), geteilte Profile als Vorschau -->
   <section class="gate out-only" id="anmelden" aria-label="Anmelden">
     <div class="gate-card" id="gateCard">
       <div class="gate-share" id="gateShare" hidden></div>
       <h2>Dein eigenes Gaming-<em>Profil</em></h2>
-      <p class="muted">Melde dich mit deinem <b>Skeison Account</b> an (dasselbe Konto wie bei der Wunschliste). Dann verknüpfst du Valorant, Steam, Minecraft, Discord, Konsolen und Kanäle und gibst dein Profil für Freunde oder Gruppen frei.</p>
+      <p class="muted">Melde dich mit deinem <b>Skeison-Konto</b> an (dasselbe Konto wie bei der Wunschliste). Dann verknüpfst du Valorant, Steam, Minecraft, Discord, Konsolen und Kanäle und gibst dein Profil für Freunde oder Gruppen frei.</p>
       <div class="gate-tabs" role="tablist" aria-label="Anmelden oder registrieren">
         <button type="button" role="tab" class="on" aria-selected="true" data-tab="login">Anmelden</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="register">Konto anlegen</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="register">Konto erstellen</button>
       </div>
       <form id="gLogin" class="gate-form" novalidate>
         <label>E-Mail<input type="email" name="email" autocomplete="email" required></label>
@@ -91,7 +92,7 @@
         <label>Passwort wiederholen<input type="password" name="password2" minlength="8" autocomplete="new-password" required></label>
         <label class="gate-invite" hidden>Einladungscode<input name="invite" autocomplete="off"></label>
         <p class="msg err" hidden></p>
-        <button class="btn" type="submit">Konto anlegen <span class="arr">→</span></button>
+        <button class="btn" type="submit">Konto erstellen <span class="arr">→</span></button>
       </form>
     </div>
     <!-- Weiterleitung mit Vorschau zum Server -->
@@ -294,6 +295,7 @@
   <div class="wrap foot-bottom muted">© <span id="year">2026</span> Skeison</div>
 <div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
 </footer>
+<script src="../shared/zurueck.js"></script>
 <script src="../assets/fx.js"></script>
 <script src="../assets/skinview3d.bundle.js"></script>
 <script src="../wunschliste/api.js"></script>

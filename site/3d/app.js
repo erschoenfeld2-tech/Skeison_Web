@@ -53,6 +53,13 @@ async function shrink(file, max = 1536) {
 
 function supabaseBackend({ url, key }) {
   const rpc = async (fn, body) => {
+    // Angemeldet mit der Sitzung des Skeison-Kontos (shared/konto.js), sonst nur mit dem oeffentlichen Schluessel
+    const A = window.SkKonto ? await window.SkKonto.api().catch(() => null) : null;
+    if (A?.user) {
+      try { return await A.rpc(fn, body); } catch (e) {
+        throw new Error(e.code === "network" ? "Failed to fetch" : e.message || "Der Auftrag konnte nicht gestartet werden.");
+      }
+    }
     const r = await fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST", cache: "no-store", body: JSON.stringify(body || {}),
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -63,6 +70,8 @@ function supabaseBackend({ url, key }) {
   };
   return {
     health: () => rpc("p3d_status"),
+    access: () => rpc("p3d_freigabe"),
+    ask: (text) => rpc("p3d_freigabe_anfragen", { p_nachricht: text }),
     async create(d) {
       const images = await Promise.all(d.files.map((f) => shrink(f)));
       return rpc("p3d_create_job", {
@@ -271,6 +280,52 @@ async function checkHealth() {
     if (!state.jobId) { $("go").disabled = true; $("go").textContent = "Nicht erreichbar"; }
   }
 }
+
+/* ---------- Freigabe: nur angemeldete Konten, die ein Admin freigegeben hat (supabase/12_p3d_freigabe.sql) ----------
+   Hier nur Anzeige; ob ein Auftrag angenommen wird, prueft die Datenbank. Der lokale Testserver kennt keine Konten. */
+const gate = $("gate");
+let gateSeq = 0;
+function paintGate(kind, admin) {
+  const T = {
+    login: ["Nur für freigegebene Konten", "Melde dich mit deinem Skeison-Konto an. Danach kannst du eine Freigabe anfragen.",
+      '<button class="btn" type="button" data-gate="login">Anmelden</button> <a class="btn ghost" href="../wunschliste/?registrieren&zurueck=3d/">Konto erstellen</a>'],
+    keine: ["Freigabe anfragen", "Der 3D-Druck läuft auf einem eigenen Rechner. Deshalb gibt Eric jedes Konto einzeln frei.",
+      '<label class="mini" for="gateText">Was möchtest du drucken? <em>optional</em></label><textarea id="gateText" rows="2" maxlength="300"></textarea><button class="btn" type="button" data-gate="ask">Freigabe anfragen</button>'],
+    offen: ["Deine Anfrage ist angekommen", "Sobald dein Konto freigegeben ist, kannst du hier loslegen.",
+      '<button class="btn ghost" type="button" data-gate="check">Nochmal prüfen</button>'],
+    abgelehnt: ["Dein Konto ist nicht freigegeben", "Wenn du denkst, dass das ein Versehen ist, melde dich bei Eric.", ""],
+    fehler: ["Gerade nicht erreichbar", "Die Freigabe konnte nicht geprüft werden.", '<button class="btn ghost" type="button" data-gate="check">Nochmal versuchen</button>'],
+  }[kind];
+  gate.hidden = !T;
+  $("form").hidden = !!T;
+  if (T) gate.innerHTML = `<h2>${T[0]}</h2><p class="muted">${T[1]}</p><div class="gate-act">${T[2]}</div>`;
+  $("gateAdmin").hidden = !admin;
+}
+async function checkAccess() {
+  if (!backend.access) return true;
+  const seq = ++gateSeq;
+  let kind = "login", admin = false;
+  if (window.SkKonto?.user()) {
+    try { const a = await backend.access(); kind = a.status; admin = a.admin; } catch { kind = "fehler"; }
+  }
+  if (seq !== gateSeq) return false;
+  paintGate(kind, admin);
+  return kind === "frei";
+}
+gate.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-gate]");
+  if (!b) return;
+  if (b.dataset.gate === "login") return window.SkKonto.login();
+  if (b.dataset.gate === "check") return checkAccess();
+  b.disabled = true;
+  try { await backend.ask($("gateText").value.trim()); toast("Anfrage gesendet"); await checkAccess(); }
+  catch { toast("Das hat nicht geklappt. Bitte nochmal versuchen.", true); b.disabled = false; }
+});
+let gateUser = window.SkKonto?.user()?.id;
+document.addEventListener("sk:konto", () => {
+  const u = window.SkKonto.user()?.id;
+  if (u !== gateUser) { gateUser = u; checkAccess(); }
+});
 
 /* ---------- Ablauf ---------- */
 const STEPS = ["analyse", "generate", "blender"];
@@ -547,6 +602,7 @@ async function ensureViewer() {
 setSize(size.value, false);
 showStage("idle");
 checkHealth();
+checkAccess();
 const pending = store.get("s3d-job");
 if (pending) { showStage("run"); startPolling(pending); }
 else if (state.versions.length) showVersion(state.versions.at(-1));   // Sitzung fortsetzen (Links gelten 24 h)

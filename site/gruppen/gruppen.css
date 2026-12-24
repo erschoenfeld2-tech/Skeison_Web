@@ -49,3 +49,5 @@ body[data-theme] .grp-tabs { background: var(--panel, #111113); }
   /* Glocke, Einstellungen und "+ Neu" stehen am Handy in der Leiste unten */
   .grp-in .kal-tools .kal-icon, .grp-in .kal-tools > .kal-btn { display: none; }
 }
+/* Der Kalender ist immer dunkel: Hell/Dunkel-Knopf haette hier keine Wirkung */
+.links .mode-btn, .nav .mode-btn { display: none; }

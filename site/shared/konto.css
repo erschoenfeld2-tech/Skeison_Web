@@ -69,6 +69,10 @@ button.skk-pill:hover { background: var(--skk-gold); color: var(--skk-on-gold); 
 button.skk-pill:active { transform: scale(.96); }
 .skk-ea-pill { margin-left: -2px; }
 .skk-ea-short { display: none; }
+/* Kurzform "EA", sobald die Kopfzeile neben Reitern und Konto-Knopf eng wird; Tippflaeche ueber die Pille hinaus */
+@media (max-width: 1400px) { .skk-ea-long { display: none; } .skk-ea-short { display: inline; } }
+.skk-ea-pill { position: relative; }
+.skk-ea-pill::after { content: ""; position: absolute; inset: -12px -8px; }
 /* Handy: Kopf kompakt, der Menue-Knopf wird nie aus dem Bild geschoben.
    Logo darf schrumpfen (Name mit ...), Pill wird zu "EA", "Anmelden" nur noch als Symbol. */
 .nav.skk-has > .brand, header.top .brand { min-width: 0; flex-shrink: 1; }
@@ -255,6 +259,7 @@ html[data-mode="light"] .skk-sec .skk-label { color: #8a6800; }
 .skk-me > span:nth-child(2) { flex: 1; display: grid; min-width: 0; }
 .skk-edit { flex: none; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--skk-gold-line); background: none; color: var(--skk-gold); font: 700 .84rem/1 var(--skk-font); cursor: pointer; }
 .skk-edit:hover { background: var(--skk-gold-soft); }
+html[data-mode="light"] :is(.skk-edit, .skk-me .skk-code) { color: #7a5c00; }
 .skk-badge { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--skk-gold); color: var(--skk-on-gold); font: 800 .74rem/1.2 var(--skk-font); }
 .skk-badge[hidden] { display: none; }
 .skk-check { cursor: pointer; }
@@ -323,6 +328,7 @@ html[data-mode="light"] .skk-form input[type=date] { color-scheme: light; }
 .skk-fb { display: grid; gap: 6px; }
 .skk-fb p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .skk-fb .skk-fb-edit { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; }
+.skk-fb .skk-fb-edit.skk-druck { grid-template-columns: 1fr auto; }
 .skk-fb select, .skk-fb input { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--skk-line); background: var(--skk-bg); color: var(--skk-text); font: 400 .88rem/1.3 var(--skk-font); min-width: 0; }
 @media (max-width: 560px) { .skk-fb .skk-fb-edit { grid-template-columns: 1fr 1fr; } .skk-stats { grid-template-columns: repeat(2, 1fr); } }
 .skk-pw { display: inline-flex; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--skk-gold); background: var(--skk-gold-soft); font: 800 1.1rem/1 ui-monospace, monospace; cursor: pointer; color: var(--skk-text); }

@@ -6,7 +6,8 @@ Deshalb zwei Schutzschichten, bevor es in Blender laeuft:
    - nur import bpy, bmesh, math, mathutils, random
    - von bpy nur bpy.data.<meshes|objects|materials|curves|collections> (kein bpy.ops, bpy.context, bpy.app ...),
      .ops nur als bmesh.ops (reine Geometrie)
-   - keine Namen/Attribute mit "__", keine Frame-/Code-Attribute (gi_frame, f_globals, ...),
+   - keine Namen mit "__", keine Attribute mit "_" am Anfang (Internes von Modulen), kein match/case,
+     keine Frame-/Code-Attribute (gi_frame, f_globals, ...),
      keine gefaehrlichen Funktionen (open, exec, eval, getattr, ...), kein str.format, keine Klassen
    - keine Datei-, Treiber- und Skript-Attribute (filepath, save, load, drivers, node_tree, ...)
 2. run(code, helpers): Ausfuehrung mit eingeschraenkten builtins und nur den erlaubten Modulen.
@@ -42,7 +43,7 @@ class ScriptError(ValueError):
 
 
 def _bad_attr(name: str) -> bool:
-    return "__" in name or name in BANNED_ATTRS or name.startswith(BANNED_PREFIXES)
+    return name.startswith("_") or "__" in name or name in BANNED_ATTRS or name.startswith(BANNED_PREFIXES)
 
 
 def check(code: str) -> None:
@@ -61,8 +62,13 @@ def check(code: str) -> None:
 
     for node in ast.walk(tree):
         line = getattr(node, "lineno", "?")
-        if isinstance(node, (ast.ClassDef, ast.AsyncFunctionDef, ast.Await, ast.Global, ast.Nonlocal)):
+        if isinstance(node, (ast.ClassDef, ast.AsyncFunctionDef, ast.Await, ast.Global, ast.Nonlocal, ast.Match)):
             raise ScriptError(f"Zeile {line}: {type(node).__name__} ist nicht erlaubt")
+        # Namen, die nicht als ast.Name auftauchen: Funktionen, Parameter, benannte Argumente, except ... as
+        named = getattr(node, "name", None) if isinstance(node, (ast.FunctionDef, ast.ExceptHandler)) else (
+            node.arg if isinstance(node, (ast.arg, ast.keyword)) else None)
+        if named and "__" in named:
+            raise ScriptError(f"Zeile {line}: {named} ist als Name nicht erlaubt")
         if isinstance(node, ast.Import):
             for a in node.names:
                 if a.name not in MODULES or (a.asname and a.asname != a.name):

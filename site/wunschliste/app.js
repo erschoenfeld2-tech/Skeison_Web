@@ -20,7 +20,7 @@
   if (!NATIVE) { var homeBtn = document.querySelector('.home-btn'); if (homeBtn) homeBtn.hidden = false; }
   // Menueleiste unten wie in Social-Media-Apps: in der App und im Browser auf schmalen Bildschirmen (Handy).
   // TABS steuert auch den Aufbau der Uebersicht ("Aktuelle Listen" oben statt der Profilkarte).
-  var MQ_NARROW = window.matchMedia ? matchMedia('(max-width: 760px)') : { matches: false };
+  var MQ_NARROW = window.matchMedia ? matchMedia('(max-width: 1023px)') : { matches: false };   // bis 1023 px passt die Kopfzeile nicht neben Konto und Menue
   var TABS = false;
   function syncTabs() {
     var on = APP_MODE || MQ_NARROW.matches;
@@ -346,7 +346,10 @@
       el.close();
     });
   });
+  // Escape und "Zurueck" mit angefangenen Eingaben: erst beim zweiten Mal schliessen (shared/zurueck.js)
+  var schutz = window.SkZurueck ? SkZurueck.schutz(dlg) : { fragen: function () { return true; }, neu: function () {} };
   function openDlg(html, cls) {
+    schutz.neu();
     dlg.className = 'dlg ' + (cls || '');
     dlg.innerHTML = '<div class="dlg-grab" aria-hidden="true"></div><div class="dlg-in">' + html + '</div>';
     dlg.style.transform = '';
@@ -456,6 +459,7 @@
     if (!e.isTrusted) { if (!layers.length) render(); return; }
     // "Zurueck" bei offener Ebene: die oberste(n) schliessen
     if (layers.length > (st.dlg || 0)) {
+      if (layers[layers.length - 1] === dlg && !schutz.fragen()) { history.pushState({ dlg: layers.length, k: st.k, g: st.g }, ''); return; }
       while (layers.length > (st.dlg || 0)) closeLayer(layers[layers.length - 1]);
       if (location.search === lastSearch) return;
     } else if (st.dlg) { history.back(); return; }      // uebrig gebliebener Dialog-Eintrag: ueberspringen
@@ -2223,7 +2227,7 @@
     var pct = rows.length ? Math.round(done / rows.length * 100) : 0;
     var keepKal = quiet && kal ? $('#kalBox') : null;
     var kalSec = window.Kalender ? '<section class="kal-sec" id="kalender"><div class="sec-head"><h2>🗓️ Kalender</h2><a class="more-link" href="../gruppen/">Eigene Seite <span class="arr">→</span></a></div>' +
-      '<p class="muted small">Geburtstage deiner Freunde, Events deiner Gruppen und gestrichelt die Besorgungstermine: zwei Wochen vor dem Datum einer Liste oder einem Geburtstag.</p><div id="kalBox"></div></section>' : '';
+      '<p class="muted small">Geburtstage deiner Freunde, Termine deiner Gruppen und gestrichelt die Besorgungstermine: zwei Wochen vor dem Datum einer Liste oder einem Geburtstag.</p><div id="kalBox"></div></section>' : '';
     view(ctx,
       '<header class="page-head"><p class="eyebrow">Deine Einkaufsliste</p><h1>Meine Geschenke</h1><p class="lead">Alles, was du für andere reserviert hast. Hak ab, was du schon besorgt hast.' +
         (kalSec ? ' <button type="button" class="link-btn" data-act="to-kal">🗓️ Zum Kalender</button>' : '') + '</p></header>' +
@@ -2268,9 +2272,10 @@
   function popupInstead(name, fallback) {
     return async function (ctx, r, pre) {
       if (!window.SkKonto || !SkKonto.sub) return fallback(ctx, r, pre);
+      var tab = location.hash.slice(1);   // ?seite=admin#druck oeffnet gleich den Reiter
       history.replaceState(history.state, '', './');
       await home(ctx, r, pre);
-      if (!ctx.stale()) SkKonto.sub(name);
+      if (!ctx.stale()) SkKonto.sub(name, tab ? { tab: tab } : {});
     };
   }
   var profilePopup = popupInstead('profil', function (ctx) { return profilePage(ctx); });
@@ -3030,12 +3035,21 @@
     var first = $('form:not([hidden]) input', authEl);
     if (first) try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
   }
+  // Von einer anderen Seite zum Registrieren oder Anmelden gekommen (?zurueck=haushalt/): danach dorthin zurueck.
+  // Nur feste eigene Bereiche, nie eine fremde Adresse. Einladungen (Code, Gruppe, Runde) merkt sich die jeweilige
+  // Seite selbst in sessionStorage bzw. stehen in der Adresse hinter dem Bereich.
+  function rueckZiel() {
+    var z = new URLSearchParams(location.search).get('zurueck') || '';
+    var m = /^(haushalt|games|gruppen|gaming|hub|3d|cobblemon|malocha-craft)\/(\?(?:beitreten|join|code|gruppe|event|u)=[\w-]{1,80})?$/.exec(z);
+    return m ? '../' + z : z === 'start' ? '../' : '';
+  }
+  function hinein() { var z = rueckZiel(); if (z) { location.replace(z); return true; } return false; }
   $('#loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     var f = e.target, m = $('.msg', f), email = f.email.value.trim(), pw = f.password.value;
     if (!email || !pw) return say(m, 'Bitte E-Mail und Passwort eingeben.', false);
     say(m, 'Anmelden …', true);
-    try { await busy($('[type=submit]', f), function () { return Api.signIn(email, pw); }); f.reset(); say(m, '', true); history.replaceState(null, '', /liste=|seite=|teilen=|einladung=/.test(location.search) ? location.search : './'); render(); }
+    try { await busy($('[type=submit]', f), function () { return Api.signIn(email, pw); }); f.reset(); say(m, '', true); if (hinein()) return; history.replaceState(null, '', /liste=|seite=|teilen=|einladung=/.test(location.search) ? location.search : './'); render(); }
     catch (err) { say(m, errText(err), false); }
   });
   $('#registerForm').addEventListener('submit', async function (e) {
@@ -3053,7 +3067,7 @@
         // Neues Konto: das Tutorial erscheint auf der Uebersicht (auch wenn ein geteilter Link zuerst eine andere Seite zeigt)
         try { sessionStorage.setItem(TUT_NEW, Api.user.id); } catch (e) {}
       });
-      f.reset(); say(m, '', true); history.replaceState(null, '', /teilen=|einladung=/.test(location.search) ? location.search : './'); FX.toast('Willkommen, ' + v.name + '! 🎉'); render();
+      f.reset(); say(m, '', true); if (hinein()) return; history.replaceState(null, '', /teilen=|einladung=/.test(location.search) ? location.search : './'); FX.toast('Willkommen, ' + v.name + '! 🎉'); render();
     } catch (err) {
       if (err.code === 'invite') $('.invite', f).hidden = false;
       say(m, errText(err), false);

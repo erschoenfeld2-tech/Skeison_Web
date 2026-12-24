@@ -81,6 +81,21 @@ def _limit_memory(proc: subprocess.Popen) -> object | None:
     return job if ok else None
 
 
+# Blender fuehrt Modellier-Skripte aus und bekommt deshalb nur, was es zum Starten braucht: keine Schluessel und
+# sonstigen Werte aus der .env (die stehen im eigenen Prozess als Umgebungsvariablen).
+_ENV_OK = {
+    "ALLUSERSPROFILE", "APPDATA", "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)", "COMSPEC", "HOMEDRIVE", "HOMEPATH",
+    "LOCALAPPDATA", "NUMBER_OF_PROCESSORS", "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER",
+    "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PUBLIC", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP",
+    "USERPROFILE", "WINDIR", "HOME", "LANG", "LC_ALL", "TMPDIR", "DISPLAY", "LD_LIBRARY_PATH", "XDG_RUNTIME_DIR",
+    "BLENDER_PREVIEW_ENGINE", "BLENDER_PREVIEW_SAMPLES",
+}
+
+
+def _clean_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k.upper() in _ENV_OK}
+
+
 def _run_cli(script: str, args: list[str], timeout: int) -> dict:
     cmd = [BLENDER_BIN, "-b", "--factory-startup", "-noaudio"]
     if THREADS > 0:
@@ -93,7 +108,7 @@ def _run_cli(script: str, args: list[str], timeout: int) -> dict:
         kw["preexec_fn"] = lambda: os.nice(10)
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                encoding="utf-8", errors="replace", **kw)
+                                encoding="utf-8", errors="replace", env=_clean_env(), **kw)
     except FileNotFoundError as e:
         raise BlenderError(f"Blender nicht gefunden ({BLENDER_BIN}). BLENDER_BIN in .env setzen.") from e
     job = _limit_memory(proc)

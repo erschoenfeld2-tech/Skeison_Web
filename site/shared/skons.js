@@ -1,5 +1,7 @@
 // Skons: Punkte fuers ganze Skeison-Konto. Laedt shared/konto.js nach dem Anmelden (SkKonto.skons()).
-// - Zaehler mit Serie in der Konto-Leiste (.sks-slot), Daily-Popup beim ersten Besuch des Tages
+// - Zaehler mit Serie in der Konto-Leiste (.sks-slot), Daily-Popup beim ersten Besuch des Tages (nur im Browser)
+// - In den Handy-Apps (K.app) kein Popup: Tages-Skons werden beim Oeffnen und bei der Rueckkehr am naechsten Tag
+//   selbst abgeholt (kurze Meldung), ein offener Bonus zeigt nur einen Punkt am Zaehler und steht im Reiter Heute
 // - Fenster mit Reitern: Heute (Abholen), Aufgaben (Prolog + Monat), Shop (mit Event-Reiter), Kapsel (Auswahl aus pk_kapseln,
 //   Chancen aus pk_kapsel_chancen wie der Server), Meins (Anlegen)
 // - Aufgaben-Knopf in der Konto-Leiste, einmalige Boni (z. B. Weihnachtsstart) als eigenes Popup vor dem taeglichen
@@ -31,7 +33,7 @@
     nicht_fertig: 'Noch nicht ganz geschafft.', schon_getauscht: 'Diesen Monat hast du schon getauscht.', noch_nicht: 'Erst den Prolog abschließen.',
     kein_bonus: 'Den hast du schon abgeholt (oder er ist abgelaufen).', kein_ersatz: 'Gerade keine andere Aufgabe frei.', schon: 'Schon abgeholt.' };
 
-  var S = { st: null, items: null, byId: {}, chancen: null, kapseln: null, kchancen: null, aq: null, loading: null };
+  var S = { st: null, items: null, byId: {}, chancen: null, kapseln: null, kchancen: null, aq: null, bonus: null, offen: false, loading: null };
   var me = function () { var u = K.user(); return u ? u.id : null; };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -52,8 +54,7 @@
   // Seiten-Design sofort aus dem Zwischenspeicher (kein Aufblitzen), dann vom Server bestaetigt.
   // Ein Bereichs-Design fuer diese Seite hat Vorrang vor dem Seiten-Design.
   function setDesign(klasse) {
-    var de = document.documentElement;
-    if (klasse && /^(design|bx)-[a-z0-9-]+$/.test(klasse)) de.setAttribute('data-sks-design', klasse); else de.removeAttribute('data-sks-design');
+    window.SkDesign.set(klasse);
     store(DESIGN_KEY + (HIER ? '-' + HIER : ''), klasse || null);
   }
   function designAus(eq) {
@@ -95,15 +96,23 @@
 
   // ---------------------------------------------------------------- Zaehler in der Konto-Leiste
   function paint() {
+    punkt();
     var slot = $('.sks-slot');
     if (!slot) return;
     if (!S.st || !me()) { slot.innerHTML = ''; return; }
     var q = S.aq, qz = q ? aufgabenZahl(q) : null;
     slot.innerHTML = (q ? '<button type="button" class="sks-pill sks-qpill' + (q.offen ? ' neu' : '') + '" data-sks-open="aufgaben" aria-haspopup="dialog" title="Aufgaben' +
         (q.offen ? ' – etwas zum Abholen' : '') + '"><span aria-hidden="true">📜</span>' + (qz ? '<b>' + qz + '</b>' : '') + '</button>' : '') +
-      '<button type="button" class="sks-pill' + (S.st.abgeholt ? '' : ' neu') + '" aria-haspopup="dialog" title="Deine Skons' +
-      (S.st.abgeholt ? '' : ' – heute noch abholen') + '"><span aria-hidden="true">✦</span><b>' + fmt(S.st.stand) + '</b><span class="sks-fire">🔥 ' + fmt(S.st.serie) + '</span>' +
+      '<button type="button" class="sks-pill' + (S.st.abgeholt && !S.bonus ? '' : ' neu') + '" aria-haspopup="dialog" title="Deine Skons' +
+      (S.st.abgeholt ? '' : ' – heute noch abholen') + (S.bonus ? ' – ein Geschenk wartet' : '') + '"><span aria-hidden="true">✦</span><b>' + fmt(S.st.stand) + '</b><span class="sks-fire">🔥 ' + fmt(S.st.serie) + '</span>' +
       '<span class="skk-sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> Skons, Serie ' + S.st.serie + ' Tage</span></button>';
+  }
+  // Handy-App: Haushalt, Games und Wunschliste haben keinen Zaehler, deshalb der Punkt zusaetzlich am Profil-Symbol (skons.css)
+  function wartet() { return !!(K.app && me() && S.st && (S.bonus || S.offen)); }
+  function punkt() {
+    var r = document.documentElement;
+    r.toggleAttribute('data-sks-app', !!K.app);
+    r.toggleAttribute('data-sks-wartet', wartet());
   }
   // "1/3" im Prolog (Pflicht), "2/4" im Monat
   function aufgabenZahl(q) {
@@ -118,7 +127,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.sks-pill, [data-sks-open]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    open(b.getAttribute('data-sks-open') || (S.st && !S.st.abgeholt ? 'heute' : 'shop'));
+    open(b.getAttribute('data-sks-open') || (S.st && (!S.st.abgeholt || S.bonus) ? 'heute' : 'shop'));
   }, true);
 
   // ---------------------------------------------------------------- Fenster (eigenes <dialog>, schliesst wie konto.js nur bei Druecken+Loslassen auf dem Hintergrund)
@@ -175,7 +184,7 @@
     var gratis = gratisSumme();
     b.innerHTML = '<div class="sks-tabs" role="tablist" aria-label="Skons">' + tabs.map(function (t) {
       return '<button type="button" class="sks-tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] +
-        (t[0] === 'heute' && !S.st.abgeholt ? ' •' : '') + (t[0] === 'aufgaben' && S.aq && S.aq.offen ? ' •' : '') +
+        (t[0] === 'heute' && (!S.st.abgeholt || S.bonus) ? ' •' : '') + (t[0] === 'aufgaben' && S.aq && S.aq.offen ? ' •' : '') +
         (t[0] === 'kapsel' && gratis ? ' (' + gratis + ' gratis)' : '') + '</button>';
     }).join('') + '</div><div class="sks-pane" role="tabpanel"></div>';
     $('h2', hub).textContent = { heute: 'Tägliche Skons', aufgaben: 'Aufgaben', shop: 'Shop', kapsel: 'Kapsel', meins: 'Meine Sachen' }[tab];
@@ -205,7 +214,8 @@
       var name = t.art === 'daily' ? 'Tageswert (Tag ' + ergebnis.serie + ')' : t.art === 'special' ? t.name : t.art === 'woche' ? 'Volle Woche' : t.art === '30-tage' ? '30 Tage in Folge' : '100 Tage in Folge';
       return '<li><span>' + esc(name) + (t.kapsel ? ' + Gratis-Kapsel' : '') + (t.item ? ' + Rahmen „Hundert“' : '') + '</span><b>+' + t.skons + ' ✦</b></li>';
     }).join('') : '';
-    p.innerHTML = '<div class="sks-box" style="display:grid;gap:10px">' +
+    p.innerHTML = (S.bonus ? '<div class="sks-box sks-geschenk"><p class="skk-lead">🎁 ' + esc(S.bonus.name) + '</p><button type="button" class="skk-btn skk-primary" data-geschenk>Ansehen</button></div>' : '') +
+      '<div class="sks-box" style="display:grid;gap:10px">' +
       (st.abgeholt
         ? '<p class="skk-lead">' + (ergebnis ? 'Abgeholt! ' + (ergebnis.schutz_genutzt ? 'Dein Serienschutz hat einen verpassten Tag aufgefangen.' : '') : 'Heute schon abgeholt. Morgen geht es weiter.') + '</p>' +
           (ergebnis ? '<div class="sks-big sks-pop">+' + fmt(ergebnis.summe) + ' ✦</div><ul class="sks-parts">' + parts + '</ul>'
@@ -227,12 +237,14 @@
         'nach 100 Tagen +500 und den Rahmen „Hundert“. Ein Serienschutz pro Monat fängt einen verpassten Tag ab. ' +
         'Specials statt Tageswert: Neujahr +60 (+ Kapsel), Ostersonntag +60, Sommermitte 16.7. +50 (+ Kapsel), 24.–26.12. je +50 (+ Kapsel am 24.), ' +
         'dein Geburtstag +100 (+ Kapsel). Der Tag wechselt um Mitternacht (deutsche Zeit). Skons gibt es nicht für Geld und man kann sie nicht verschenken.</p></details>';
+    var gb = $('[data-geschenk]', p);
+    if (gb) gb.addEventListener('click', function () { var b = S.bonus; hub.close(); if (b) zeigeBonus(b); });
     var btn = $('[data-claim]', p);
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} btn.addEventListener('click', function () {
       btn.disabled = true;
       rpc('pk_abholen').then(function (r) {
         store(DAILY_KEY + me(), heuteBerlin());
-        if (r && r.status === 'neu') { S.st.abgeholt = true; S.st.stand = r.stand; S.st.serie = r.serie; S.st.gratis_kapseln = r.gratis_kapseln; paint(); paneHeute(p, r); $('.skk-eyebrow', hub).textContent = '✦ ' + fmt(r.stand) + ' Skons · 🔥 ' + fmt(r.serie) + ' ' + (r.serie === 1 ? 'Tag' : 'Tage'); }
+        if (r && r.status === 'neu') { S.offen = false; S.st.abgeholt = true; S.st.stand = r.stand; S.st.serie = r.serie; S.st.gratis_kapseln = r.gratis_kapseln; paint(); paneHeute(p, r); $('.skk-eyebrow', hub).textContent = '✦ ' + fmt(r.stand) + ' Skons · 🔥 ' + fmt(r.serie) + ' ' + (r.serie === 1 ? 'Tag' : 'Tage'); }
         load(true).then(function () { $$('.sks-tab', hub).forEach(function (t) { if (t.dataset.tab === 'heute') t.textContent = 'Heute'; }); });
         ladeAufgaben();
       }, function (e) { btn.disabled = false; var m = $('[data-m]', p); m.className = 'sks-msg bad'; m.textContent = errText(e); });
@@ -248,8 +260,8 @@
   function preview(it) {
     if (it.art === 'emoji' || it.art === 'emoji_paket') return '<div class="sks-pv emo">' + esc(it.wert) + '</div>';
     if (it.art === 'rahmen') return '<div class="sks-pv">' + K.avatar(K.profile() || { avatar: '🙂', color: '#ffcb05' }, 'lg').replace('class="skk-av', 'class="skk-av sks-' + esc(it.klasse)) + '</div>';
-    if (it.art === 'design') return '<div class="sks-pv"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span></div>';
-    if (it.art === 'bereich') return '<div class="sks-pv" style="display:grid;gap:4px"><span class="sks-design-pv sks-' + esc(it.klasse) + '"></span><small>' + esc(BEREICH[it.bereich] || '') + '</small></div>';
+    if (it.art === 'design') return '<div class="sks-pv"><span class="sks-design-pv sks-' + esc(it.klasse) + '"><i></i></span></div>';
+    if (it.art === 'bereich') return '<div class="sks-pv" style="display:grid;gap:4px"><span class="sks-design-pv sks-' + esc(it.klasse) + '"><i></i></span><small>' + esc(BEREICH[it.bereich] || '') + '</small></div>';
     if (it.art === 'profil') return '<div class="sks-pv" style="padding:4px"><span class="sks-profil-pv sks-' + esc(it.klasse) + '">' + esc(myName()) + '</span></div>';
     return '<div class="sks-pv">' + namePv(it) + '</div>';
   }
@@ -461,6 +473,12 @@
     var unten = false;
     el.addEventListener('mousedown', function (e) { unten = e.target === el; });
     el.addEventListener('mouseup', function (e) { if (unten && e.target === el && fertig) zu(); unten = false; });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-anlegen]'); if (!b || b.disabled) return;
+      b.disabled = true; b.textContent = 'Wird angelegt …';
+      rpc('pk_anlegen', { p_slot: b.dataset.slot, p_item: b.dataset.anlegen }).then(function () { b.textContent = 'Angelegt ✓'; return load(true); },
+        function () { b.disabled = false; b.textContent = 'Gleich anlegen'; });
+    });
     knopf.onclick = function () { if (fertig) zu(); else { aufgeladen(); el.classList.add('schnell'); } };
     function funken(rang, farbe) {
       var n = FUNKEN[rang] + (ev ? 10 : 0), html = '';
@@ -485,10 +503,11 @@
           res.innerHTML = '<p class="sks-show-best sks-r-' + best + '" style="--v:' + verz + 's">' +
             (rang >= 5 ? 'LEGENDÄR!' : rang >= 4 ? 'Episch!' : rang >= 3 ? 'Selten!' : rang === 2 ? (z.length > 1 ? 'Geschafft!' : 'Neu dabei') : best === 'zurueck' ? 'Skons zurück' : 'Leider nichts') + '</p>' +
             '<div class="sks-show-grid' + (z.length > 1 ? ' viele' : '') + '">' + z.map(function (x, i) {
-              var it = x.item;
+              var it = x.item && (S.byId[x.item.id] || x.item);
               return '<div class="sks-sr sks-sr-' + x.ergebnis + '" style="--v:' + (verz + .1 + i * (z.length > 1 ? .09 : 0)).toFixed(2) + 's">' +
                 '<span class="sks-rar sks-r-' + x.ergebnis + '">' + STUFE[x.ergebnis] + '</span>' +
-                (it ? '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (x.duplikat ? ' · doppelt, +' + x.skons + ' ✦' : ' · neu!') + '</small>'
+                (it ? preview(it) + '<b>' + esc(it.name) + '</b><small>' + esc(ART[it.art] || '') + (x.duplikat ? ' · doppelt, +' + x.skons + ' ✦' : ' · neu!') + '</small>' +
+                    (!x.duplikat && SLOTS.some(function (s) { return s[0] === it.art; }) ? '<button type="button" class="skk-btn" data-anlegen="' + esc(it.id) + '" data-slot="' + esc(slotOf(it)) + '">Gleich anlegen</button>' : '')
                   : x.ergebnis === 'zurueck' || x.duplikat ? '<b>+' + fmt(x.skons) + ' ✦</b>' : '<b>Nichts</b>') + '</div>';
             }).join('') + '</div>';
           knopf.textContent = 'Weiter'; knopf.classList.add('skk-primary');
@@ -624,7 +643,7 @@
     btn.addEventListener('click', function () {
       btn.disabled = true;
       rpc('pk_bonus_abholen', { p_bonus: b.id }).then(function (r) {
-        S.st.stand = r.stand; paint();
+        S.bonus = null; S.st.stand = r.stand; paint();
         $('[data-m]', body).className = 'sks-msg ok';
         $('[data-m]', body).textContent = '✓ +' + fmt(r.skons) + ' ✦' + (r.kapsel ? ' und ' + r.kapsel_anzahl + ' Gratis-Kapsel' : '') + ' gutgeschrieben';
         btn.textContent = 'Zur Kapsel'; btn.disabled = false;
@@ -781,6 +800,7 @@
         if (stored('sks-besuch-tutorial')) { store('sks-besuch-tutorial', null); besuch('tutorial'); }
       });
       if (ansicht) return;
+      if (K.app) return appAbholen();
       return boni().then(function (b) {
         if (b && !$('dialog[open]')) { setTimeout(function () { if (!$('dialog[open]')) zeigeBonus(b); }, 600); return; }
         if (st.abgeholt) return;
@@ -791,12 +811,39 @@
       });
     });
   }
+  // Handy-App: Tages-Skons ohne Fenster gutschreiben. Doppelt abholen verhindert der Server ('schon').
+  // Klappt es nicht (z. B. offline), bleibt der Punkt am Zaehler, und die naechste Rueckkehr versucht es erneut.
+  var geprueft = '', holt = null;
+  function berlinTag() { return me() + ' ' + new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); }
+  function appAbholen() {
+    if (holt) return holt;
+    var tag = berlinTag(), uid = me();
+    boni().then(function (b) { if (me() === uid && S.st) { S.bonus = b; paint(); } });
+    holt = (S.st.abgeholt ? Promise.resolve(null) : rpc('pk_abholen')).then(function (r) {
+      if (me() !== uid) return;
+      geprueft = tag; S.offen = false; paint();
+      if (!r || r.status !== 'neu') return r && load(true);
+      K.toast('+' + fmt(r.summe) + ' ✦ · 🔥 ' + fmt(r.serie) + ' ' + (r.serie === 1 ? 'Tag' : 'Tage') +
+        (r.teile.some(function (t) { return t.kapsel; }) ? ' · 🎁 Gratis-Kapsel' : ''), 3200);
+      return refreshAfter(r);
+    }).catch(function () { if (me() === uid && S.st) { S.offen = true; paint(); } }).then(function () { holt = null; });
+    return holt;
+  }
+  function zurueck() {
+    if (!K.app || document.hidden || !me() || S.off || holt || geprueft === berlinTag() || /\/ansicht\//.test(location.pathname)) return;
+    var uid = me();
+    load(true).then(function (st) { if (st && me() === uid) appAbholen(); });
+  }
+  document.addEventListener('visibilitychange', zurueck);
+  window.addEventListener('online', zurueck);
+
   document.addEventListener('sk:konto', function (e) {
-    if (!e.detail) { S.st = null; S.aq = null; cache = {}; cacheAt = {}; qcache = {}; qcacheAt = {}; setDesign(null); paint(); return; }
+    if (!e.detail) { S.st = null; S.aq = null; S.bonus = null; S.offen = false; geprueft = ''; cache = {}; cacheAt = {}; qcache = {}; qcacheAt = {}; setDesign(null); paint(); return; }
     paint(); deco();
   });
   if (obs) obs.observe(document.body, { childList: true, subtree: true });
 
   window.SkSkons = { start: start, open: open, load: load, paint: paint, deco: deco, uploadFreigabe: uploadFreigabe, nameFreigabe: nameFreigabe, emojis: emojis,
+    wartet: function () { return !wartet() ? '' : S.bonus ? '🎁 Ein Geschenk wartet auf dich' : 'Heute noch abholen'; },
     besuch: besuch, aufgaben: ladeAufgaben, status: function () { return S.st; } };
 })();

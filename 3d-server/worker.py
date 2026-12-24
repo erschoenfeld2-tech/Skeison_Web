@@ -45,7 +45,9 @@ VERSION = "w2"
 SERVER_NAME = (os.getenv("SERVER_NAME") or socket.gethostname()).strip()[:40]  # z. B. HW_01, HW_02
 DATA_DIR = os.path.abspath(os.getenv("DATA_DIR", os.path.join(HERE, "data")))
 BUCKET = "p3d"
-POLL_S = float(os.getenv("POLL_SECONDS", "4"))          # so oft wird nach neuen Auftraegen gefragt
+POLL_S = float(os.getenv("POLL_SECONDS", "4"))          # so oft wird nach neuen Auftraegen gefragt, solange etwas los ist
+IDLE_POLL_S = max(POLL_S, float(os.getenv("IDLE_POLL_SECONDS", "20")))   # im Leerlauf seltener (sonst rund 21.000 Abfragen am Tag)
+BUSY_S = 600                                             # so lange nach dem letzten Auftrag gilt POLL_S
 HEARTBEAT_S = 60                                         # Lebenszeichen; die Seite gilt nach 3 min ohne als offline
 PUSH_S = 2                                               # Fortschritt hoechstens alle 2 s melden
 JOB_TTL_H = float(os.getenv("JOB_TTL_HOURS", "24"))
@@ -313,7 +315,7 @@ def main() -> None:
         log.warning("Keine .env neben worker.py gefunden (%s): es gelten nur Umgebungsvariablen und Standardwerte.", _ENV_FILE)
     if _PRE["ACCESS_CODE"] is not None and _PRE["ACCESS_CODE"].strip() != ACCESS_CODE:
         log.warning("Die Umgebungsvariable ACCESS_CODE ist gesetzt und weicht von der .env ab; es gilt die .env.")
-    log.info("Zugangscode: %s", "gesetzt" if ACCESS_CODE else "NICHT gesetzt (jeder darf Auftraege anlegen)")
+    log.info("Zugangscode: %s", "gesetzt" if ACCESS_CODE else "nicht gesetzt (es zaehlt die Freigabe je Konto)")
     # Umzug HW_01 -> HW_02: nie zwei Server-PCs gleichzeitig (beide wuerden Auftraege abholen)
     try:
         who = other_worker(rpc("p3d_status") or {})
@@ -332,6 +334,7 @@ def main() -> None:
         log.warning("Aufraeumen beim Start fehlgeschlagen: %s", e)
     threading.Thread(target=heartbeat_loop, daemon=True).start()
 
+    last_job = 0.0
     while True:
         try:
             row = rpc("p3d_claim")
@@ -340,13 +343,14 @@ def main() -> None:
             time.sleep(30)
             continue
         if not row:
-            time.sleep(POLL_S)
+            time.sleep(POLL_S if time.monotonic() - last_job < BUSY_S and last_job else IDLE_POLL_S)
             continue
         try:
             process(row)
         except Exception:  # noqa: BLE001
             log.exception("Auftrag %s: unerwarteter Fehler", row.get("id"))
             update_job(row["id"], {"state": "error", "message": "Unerwarteter Fehler auf dem Server."}, essential=True)
+        last_job = time.monotonic()
 
 
 if __name__ == "__main__":

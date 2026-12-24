@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zf6Gx6bnieC1Ph1PL213i/W0spHBhzSwD9dy1/VCYj8='; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Cobblemon Server</title>
-<meta name="description" content="Cobblemon Server: Ranglisten, Ankündigungen und Whitelist-Bewerbung">
+<meta name="description" content="Cobblemon Server: Archiv mit Ranglisten, Wochensiegern und Modpack">
 <meta name="theme-color" content="#0b0f1c">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="../assets/mode.js"></script>
@@ -24,8 +25,7 @@
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
-      <a href="#schedule">Zeitplan</a><a href="#boards">Ranglisten</a><a href="#winners">Archiv</a><a href="#join">Mitspielen</a><a href="handbuch/">Handbuch</a>
-      <a class="nav-cta" href="#bewerben" data-apply>Bewerben <span class="arr">→</span></a>
+      <a href="#schedule">Zeitplan</a><a href="#boards">Ranglisten</a><a href="#winners">Archiv</a><a href="#join">Modpack</a><a href="handbuch/">Handbuch</a>
     </div>
   </nav>
   <div class="nav-progress"></div>
@@ -48,7 +48,6 @@
     <div class="status-row">
       <span id="pill" class="pill off">Status wird geladen …</span>
       <button id="copy" class="copy" type="button" title="Adresse kopieren"><span id="addr">–</span> <small>kopieren</small></button>
-      <button class="btn" type="button" data-apply>Für die Whitelist bewerben</button>
       <a class="btn ghost" href="handbuch/">📖 Handbuch</a>
     </div>
     <p id="players" class="players"></p>
@@ -101,26 +100,11 @@
   </section>
 
   <section id="join">
-    <h2 data-reveal>Mitspielen</h2>
-    <ol class="steps" data-stagger>
-      <li><h3>Bewerben</h3><p>Bei uns auf die <strong>Whitelist</strong> eintragen lassen.</p><button class="btn small" type="button" data-apply>Jetzt bewerben</button></li>
-      <li><h3>Modpack laden</h3><p>Das Modpack herunterladen und in die Modrinth App oder Prism importieren. Was jede Mod macht, steht im <a href="handbuch/">Handbuch</a>.</p><a class="btn small ghost" href="download/CobblemonServerPack.mrpack" download>Modpack herunterladen</a></li>
-      <li><h3>Verbinden</h3><p>Mit der Serveradresse oben verbinden und loslegen.</p><button class="btn small ghost" type="button" data-copy>Adresse kopieren</button></li>
-    </ol>
+    <h2 data-reveal>Modpack</h2>
+    <p class="muted" data-reveal>Der Server ist seit dem 06.12.2026 archiviert, Bewerbungen sind geschlossen. Das Modpack kannst du weiter herunterladen; was jede Mod macht, steht im <a href="handbuch/">Handbuch</a>.</p>
+    <p data-reveal><a class="btn small ghost" href="download/CobblemonServerPack.mrpack" download>Modpack herunterladen</a></p>
   </section>
 </main>
-
-<dialog id="applyDlg" class="dlg">
-  <form id="applyForm" method="dialog" novalidate>
-    <h2>Whitelist-Bewerbung</h2>
-    <p class="muted">Trage deine Namen ein. Wir prüfen die Bewerbung und schalten dich frei.</p>
-    <label>Minecraft-Name<input id="fMc" name="mc" required maxlength="16" autocomplete="off" placeholder="z. B. Steve_123"></label>
-    <label>Discord-Name<input id="fDc" name="dc" required maxlength="32" autocomplete="off" placeholder="z. B. steve#0 oder steve"></label>
-    <input id="fHp" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <p id="applyMsg" class="msg" role="status"></p>
-    <div class="dlg-actions"><button type="button" class="btn ghost" data-close>Abbrechen</button><button id="applySend" class="btn" type="submit">Absenden</button></div>
-  </form>
-</dialog>
 
 <dialog id="boardDlg" class="dlg wide">
   <div class="dlg-head"><h2 id="bdTitle"></h2><button type="button" class="btn ghost" data-close aria-label="Schließen">✕</button></div>
@@ -150,11 +134,13 @@
   </div>
 </dialog>
 
-<footer class="foot"><div class="wrap muted foot-in"><span id="updated"></span><span><a href="handbuch/">Handbuch</a> · <a href="../gaming/">← Zurück zum Gaming-Profil</a></span></div><div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
+<footer data-lumi-sitz class="foot"><div class="wrap muted foot-in"><span id="updated"></span><span><a href="handbuch/">Handbuch</a> · <a href="../gaming/">← Zurück zum Gaming-Profil</a></span></div><div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
 </footer>
+<script src="../shared/zurueck.js"></script>
 <script src="../assets/fx.js"></script>
 <script src="app.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
+<script src="../shared/lumi.js" data-z="19" defer></script>
 </body>
 </html>

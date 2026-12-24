@@ -1,7 +1,9 @@
 /* Rueckblicke (rueckblicke.js): Reiter auf der Buehne, Popups (Hochladen, Vorschlag pruefen, Freigabe) und die
    Ausstellung (rueckblicke/index.html). Hauptseiten-Grau, nie Schwarz: Flaeche #161615, Karten #1e1e1c, innere Karten
    #242422, Linien #34332f; gelbe Unterteilungen (#ffcb05), Schrift der Hauptseite, abgerundet. */
-:root { --rb-grund: #161615; --rb-karte: #1e1e1c; --rb-innen: #242422; --rb-linie: #34332f; --rb-gelb: #ffcb05; --rb-text: #ecebe6; --rb-muted: #a09e96; }
+:root { --rb-grund: #161615; --rb-karte: #1e1e1c; --rb-innen: #242422; --rb-linie: #34332f; --rb-gelb: #ffcb05; --rb-text: #ecebe6; --rb-muted: #a09e96; --rb-gelbtext: var(--rb-gelb); }
+/* Hell: die Werte der Hauptseite (home.css), gelbe Schrift als Ocker */
+html[data-mode="light"] { --rb-grund: #f5f4f0; --rb-karte: #ffffff; --rb-innen: #eeede8; --rb-linie: #d9d7cf; --rb-gelb: #f2bd00; --rb-text: #151513; --rb-muted: #5d5c56; --rb-gelbtext: #7a5c00; }
 
 /* ---------- Reiter ---------- */
 .panel-rb .info { width: 100%; }
@@ -11,7 +13,7 @@
 .rb-grow { flex: 1 1 auto; }
 .rb-scans-chip, .rb-vis-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: .82rem; color: var(--rb-muted);
   background: var(--rb-innen); border: 1px solid var(--rb-linie); }
-.rb-scans-chip b { color: var(--rb-gelb); }
+.rb-scans-chip b { color: var(--rb-gelbtext); }
 .rb-filter { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 2px solid color-mix(in srgb, var(--rb-gelb) 55%, transparent); }
 .rb-chip { --c: var(--rb-gelb); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 700; padding: 6px 12px; border-radius: 999px;
   color: var(--rb-text); background: var(--rb-innen); border: 1px solid var(--rb-linie); }
@@ -41,16 +43,16 @@
 .rb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
 /* treueste */
 .rb-loyal { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 20px; }
-.rb-loyal h4 { margin: 0 0 6px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rb-gelb); }
+.rb-loyal h4 { margin: 0 0 6px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rb-gelbtext); }
 .rb-loyal ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rb-loyal li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--rb-karte); }
 .rb-ln { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.rb-times { font-weight: 800; color: var(--rb-gelb); font-variant-numeric: tabular-nums; }
+.rb-times { font-weight: 800; color: var(--rb-gelbtext); font-variant-numeric: tabular-nums; }
 .rb-dots { display: inline-flex; gap: 3px; } .rb-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--rb-linie); } .rb-dots i.on { background: var(--rb-gelb); }
 /* Jahre (Sidekicks, Genres) */
 .rb-years { display: grid; gap: 8px; }
 .rb-yrow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: start; }
-.rb-yrow > b { padding-top: 4px; color: var(--rb-gelb); font-variant-numeric: tabular-nums; }
+.rb-yrow > b { padding-top: 4px; color: var(--rb-gelbtext); font-variant-numeric: tabular-nums; }
 .rb-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .rb-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .86rem; background: var(--rb-karte); border: 1px solid var(--rb-linie); }
 .rb-pill.top { border-color: color-mix(in srgb, var(--rb-gelb) 60%, var(--rb-linie)); }
@@ -78,7 +80,7 @@
 .rbdlg::backdrop { background: rgba(22, 22, 21, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .rbdlg-top { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 12px; background: var(--rb-karte); border-bottom: 2px solid var(--rb-gelb); }
 .rbdlg-top > div { flex: 1; min-width: 0; } .rbdlg-top h2 { margin: 0; font-size: 1.3rem; line-height: 1.2; }
-.rb-eyebrow { margin: 0 0 2px; color: var(--rb-gelb); font-weight: 800; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; }
+.rb-eyebrow { margin: 0 0 2px; color: var(--rb-gelbtext); font-weight: 800; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; }
 .rbdlg-x { flex: none; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font: inherit; color: var(--rb-text); background: var(--rb-innen); border: 1px solid var(--rb-linie); }
 .rbdlg-x:hover { border-color: var(--rb-gelb); }
 .rbdlg-body { flex: 1 1 auto; overflow: auto; padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
@@ -88,11 +90,11 @@
 .rb-danger { color: #ff8a7a !important; }
 .rb-lead { margin: 0; color: var(--rb-muted); }
 .rb-small { margin: 0; font-size: .82rem; color: var(--rb-muted); }
-.rb-scans { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rb-karte); border-left: 3px solid var(--rb-gelb); } .rb-scans b { color: var(--rb-gelb); } .rb-scans small { color: var(--rb-muted); }
+.rb-scans { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rb-karte); border-left: 3px solid var(--rb-gelb); } .rb-scans b { color: var(--rb-gelbtext); } .rb-scans small { color: var(--rb-muted); }
 .rb-drop { display: grid; justify-items: center; gap: 2px; padding: 26px 16px; border-radius: 16px; cursor: pointer; text-align: center; background: var(--rb-karte); border: 2px dashed #4a4943; }
 .rb-drop:hover, .rb-drop.on, .rb-drop:focus-visible { border-color: var(--rb-gelb); outline: none; }
 .rb-drop[hidden] { display: none; }
-.rb-drop-ic { font-size: 1.8rem; color: var(--rb-gelb); line-height: 1; } .rb-drop small { color: var(--rb-muted); }
+.rb-drop-ic { font-size: 1.8rem; color: var(--rb-gelbtext); line-height: 1; } .rb-drop small { color: var(--rb-muted); }
 .rb-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .rb-thumbs:empty { display: none; }
 .rb-thumb { position: relative; display: grid; gap: 4px; padding: 5px; border-radius: 12px; background: var(--rb-karte); border: 1px solid var(--rb-linie); }
@@ -115,13 +117,13 @@
 .rbdlg input:focus, .rbdlg select:focus { outline: 2px solid var(--rb-gelb); outline-offset: 1px; }
 .rb-hint { color: var(--rb-muted); font-size: .78rem; min-height: 1.1em; }
 .rb-set { margin: 0; padding: 10px 12px 12px; border-radius: 14px; background: var(--rb-karte); border: 1px solid var(--rb-linie); min-width: 0; }
-.rb-set legend { padding: 0 6px; font-weight: 800; color: var(--rb-gelb); font-size: .86rem; } .rb-set legend small { font-weight: 500; color: var(--rb-muted); }
+.rb-set legend { padding: 0 6px; font-weight: 800; color: var(--rb-gelbtext); font-size: .86rem; } .rb-set legend small { font-weight: 500; color: var(--rb-muted); }
 .rb-rows { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
 .rb-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 3px; border-radius: 10px; border: 1px solid transparent; }
 .rb-rows .rb-row { grid-template-columns: 24px minmax(0, 1.6fr) minmax(0, 1fr) auto; }
 [data-werte] { display: grid; gap: 6px; margin-bottom: 6px; }
 .rb-rang { text-align: center; font-weight: 800; color: var(--rb-muted); font-variant-numeric: tabular-nums; }
-.rb-link { cursor: pointer; font: inherit; font-size: .88rem; font-weight: 700; color: var(--rb-gelb); background: none; border: 0; padding: 6px 2px; }
+.rb-link { cursor: pointer; font: inherit; font-size: .88rem; font-weight: 700; color: var(--rb-gelbtext); background: none; border: 0; padding: 6px 2px; }
 /* unsichere Felder aus dem Scan: gelb */
 .rb-unsure { background: rgba(255, 203, 5, .12) !important; border-color: rgba(255, 203, 5, .75) !important; }
 .rb-unsure input, .rb-unsure select { border-color: rgba(255, 203, 5, .75) !important; }
@@ -199,10 +201,10 @@
 .rb-tab { overflow-x: auto; border-radius: 10px; background: var(--rb-karte); }
 .rb-tab table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .rb-tab th, .rb-tab td { padding: 6px 8px; text-align: right; white-space: nowrap; }
-.rb-tab thead th { color: var(--rb-gelb); border-bottom: 1px solid var(--rb-linie); }
+.rb-tab thead th { color: var(--rb-gelbtext); border-bottom: 1px solid var(--rb-linie); }
 .rb-tab tbody th { text-align: left; font-weight: 500; color: var(--rb-muted); white-space: normal; }
 /* Hell-Modus: die Karten bleiben grau, also auch die Schrift darauf hell */
 .rb .rb-card, .rb .rb-kpis > div { color: var(--rb-text); --text: var(--rb-text); --ink: var(--rb-text); --muted: var(--rb-muted); }
 .rb .rb-card :is(h3, h4, article, header b, li, p, td, b), .rb .rb-kpis dd:not(.up):not(.down) { color: inherit; }
 .rb .rb-card :is(h3 small, .rb-sub, .rb-tab tbody th) { color: var(--rb-muted); }
-.rb .rb-loyal h4, .rb .rb-tab thead th, .rb .rb-times { color: var(--rb-gelb); }
+.rb .rb-loyal h4, .rb .rb-tab thead th, .rb .rb-times { color: var(--rb-gelbtext); }

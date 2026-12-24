@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1   # v4.4.4, fest auf einen Stand (dieser Lauf kennt den Signaturschluessel)
         with:
           gradle-version: '8.11.1'
 
@@ -76,7 +76,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Test im Android-Emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d   # v2.38.0, fest auf einen Stand
         with:
           api-level: 34
           target: google_apis

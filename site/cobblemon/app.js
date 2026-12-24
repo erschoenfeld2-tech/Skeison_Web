@@ -268,36 +268,6 @@
     d.addEventListener('cancel', function (ev) { if (ev.target !== d) return; ev.preventDefault(); closeDlg(d); });
   });
 
-  // Whitelist-Bewerbung
-  var msg = $('applyMsg');
-  function say(t, ok) { msg.textContent = t; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
-  function openApply() { if ($('applyDlg').open) return; say('', true); $('applyDlg').showModal(); $('fMc').focus(); }
-  document.querySelectorAll('[data-apply]').forEach(function (b) { b.addEventListener('click', function (ev) { ev.preventDefault(); openApply(); }); });
-  // Direktlink von der Hauptseite: cobblemon/#bewerben oeffnet die Bewerbung
-  if (location.hash === '#bewerben') openApply();
-  window.addEventListener('hashchange', function () { if (location.hash === '#bewerben') openApply(); });
-  $('applyForm').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var mc = $('fMc').value.trim(), dc = $('fDc').value.trim().replace(/^@/, '');
-    if ($('fHp').value) { say('Danke! Wir melden uns.', true); return; }
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(mc)) return say('Minecraft-Name: 3–16 Zeichen (Buchstaben, Zahlen, _).', false);
-    if (dc.length < 2 || dc.length > 32) return say('Discord-Name: 2–32 Zeichen.', false);
-    if (!SUPABASE_URL || !SUPABASE_KEY) return say('Bewerbungen sind noch nicht freigeschaltet. Bitte melde dich direkt bei uns.', false);
-    var last = 0; try { last = +localStorage.getItem('applyAt') || 0; } catch (e) {}
-    if (Date.now() - last < 60000) return say('Bitte warte kurz, bevor du erneut sendest.', false);
-    var btn = $('applySend'); btn.disabled = true; say('Wird gesendet …', true);
-    fetch(SUPABASE_URL + '/rest/v1/whitelist_applications', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ minecraft_name: mc, discord_name: dc })
-    }).then(function (r) {
-      if (r.status === 409) return say('Für diesen Namen liegt bereits eine Bewerbung vor.', false);
-      if (!r.ok) throw new Error(r.status);
-      try { localStorage.setItem('applyAt', String(Date.now())); } catch (e) {}
-      say('Bewerbung gesendet! Wir schalten dich nach Prüfung frei.', true); $('applyForm').reset();
-    }).catch(function () { say('Senden fehlgeschlagen. Bitte später erneut versuchen.', false); })
-      .then(function () { btn.disabled = false; });
-  });
   // Serveradresse kopieren (mit Rueckfall fuer Browser ohne Clipboard-API)
   function copyAddr() {
     var a = $('addr').textContent, small = $('copy').querySelector('small');

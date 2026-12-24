@@ -1,6 +1,6 @@
 // Passwoerter der Wunschliste: eigenes Passwort aendern (hebt den Zwang zum Aendern auf),
 // fuer Admins ausserdem Einmal-/Standardpasswort vergeben und Konten loeschen
-// (samt Kartenfotos aus Skeison Games in sc-photos/<konto-id>/).
+// (samt Dateien in <konto-id>/ der Buckets sc-photos, avatars und rb-bilder und dem geschriebenen Feedback).
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -25,19 +25,27 @@ async function isAdminId(id: string) {
   const rows = await admin(`/rest/v1/wl_admins?user_id=eq.${id}&select=user_id`).then((r) => r.json()).catch(() => []);
   return Array.isArray(rows) && rows.length > 0;
 }
-// Fotos aus Skeison Games (privater Bucket sc-photos, Ordner <konto-id>/) beim Loeschen eines Kontos mitnehmen.
-// Die Tabellen loeschen sich per on delete cascade, Storage-Objekte nicht. In Portionen, bis der Ordner leer ist.
-async function removePhotos(id: string) {
+// Dateien eines Kontos (Kartenfotos, Profilbild, Rueckblick-Bilder) beim Loeschen mitnehmen.
+// Die Tabellen loeschen sich per on delete cascade, Storage-Objekte nicht. In Portionen, bis der Ordner leer ist;
+// Unterordner (Eintraege ohne id) zuerst.
+const BUCKETS = ['sc-photos', 'avatars', 'rb-bilder'];
+async function clearFolder(bucket: string, folder: string, depth = 0): Promise<boolean> {
   for (let i = 0; i < 50; i++) {
-    const r = await admin('/storage/v1/object/list/sc-photos', { method: 'POST', body: JSON.stringify({ prefix: id + '/', limit: 1000, offset: 0 }) });
+    const r = await admin('/storage/v1/object/list/' + bucket, { method: 'POST', body: JSON.stringify({ prefix: folder + '/', limit: 1000, offset: 0 }) });
     if (!r.ok) return r.status === 400 || r.status === 404;   // Bucket fehlt: nichts zu loeschen
-    const files = (await r.json().catch(() => [])) as { name: string; id: string | null }[];
-    const names = files.filter((f) => f.id).map((f) => id + '/' + f.name);
+    const all = (await r.json().catch(() => [])) as { name: string; id: string | null }[];
+    if (!all.length) return true;
+    for (const d of all.filter((f) => !f.id)) if (depth > 4 || !(await clearFolder(bucket, folder + '/' + d.name, depth + 1))) return false;
+    const names = all.filter((f) => f.id).map((f) => folder + '/' + f.name);
     if (!names.length) return true;
-    const d = await admin('/storage/v1/object/sc-photos', { method: 'DELETE', body: JSON.stringify({ prefixes: names }) });
+    const d = await admin('/storage/v1/object/' + bucket, { method: 'DELETE', body: JSON.stringify({ prefixes: names }) });
     if (!d.ok) return false;
   }
   return false;
+}
+async function removeFiles(id: string) {
+  for (const b of BUCKETS) if (!(await clearFolder(b, id))) return false;
+  return true;
 }
 async function setPassword(id: string, password: string, mustChange: boolean) {
   const r = await admin(`/auth/v1/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ password }) });
@@ -79,8 +87,10 @@ Deno.serve(async (req: Request) => {
   if (b.action === 'admin-delete') {
     if (b.user_id === me) return json({ error: 'self' }, 400);
     if (await isAdminId(b.user_id)) return json({ error: 'is_admin' }, 400);
-    // erst die Kartenfotos (danach kennt niemand mehr den Ordner), dann das Konto
-    if (!(await removePhotos(b.user_id))) return json({ error: 'photos' }, 502);
+    // erst die Dateien (danach kennt niemand mehr den Ordner) und das Feedback (bliebe sonst mit Namen stehen), dann das Konto
+    if (!(await removeFiles(b.user_id))) return json({ error: 'photos' }, 502);
+    const fb = await admin(`/rest/v1/wl_feedback?user_id=eq.${b.user_id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (!fb.ok) return json({ error: 'failed' }, 502);
     const r = await admin(`/auth/v1/admin/users/${b.user_id}`, { method: 'DELETE' });
     return r.ok ? json({ ok: true }) : json({ error: 'failed' }, 502);
   }

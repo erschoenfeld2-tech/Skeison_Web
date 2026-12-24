@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zf6Gx6bnieC1Ph1PL213i/W0spHBhzSwD9dy1/VCYj8='; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co https://lkxfxsadfxrxpsxnsqnb.supabase.co https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Skeison · Projekte und Seiten</title>
-<meta name="description" content="Projekte und Seiten von Skeison: Wunschliste, 3D-Druck, Raumbuchungssystem (Hausmesse am 24.11., Stand 23), Kurslot und weitere GitHub-Projekte.">
+<meta name="description" content="Skeison: Wunschliste, Kalender, Haushaltsmanager, Skeison Games, Gaming-Profil und 3D-Druck, dazu Projekte wie Raumbuchung und Kurslot.">
 <meta name="theme-color" content="#0f0f0e">
 <meta property="og:title" content="Skeison · Projekte und Seiten">
-<meta property="og:description" content="Wunschliste, Raumbuchungssystem auf der Hausmesse (Stand 23), Kurslot und weitere Projekte.">
+<meta property="og:description" content="Wunschliste, Kalender, Haushaltsmanager, Skeison Games, Gaming-Profil und 3D-Druck an einem Ort.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -41,6 +42,8 @@
   <p class="eyebrow">Projekte · Tools · Seiten</p>
   <h1>Skeison</h1>
   <p class="lead">Web-Apps, Tools und Server an einem Ort: von der Raumbuchung mit NFC-Check-in über Kursanalysen bis zur Wunschliste für Freunde und Familie.</p>
+  <!-- Direkt in die Apps (die Kacheln unten erklaeren sie) -->
+  <nav class="app-row" aria-label="Apps öffnen"><a href="wunschliste/"><span aria-hidden="true">🎁</span>Wunschliste</a><a href="gruppen/"><span aria-hidden="true">📅</span>Kalender</a><a href="haushalt/"><span aria-hidden="true">🏠</span>Haushalt</a><a href="games/"><span aria-hidden="true">🃏</span>Games</a><a href="gaming/"><span aria-hidden="true">🎮</span>Gaming</a><a href="3d/"><span aria-hidden="true">🧊</span>3D-Druck</a></nav>
 </header>
 
 <!-- Aufbau (home-grid.css): Reihe A Wunschliste | Kalender, Reihe B Gaming + Minecraft, Reihe C 3D-Druck | Haushalt, unten Projekte.
@@ -48,7 +51,7 @@
 <main class="wrap home-grid" id="inhalt">
  <div class="hg-row hg-a">
   <!-- Neu: Wunschliste -->
-  <section id="wunschliste" class="feature look hg-tile" data-look="wl" data-reveal>
+  <section id="wunschliste" data-lumi-sitz class="feature look hg-tile" data-look="wl" data-reveal>
     <div class="feature-text">
       <span class="tag pink">Neu</span>
       <h2>Wunschliste</h2>
@@ -60,7 +63,7 @@
       </ul>
       <div class="cta-row">
         <a class="btn pink" href="wunschliste/">Wunschliste öffnen <span class="arr">→</span></a>
-        <a class="btn ghost" href="wunschliste/?registrieren">Konto erstellen</a>
+        <a class="btn ghost" href="wunschliste/?registrieren&amp;zurueck=start">Konto erstellen</a>
       </div>
     </div>
     <!-- aria-hidden liegt auf den Kindern, damit der Pause-Knopf (fx.js, data-loops) erreichbar bleibt -->
@@ -82,7 +85,7 @@
   </section>
 
   <!-- Kalender: Teaser fuer alle; angemeldet ersetzt home-kalender.js (Branch kalender-vorschau) den Teaser durch #kalVorschau -->
-  <section id="gruppen" class="hg-tile hg-kal" data-reveal>
+  <section id="gruppen" data-lumi-sitz class="hg-tile hg-kal" data-reveal>
     <div class="hg-kal-head">
       <span class="tag pink">Gruppen</span>
       <h2>Kalender</h2>
@@ -146,7 +149,7 @@
 
     <!-- Skeison Games: eigene Kachel neben Profil/Hub. App-Knopf nur am Handy (home-grid.css, wie die App-Leiste aus shared/konto.js bis 760px);
          breit mit Funktionsliste und Beispiel-Podium (.hg-mehr) -->
-    <article id="games" class="hg-tile sg-tile" data-reveal>
+    <article id="games" data-lumi-sitz class="hg-tile sg-tile" data-reveal>
       <div class="sg-text">
         <div class="sg-top">
           <img class="sg-ico" src="games/icon.svg" alt="" width="56" height="56">
@@ -190,7 +193,7 @@
 
  <div class="hg-row hg-c">
   <!-- Neu: 3D-Druck (im Hauptdesign: Schwarz, Grau, Gold, eckig) -->
-  <section id="druck3d" class="feature p3d hg-tile" data-reveal>
+  <section id="druck3d" data-lumi-sitz class="feature p3d hg-tile" data-reveal>
     <div class="feature-text">
       <span class="tag pink">Neu</span>
       <h2>3D-Druck</h2>
@@ -271,7 +274,7 @@
 
 </main>
 
-<footer class="foot">
+<footer data-lumi-sitz class="foot">
   <div class="wrap foot-in" data-reveal>
     <div>
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
@@ -300,7 +303,7 @@
     <figure class="hh-fig"><img src="assets/home/haushalt-aufgabe.webp" alt="Aufgabe bearbeiten: Symbol, Bereich, Rhythmus und Intensität" width="560" height="1101" loading="lazy"><figcaption>Aufgabe bearbeiten: Symbol, Rhythmus, Intensität</figcaption></figure>
   </div>
   <div class="pop-foot">
-    <p class="muted">Im Browser und als Android-App. Gerätetimer für Spül- und Waschmaschine folgt.</p>
+    <p class="muted">Im Browser und als Android-App, mit Gerätetimer für Spül- und Waschmaschine.</p>
     <a class="btn" href="haushalt/">Haushalt öffnen <span class="arr">→</span></a>
   </div>
 </dialog>
@@ -308,10 +311,12 @@
   <div class="pop-head"><p class="eyebrow" id="shotCap"></p><button class="pop-x" type="button" data-close aria-label="Schließen">×</button></div>
   <img id="shotImg" alt="">
 </dialog>
+<script src="shared/zurueck.js"></script>
 <script src="assets/fx.js"></script>
 <script src="main.js"></script>
 <script src="home-kalender.js"></script>
 <script src="shared/konto.js"></script>
 <script src="shared/feedback.js"></script>
+<script src="shared/lumi.js" data-z="19" defer></script>
 </body>
 </html>

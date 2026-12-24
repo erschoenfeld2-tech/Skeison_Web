@@ -50,7 +50,7 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 
-<div class="nav-bar">
+<div class="nav-bar scrolled">
   <nav class="nav wrap" aria-label="Hauptnavigation">
     <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
     <div class="links" id="navLinks">
@@ -62,7 +62,7 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
 <header class="intro wrap" id="top">
   <p class="eyebrow">Rechtliches</p>
   <h1>Datenschutzerklärung</h1>
-  <p class="lead">Welche Daten skeison.de und die Unterseiten (Wunschliste, Gruppen-Kalender, Haushaltsmanager, 3D-Druck, Gaming-Profil, Skeison Games, Cobblemon Server) verarbeiten.</p>
+  <p class="lead">Welche Daten skeison.de und die Unterseiten (Wunschliste, Kalender, Haushaltsmanager, 3D-Druck, Gaming-Profil, Hub, Skeison Games, Malochcraft, Cobblemon) verarbeiten.</p>
 </header>
 
 <main class="wrap legal" id="inhalt">
@@ -122,12 +122,33 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
 
   <section id="druck3d">
     <h2>3D-Druck</h2>
-    <p>Beschreibungen und Fotos werden über Supabase an einen eigenen Rechner übertragen und dort mit Hilfe von Claude (Anthropic) verarbeitet. Zur Begrenzung der Aufträge wird ein Hashwert der IP-Adresse gespeichert. Nicht bearbeitete Aufträge werden nach spätestens 7 Tagen gelöscht, bearbeitete nach 24 Stunden. Das Aufräumen läuft, sobald der Rechner eingeschaltet ist.</p>
+    <p>Beschreibungen und Fotos werden über Supabase an einen eigenen Rechner übertragen und dort mit Hilfe von Claude (Anthropic) verarbeitet. Anfragen können nur angemeldete Konten, die Eric freigegeben hat. Gespeichert werden dafür deine Anfrage samt Nachricht, die Entscheidung und zu jedem Auftrag dein Konto; damit wird auch die Zahl der Aufträge begrenzt. Einen Auftrag siehst nur du. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Freigabe wird mit deinem Konto gelöscht. Nicht bearbeitete Aufträge werden nach spätestens 7 Tagen gelöscht, bearbeitete nach 24 Stunden. Das Aufräumen läuft, sobald der Rechner eingeschaltet ist.</p>
+  </section>
+
+  <section id="skons">
+    <h2>Skons, Kapseln und Aufgaben</h2>
+    <p>Skons sind eine Spielwährung ohne Geldwert. Zu deinem Konto speichern wir dafür, an welchen Tagen du Skons abgeholt hast (in den Handy-Apps geschieht das beim Öffnen von selbst), deinen Kontostand, gezogene und angelegte Gegenstände und erledigte Aufgaben. Für Aufgaben wie „Schau im Kalender vorbei“ wird einmal je Seite gespeichert, dass du dort warst; ein Verlauf deiner Besuche entsteht nicht. Rechtsgrundlage ist die Bereitstellung des Kontos (Art. 6 Abs. 1 lit. b DSGVO). Alles davon wird mit deinem Konto gelöscht.</p>
+  </section>
+
+  <section id="rueckblicke">
+    <h2>Rückblicke im Gaming-Profil</h2>
+    <p>Lädst du Bildschirmfotos deiner Jahresrückblicke hoch, liegen sie in einem privaten Speicher. Zum Auslesen der Zahlen werden sie auf einem eigenen Rechner an Claude (Anthropic, USA) übergeben; du prüfst den Vorschlag, bevor er gespeichert wird. Zeig auf den Bildern deshalb nichts, was dort nicht hingehört. Rechtsgrundlage ist deine Einwilligung durch das Hochladen (Art. 6 Abs. 1 lit. a DSGVO). Bilder und Rückblicke werden mit deinem Konto gelöscht.</p>
+  </section>
+
+  <section id="feedback">
+    <h2>Feedback</h2>
+    <p>Schickst du Feedback, speichern wir deinen Text, deinen Namen, die zuletzt geöffnete Seite sowie Browser, Fenstergröße und ob du die App nutzt, um Fehler nachstellen zu können. Lesen können es du und die Admins der Seite. Rechtsgrundlage ist das berechtigte Interesse an einer funktionierenden Seite (Art. 6 Abs. 1 lit. f DSGVO). Es wird mit deinem Konto gelöscht.</p>
+  </section>
+
+  <section id="malochcraft">
+    <h2>Malochcraft (Minecraft-Server)</h2>
+    <p>Spielst du auf dem Server, zeigt die Seite öffentlich deinen Minecraft-Namen, deinen Skin und die Statistik, die das Spiel selbst führt (z. B. Spielzeit, abgebaute Blöcke, Tode), auch im Verlauf. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Spielgemeinschaft (Art. 6 Abs. 1 lit. f DSGVO). Du kannst dem jederzeit widersprechen, dann nehmen wir dich heraus. Die Weltkarte sehen nur Angemeldete.</p>
   </section>
 
   <section id="drittanbieter">
     <h2>Inhalte von anderen Anbietern</h2>
-    <p>Je nach Seite lädt dein Browser Daten direkt von: GitHub, Steam, valorant-api.com, jsDelivr, mc-heads.net, minotar.net, PokeAPI (über GitHub), enka.network, Discord, die Kartendatenbanken TCGdex, Scryfall und YGOPRODeck (Kartenbilder und Preise in Skeison Games) und einem zweiten Supabase-Projekt für Kursdaten (Region London). Produktbilder in Wunschlisten kommen direkt von den jeweiligen Shops. Dabei erfährt der Anbieter deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Inhalte (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p>Je nach Seite lädt dein Browser Daten direkt von: GitHub, Steam, valorant-api.com, jsDelivr, mc-heads.net, minotar.net, PokeAPI (über GitHub), enka.network, Discord, die Kartendatenbanken TCGdex, Scryfall und YGOPRODeck (Kartenbilder und Preise in Skeison Games), fortnite-api.com und einem zweiten Supabase-Projekt für Kursdaten (Region London). Produktbilder in Wunschlisten kommen direkt von den jeweiligen Shops. Dabei erfährt der Anbieter deine IP-Adresse. Rechtsgrundlage ist das berechtigte Interesse an der Darstellung der Inhalte (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p>Unsere Server fragen außerdem selbst bei anderen Diensten an, ohne deine IP-Adresse weiterzugeben: Spielstatistiken zu den Spielernamen, die du im Gaming-Profil einträgst (Steam, HenrikDev für Valorant, fortnite-api.com, Mojang), den Status von Minecraft-Servern (mcsrvstat.us), Mod-Angaben (Modrinth) und nachts die Preise der Produktseiten, die in Wunschlisten verlinkt sind.</p>
   </section>
 
   <section id="rechte">
@@ -165,7 +186,7 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
   </section>
 </main>
 
-<footer class="foot">
+<footer data-lumi-sitz class="foot">
   <div class="wrap foot-in">
     <div>
       <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Skeison</a>
@@ -177,7 +198,9 @@ main#inhalt.legal > section { margin: 0; padding: clamp(28px, 5vw, 44px) 0; bord
   </div>
   <div class="wrap foot-bottom muted">© 2026 Skeison</div>
 </footer>
+<script src="../shared/zurueck.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
+<script src="../shared/lumi.js" data-z="19" defer></script>
 </body>
 </html>
