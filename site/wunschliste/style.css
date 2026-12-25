@@ -525,6 +525,7 @@ button, a, label, summary, .wish-media { touch-action: manipulation; -webkit-tap
 .dup-list li > span:nth-child(2) { flex: 1 1 130px; min-width: 0; }
 .state small { font-weight: 500; opacity: .85; }
 .cchip.has span { opacity: .6; border-style: dashed; }
+.cchip.via { cursor: default; } .cchip.via span { opacity: .65; border-style: dashed; }
 .link-pick em { font-style: normal; font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 1px 7px; margin-left: 6px; border-radius: 999px; color: var(--on-accent); background: var(--accent); vertical-align: 2px; }
 .check.sync { padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent2) 60%, var(--line)); background: color-mix(in srgb, var(--accent2) 8%, transparent); }
 .check.big { padding: 10px 0; font-size: 1rem; } .check.big input { width: 22px; height: 22px; }
