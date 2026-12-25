@@ -16,8 +16,6 @@
   // App-Modus: Android-App (Kennung im User-Agent) oder installierte Web-App; dort entfallen die Hinweise "Als App"
   var APP_MODE = NATIVE || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   document.documentElement.classList.toggle('app-mode', APP_MODE);
-  // Knopf "Zur Hauptseite" (index.html): im Browser zeigen, auch als installierte Web-App; in der Android-App nicht
-  if (!NATIVE) { var homeBtn = document.querySelector('.home-btn'); if (homeBtn) homeBtn.hidden = false; }
   // Menueleiste unten wie in Social-Media-Apps: in der App und im Browser auf schmalen Bildschirmen (Handy).
   // TABS steuert auch den Aufbau der Uebersicht ("Aktuelle Listen" oben statt der Profilkarte).
   var MQ_NARROW = window.matchMedia ? matchMedia('(max-width: 1023px)') : { matches: false };   // bis 1023 px passt die Kopfzeile nicht neben Konto und Menue
