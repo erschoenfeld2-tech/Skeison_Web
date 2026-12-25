@@ -258,8 +258,6 @@ button.row { cursor: pointer; } button.row:hover { border-color: var(--gold-line
 @media (max-width: 380px) { .brand span { display: none; } }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dlg[open], .tile.hit .plus, .tile.hit .av, .pod.p1 .medal { animation: none; } .toast { transition: none; } }
-/* In der Android-App: kein Link zur Hauptseite */
-.in-app .brand { pointer-events: none; }
 
 /* ---------------------------------------------------------------- Statistik (Balken gelb auf Schwarz) */
 .years { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -22,7 +22,7 @@
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand web-only" href="../" title="Zur Hauptseite"><img src="../assets/skeison-logo.png" alt="" width="32" height="32"><span>Haushalt<small>Skeison</small></span></a>
+    <a class="brand" href="../" data-app-start="./" data-app-reiter="heute" title="Zur Hauptseite" aria-label="Haushalt: zur Hauptseite von Skeison"><img src="../assets/skeison-logo.png" alt="" width="32" height="32"><span>Haushalt<small>Skeison</small></span></a>
     <button class="hh-switch" id="hhSwitch" type="button" hidden aria-haspopup="dialog"><span class="em" id="hhEmoji">🏠</span><b id="hhName">Haushalt</b><span class="car" aria-hidden="true">▾</span></button>
     <nav class="tabs" id="tabs" aria-label="Bereiche" hidden>
       <button type="button" data-v="heute" class="on" aria-current="page"><span class="ti" aria-hidden="true">☀️</span>Heute<span class="badge" id="badge" hidden></span></button>
@@ -53,6 +53,7 @@
 <script src="../wunschliste/qrcode.js"></script>
 <script src="haushalt.js"></script>
 <script src="essen.js"></script>
+<script src="../shared/marke.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>

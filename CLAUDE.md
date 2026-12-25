@@ -20,6 +20,7 @@ PR nach `main` → Workflow `pages.yml` baut und lädt per FTPS zu **Hetzner** (
 | `site/assets/` | `fx.css/fx.js` Effekte (einmalige Animationen bei `:is(.fx-idle,.fx-still)`), `mode.js` Hell/Dunkel |
 | `site/shared/` | Gemeinsame Bausteine: `konto*.js/css` (Konto-Leiste/Profil), `kalender.js` (`Kalender.mount`), `feedback.js`, `meine-leute.js`, `watchlist*`, `scroll.css` |
 | `site/shared/skons*.{js,css}` | Skons (Tagesabholung, Kapseln, Aufgaben) und Kapsel-Designs der ganzen Seite |
+| `site/shared/marke.js` | Geißen-Symbol oben links: überall Link zur Hauptseite, in den Apps (`data-app-start` an der Marke) zum Start der App |
 | `site/shared/zurueck.js` | Zurück-Taste für Fenster und Reiter, Schutz für Eingaben (`SkZurueck`); eigene Fenster-Logik: `data-verlauf="selbst"` |
 | `site/shared/lumi.js` | Maskottchen Lumi auf allen Seiten außer Wunschliste, Kalender, Games, Gaming und Haushalt; Sitzplätze: `data-lumi-sitz` an Kästen mit etwa 75 px Platz darüber |
 | `site/wunschliste/` | Wunschliste + Konto-Anmeldung (`api.js` = Supabase-Client, Live-URL fest drin), Admin `?seite=admin` |

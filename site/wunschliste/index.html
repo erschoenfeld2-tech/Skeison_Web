@@ -32,10 +32,8 @@
 
 <div class="nav-bar">
   <nav class="nav wrap" aria-label="Hauptnavigation">
-    <!-- Die Marke fuehrt zur Wunschliste-Uebersicht, nicht zur Hauptseite: niemand faellt versehentlich hinaus -->
-    <a class="brand" href="./" aria-label="Wunschliste: zur Übersicht"><span class="brand-mark" aria-hidden="true"></span>Wunschliste</a>
-    <!-- Zurueck zur Hauptseite (Feedback 11.12.): nur im Browser; app.js blendet ihn ein, in der Android-App bleibt er versteckt -->
-    <a class="home-btn" href="../" hidden title="Zur Hauptseite skeison.de"><span aria-hidden="true">‹</span> <span class="hb-t">Zur Hauptseite</span></a>
+    <!-- Die Marke fuehrt wie ueberall zur Hauptseite, in der App zur Uebersicht (shared/marke.js) -->
+    <a class="brand" href="../" data-app-start="./" title="Zur Hauptseite" aria-label="Wunschliste: zur Hauptseite von Skeison"><span class="brand-mark" aria-hidden="true"></span>Wunschliste</a>
     <button class="menu-btn" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     <div class="links" id="navLinks">
       <span class="nav-ind" aria-hidden="true"></span>
@@ -175,6 +173,7 @@
 <script src="../shared/kalender.js"></script>
 <script src="tutorial.js"></script>
 <script src="app.js"></script>
+<script src="../shared/marke.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 </body>
