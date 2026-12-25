@@ -5,6 +5,7 @@
 //   - ohne Admin-Recht: abgelehnt, Fotos bleiben
 //   - als Admin: Konto weg, alle Fotos im Ordner des Kontos weg (auch mehr als eine Seite nicht noetig, aber mehrere Dateien)
 //   - Fotos anderer Konten bleiben
+//   - Profilbild, Rueckblick-Bilder (auch in Unterordnern) und geschriebenes Feedback gehen mit, fremde bleiben
 // Aufruf: node konto-loeschen-lokal.mjs <publishable-key> [edge.env]   (edge.env wie fuer die Testumgebung:
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY)
 import fs from 'node:fs';
@@ -39,6 +40,10 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDB
 const hochladen = (k, datei) => fetch(LOKAL + '/storage/v1/object/sc-photos/' + k.id + '/' + datei,
   { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + k.token, 'Content-Type': 'image/jpeg' }, body: JPEG }).then(r => r.status);
 const fotos = id => +sql(`select count(*) from storage.objects where bucket_id = 'sc-photos' and name like '${id}/%'`);
+// Weitere Ablagen und Feedback: als Dienst angelegt, hier zaehlt nur das Loeschen
+const ablegen = (bucket, pfad) => fetch(LOKAL + '/storage/v1/object/' + bucket + '/' + pfad,
+  { method: 'POST', headers: { ...dienst, 'Content-Type': 'image/jpeg' }, body: JPEG }).then(r => r.status);
+const rest = id => sql(`select (select count(*) from storage.objects where bucket_id in ('avatars','rb-bilder') and name like '${id}/%') || '/' || (select count(*) from public.wl_feedback where message = 'Wegwerf ${id}')`);
 const aufruf = (k, body) => fetch(FN, { method: 'POST', headers: { Authorization: 'Bearer ' + k.token, apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) }));
 
@@ -57,6 +62,14 @@ try {
   pruefe(st.every(s => s === 200), 'Testfotos hochgeladen (' + st.join(',') + ')');
   pruefe(fotos(opfer.id) === 3 && fotos(fremd.id) === 1, 'vorher: 3 Fotos beim Opfer, 1 bei einem anderen Konto');
 
+  const st2 = [];
+  for (const k of [opfer, fremd]) {
+    sql(`insert into public.wl_profiles (id, name, code) values ('${k.id}', 'Wegwerf', upper(left(replace('${k.id}', '-', ''), 5))) on conflict (id) do nothing`);
+    for (const [b, p] of [['avatars', 'bild.jpg'], ['rb-bilder', '2026/a.jpg'], ['rb-bilder', '2026/tief/b.jpg']]) st2.push(await ablegen(b, k.id + '/' + p));
+    sql(`insert into public.wl_feedback (user_id, message) values ('${k.id}', 'Wegwerf ${k.id}')`);
+  }
+  pruefe(st2.every(s => s === 200) && rest(opfer.id) === '3/1' && rest(fremd.id) === '3/1', 'vorher: je 3 weitere Bilder und 1 Feedback (' + st2.join(',') + ')');
+
   // ohne Admin-Recht
   const nein = await aufruf(fremd, { action: 'admin-delete', user_id: opfer.id });
   pruefe(nein.status === 403 && fotos(opfer.id) === 3, 'ohne Admin-Recht abgelehnt (' + nein.status + '), Fotos bleiben');
@@ -68,6 +81,8 @@ try {
   pruefe(+sql(`select count(*) from auth.users where id = '${opfer.id}'`) === 0, 'Konto ist weg');
   pruefe(fotos(opfer.id) === 0, 'alle Fotos im Ordner sc-photos/<konto-id>/ sind weg');
   pruefe(fotos(fremd.id) === 1, 'Fotos anderer Konten bleiben');
+  pruefe(rest(opfer.id) === '0/0', 'Profilbild, Rueckblick-Bilder und Feedback sind weg (' + rest(opfer.id) + ')');
+  pruefe(rest(fremd.id) === '3/1', 'bei anderen Konten bleiben sie (' + rest(fremd.id) + ')');
 
   // Konto ohne Fotos: Loeschen klappt trotzdem
   const leer = await konto('konto-leer-' + zeit);
@@ -79,6 +94,9 @@ try {
   // aufraeumen: Fotos und Wegwerf-Konten
   for (const k of [chef, opfer, fremd].filter(Boolean)) {
     await fetch(LOKAL + '/storage/v1/object/sc-photos', { method: 'DELETE', headers: dienst, body: JSON.stringify({ prefixes: [k.id + '/a.jpg', k.id + '/b.jpg', k.id + '/c.jpg', k.id + '/x.jpg'] }) }).catch(() => {});
+    for (const [b, p] of [['avatars', ['bild.jpg']], ['rb-bilder', ['2026/a.jpg', '2026/tief/b.jpg']]])
+      await fetch(LOKAL + '/storage/v1/object/' + b, { method: 'DELETE', headers: dienst, body: JSON.stringify({ prefixes: p.map(x => k.id + '/' + x) }) }).catch(() => {});
+    try { sql(`delete from public.wl_feedback where message = 'Wegwerf ${k.id}'`); } catch (e) { /* schon weg */ }
     await fetch(LOKAL + '/auth/v1/admin/users/' + k.id, { method: 'DELETE', headers: dienst }).catch(() => {});
   }
   try { docker(['rm', '-f', BOX]); } catch (e) { /* schon weg */ }

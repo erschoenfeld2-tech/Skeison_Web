@@ -259,9 +259,39 @@
     } else body = '<div class="sc-grid">' + gs.map(tile).join('') + '</div>';
     return '<h2 class="sc-h">' + esc(g) + '<small>' + count + (worth ? ' · ' + worth : '') + '</small>' + btn + '</h2>' + body;
   }
+  // Yu-Gi-Oh!: Trefferlisten haben keine Bildadresse (YGOPRODeck verbietet das Verlinken). Sichtbare Platzhalter holen
+  // ihr Bild ueber sc-ref-image nach (einmal je Karte, hoechstens 3 gleichzeitig).
+  function noImg(ygo) { return '<span class="sc-noimg"' + (ygo ? ' data-ygo="' + esc(ygo) + '"' : '') + '>🂠</span>'; }
+  var ygoGot = {}, ygoWait = [], ygoRun = 0;
+  function ygoUrl(id) {
+    return ygoGot[id] || (ygoGot[id] = new Promise(function (ok, no) { ygoWait.push({ id: id, ok: ok, no: no }); ygoNext(); }));
+  }
+  function ygoNext() {
+    if (ygoRun >= 3 || !ygoWait.length) return;
+    var j = ygoWait.shift(); ygoRun++;
+    Api.fn('sc-ref-image', { id: j.id })
+      .then(function (r) { j.ok(Api.publicUrl('sc-ref', r.path)); }, function (e) { delete ygoGot[j.id]; j.no(e); })
+      .finally(function () { ygoRun--; ygoNext(); });
+    ygoNext();
+  }
+  function lazyYgo() {
+    if (!('IntersectionObserver' in window) || !('MutationObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target, id = el.getAttribute('data-ygo'); io.unobserve(el); if (!id) return; el.removeAttribute('data-ygo');
+        ygoUrl(id).then(function (u) {
+          if (!el.isConnected) return;
+          var i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = u; el.replaceWith(i);
+        }, function () { /* Platzhalter bleibt */ });
+      });
+    }, { rootMargin: '120px' });
+    var scan = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-ygo]'), function (el) { io.observe(el); }); };
+    new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
   function ghost(x) {
     return '<div class="sc-card sc-miss" aria-label="Fehlt: ' + esc(x.name) + ' ' + esc(x.number) + '"><span class="sc-img">' +
-      (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') + '<span class="sc-missl">fehlt</span></span>' +
+      (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : noImg(x.ygo)) + '<span class="sc-missl">fehlt</span></span>' +
       '<span class="sc-meta"><b>' + esc(x.name) + '</b><small>' + esc(x.number) + '</small></span></div>';
   }
   async function loadSet(s) {
@@ -670,7 +700,7 @@
     return list.map(function (c, i) {
       var u = c.thumb || (c.source === 'ygoprodeck' ? null : c.image_url);
       // data-ref/data-set: welche Karte (fuer Tests und den Scan-Pruefstand)
-      return '<button type="button" class="sc-cand" data-cand="' + (i + from) + '" data-ref="' + esc(c.ref) + '" data-set="' + esc((c.set_id || '') + '/' + (c.number || '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="sc-noimg">🂠</span>') +
+      return '<button type="button" class="sc-cand" data-cand="' + (i + from) + '" data-ref="' + esc(c.ref) + '" data-set="' + esc((c.set_id || '') + '/' + (c.number || '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : noImg(c.source === 'ygoprodeck' && c.ref)) +
         '<span><b>' + esc(c.name) + '</b><small>' + esc([c.set_name, c.number].filter(Boolean).join(' · ')) + '</small>' + (c.energy ? '<small>Energie → Zähler</small>' : '') + '</span></button>';
     }).join('');
   }
@@ -983,7 +1013,7 @@
   }
 
   window.Sammlung = {
-    init: function (sg) { SG = sg; sg.onDlgClose(onClose); document.addEventListener('input', onFind); },
+    init: function (sg) { SG = sg; sg.onDlgClose(onClose); document.addEventListener('input', onFind); lazyYgo(); },
     render: render, click: click, change: change,
     // Fuer das Hub-Profil: Lieblingskarten anderer als 3D-Karten (Fotos ueber signierte Adressen, nur wenn freigegeben)
     showcase: async function (cards) {

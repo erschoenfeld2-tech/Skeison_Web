@@ -31,7 +31,9 @@ html:has(body.app-page) { background: #0f0f0e; }
 .app-page .wrap { max-width: 1080px; }
 .app-page h1, .app-page h2 { letter-spacing: -.02em; font-weight: 700; }
 .app-page a:not(.btn) { color: var(--text); text-decoration-color: var(--accent); text-underline-offset: 3px; }
-.app-page .back { margin: 22px 0 0; }
+.app-page .back { margin: 22px 0 0; display: flex; align-items: center; gap: 8px; }
+.app-page .heim { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-left: -5px; }
+.app-page .heim img { display: block; width: 34px; height: 34px; }
 .app-page .back a { font: 500 .8rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .app-page .back a:hover { color: var(--accent); }
 .app-page .btn { border-radius: 12px; font-weight: 700; padding: 12px 20px; box-shadow: none; }
@@ -45,6 +47,7 @@ html:has(body.app-page) { background: #0f0f0e; }
   font: 500 .78rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .app-page .ap-hero .tag::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
 .app-page .ap-hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.1; margin: 10px 0 10px; }
+.app-page .ap-guide .btn { white-space: normal; }
 .app-page .ap-hero .lead { color: var(--muted); max-width: 62ch; }
 .app-page .ap-guide { margin-top: 16px; }
 
@@ -80,7 +83,7 @@ html:has(body.app-page) { background: #0f0f0e; }
 </head>
 <body class="app-page">
 <main class="wrap" id="inhalt">
-  <p class="back"><a href="./"><span class="arr">←</span> Zur Wunschliste</a></p>
+  <p class="back"><a class="heim" href="../" data-app-start="./" title="Zur Hauptseite" aria-label="Zur Hauptseite von Skeison"><img src="../assets/skeison-logo.png" alt="" width="34" height="34"></a><a href="./"><span class="arr">←</span> Zur Wunschliste</a></p>
 
   <header class="ap-hero">
     <img class="ap-icon" src="icons/icon-192.png" width="96" height="96" alt="">
@@ -151,6 +154,7 @@ html:has(body.app-page) { background: #0f0f0e; }
   </div>
 <div class="legal-line" style="text-align:center;font-size:.75rem;opacity:.65;padding:10px 16px 14px"><a style="color:inherit" href="../impressum/">Impressum</a> · <a style="color:inherit" href="../datenschutz/">Datenschutz</a></div>
 </footer>
+<script src="../shared/marke.js"></script>
 <script src="app-install.js"></script>
 </body>
 </html>
