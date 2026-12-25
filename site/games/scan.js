@@ -492,6 +492,7 @@
     }
     list = byRelevance(list.filter(function (c) { return realSet(tcgSetOf(c.id)); }), q, function (c) { return c.name; });
     var sets = await tcgSets('de');
+    await fillImages(list);
     return list.map(function (c) {
       var s = sets[tcgSetOf(c.id)] || {};
       return { source: 'tcgdex', ref: c.id, lang: 'de', name: c.name, set_id: s.id || tcgSetOf(c.id), set_name: s.name || null, number: c.localId, image_url: c.image || null, thumb: tcgImg(c.image), partial: true };
@@ -506,12 +507,13 @@
     return n.replace(/^0+(?=\d)/, '');
   }
   async function setList(source, setId, setName, lang) {
-    var ck = 'sc-set:' + source + ':' + setId + ':' + (lang || '');
+    var ck = 'sc-set2:' + source + ':' + setId + ':' + (lang || '');
     try { var c = JSON.parse(localStorage.getItem(ck)); if (c && Date.now() - c.t < 7 * 864e5) return c.d; } catch (e) {}
     var out = [];
     if (source === 'tcgdex') {
       var s = await getJSON(TCG + (lang || 'de') + '/sets/' + encodeURIComponent(setId), null, true);
       if (!s || !(s.cards || []).length) s = await getJSON(TCG + 'en/sets/' + encodeURIComponent(setId), null, true);
+      await fillImages((s && s.cards) || []);
       out = ((s && s.cards) || []).map(function (x) { return { key: setKey(source, x.localId), number: x.localId, name: x.name, img: x.image ? x.image + '/low.webp' : null }; });
     } else if (source === 'scryfall') {
       var url = SCRY + 'cards/search?unique=prints&order=set&q=' + encodeURIComponent('e:' + setId);
@@ -532,7 +534,7 @@
         (x.card_sets || []).forEach(function (cs) {
           var m = cs.set_name === setName && re.exec(cs.set_code || ''); if (!m) return;
           var k = String(+m[1]); if (seen[k]) return; seen[k] = 1;
-          out.push({ key: k, number: cs.set_code, name: x.name, img: null });
+          out.push({ key: k, number: cs.set_code, name: x.name, img: null, ygo: String(x.id) });
         });
       });
       out.sort(function (a, b) { return +a.key - +b.key; });
@@ -547,13 +549,21 @@
     return { name: c.name || null, set_name: c.set ? c.set.name : null, image_url: c.image || null };
   }
   async function tcgFull(c) { var d = await withImage(await getJSON(TCG + c.lang + '/cards/' + c.ref)); return d ? fromTcg(d, c.lang) : c; }
-  // Deutsche Karten aelterer Sets haben bei TCGdex oft kein Bild: dann das Bild der englischen Fassung (gleiche ID)
-  async function withImage(c) {
-    if (!c || c.image) return c;
-    var en = await getJSON(TCG + 'en/cards/' + encodeURIComponent(c.id)).catch(function () { return null; });
-    if (en && en.image) c.image = en.image;
-    return c;
+  // Deutsche Karten aelterer Sets haben bei TCGdex oft kein Bild: dann das Bild der englischen, sonst der franzoesischen
+  // Fassung (gleiche ID). Fuer ganze Trefferlisten in Buendeln zu 80 IDs, damit es bei wenigen Abfragen bleibt.
+  async function fillImages(cards) {
+    var langs = ['en', 'fr'];
+    for (var l = 0; l < langs.length; l++) {
+      var miss = cards.filter(function (c) { return !c.image; });
+      for (var i = 0; i < miss.length; i += 80) {
+        var part = miss.slice(i, i + 80), ids = part.map(function (c) { return encodeURIComponent(c.id); }).join('|');
+        var got = await getJSON(TCG + langs[l] + '/cards?id=eq:' + ids).catch(function () { return null; }), m = {};
+        (got || []).forEach(function (x) { m[x.id] = x.image; });
+        part.forEach(function (c) { if (m[c.id]) c.image = m[c.id]; });
+      }
+    }
   }
+  async function withImage(c) { if (c) await fillImages([c]); return c; }
 
   function fromScry(c) {
     var img = c.image_uris || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris) || {};
