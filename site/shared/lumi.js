@@ -7,7 +7,7 @@
   if (window.Lumi) return;
   var Z = (document.currentScript && document.currentScript.getAttribute('data-z')) || '2147483000';
   var W = 56, H = 46, VW = 72, VH = 76, OX = 8, OY = 24, GROUND = 66, AIR = 14; // GROUND: Standlinie im sichtbaren Bild
-  var C = { k: '#17181b', w: '#e8fbf8', s: '#bdeee6', p: '#ff9db4', c: '#38e1ff', v: '#8f7bff', m: '#ff6fd0', y: '#ffc800', d: '#4b5263', g: '#5dff9b' };
+  var C = { k: '#17181b', w: '#e8fbf8', s: '#bdeee6', p: '#ff9db4', c: '#38e1ff', v: '#8f7bff', m: '#ff6fd0', y: '#ffc800', d: '#4b5263', g: '#5dff9b', rot: '#e53935' };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var sp = document.createElement('canvas'), sg = sp.getContext('2d', { willReadFrequently: true });
   var cv = document.createElement('canvas'), vg = cv.getContext('2d');
@@ -26,6 +26,11 @@
   }
   var home = null, gx = 0, gy = 0, act = null, actStart = 0, nextAt = 0, offSince = 0, lastScroll = 0;
   var blinkAt = 2000, happyUntil = 0, paused = false, hidden = false, pointer = null, st = {};
+  // Muetze: jedes Jahr vom 1.12. bis einschliesslich 15.1. in jedem Design, sonst nur in den Weihnachtsdesigns
+  var FEST = /^(design-(tannenzauber|schneegestoeber|zuckerstange|wl-weihnacht)|bx-(tanne|schnee|zucker))$/;
+  var muetzeVorher = false;
+  function winterzeit() { var d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15); }
+  function muetze() { return winterzeit() || FEST.test(document.documentElement.getAttribute('data-sks-design') || ''); }
   function r(col, x, y, w, h) { g.fillStyle = C[col]; g.fillRect(Math.round(x), Math.round(y), w, h); }
   function blob(col, x, y, w, h, cut) {
     for (var i = 0; i < h; i++) {
@@ -71,6 +76,11 @@
     r('c', 26, by + 3, 4, 4); if (Math.sin(t / 600) > 0.6) r('w', 27, by + 4, 2, 2);
     blob('w', 17, hy, 23, 22, [5, 3, 2, 1, 1]);
     r('s', 19, hy + 19, 19, 2);
+    if (muetze()) {
+      [[29, 5], [26, 9], [24, 12], [23, 13], [21, 16], [20, 17]].forEach(function (z, i) { r('rot', z[0], hy - 7 + i, z[1], 1); });
+      blob('w', 18, hy - 1, 21, 3, [1]);
+      blob('w', 34, hy - 6, 6, 6, [2, 1]);
+    }
     outline();
     // Gesicht: schaut nur kurz hin, wenn der Zeiger ganz nah ist
     var lx = f.lx || 0, ly = f.ly || 0;
@@ -245,6 +255,7 @@
     requestAnimationFrame(frame);
     if (hidden || paused || (window.FX && FX.idle && act)) return;
     var ruhig = still();
+    if (muetze() !== muetzeVorher) { muetzeVorher = muetze(); stand = false; } // Designwechsel auch im Standbild zeigen
     if (!ruhig) stand = false; else if (stand) return;
     if (reduced || ruhig) { home = { x: document.documentElement.clientWidth - VW / 2 * scale, fy: true }; act = 'ruhe'; actStart = t; }
     place();
