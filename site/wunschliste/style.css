@@ -817,3 +817,9 @@ html[data-mode="light"] { --sale: #d6164a; }
   .links { gap: 2px; } .links a { padding-inline: 8px; font-size: .88rem; }
   .nav .badge-early, .nav .early { display: none; }
 }
+
+/* Lange Namen ohne Leerzeichen (z. B. Artikelnamen aus dem Shop) machten "Meine Geschenke" breiter als den Bildschirm */
+.gr-main { grid-template-columns: minmax(0, 1fr); }
+.gr-main b { overflow-wrap: anywhere; }
+.gift-rows li { min-width: 0; }
+.gg-head > span { min-width: 0; overflow-wrap: anywhere; }
