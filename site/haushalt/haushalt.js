@@ -97,7 +97,7 @@
       full: 'Der Haushalt ist voll (20 Personen).', forbidden: 'Dafür fehlen die Rechte.', no_profile: 'Bitte zuerst einmal die Wunschliste öffnen, damit dein Profil angelegt wird.',
       invalid_grant: 'E-Mail oder Passwort stimmen nicht.', invalid_credentials: 'E-Mail oder Passwort stimmen nicht.', not_last: 'Nur der letzte Eintrag einer Aufgabe lässt sich zurücknehmen.', bad_room: 'Diesen Raum gibt es nicht mehr. Bitte neu laden.', bad_floor: 'Diese Etage gibt es nicht mehr. Bitte neu laden.',
       too_many_devices: 'Es sind schon 10 Geräte gekoppelt. Bitte zuerst eines entkoppeln.', bad_name: 'Bitte einen Namen eintragen.', bad_ingredients: 'Eine Zutat ist zu lang (Name bis 40, Menge bis 20 Zeichen).',
-      bad_meal: 'Dieses Gericht gibt es nicht mehr. Bitte neu laden.', bad_day: 'Vergangene Tage lassen sich nicht mehr ändern.' };
+      bad_meal: 'Dieses Gericht gibt es nicht mehr. Bitte neu laden.', bad_steps: 'Höchstens 20 Schritte mit je bis zu 80 Zeichen.', bad_day: 'Vergangene Tage lassen sich nicht mehr ändern.' };
     for (var k in map) if (c.indexOf(k) >= 0) return map[k];
     return 'Das hat nicht geklappt (' + esc(c || 'Fehler') + ').';
   }
@@ -282,9 +282,9 @@
     var log = (t.today_log || []).map(function (l) { var m = member(l.user); return (m ? first(m.name) + ' ' : '') + hm(l.at); }).join(' · ');
     var pts = '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte');
     return '<div class="drow' + (dutyMine(t) ? ' hot' : '') + '" data-t="' + t.id + '"><div class="t-main" data-open="' + t.id + '">' +
-      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta"><span>' + esc(dutyText(t)) + '</span><span>' + pts + '</span></div>' +
-      '<div class="t-meta log">' + esc(log || dauerInfo(t)) + '</div></div>' + dauerCount(t) + dauerBtn(t, 'plus') + '</div>';
+      '<div class="t-meta log">' + esc(log || dauerInfo(t)) + '</div>' + stepsBtn(t) + '</div>' + dauerCount(t) + dauerBtn(t, 'plus') + stepsOpen(t) + '</div>';
   }
   // Heute, "Du bist dran": offene Pflicht
   function dutyRow(t) {
@@ -292,15 +292,15 @@
     var btn = m && m.run ? '<span class="check plus run">⏱</span>' : m ? '<button class="check" type="button" data-mstart="' + m.id + '" aria-label="' + esc(m.name) + ' starten">▶</button>'
       : '<button class="check" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ' erledigt">✓</button>';
     return '<div class="task duty" data-t="' + t.id + '">' + btn + '<div class="t-main" data-open="' + t.id + '">' +
-      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
-      '<div class="t-meta"><span class="mineduty">Deine Pflicht ' + dutySpan(t) + '</span><span>+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte') + '</span></div></div>' +
-      '<div class="t-side"><button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
+      '<div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-meta"><span class="mineduty">Deine Pflicht ' + dutySpan(t) + '</span><span>+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte') + '</span></div>' + stepsBtn(t) + '</div>' +
+      '<div class="t-side"><button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div>' + stepsOpen(t) + '</div>';
   }
   // Heute, "Immer moeglich": kompakte Kachel
   function dauerTile(t) {
     var by = member(t.today_by), sub = t.duty && t.duty_open ? dutyText(t).split(' · ')[0] : t.today_n ? (by ? first(by.name) + ' · ' : '') + hm(t.today_last) : 'noch nicht';
     return '<div class="tile" data-t="' + t.id + '"><button class="tile-main" type="button" data-open="' + t.id + '">' +
-      '<span class="tile-top"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span>' + dauerCount(t) + '</span>' +
+      '<span class="tile-top"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span>' + dauerCount(t) + '</span>' +
       '<b>' + esc(t.title) + '</b><small>' + esc(sub) + '</small></button>' + dauerBtn(t, 'tile-go') + '</div>';
   }
   function dauerSort(a, b) { return (a.today_n || 0) - (b.today_n || 0) || a.title.localeCompare(b.title, 'de'); }
@@ -325,6 +325,89 @@
     if (view === 'dauer') renderDauer(); else if (view === 'aufgaben') renderTasks(); else if (view === 'haushalt') renderHouse(); else renderToday();
   }
 
+  // Teilschritte (supabase/14_haushalt_teilschritte.sql): nur ein Leitfaden, ohne Punkte und Abschluss.
+  // Ohne die SQL-Datei fehlt t.steps, dann bleibt alles wie vorher.
+  var openSteps = {}, stepBusy = 0;
+  function taskById(id) { return S.tasks.filter(function (x) { return x.id === id; })[0]; }
+  function stepsDone(t) { return t.steps.filter(function (x) { return x.done; }).length; }
+  function stepsBtn(t) {
+    if (!t.steps || !t.steps.length) return '';
+    var n = stepsDone(t);
+    return '<button type="button" class="ts-btn" data-steps="' + t.id + '" aria-expanded="' + !!openSteps[t.id] + '"><i aria-hidden="true"><b style="width:' + Math.round(100 * n / t.steps.length) + '%"></b></i>' +
+      n + '/' + t.steps.length + ' Schritte <span aria-hidden="true">' + (openSteps[t.id] ? '▴' : '▾') + '</span></button>';
+  }
+  function stepsList(t) {
+    return '<div class="ts-list">' + t.steps.map(function (x) {
+      return '<button type="button" class="ts-step' + (x.done ? ' on' : '') + '" data-step="' + x.id + '" data-stask="' + t.id + '" aria-pressed="' + !!x.done + '"><span class="box" aria-hidden="true">✓</span><span>' + esc(x.title) + '</span></button>';
+    }).join('') + '<div class="ts-foot"><span>Ohne Einfluss auf Punkte</span><button type="button" data-stepedit="' + t.id + '">✎ Schritte bearbeiten</button></div></div>';
+  }
+  function stepsOpen(t) { return t.steps && t.steps.length && openSteps[t.id] ? stepsList(t) : ''; }
+  // Haekchen sofort zeigen, erst nach dem letzten offenen Speichern neu laden (schnelles Antippen)
+  function toggleStep(tid, sid, paint) {
+    var t = taskById(tid), x = t && t.steps.filter(function (y) { return y.id === sid; })[0];
+    if (!x) return;
+    x.done = !x.done; stepBusy++; paint();
+    Api.rpc('hh_step_set', { p_step: sid, p_done: x.done }).catch(function (e) { toast(errText(e)); })
+      .then(function () { if (!--stepBusy) return load(); }).catch(function (e) { toast(errText(e)); });
+  }
+  function focusIn(box, attr, id) { var e = box.querySelector('[' + attr + '="' + id + '"]'); if (e) e.focus({ preventScroll: true }); }
+  function stepsDialog(t) {
+    var item = function (x) {
+      return '<li data-id="' + (x.id || '') + '"><button type="button" class="grip" aria-label="Verschieben: ziehen oder Pfeiltasten">⠿</button>' +
+        '<textarea class="inp" rows="1" maxlength="80" aria-label="Schritt" placeholder="z. B. Stuhl im Schlafzimmer">' + esc(x.title || '') + '</textarea>' +
+        '<button type="button" class="icon-btn" data-rm aria-label="Schritt entfernen">✕</button></li>';
+    };
+    var grow = function (a) { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
+    openDlg({ eyebrow: t.title, title: 'Schritte',
+      body: '<ol class="order ts-edit">' + (t.steps.length ? t.steps : [{}]).map(item).join('') + '</ol>' +
+        '<button type="button" class="btn ghost small ts-add">+ Schritt</button>' +
+        '<p class="hint">Nur ein Leitfaden: keine Punkte, kein Abschluss. Die Häkchen sind wieder leer, sobald die Aufgabe erledigt ist.</p>',
+      foot: '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>Speichern</button>',
+      init: function (b) {
+        var ol = b.querySelector('.ts-edit'), add = b.querySelector('.ts-add'), drag = null;
+        var sync = function () { add.disabled = ol.children.length >= 20; };
+        var neu = function (after) {
+          if (ol.children.length >= 20) return;
+          var h = document.createElement('ol'); h.innerHTML = item({}); var li = h.firstChild;
+          ol.insertBefore(li, after ? after.nextSibling : null); li.querySelector('textarea').focus(); grow(li.querySelector('textarea')); sync();
+        };
+        ol.querySelectorAll('textarea').forEach(grow); sync();
+        add.onclick = function () { neu(); };
+        b.addEventListener('click', function (e) { var x = e.target.closest('[data-rm]'); if (x) { x.closest('li').remove(); sync(); } });
+        ol.addEventListener('input', function (e) { grow(e.target); });
+        ol.addEventListener('keydown', function (e) {
+          var li = e.target.closest('li'); if (!li) return;
+          if (e.target.matches('textarea') && e.key === 'Enter') { e.preventDefault(); neu(li); return; }
+          if (e.target.matches('.grip') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            var o = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling;
+            if (o) { ol.insertBefore(li, e.key === 'ArrowUp' ? o : o.nextSibling); e.target.focus(); }
+          }
+        });
+        ol.addEventListener('pointerdown', function (e) {
+          var g = e.target.closest('.grip'); if (!g) return;
+          e.preventDefault(); drag = g.closest('li'); drag.classList.add('drag'); ol.setPointerCapture(e.pointerId);
+        });
+        ol.addEventListener('pointermove', function (e) {
+          if (!drag) return;
+          var over = Array.prototype.filter.call(ol.children, function (li) { var r = li.getBoundingClientRect(); return li !== drag && e.clientY > r.top && e.clientY < r.bottom; })[0];
+          if (!over) return;
+          var r = over.getBoundingClientRect();
+          ol.insertBefore(drag, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+        });
+        var drop = function () { if (drag) { drag.classList.remove('drag'); drag = null; } };
+        ol.addEventListener('pointerup', drop); ol.addEventListener('pointercancel', drop);
+      },
+      submit: async function (b) {
+        var list = Array.prototype.map.call(b.querySelectorAll('.ts-edit li'), function (li) {
+          return { id: li.dataset.id || null, title: li.querySelector('textarea').value.replace(/\s+/g, ' ').trim() };
+        }).filter(function (x) { return x.title; });
+        await Api.rpc('hh_steps_save', { p_task: t.id, p_steps: list });
+        openSteps[t.id] = list.length > 0;
+        closeDlg(); await load(); toast('Schritte gespeichert');
+      } });
+  }
+
   function row(t, opts) {
     opts = opts || {};
     var late = t.due_in < 0 && !isDauer(t), meta = [];
@@ -342,13 +425,13 @@
     }
     return '<div class="task' + (t.urgent ? ' urgent' : '') + '" data-t="' + t.id + '">' +
       '<button class="check' + (t.split && t.rooms && t.rooms.length ? ' part' : '') + '" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + (t.split && t.rooms && t.rooms.length ? ' Raum für Raum abhaken' : ' erledigt') + '">' + (t.split && t.rooms && t.rooms.length ? '▦' : '✓') + '</button>' +
-      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
-      '<div class="t-meta">' + meta.join('') + (t.urgent ? '<span class="tag bad">dringend</span>' : '') + '</div></div>' +
-      '<div class="t-side">' + lvl(t) + '<button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
+      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-meta">' + meta.join('') + (t.urgent ? '<span class="tag bad">dringend</span>' : '') + '</div>' + stepsBtn(t) + '</div>' +
+      '<div class="t-side">' + lvl(t) + '<button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div>' + stepsOpen(t) + '</div>';
   }
   function doneRow(l) {
     return '<div class="task done"><button class="check on" type="button" data-undo="' + l.id + '" aria-label="' + esc(l.title) + ' wieder offen">✓</button>' +
-      '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + esc(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
+      '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
       '<div class="t-meta"><span>+' + l.points + (l.points === 1 ? ' Punkt · ' : ' Punkte · ') + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
   }
 
@@ -560,7 +643,7 @@
     return '<section class="area"><div class="sec-h"><h2>Wartet auf die Maschine</h2><span>' + w.length + '</span></div><div class="tasks">' + w.map(function (t) {
       var m = machineOf(t);
       return '<div class="task waiting" data-t="' + t.id + '"><span class="check wait" aria-hidden="true">⏸</span>' +
-        '<div class="t-main" data-wedit="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+        '<div class="t-main" data-wedit="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
         '<div class="t-meta"><span>fällig, sobald ' + esc(m ? m.name : 'die Maschine') + ' läuft</span>' + who(t) + '</div></div>' +
         '<div class="t-side"><button class="icon-btn more" type="button" data-wedit="' + t.id + '" aria-label="' + esc(t.title) + ' bearbeiten">⋯</button></div></div>';
     }).join('') + '</div></section>';
@@ -712,7 +795,7 @@
       body: (mach ? '<div class="row mach-link"><span class="av lg">' + esc(mach.emoji) + '</span><div class="grow"><b>Gehört zur Maschine „' + esc(mach.name) + '“</b><small>' +
           (unload ? 'Wird fällig, sobald die Maschine gestartet wurde, am Tag, an dem sie fertig ist. Abhaken beendet den Timer.' : 'Wird automatisch abgehakt, wenn jemand die Maschine startet.') + '</small></div></div>' : '') +
         '<div class="field"><label for="fT">Was ist zu tun?</label><input class="inp" id="fT" maxlength="60" value="' + esc(t.title) + '" placeholder="z. B. Bad putzen" autofocus></div>' +
-        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" class="' + (e === t.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" data-e="' + e + '" class="' + (e === t.emoji ? 'on' : '') + '">' + hhSymbol(e) + '</button>'; }).join('') + '</div></div>' +
         '<div class="field"><label for="fA">Bereich</label><input class="inp" id="fA" maxlength="30" list="areas" value="' + esc(t.area) + '" placeholder="z. B. Küche"><datalist id="areas">' +
           areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
         (fl.length ? '<div class="field"><label for="fP">Ort im Etagenplan</label><select class="inp" id="fP"><option value="">Kein bestimmter Ort</option>' +
@@ -869,7 +952,7 @@
         if (mode === 'fest' && !who) throw userErr('Bitte auswählen, wer die Aufgabe macht.');
         var n = Math.max(1, Math.min(365, parseInt($('fN').value, 10) || 1));
         var dueV = $('fD').value || S.today;
-        var p = { title: title, emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
+        var p = { title: title, emoji: ((b.querySelector('[data-emoji] .on') || {}).dataset || {}).e || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
           effort: +segVal(b, 'effort'), freq_unit: unit, freq_n: unit === 'einmal' || unit === 'dauer' ? 1 : n, weekdays: unit === 'woche' ? wd : 0, mode: mode,
           group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: dueV };
         if (unit === 'dauer' && !unload) { p.mode = 'frei'; p.assignee = null; if (isNew || !isDauer(t)) p.due = S.today; }
@@ -921,7 +1004,7 @@
   function templates() {
     var have = S.tasks.map(function (t) { return t.title; });
     openDlg({ eyebrow: 'Schneller Start', title: 'Vorlagen', body: '<p class="hint" style="margin-top:0">Antippen, anpassen, anlegen. Rhythmus und Intensität sind Vorschläge.</p><div class="tpl">' +
-      TEMPLATES.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (have.indexOf(x[0]) >= 0 ? ' disabled style="opacity:.45"' : '') + '><span style="font-size:1.3rem">' + x[1] + '</span><span>' + esc(x[0]) +
+      TEMPLATES.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (have.indexOf(x[0]) >= 0 ? ' disabled style="opacity:.45"' : '') + '><span style="font-size:1.3rem">' + hhSymbol(x[1]) + '</span><span>' + esc(x[0]) +
         '<small>' + esc(rhythm({ freq_unit: x[3], freq_n: x[4], weekdays: 0 })) + ' · ' + EFF[x[5]] + '</small></span></button>'; }).join('') + '</div>',
       foot: '<button class="btn ghost" type="button" data-own>Eigene Aufgabe</button>',
       init: function (b) {
@@ -945,12 +1028,23 @@
           (t.machine_kind === 'unload' ? 'Abhaken heißt: ausgeräumt, der Timer endet' : 'Wird abgehakt, wenn jemand die Maschine startet') + '</small></div></div>' : '') +
         (last ? '<div class="row"><span class="av lg">✅</span><div class="grow"><b>Zuletzt ' + last.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + '</b><small>von ' + esc(lb ? lb.name : 'jemandem') + '</small></div></div>' : '') +
         (t.note ? '<div class="row"><span class="av lg">📝</span><div class="grow">' + esc(t.note) + '</div></div>' : '') + '</div>' +
+        (!t.steps ? '' : t.steps.length ? '<div class="sec-h" style="margin-top:18px"><h2>Schritte</h2></div><div data-tsbox>' + stepsList(t) + '</div>'
+          : '<button type="button" class="btn ghost small ts-new" data-stepedit="' + t.id + '">+ Schritte anlegen</button>') +
         '<div class="sec-h" style="margin-top:18px"><h2>Erledigt von …</h2></div><div class="people" data-by>' + S.members.map(function (m) {
           return '<button type="button" data-id="' + m.id + '">' + av(m) + esc(first(m.name)) + (m.id === S.me ? ' (ich)' : '') + '</button>'; }).join('') + '</div>',
       foot: '<button class="btn ghost left" type="button" data-edit>Bearbeiten</button>' + (t.freq_unit !== 'einmal' || t.due_in <= 0 ? '<button class="btn ghost" type="button" data-snooze>Morgen</button>' : '') +
         (t.split && t.rooms && t.rooms.length ? '<button class="btn ghost" type="button" data-rooms>Raum für Raum</button>' : '') +
         '<button class="btn" type="button" data-me>Erledigt</button>',
       init: function (b) {
+        b.addEventListener('click', function (e) {
+          // nicht weiterreichen: der Knopf wird gleich ersetzt, der Klick-Handler am document hielte ihn fuer einen der Liste
+          if (e.target.closest('[data-step], [data-stepedit]')) e.stopPropagation();
+          var x = e.target.closest('[data-step]');
+          if (x) return toggleStep(x.dataset.stask, x.dataset.step, function () {
+            var box = b.querySelector('[data-tsbox]'); box.innerHTML = stepsList(taskById(t.id)); focusIn(box, 'data-step', x.dataset.step); render();
+          });
+          if (e.target.closest('[data-stepedit]')) stepsDialog(taskById(t.id));
+        });
         b.querySelector('[data-by]').addEventListener('click', function (e) { var x = e.target.closest('[data-id]'); if (x) { closeDlg(); done(t, x.dataset.id); } });
         var f = $('dlgFoot');
         f.querySelector('[data-edit]').onclick = function () { taskDialog(t); };
@@ -1449,11 +1543,11 @@
       body: (ms.length ? '<div class="machs" style="margin-bottom:16px">' + ms.map(machineCard).join('') + '</div>' : '') +
         '<div class="sec-h"><h2>Aufgaben hier</h2><span>' + own.length + '</span></div><div class="rows">' +
         (own.length ? own.map(function (t) {
-          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + esc(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
+          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + hhSymbol(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
         }).join('') : '<p class="hint" style="margin:0">Noch keine Aufgabe nur für diesen Raum.</p>') + '</div>' +
         (wide.length ? '<div class="sec-h" style="margin-top:18px"><h2>Gehört zu</h2></div><div class="rows">' + wide.map(function (t) {
           var ok = (t.rooms_done || []).some(function (x) { return x.room === r.id; });
-          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : esc(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
+          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : hhSymbol(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
             (ok ? 'Hier schon erledigt' : esc(dueText(t.due_in))) + ' · ' + t.rooms_done.length + '/' + t.rooms.length + ' Räume</small></div><span class="muted">›</span></div>';
         }).join('') + '</div>' : ''),
       foot: '<button class="btn ghost" type="button" data-close>Schließen</button><button class="btn" type="button" data-here>+ Aufgabe für den Raum</button>',
@@ -2175,6 +2269,9 @@
     if (b.id === 'hhSwitch' || 'houses' in d) return housesDialog();
     if (b.id === 'meBtn') return meDialog();
     if (dlg.contains(b) && !('settings' in d) && !('houses' in d) && !('join' in d) && !('newHouse' in d)) return;   // Fenster regelt seine Knoepfe selbst
+    if (d.steps) { openSteps[d.steps] = !openSteps[d.steps]; render(); return focusIn(main, 'data-steps', d.steps); }
+    if (d.step) return toggleStep(d.stask, d.step, function () { render(); focusIn(main, 'data-step', d.step); });
+    if (d.stepedit) return stepsDialog(t(d.stepedit));
     if (d.done) { var td = t(d.done); return td.split && td.rooms && td.rooms.length ? roomsDialog(td) : done(td); }
     if ('planNew' in d) return planWizard(1);
     if ('planEdit' in d) return planWizard(3);

@@ -179,18 +179,21 @@ async function steamValue(games: Game[]) {
     if (i + 40 < ids.length) await new Promise((r) => setTimeout(r, 1200));
   }
   let eur = 0, eurNow = 0, priced = 0;
-  const rows: { name: string; eur: number; hours: number }[] = [];
+  const rows: { a: number; name: string; eur: number; hours: number }[] = [];
+  // Preis je Spiel (Euro, regulaer und heute): damit die Seite ausgeblendete Spiele aus dem Wert nehmen kann
+  const all: Record<string, [number, number]> = {};
   games.forEach((g) => {
     const p = price[g.id];
     if (!p || p.currency !== 'EUR' || !(p.initial > 0)) return;
     priced++; eur += p.initial / 100; eurNow += (p.final || p.initial) / 100;
-    rows.push({ name: g.name, eur: Math.round(p.initial) / 100, hours: g.hours });
+    rows.push({ a: Number(g.id), name: g.name, eur: Math.round(p.initial) / 100, hours: g.hours });
+    all[g.id] = [p.initial / 100, (p.final || p.initial) / 100];
   });
   if (!priced) return null;
   rows.sort((a, b) => b.eur - a.eur);
   const hours = games.reduce((a, g) => a + g.hours, 0);
   return { eur: Math.round(eur), eurNow: Math.round(eurNow), priced, unpriced: games.length - priced, count: games.length,
-    perHour: hours > 0 ? Math.round(eur / hours * 100) / 100 : null, top: rows.slice(0, 8) };
+    perHour: hours > 0 ? Math.round(eur / hours * 100) / 100 : null, top: rows.slice(0, 30), all };
 }
 async function steam(handle: string, withValue = false) {
   const out = await steamProfile(handle);

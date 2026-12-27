@@ -17,7 +17,7 @@
   if (id !== me) $('axBack').href = '../?u=' + encodeURIComponent(id) + '#rueckblicke';
   R.load(id, true).then(function (x) {
     if (!x) return fail('Nicht freigegeben', 'Diese Rückblicke sind nicht für dich freigegeben.', ['Zum Gaming-Profil', '../']);
-    d = x;
+    d = window.Ohne ? window.Ohne.rueckblicke(x, x.ohne) : x;
     var o = d.owner || {};
     $('axHead').innerHTML = '<span class="rb-badge" style="--c:' + esc(/^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#ffcb05') + ';width:52px;height:52px;font-size:1.5rem;border-radius:14px" aria-hidden="true">' + esc(o.avatar || '🎮') + '</span>' +
       '<h1>' + (d.mine ? 'Deine Ausstellung' : 'Ausstellung von ' + esc(o.name || '')) + '</h1>';
@@ -42,12 +42,20 @@
     wand.innerHTML = Object.keys(years).map(Number).sort(function (a, b) { return b - a; }).map(function (y) {
       return '<section class="ax-year"><h2>' + y + '</h2><div class="ax-row">' + years[y].map(function (i) {
         var x = list[i], b = R.BY[x.r.dienst] || R.BY.sonstiges, n = x.r.bilder.indexOf(x.b) + 1;
-        return '<button type="button" class="ax-frame" data-i="' + i + '" style="--c:' + b.color + '" aria-label="' + esc(R.nameOf(x.r) + ' ' + y + ', Bild ' + n + ' groß ansehen') + '">' +
+        return '<button type="button" class="ax-frame' + (x.b.quer ? ' quer' : '') + '" data-i="' + i + '" style="--c:' + b.color + (x.b.quer ? ';--r:' + x.b.quer : '') + '" aria-label="' + esc(R.nameOf(x.r) + ' ' + y + ', Bild ' + n + ' groß ansehen') + '">' +
           '<span class="ax-pic"><span><img alt="" loading="lazy" src="' + esc(urlOf(x.b.pfad)) + '"></span></span>' +
           '<span class="ax-plate"><i aria-hidden="true"></i>' + esc(R.nameOf(x.r)) + (x.r.bilder.length > 1 ? ' · ' + n + '/' + x.r.bilder.length : '') + '</span></button>';
       }).join('') + '</div></section>';
     }).join('');
   }
+
+  // Querformat (auch quadratisch) bekommt nach dem Laden einen breiten Rahmen und bleibt ganz sichtbar; gemerkt fuer das
+  // naechste Zeichnen (Filter). load steigt nicht auf, deshalb in der Fangphase.
+  wand.addEventListener('load', function (e) {
+    var img = e.target, f = img.closest && img.closest('.ax-frame'); if (!f || img.naturalWidth < img.naturalHeight) return;
+    var x = shown()[+f.getAttribute('data-i')]; var r = (img.naturalWidth / img.naturalHeight).toFixed(3); if (x) x.b.quer = r;
+    f.classList.add('quer'); f.style.setProperty('--r', r);
+  }, true);
 
   $('axFilter').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; filter = b.getAttribute('data-f'); paint(); });
   wand.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) big(+b.getAttribute('data-i')); });

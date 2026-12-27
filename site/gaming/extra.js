@@ -68,8 +68,8 @@
     r.accounts = (v.accounts || []).filter(function (a) { return a.in_sidebar !== false; }).length;
     // Launcher-Reiter zaehlen mit ihren Spielen (ohne die, die schon in der Steam-Bibliothek stehen)
     r.games = r.steamGames + custom.reduce(function (n, g) {
-      if (g.launcher) return n + launcherGames(g).filter(function (x) { return !x.a || !lib[x.a]; }).length;
-      return n + (!g.appid || !lib[g.appid] ? 1 : 0);
+      if (g.launcher) return n + launcherGames(g).filter(function (x) { return !x.a || !(x.a in lib); }).length;
+      return n + (!g.ohneGanz && (!g.appid || !(g.appid in lib)) ? 1 : 0);
     }, 0) + ACC_GAMES.filter(function (k) { return kinds[k]; }).length;
     // Errungenschaften: Steam (live) fuer eigene Reiter mit appid, sonst die selbst eingetragenen
     r.achDone = 0; r.achAll = 0;

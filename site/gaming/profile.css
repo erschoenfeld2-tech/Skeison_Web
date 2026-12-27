@@ -605,3 +605,30 @@ body.is-in .me-nav { display: block; }
 }
 @media (min-width: 761px) and (max-width: 1000px) { .pbar-label { display: none; } }
 @media (max-width: 900px) { body.is-in .pbar { margin-bottom: 0; } }
+
+/* ---------- Spiele ausblenden: dezentes ⋮ im Kopf der Spiele-Reiter und Auswahlfenster (ohne-ui.js) ---------- */
+.ohne-menu-wrap { position: relative; align-self: center; margin-left: auto; order: 3; }
+.ohne-dots { width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 1.15rem; line-height: 1; color: inherit; opacity: .55; background: transparent; border: 1px solid transparent; }
+.ohne-dots:hover, .ohne-dots:focus-visible, .ohne-dots[aria-expanded="true"] { opacity: 1; background: var(--rb-innen); border-color: var(--rb-linie); }
+.ohne-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 190px; padding: 6px; border-radius: 12px; background: var(--rb-karte); border: 1px solid var(--rb-linie); border-top: 3px solid var(--rb-gelb); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .55); }
+.ohne-menu[hidden] { display: none; }
+.ohne-menu button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; cursor: pointer; text-align: left; font: inherit; font-size: .95rem; color: var(--rb-text); background: transparent; }
+.ohne-menu button:hover, .ohne-menu button:focus-visible { background: var(--rb-innen); }
+.ohne-q { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; font: inherit; color: var(--rb-text); background: var(--rb-innen); border: 1px solid var(--rb-linie); }
+.ohne-q:focus { outline: 2px solid var(--rb-gelb); outline-offset: 1px; }
+.ohne-out { display: grid; gap: 8px; min-width: 0; }
+.ohne-h { margin: 6px 0 0; padding-bottom: 4px; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--rb-gelbtext); border-bottom: 2px solid var(--rb-gelb); }
+.ohne-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ohne-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; border-radius: 12px; background: var(--rb-karte); border: 1px solid var(--rb-linie); }
+.ohne-row.on { border-color: var(--rb-gelb); }
+.ohne-im { flex: none; width: 72px; height: 34px; object-fit: cover; border-radius: 6px; background: var(--rb-innen); }
+.ohne-ph { display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: var(--rb-muted); }
+.ohne-t { flex: 1 1 130px; min-width: 0; display: grid; } .ohne-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; } .ohne-t small { color: var(--rb-muted); font-size: .8rem; }
+.ohne-wahl { display: flex; gap: 4px; margin-left: auto; }
+.ohne-wahl button { padding: 6px 10px; border-radius: 9px; cursor: pointer; font: inherit; font-size: .82rem; color: var(--rb-text); background: var(--rb-innen); border: 1px solid var(--rb-linie); }
+.ohne-wahl button:hover { border-color: var(--rb-gelb); }
+.ohne-wahl button.on { background: var(--rb-gelb); border-color: var(--rb-gelb); color: #151513; font-weight: 700; }
+/* die Kopfzeile ist animiert (eigene Ebene): sonst liegt das Menue unter den Unterreitern */
+.info .info-head:has(.ohne-menu-wrap) { position: relative; z-index: 6; }
+.info .info-head:has(.ohne-menu-wrap) .more-link { margin-left: auto; }
+.info .info-head .more-link + .ohne-menu-wrap, .info .info-head:has(.more-link:not([hidden])) .ohne-menu-wrap { margin-left: 0; }

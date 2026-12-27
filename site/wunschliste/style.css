@@ -525,6 +525,7 @@ button, a, label, summary, .wish-media { touch-action: manipulation; -webkit-tap
 .dup-list li > span:nth-child(2) { flex: 1 1 130px; min-width: 0; }
 .state small { font-weight: 500; opacity: .85; }
 .cchip.has span { opacity: .6; border-style: dashed; }
+.cchip.via { cursor: default; } .cchip.via span { opacity: .65; border-style: dashed; }
 .link-pick em { font-style: normal; font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 1px 7px; margin-left: 6px; border-radius: 999px; color: var(--on-accent); background: var(--accent); vertical-align: 2px; }
 .check.sync { padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent2) 60%, var(--line)); background: color-mix(in srgb, var(--accent2) 8%, transparent); }
 .check.big { padding: 10px 0; font-size: 1rem; } .check.big input { width: 22px; height: 22px; }
@@ -817,3 +818,19 @@ html[data-mode="light"] { --sale: #d6164a; }
   .links { gap: 2px; } .links a { padding-inline: 8px; font-size: .88rem; }
   .nav .badge-early, .nav .early { display: none; }
 }
+
+/* Lange Namen ohne Leerzeichen (z. B. Artikelnamen aus dem Shop) machten "Meine Geschenke" breiter als den Bildschirm */
+.gr-main { grid-template-columns: minmax(0, 1fr); }
+.gr-main b { overflow-wrap: anywhere; }
+.gift-rows li { min-width: 0; }
+.gg-head > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Sehr lange Artikelnamen: auf 3 Zeilen (Liste/klein: 2) begrenzen und unten weich ausfaden,
+   damit die Karten ungefaehr gleich hoch bleiben. Der volle Name steht im Tooltip und in der Grossansicht. */
+.wish-body h3, .dc-body h3 { --zl: 3; max-height: calc(var(--zl) * 1.3em); overflow: hidden; }
+[data-size="s"] .wish-body h3, [data-size="list"] .wish-body h3 { --zl: 2; }
+.wish-body h3.t-clip, .dc-body h3.t-clip, .gr-main b.t-clip {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
+}
+.gr-main b { --zl: 2; display: block; max-height: calc(var(--zl) * 1.3em); line-height: 1.3; overflow: hidden; }

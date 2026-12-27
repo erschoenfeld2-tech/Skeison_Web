@@ -48,11 +48,13 @@ try {
   await p.fill('#em', 'eric@skeison.test'); await p.fill('#pw', PW);
   await p.click('#login button[type=submit]');
   await p.waitForSelector('#tabs:not([hidden])');
+  // Skons-Geschenkfenster kann waehrend des Laufs aufgehen: schliessen
+  await p.addLocatorHandler(p.locator('dialog.sks-ask[open]'), d => d.evaluate(x => x.close()));
   pruefe(await p.isVisible('#tabs [data-v="essen"]'), 'Reiter Essen da');
   await p.click('#tabs [data-v="essen"]');
   await p.waitForSelector('.ess-hero');
   pruefe(await p.isDisabled('[data-e="shuffle"]'), 'Ohne Gerichte ist Shuffeln aus');
-  pruefe(await p.locator('[data-e="idea"]').count() >= 10, 'Schnellstart-Vorschlaege da');
+  pruefe(await p.locator('[data-e="group"]').count() === 10 && await p.locator('[data-e="idea"]').count() >= 4, 'Schnellstart-Vorschlaege in Gruppen da');
   await bild(p, '01-leer', true);
 
   // Sechs Vorschlaege uebernehmen
