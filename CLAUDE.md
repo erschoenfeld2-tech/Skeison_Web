@@ -22,7 +22,7 @@ PR nach `main` → Workflow `pages.yml` baut und lädt per FTPS zu **Hetzner** (
 | `site/shared/skons*.{js,css}` | Skons (Tagesabholung, Kapseln, Aufgaben) und Kapsel-Designs der ganzen Seite |
 | `site/shared/marke.js` | Geißen-Symbol oben links: überall Link zur Hauptseite, in den Apps (`data-app-start` an der Marke) zum Start der App |
 | `site/shared/zurueck.js` | Zurück-Taste für Fenster und Reiter, Schutz für Eingaben (`SkZurueck`); eigene Fenster-Logik: `data-verlauf="selbst"` |
-| `site/shared/lumi.js` | Maskottchen Lumi auf allen Seiten außer Wunschliste, Kalender, Games, Gaming und Haushalt; Sitzplätze: `data-lumi-sitz` an Kästen mit etwa 75 px Platz darüber |
+| `site/shared/lumi.js` | Maskottchen Lumi auf allen Seiten außer Wunschliste, Kalender, Games, Haushalt und den Gaming-Rückblicken; Sitzplätze: `data-lumi-sitz` an Kästen mit etwa 75 px Platz darüber |
 | `site/wunschliste/` | Wunschliste + Konto-Anmeldung (`api.js` = Supabase-Client, Live-URL fest drin), Admin `?seite=admin` |
 | `site/gaming/` | Gaming-Profil (`gaming.js` zeichnet, `profile.js` Daten, `editor*.js`, `accounts.js`, `valcat.js`, `fncat.js`, `rueckblicke/`) |
 | `site/games/` | Skeison Games: Tracker, Statistik, Sammlung/Scan (`scan.js`, `sammlung.js`, tesseract in `vendor/`) |

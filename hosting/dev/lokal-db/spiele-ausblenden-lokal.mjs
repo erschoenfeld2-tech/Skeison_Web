@@ -37,7 +37,7 @@ const view = (mine) => ({ mine, tier: mine ? 'me' : 'friend', preview: false, se
 const srv = await starteServer(SITE, { port: 5697, reload: false, leise: true });
 const browser = await chromium.launch({ channel: 'msedge' });
 async function seite(mode, breite = 1280, hoehe = 900) {
-  const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await ctx.addInitScript(([me, m]) => {
     localStorage.setItem('wl-session', JSON.stringify({ access: 'x', refresh: 'x', exp: Date.now() + 3600e3, user: { id: me, email: 'ada@skeison.test' } }));
     localStorage.setItem('wl-mode', m);
