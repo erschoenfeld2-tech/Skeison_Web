@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://pumdupjmmvimlxqvuymg.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>Hub · Skeison</title>
-<meta name="description" content="Öffentliche Gaming-Profile der Skeison-Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt.">
+<meta name="description" content="Gaming-Profile und 3D-Werkstätten der Skeison-Community an einem Ort. Zu sehen ist nur, was die Person selbst freigibt.">
 <meta name="theme-color" content="#0f0f0e">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -36,23 +36,24 @@
   <section class="hub-hero">
     <div>
       <p class="eyebrow">Community · Hub</p>
-      <h1>Wer ist hier unterwegs?</h1>
-      <p class="lead">Öffentliche Gaming-Profile der Community an einem Ort. Zu sehen ist nur, wer sich selbst für den Hub freigibt, und nur das, was er öffentlich gemacht hat.</p>
+      <h1 id="hubTitel">Wer spielt was?</h1>
     </div>
-    <div class="hub-stats" id="stats" aria-live="polite"></div>
+    <div class="seg" id="tabs" role="tablist" aria-label="Bereich">
+      <button type="button" role="tab" id="tab-g" data-t="g" aria-selected="true" aria-controls="teil-g">Gaming</button>
+      <button type="button" role="tab" id="tab-d" data-t="d" aria-selected="false" aria-controls="teil-d" tabindex="-1">3D</button>
+    </div>
   </section>
 
-  <div class="hub-bar">
-    <div class="hub-tabs" id="tabs" role="tablist" aria-label="Filter">
-      <button class="chip on" type="button" data-f="all" role="tab" aria-selected="true">Alle</button>
-      <button class="chip" type="button" data-f="g" role="tab" aria-selected="false">Gaming</button>
-      <button class="chip" type="button" data-f="3d" role="tab" aria-selected="false">3D-Druck</button>
-      <button class="chip" type="button" data-f="new" role="tab" aria-selected="false">Neu dabei</button>
-    </div>
-    <span class="count" id="count" aria-live="polite"></span>
-  </div>
+  <section id="teil-d" class="teil" role="tabpanel" aria-labelledby="tab-d" hidden>
+    <div class="teil-kopf"><p class="muted">Werkstätten der Community. Modelle mit Datei lassen sich direkt drehen.</p>
+      <button class="btn" type="button" id="neuModell" hidden>+ Modell hinzufügen</button>
+      <a class="btn ghost" id="anmeldenModell" href="../gaming/#anmelden">Anmelden, um ein Modell hinzuzufügen</a></div>
+    <div id="werkstaetten" aria-busy="true"><div class="sk" aria-hidden="true"></div></div>
+  </section>
 
-  <div class="hub-grid" id="profile" aria-busy="true"><div class="hcard sk" aria-hidden="true"></div><div class="hcard sk" aria-hidden="true"></div><div class="hcard sk" aria-hidden="true"></div></div>
+  <div id="teil-g" class="teil" role="tabpanel" aria-labelledby="tab-g">
+  <p class="muted teil-kopf">Zu sehen ist nur, wer sich selbst für den Hub freigibt, und nur das, was er öffentlich gemacht hat.</p>
+  <div id="profile" aria-busy="true"><div class="sk" aria-hidden="true"></div></div>
 
   <section class="hub-cta" id="cta" aria-labelledby="ctaH">
     <div><p class="eyebrow">Selbst mitmachen</p>
@@ -60,7 +61,16 @@
       <p class="muted">Im Gaming-Editor unter „Öffentlich“ das öffentliche Profil einschalten, dann „Im Hub zeigen“. Was öffentlich ist, bestimmst du dort für jedes Konto und jeden Bereich selbst.</p></div>
     <div class="hub-cta-btns"><a class="btn ghost" id="infoGo" href="../datenschutz/#hub">Was wird gezeigt?</a><a class="btn" id="ctaGo" href="../gaming/">Mein Profil im Hub zeigen</a></div>
   </section>
+  </div>
 </main>
+
+<!-- Fenster der 3D-Werkstatt (werkstatt.js) -->
+<dialog class="hub-dlg" id="mDlg" data-verlauf="selbst" aria-labelledby="mTitel">
+  <div class="dlg-top"><div class="t"><p class="eyebrow">Hub · 3D</p><h2 id="mTitel">Modell</h2></div>
+    <button class="dlg-x" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="dlg-body" id="mBody"></div>
+  <div class="dlg-foot" id="mFoot"></div>
+</dialog>
 
 <!-- Fenster: ein Profil im Ueberblick (hub.js fuellt den Inhalt) -->
 <dialog class="hub-dlg" id="pfDlg" data-verlauf="selbst" aria-labelledby="pfName">
@@ -78,7 +88,9 @@
     <ul class="info-list">
       <li><b>Nur wer es selbst einschaltet.</b> Im Hub erscheint ein Profil erst, wenn im Gaming-Editor „Öffentliches Profil“ und „Im Hub zeigen“ an sind.</li>
       <li><b>Für alle Besucher, auch ohne Anmeldung:</b> Name, Profilbild oder Emoji, Farbe und dein öffentlicher Spruch.</li>
-      <li><b>Soweit du es öffentlich gemacht hast:</b> welche Arten von Konten du zeigst (z. B. Steam, Discord), bis zu drei Lieblingsspiele und deine Spielstunden.</li>
+      <li><b>Soweit du es öffentlich gemacht hast:</b> welche Arten von Konten du zeigst (z. B. Steam, Discord), bis zu drei Lieblingsspiele, deine Spielstunden, dein meistgespieltes Steam-Spiel und deine seltensten Errungenschaften.</li>
+      <li><b>Seit wann du dabei bist</b> (Datum deines Kontos).</li>
+      <li><b>3D-Werkstatt:</b> Was du dort einträgst, ist für alle sichtbar, mit deinem Namen und Profilbild. Deine Datei laden können andere nur, wenn du es beim Modell erlaubst.</li>
       <li class="no"><b>Keine Spielernamen.</b> Konto-Namen stehen nie im Hub. Das ganze Profil sehen nur Angemeldete, so wie du es freigibst.</li>
       <li class="no"><b>Jederzeit wieder weg.</b> „Im Hub zeigen“ ausschalten, und die Karte verschwindet sofort.</li>
     </ul>
@@ -105,6 +117,8 @@
 <script src="../gaming/ohne.js"></script>
 <script src="hub-rueckblicke.js"></script>
 <script src="hub.js"></script>
+<script src="modell3d.js"></script>
+<script src="werkstatt.js"></script>
 <script src="../shared/konto.js"></script>
 <script src="../shared/feedback.js"></script>
 <script src="../shared/lumi.js" data-z="19" defer></script>
