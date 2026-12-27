@@ -106,7 +106,7 @@ html[data-mode="light"] .sc-qty { color: #fff; }
 .tabs { background: color-mix(in srgb, var(--stock-a) 92%, transparent); border-color: var(--edge); border-radius: 16px;
   box-shadow: 0 0 0 transparent; }
 .tabs button { border-radius: 11px; transition: color .15s, background .2s, transform .2s; }
-.tabs .ti { display: grid; place-items: center; width: 22px; height: 22px; font-size: 0; }
+.tabs .ti { display: grid; place-items: center; width: 22px; height: 22px; font-size: 0; font-size-adjust: none; }
 .tabs .ti svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button.on { color: var(--text); background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 16%, var(--stock-a)), var(--stock-b)); border-color: var(--gold-line); }
 .tabs button.on .ti svg { stroke: var(--accent-ink); }

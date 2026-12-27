@@ -260,7 +260,7 @@ async function seite(s, opts = {}) {
   return p;
 }
 const durchscrollen = async p => { for (let i = 0; i < 40; i++) { await p.mouse.wheel(0, 500); await p.waitForTimeout(60); } await p.waitForTimeout(1500); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); };
-const breit = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const breit = p => p.evaluate(b => document.documentElement.scrollWidth - b, p.viewportSize().width);
 try {
   let p = await seite(finn);
   await p.goto(BASIS);

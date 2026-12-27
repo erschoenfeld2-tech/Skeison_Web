@@ -582,7 +582,7 @@ body.is-in .me-nav { display: block; }
   .me { flex-wrap: nowrap; align-items: flex-start; }
   .me-text { flex: 1 1 0; }
 }
-@media (max-width: 400px) { .ppl-more { font-size: 0; gap: 4px; padding: 6px 9px; } }
+@media (max-width: 400px) { .ppl-more { font-size: 0; font-size-adjust: none; gap: 4px; padding: 6px 9px; } }
 @media (max-width: 900px) { body.is-in section.first { margin-top: 16px; padding-top: 0; } }
 /* Spiel-Reiter ab Foldable-Breite als Raster: alle sichtbar statt rechts abgeschnitten */
 @media (min-width: 600px) and (max-width: 1100px) {

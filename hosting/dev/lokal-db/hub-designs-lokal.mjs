@@ -43,15 +43,15 @@ async function ansicht(name, opts) {
       // alle Karten einmal ins Bild holen (Einblenden), dann wieder nach oben
       await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 25)); } });
       await p.waitForTimeout(900);
-      const m = await p.evaluate(() => ({
-        ueber: document.documentElement.scrollWidth - innerWidth,
+      const m = await p.evaluate(breite => ({
+        ueber: document.documentElement.scrollWidth - breite,
         name: Math.min(...[...document.querySelectorAll('#teil-g:not([hidden]) .gross')].map(e => parseFloat(getComputedStyle(e).fontSize)), 999),
         // Text, der aus seiner Karte ragt
         raus: [...document.querySelectorAll('.teil:not([hidden]) :is(.pc, .werk) :is(h2, h3, b, .btn, .kind, dd)')].filter(e => {
           const k = e.closest('.pc, .werk').getBoundingClientRect(), r = e.getBoundingClientRect();
           return r.width && (r.right > k.right + 2 || r.left < k.left - 2);
         }).length
-      }));
+      }), opts.viewport.width);
       if (m.ueber > 0 || m.name < (d === 'design-wl-pixel' ? 28 : 32) || m.raus) { fehler++; console.log('FEHLER', name, reiter, d, JSON.stringify(m)); }
       // Bild: erste Karte bzw. Werkstatt
       await p.evaluate(r => { const e = document.querySelector(r === 'd' ? '.mod canvas' : '.prow:nth-child(2)'); e && e.scrollIntoView({ block: 'center' }); }, reiter);

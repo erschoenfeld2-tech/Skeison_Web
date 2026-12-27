@@ -619,6 +619,8 @@ html[data-sks-wl="pixel"][data-sks-wl]:not([data-mode="dark"]) body :is(.hg-tile
 html[data-sks-wl="pixel"][data-sks-wl] body h1 { font-size: clamp(1.3rem, 3.6vw, 2.2rem) !important; line-height: 1.4 !important; letter-spacing: 0 !important; }
 html[data-sks-wl="pixel"][data-sks-wl] body h2 { font-size: clamp(.9rem, 2vw, 1.2rem) !important; line-height: 1.5 !important; letter-spacing: 0 !important; }
 html[data-sks-wl="pixel"][data-sks-wl] body h3 { font-size: .74rem !important; line-height: 1.6 !important; letter-spacing: 0 !important; }
+/* lange Woerter (z. B. im Impressum) umbrechen: die Pixelschrift ist sehr breit, sonst scrollt die Seite am Handy seitlich */
+html[data-sks-wl="pixel"][data-sks-wl] body :is(h1, h2, h3) { overflow-wrap: anywhere; hyphens: auto; }
 html[data-sks-wl="pixel"][data-sks-wl] body .brand { font-size: .74rem; }
 html[data-sks-wl="pixel"][data-sks-wl] body :is(.hg-tile, .card, .panel, .tile, .hcard, .gate-card, .grp-login, .look, .kal, .kal-dlg, .skk-dlg) :is(h1, h2, h3) { text-shadow: none; }
 html[data-sks-wl="pixel"][data-sks-wl] body :is(.skk-btn, .kal-btn, .nav-cta, .skk-in-btn) { border: 2px solid #000; font-family: var(--font-head); font-size: .58rem; color: #fff; text-shadow: 2px 2px 0 #2b2b2b; background: #5d9c32; box-shadow: inset 2px 2px 0 #8fd14f, inset -2px -3px 0 #2f5a16; }
