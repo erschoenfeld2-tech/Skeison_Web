@@ -163,6 +163,13 @@
     return Api.signedUrls(BUCKET, want, 3600).then(function (m) { Object.keys(m || {}).forEach(function (k) { urls[k] = m[k]; }); return urls; }, function () { return urls; });
   }
 
+  // Vorschaubilder in den Popups: Querformat (auch quadratisch) nicht auf Hochformat zuschneiden. load steigt nicht auf,
+  // deshalb in der Fangphase.
+  document.addEventListener('load', function (e) {
+    var img = e.target, t = img.closest && img.closest('.rb-thumb');
+    if (t && img.naturalWidth >= img.naturalHeight) t.classList.add('quer');
+  }, true);
+
   // ---------------------------------------------------------------- Formular (Vorschlag pruefen, von Hand, bearbeiten)
   // r: { id?, dienst, jahr, minuten, titel, werte, eintraege, bilder } - Felder mit sicher:false (aus dem Scan) sind gelb.
   // opt: { scan: { ordner, pfade, files }, onSaved, hinweis }

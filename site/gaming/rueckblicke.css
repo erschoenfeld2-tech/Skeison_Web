@@ -99,6 +99,9 @@ html[data-mode="light"] { --rb-grund: #f5f4f0; --rb-karte: #ffffff; --rb-innen: 
 .rb-thumbs:empty { display: none; }
 .rb-thumb { position: relative; display: grid; gap: 4px; padding: 5px; border-radius: 12px; background: var(--rb-karte); border: 1px solid var(--rb-linie); }
 .rb-thumb img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: var(--rb-innen); }
+/* Querformat: doppelt so breit und ganz zu sehen */
+.rb-thumb.quer { grid-column: span 2; align-content: center; }
+.rb-thumb.quer img { aspect-ratio: auto; height: auto; }
 .rb-thumb .rb-x { position: absolute; top: 8px; right: 8px; }
 .rb-x { width: 30px; height: 30px; flex: none; border-radius: 8px; cursor: pointer; font: inherit; font-size: .85rem; color: var(--rb-text); background: rgba(36, 36, 34, .92); border: 1px solid var(--rb-linie); }
 .rb-x:hover { border-color: #ff8a7a; color: #ff8a7a; }
