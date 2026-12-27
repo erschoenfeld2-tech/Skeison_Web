@@ -5,27 +5,28 @@
 -- Abwaertskompatibel: neue Tabellen, Funktionen, zwei private Buckets; hub_list bekommt nur zusaetzliche Felder.
 -- Voraussetzungen: hub.sql, 15_gp_spiele_ausblenden.sql. Rueckweg: 16_hub_werkstatt_rueckweg.sql. NICHT live ohne Erics Ja.
 -- Danach erst die Edge Functions (wl-account raeumt die neuen Buckets mit auf und scheitert ohne sie).
+-- Laeuft in einem Rutsch und darf zweimal ausgefuehrt werden.
 begin;
 
 -- ---------------------------------------------------------------- Pruefungen
 -- Nur Adressen der vier bekannten 3D-Seiten
-create function private.hub_url_ok(p text) returns boolean language sql immutable set search_path = '' as $$
+create or replace function private.hub_url_ok(p text) returns boolean language sql immutable set search_path = '' as $$
   select p ~ '^https://(www\.)?(printables\.com|thingiverse\.com|makerworld\.com|cults3d\.com)/[^\s"''<>\\]*$' and char_length(p) <= 300;
 $$;
-create function private.hub_links_ok(p jsonb) returns boolean language sql immutable set search_path = '' as $$
+create or replace function private.hub_links_ok(p jsonb) returns boolean language sql immutable set search_path = '' as $$
   select case when jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 4 then false
     else not exists (select 1 from jsonb_array_elements(p) e where jsonb_typeof(e) <> 'string' or private.hub_url_ok(e #>> '{}') is not true) end;
 $$;
 
 -- ---------------------------------------------------------------- Tabellen
-create table public.hub_werkstatt (
+create table if not exists public.hub_werkstatt (
   owner uuid primary key default auth.uid() references public.wl_profiles on delete cascade,
   spruch text not null default '' check (char_length(spruch) <= 160),
   links jsonb not null default '[]'::jsonb check (private.hub_links_ok(links)),
   created_at timestamptz not null default now()
 );
 
-create table public.hub_modell (
+create table if not exists public.hub_modell (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null default auth.uid() references public.wl_profiles on delete cascade,
   titel text not null check (char_length(btrim(titel)) between 1 and 80),
@@ -46,9 +47,9 @@ create table public.hub_modell (
   check (split_part(vorschau, '/', 1) = owner::text),
   check (split_part(bild, '/', 1) = owner::text)
 );
-create index hub_modell_owner on public.hub_modell (owner, created_at);
+create index if not exists hub_modell_owner on public.hub_modell (owner, created_at);
 
-create table public.hub_meldung (
+create table if not exists public.hub_meldung (
   modell_id uuid not null references public.hub_modell on delete cascade,
   melder uuid not null references public.wl_profiles on delete cascade,
   grund text not null default '' check (char_length(grund) <= 300),
@@ -57,7 +58,7 @@ create table public.hub_meldung (
 );
 
 -- Grenzen: 10 Dateien und 30 Eintraege je Person
-create function private.hub_modell_grenzen() returns trigger language plpgsql security definer set search_path = '' as $$
+create or replace function private.hub_modell_grenzen() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   perform pg_advisory_xact_lock(hashtext('hub_modell:' || new.owner::text));
   if tg_op = 'INSERT' and (select count(*) from public.hub_modell where owner = new.owner) >= 30 then raise exception 'zu_viele_modelle'; end if;
@@ -66,7 +67,7 @@ begin
   end if;
   return new;
 end $$;
-create trigger hub_modell_grenzen before insert or update on public.hub_modell for each row execute function private.hub_modell_grenzen();
+create or replace trigger hub_modell_grenzen before insert or update on public.hub_modell for each row execute function private.hub_modell_grenzen();
 
 -- ---------------------------------------------------------------- RLS: direkt nur eigene Zeilen, andere lesen ueber Funktionen
 alter table public.hub_werkstatt enable row level security;
@@ -79,17 +80,22 @@ grant select, delete on public.hub_modell to authenticated;
 grant insert (id, owner, titel, url, bild_url, bild, datei, vorschau, eigenes, download) on public.hub_modell to authenticated;
 grant update (titel, url, bild_url, bild, eigenes, download) on public.hub_modell to authenticated;
 
+drop policy if exists "Werkstatt: nur eigene" on public.hub_werkstatt;
 create policy "Werkstatt: nur eigene" on public.hub_werkstatt for all to authenticated
   using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+drop policy if exists "Modelle: nur eigene lesen" on public.hub_modell;
 create policy "Modelle: nur eigene lesen" on public.hub_modell for select to authenticated using (owner = (select auth.uid()));
+drop policy if exists "Modelle: nur eigene anlegen" on public.hub_modell;
 create policy "Modelle: nur eigene anlegen" on public.hub_modell for insert to authenticated with check (owner = (select auth.uid()));
+drop policy if exists "Modelle: nur eigene aendern" on public.hub_modell;
 create policy "Modelle: nur eigene aendern" on public.hub_modell for update to authenticated
   using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+drop policy if exists "Modelle: nur eigene loeschen" on public.hub_modell;
 create policy "Modelle: nur eigene loeschen" on public.hub_modell for delete to authenticated using (owner = (select auth.uid()));
 -- hub_meldung: keine Regeln, nur ueber Funktionen
 
 -- ---------------------------------------------------------------- Werkstaetten lesen (auch ohne Anmeldung)
-create function public.hub_werkstaetten() returns jsonb language sql stable security definer set search_path = '' as $$
+create or replace function public.hub_werkstaetten() returns jsonb language sql stable security definer set search_path = '' as $$
   with ich as (select auth.uid() as id, coalesce(private.wl_is_admin(), false) as admin),
   m as (
     select h.*, h.owner = ich.id as mein, ich.admin,
@@ -114,7 +120,7 @@ create function public.hub_werkstaetten() returns jsonb language sql stable secu
   from p join public.wl_profiles w on w.id = p.owner left join public.hub_werkstatt s on s.owner = p.owner;
 $$;
 
-create function public.hub_melden(p_modell uuid, p_grund text default '') returns void language plpgsql security definer set search_path = '' as $$
+create or replace function public.hub_melden(p_modell uuid, p_grund text default '') returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not_authenticated'; end if;
@@ -125,7 +131,7 @@ begin
 end $$;
 
 -- Admin: ausblenden oder wieder zeigen (wieder zeigen verwirft die Meldungen)
-create function public.hub_admin_ausblenden(p_modell uuid, p_aus boolean) returns void language plpgsql security definer set search_path = '' as $$
+create or replace function public.hub_admin_ausblenden(p_modell uuid, p_aus boolean) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not coalesce(private.wl_is_admin(), false) then raise exception 'not_admin'; end if;
   update public.hub_modell set ausgeblendet = coalesce(p_aus, true) where id = p_modell;
@@ -139,40 +145,46 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   on conflict (id) do nothing;
 
 -- Diese drei stehen in public, weil die Storage-Regeln sie auch als anon brauchen (anon hat kein Recht auf private)
-create function public.hub_vorschau_sichtbar(p_pfad text) returns boolean language sql stable security definer set search_path = '' as $$
+create or replace function public.hub_vorschau_sichtbar(p_pfad text) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.hub_modell h where (h.vorschau = p_pfad or h.bild = p_pfad)
     and (not h.ausgeblendet or h.owner = auth.uid() or coalesce(private.wl_is_admin(), false)));
 $$;
-create function public.hub_datei_sichtbar(p_pfad text) returns boolean language sql stable security definer set search_path = '' as $$
+create or replace function public.hub_datei_sichtbar(p_pfad text) returns boolean language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and exists (select 1 from public.hub_modell h where h.datei = p_pfad
     and (h.owner = auth.uid() or coalesce(private.wl_is_admin(), false) or (h.download and not h.ausgeblendet)));
 $$;
-create function public.hub_dateien_frei(p_bucket text) returns boolean language sql stable security definer set search_path = '' as $$
+create or replace function public.hub_dateien_frei(p_bucket text) returns boolean language sql stable security definer set search_path = '' as $$
   select (select count(*) from storage.objects o where o.bucket_id = p_bucket and (storage.foldername(o.name))[1] = auth.uid()::text)
     < case p_bucket when 'hub-modelle' then 10 else 60 end;
 $$;
 
 -- Kein Aendern (update): ueberschreiben geht nicht, nur loeschen und neu hochladen
+drop policy if exists "Hub-Modelle: eigener Ordner hochladen" on storage.objects;
 create policy "Hub-Modelle: eigener Ordner hochladen" on storage.objects for insert to authenticated
   with check (bucket_id = 'hub-modelle' and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(stl|3mf)$'
     and (storage.foldername(name))[1] = (select auth.uid())::text and public.hub_dateien_frei('hub-modelle'));
+drop policy if exists "Hub-Modelle: eigener Ordner loeschen" on storage.objects;
 create policy "Hub-Modelle: eigener Ordner loeschen" on storage.objects for delete to authenticated
   using (bucket_id = 'hub-modelle' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select private.wl_is_admin())));
+drop policy if exists "Hub-Modelle: laden nur mit Freigabe" on storage.objects;
 create policy "Hub-Modelle: laden nur mit Freigabe" on storage.objects for select to authenticated
   using (bucket_id = 'hub-modelle' and ((storage.foldername(name))[1] = (select auth.uid())::text or public.hub_datei_sichtbar(name)));
 
+drop policy if exists "Hub-Vorschau: eigener Ordner hochladen" on storage.objects;
 create policy "Hub-Vorschau: eigener Ordner hochladen" on storage.objects for insert to authenticated
   with check (bucket_id = 'hub-vorschau' and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(hv|jpg)$'
     and (storage.foldername(name))[1] = (select auth.uid())::text and public.hub_dateien_frei('hub-vorschau'));
+drop policy if exists "Hub-Vorschau: eigener Ordner loeschen" on storage.objects;
 create policy "Hub-Vorschau: eigener Ordner loeschen" on storage.objects for delete to authenticated
   using (bucket_id = 'hub-vorschau' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select private.wl_is_admin())));
+drop policy if exists "Hub-Vorschau: sichtbar" on storage.objects;
 create policy "Hub-Vorschau: sichtbar" on storage.objects for select to anon, authenticated
   using (bucket_id = 'hub-vorschau' and ((storage.foldername(name))[1] = (select auth.uid())::text or public.hub_vorschau_sichtbar(name)));
 
 -- ---------------------------------------------------------------- Gaming: zusaetzliche Angaben je Profil im Hub
--- dabei: Konto seit; oft: meistgespieltes bzw. gerade oft gespieltes Steam-Spiel; erfolge: die drei seltensten.
+-- Das Kontodatum bleibt privat (die Karte nennt "im Hub seit" aus hub_list). oft: meistgespieltes bzw. gerade oft gespieltes Steam-Spiel; erfolge: die drei seltensten.
 -- Nur oeffentlich Freigegebenes, ausgeblendete Spiele nie.
-create function private.hub_extra(p uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+create or replace function private.hub_extra(p uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare l jsonb := private.gp_ohne(p); steam_offen boolean; stats_offen boolean; oft jsonb; erfolge jsonb := '[]'::jsonb;
 begin
   select coalesce(g.audience->>'steam' = 'public', false), coalesce(g.audience->>'stats' = 'public', false)
@@ -206,7 +218,7 @@ begin
         and e->>'done' = 'true' and jsonb_typeof(e->'p') = 'number'
       order by (e->>'p')::numeric, e->>'n' limit 3) t;
   end if;
-  return jsonb_build_object('dabei', (select w.created_at from public.wl_profiles w where w.id = p), 'oft', oft, 'erfolge', erfolge);
+  return jsonb_build_object('oft', oft, 'erfolge', erfolge);
 end $$;
 
 create or replace function public.hub_list() returns jsonb language sql stable security definer set search_path = '' as $$

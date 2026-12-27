@@ -36,7 +36,7 @@
   // Im Quelltext steht der Name zuerst (Screenreader, Handy).
   function row(p, n) {
     var gs = games(p), fakten = [];
-    if (p.dabei) fakten.push(['Dabei seit', new Date(p.dabei).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })]);
+    if (p.since) fakten.push(['Im Hub seit', new Date(p.since).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })]);
     if (p.oft && p.oft.name) fakten.push([p.oft.wie === 'gerade' ? 'Gerade oft gespielt' : 'Am meisten gespielt', p.oft.name]);
     if ((p.kinds || []).length) fakten.push(['Unterwegs auf', kinds2(p).join(', ')]);
     var erf = (p.erfolge || []).slice(0, 3);
