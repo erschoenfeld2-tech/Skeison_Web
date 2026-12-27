@@ -165,10 +165,10 @@ try {
   }
   await p.setViewportSize({ width: 344, height: 820 });
 
-  // Geraet auf hell: der Haushalt hat bisher keine helle Darstellung
+  // Geraet auf hell: der Haushalt folgt jetzt dem Geraet (hell.css, assets/mode.js)
   await p.emulateMedia({ colorScheme: 'light' }); await p.reload(); await p.waitForSelector('.ts-btn'); await ruhe();
   await karte('Aufräumen').locator('.ts-btn').click();
-  pruefe(await p.evaluate(() => document.documentElement.dataset.mode + ' ' + getComputedStyle(document.body).backgroundColor) === 'dark rgb(15, 15, 14)', 'Geraet hell: Seite bleibt dunkel');
+  pruefe(await p.evaluate(() => document.documentElement.dataset.mode + ' ' + getComputedStyle(document.body).backgroundColor) === 'light rgb(245, 244, 240)', 'Geraet hell: Seite wird hell (Grau der Hauptseite)');
   await bild('08-geraet-hell');
   // Probe: helle Farben der Hauptseite untergelegt, ob die neuen Teile dann lesbar sind
   await p.addStyleTag({ content: ':root{--bg:#f5f4f0;--panel:#fff;--panel2:#eeede8;--panel3:#e2e0d8;--line:#d9d7cf;--text:#151513;--muted:#5d5c56;--faint:#8a887f;--accent:#f2bd00;--gold-line:rgba(154,116,0,.45);--bad:#c62f2f;--ok:#13804a;color-scheme:light}' }).catch(() => {});
