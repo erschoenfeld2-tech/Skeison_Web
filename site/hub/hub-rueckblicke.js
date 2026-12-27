@@ -9,6 +9,7 @@
   window.HubRueckblicke = function (p, body) {
     if (!window.Api || !Api.user || !p || !p.id) return;
     Api.rpc('rb_view', { p_user: p.id }).then(function (d) {
+      if (d && window.Ohne) d = window.Ohne.rueckblicke(d, d.ohne);
       var list = (d && d.rueckblicke) || [];
       if (!list.length || !body.isConnected) return;
       var min = 0, est = false, years = {}, by = {}, art = {};
