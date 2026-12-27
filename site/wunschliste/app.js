@@ -3088,3 +3088,20 @@
     });
   } else render();
 })();
+
+// Lange Artikelnamen: wenn der Name abgeschnitten ist, wird er unten ausgefadet (Klasse t-clip) und bekommt den vollen Namen als Tooltip.
+(function () {
+  var SEL = '.wish-body h3, .dc-body h3, .gr-main b', queued = false;
+  function pruefen() {
+    queued = false;
+    document.querySelectorAll(SEL).forEach(function (e) {
+      var zu = e.scrollHeight > e.clientHeight + 2;
+      if (e.classList.contains('t-clip') !== zu) e.classList.toggle('t-clip', zu);
+      if (zu && !e.title) e.title = e.textContent;
+    });
+  }
+  function plane() { if (!queued) { queued = true; requestAnimationFrame(pruefen); } }
+  new MutationObserver(plane).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', plane);
+  plane();
+})();
