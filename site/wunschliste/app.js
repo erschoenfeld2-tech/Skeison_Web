@@ -1950,7 +1950,7 @@
       '<p class="eyebrow">Gruppen</p>' + (groups.length ? '<div class="checks">' + groups.map(function (g) {
         return '<label class="cchip"><input type="checkbox" name="groups" value="' + g.id + '"' + (gSel.indexOf(g.id) >= 0 ? ' checked' : '') + '><span style="--c:' + esc(g.color) + '">' + esc(g.emoji) + ' ' + esc(g.name) + ' <small>' + g.wl_group_members.length + '</small></span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Gruppen. Lege sie unter <a href="./?seite=freunde">Freunde</a> an.</p>') +
-      '<p class="eyebrow">Einzelne Personen <small class="muted">(Freunde und Bekannte)</small></p>' + (friends.length ? '<div class="checks">' + friends.map(function (p) {
+      '<p class="eyebrow">Einzelne Personen <small class="muted">(Freunde und Bekannte)</small></p>' + (friends.length ? (groups.length ? '<p class="muted small">Wer in einer gewählten Gruppe ist, ist hier schon angehakt.</p>' : '') + '<div class="checks">' + friends.map(function (p) {
         return '<label class="cchip"><input type="checkbox" name="people" value="' + p.id + '"' + (pSel.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + avatar(p, 'xs') + (p.fav ? '★ ' : '') + esc(p.name) + (p.contact.relation ? ' <small>' + esc(p.contact.relation) + '</small>' : '') + lvlTag(p) + '</span></label>';
       }).join('') + '</div>' : '<p class="muted small">Noch keine Freunde.</p>') + '</div></fieldset>' +
       '<p class="msg"></p><div class="dlg-actions">' + (l ? '<button type="button" class="btn ghost danger-text" data-act="del-list">Liste löschen</button><span class="sp"></span>' : '') +
@@ -1958,7 +1958,20 @@
     var f = $('form', dlg);
     if (steamOffer) $('[data-act="steam-start"]', dlg).addEventListener('click', function () { steamStart(this); });
     bindPickers(f);
-    f.addEventListener('change', function () { $('.pick-who', f).hidden = vals(f).visibility !== 'custom'; });
+    // Mitglieder gewaehlter Gruppen nur zur Anzeige anhaken; die eigene Einzelauswahl bleibt in dataset.own erhalten
+    function markViaGroup() {
+      var gs = vals(f).groups || [], via = {};
+      groups.forEach(function (g) { if (gs.indexOf(String(g.id)) >= 0) g.wl_group_members.forEach(function (m) { via[m.member] = 1; }); });
+      $$('input[name="people"]', f).forEach(function (el) {
+        var on = !!via[el.value], was = el.disabled, chip = el.parentNode;
+        if (on && !was) { el.dataset.own = el.checked ? '1' : ''; el.checked = true; }
+        else if (!on && was) el.checked = !!el.dataset.own;
+        el.disabled = on; chip.classList.toggle('via', on);
+        if (on) chip.title = 'Schon über die Gruppe dabei'; else chip.removeAttribute('title');
+      });
+    }
+    markViaGroup();
+    f.addEventListener('change', function () { $('.pick-who', f).hidden = vals(f).visibility !== 'custom'; markViaGroup(); });
     if (l) $('[data-act="del-list"]', f).addEventListener('click', async function () {
       if (!(await confirmDlg('Die Liste „' + l.title + '“ mit allen Wünschen und Reservierungen löschen?', 'Endgültig löschen'))) return;
       try { await Api.remove('wl_lists', 'id=eq.' + l.id); FX.toast('Liste gelöscht'); go('./', true); } catch (err) { FX.toast(errText(err)); }
@@ -1967,6 +1980,8 @@
       e.preventDefault();
       var v = vals(f), m = $('.msg', f);
       if (!v.title) return say(m, 'Bitte gib der Liste einen Titel.', false);
+      // Ueber eine Gruppe angehakte Personen nicht zusaetzlich einzeln freigeben
+      v.people = $$('input[name="people"]', f).filter(function (el) { return el.disabled ? !!el.dataset.own : el.checked; }).map(function (el) { return el.value; });
       var row = { title: v.title, occasion: v.occasion, event_date: v.event_date || null, description: v.description, emoji: v.emoji || '🎁', theme: v.theme || 'polarlicht', visibility: v.visibility || 'private', archived: !!v.archived, prio_sections: !!v.prio_sections };
       try {
         var saved = await busy($('[type=submit]', f), async function () {
