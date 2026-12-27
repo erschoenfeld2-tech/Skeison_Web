@@ -9,21 +9,88 @@
   var E = null, eHid = null, eAt = 0, loading = null, week = 0, mainEl = null, spinning = false;
   var WD = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   var WS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-  var FOOD = ['🍝', '🍕', '🍛', '🍜', '🍲', '🥘', '🌮', '🌯', '🍔', '🥗', '🥞', '🍳', '🥪', '🍣', '🍗', '🐟', '🥩', '🥔', '🥕', '🌶️', '🍅', '🧆', '🥟', '🍚', '🫕', '🥙', '🍱', '🍽️'];
-  // Vorschlaege fuer den Anfang: Name, Symbol, Zutaten "Name|Menge"
-  var IDEAS = [
-    ['Spaghetti Bolognese', '🍝', ['Spaghetti|500 g', 'Hackfleisch|400 g', 'Passierte Tomaten|500 g', 'Zwiebel|1', 'Knoblauch|2 Zehen', 'Parmesan|']],
-    ['Chili sin Carne', '🌶️', ['Kidneybohnen|1 Dose', 'Mais|1 Dose', 'Gehackte Tomaten|2 Dosen', 'Paprika|2', 'Zwiebel|1', 'Reis|250 g']],
-    ['Gemüsecurry', '🍛', ['Kokosmilch|1 Dose', 'Currypaste|', 'Süßkartoffel|2', 'Kichererbsen|1 Dose', 'Spinat|200 g', 'Reis|250 g']],
-    ['Pfannkuchen', '🥞', ['Mehl|250 g', 'Milch|500 ml', 'Eier|3', 'Apfelmus|1 Glas']],
-    ['Pizza', '🍕', ['Pizzateig|1', 'Passierte Tomaten|200 g', 'Mozzarella|2', 'Salami|']],
-    ['Ofengemüse mit Feta', '🥕', ['Kartoffeln|800 g', 'Paprika|2', 'Zucchini|1', 'Feta|200 g']],
-    ['Lachs mit Reis', '🐟', ['Lachs|2 Filets', 'Reis|250 g', 'Brokkoli|1']],
-    ['Tomatensuppe', '🍅', ['Gehackte Tomaten|2 Dosen', 'Zwiebel|1', 'Sahne|200 ml', 'Baguette|1']],
-    ['Burger', '🍔', ['Burgerbrötchen|4', 'Hackfleisch|500 g', 'Salat|1', 'Tomaten|2', 'Käsescheiben|4']],
-    ['Wraps', '🌯', ['Tortilla-Wraps|8', 'Hähnchen|400 g', 'Paprika|1', 'Salat|1', 'Schmand|1 Becher']],
-    ['Kartoffelsuppe', '🥔', ['Kartoffeln|1 kg', 'Möhren|3', 'Lauch|1', 'Würstchen|4']],
-    ['Gebratener Reis', '🍚', ['Reis|250 g', 'Eier|3', 'Erbsen|200 g', 'Sojasoße|']]];
+  // Symbole zur Auswahl, nach Art sortiert
+  var FOODS = [
+    ['Gerichte', '🍝 🍕 🍔 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🍟 🥘 🫕 🍲 🍛 🍜 🍣 🍱 🍙 🍘 🥟 🥠 🥡 🍤 🍢 🥗 🥣 🥫'],
+    ['Fleisch, Fisch und Ei', '🍗 🍖 🥩 🥓 🐟 🐠 🦐 🦑 🐙 🦪 🦀 🦞 🥚 🍳'],
+    ['Beilagen und Brot', '🍚 🥔 🍠 🌽 🍞 🥖 🥐 🫓 🥨 🥯 🧀 🫘 🌰 🥜'],
+    ['Gemüse', '🥕 🥦 🥬 🥒 🌶️ 🫑 🍅 🍆 🥑 🍄 🧅 🧄 🫒 🎃'],
+    ['Süßes und Obst', '🥞 🧇 🍰 🥧 🧁 🍩 🍪 🍫 🍮 🍨 🍯 🍎 🍌 🍓 🫐 🍒 🍑 🍍 🥭 🥥 🍋'],
+    ['Sonstiges', '🍽️ 🥢 🔥 🥡 🫖 ☕ 🥤 🧂']];
+  // Vorschlaege: je Kueche oder Art eine Gruppe; je Gericht Name, Symbol, Zutaten "Name|Menge"
+  var IDEA_GROUPS = [
+    ['Pasta & Pizza', [
+      ['Spaghetti Bolognese', '🍝', ['Spaghetti|500 g', 'Hackfleisch|400 g', 'Passierte Tomaten|500 g', 'Zwiebel|1', 'Knoblauch|2 Zehen', 'Parmesan|']],
+      ['Pizza', '🍕', ['Pizzateig|1', 'Passierte Tomaten|200 g', 'Mozzarella|2', 'Salami|']],
+      ['Lasagne', '🧀', ['Lasagneplatten|1 Packung', 'Hackfleisch|500 g', 'Passierte Tomaten|500 g', 'Milch|500 ml', 'Butter|', 'Mehl|', 'Käse|200 g']],
+      ['Carbonara', '🥓', ['Spaghetti|500 g', 'Guanciale oder Speck|150 g', 'Eier|4', 'Pecorino|']],
+      ['Pesto-Nudeln', '🌿', ['Nudeln|500 g', 'Pesto|1 Glas', 'Parmesan|', 'Kirschtomaten|250 g']],
+      ['Pilzrisotto', '🍄', ['Risottoreis|300 g', 'Champignons|400 g', 'Zwiebel|1', 'Brühe|1 l', 'Parmesan|']]]],
+    ['Hausmannskost', [
+      ['Schnitzel mit Pommes', '🍖', ['Schnitzel|4', 'Eier|2', 'Mehl|', 'Paniermehl|', 'Pommes|1 Packung', 'Zitrone|1']],
+      ['Frikadellen mit Püree', '🥔', ['Hackfleisch|500 g', 'Zwiebel|1', 'Brötchen|1', 'Eier|1', 'Kartoffeln|1 kg', 'Milch|']],
+      ['Käsespätzle', '🧀', ['Spätzle|500 g', 'Käse|300 g', 'Zwiebel|2', 'Butter|']],
+      ['Kartoffelpuffer', '🍎', ['Kartoffeln|1 kg', 'Eier|2', 'Zwiebel|1', 'Apfelmus|1 Glas']],
+      ['Würstchen mit Kartoffelsalat', '🌭', ['Würstchen|8', 'Kartoffeln|1 kg', 'Gewürzgurken|1 Glas', 'Mayonnaise|']],
+      ['Gulasch', '🍲', ['Gulaschfleisch|600 g', 'Zwiebel|3', 'Paprika|2', 'Tomatenmark|', 'Nudeln|500 g']],
+      ['Grünkohl mit Pinkel', '🥬', ['Grünkohl|1 kg', 'Pinkel|4', 'Kasseler|400 g', 'Kartoffeln|1 kg', 'Zwiebel|2']]]],
+    ['Asien', [
+      ['Gebratener Reis', '🍚', ['Reis|250 g', 'Eier|3', 'Erbsen|200 g', 'Sojasoße|']],
+      ['Ramen', '🍜', ['Ramen-Nudeln|400 g', 'Brühe|1,5 l', 'Eier|4', 'Pak Choi|2', 'Frühlingszwiebeln|1 Bund']],
+      ['Sushi', '🍣', ['Sushireis|400 g', 'Nori-Blätter|1 Packung', 'Lachs|200 g', 'Gurke|1', 'Avocado|1', 'Sojasoße|']],
+      ['Pad Thai', '🥜', ['Reisnudeln|300 g', 'Tofu oder Garnelen|300 g', 'Eier|2', 'Erdnüsse|50 g', 'Limette|1', 'Sojasprossen|']],
+      ['Gyoza', '🥟', ['Gyoza|1 Packung', 'Sojasoße|', 'Frühlingszwiebeln|1 Bund', 'Reis|250 g']],
+      ['Bibimbap', '🥢', ['Reis|300 g', 'Rinderhack|300 g', 'Spinat|200 g', 'Möhren|2', 'Eier|4', 'Gochujang|']],
+      ['Sommerrollen', '🦐', ['Reispapier|1 Packung', 'Glasnudeln|100 g', 'Garnelen|200 g', 'Möhren|2', 'Gurke|1', 'Minze|']]]],
+    ['Indien & Orient', [
+      ['Gemüsecurry', '🍛', ['Kokosmilch|1 Dose', 'Currypaste|', 'Süßkartoffel|2', 'Kichererbsen|1 Dose', 'Spinat|200 g', 'Reis|250 g']],
+      ['Butter Chicken', '🍗', ['Hähnchen|600 g', 'Joghurt|200 g', 'Passierte Tomaten|400 g', 'Sahne|200 ml', 'Garam Masala|', 'Naan|1 Packung']],
+      ['Linsen-Dal', '🫘', ['Rote Linsen|300 g', 'Kokosmilch|1 Dose', 'Zwiebel|1', 'Ingwer|', 'Reis|250 g']],
+      ['Falafel', '🧆', ['Falafel|1 Packung', 'Fladenbrot|1', 'Hummus|1 Becher', 'Gurke|1', 'Tomaten|3']],
+      ['Döner selbst gemacht', '🥙', ['Fladenbrot|1', 'Hähnchen|500 g', 'Salat|1', 'Tomaten|2', 'Rotkohl|', 'Joghurtsoße|']],
+      ['Shakshuka', '🍳', ['Eier|6', 'Gehackte Tomaten|2 Dosen', 'Paprika|2', 'Zwiebel|1', 'Fladenbrot|1']]]],
+    ['Mittelmeer', [
+      ['Ofengemüse mit Feta', '🥕', ['Kartoffeln|800 g', 'Paprika|2', 'Zucchini|1', 'Feta|200 g']],
+      ['Lachs mit Reis', '🐟', ['Lachs|2 Filets', 'Reis|250 g', 'Brokkoli|1']],
+      ['Paella', '🥘', ['Paellareis|300 g', 'Garnelen|300 g', 'Hähnchen|300 g', 'Erbsen|150 g', 'Paprika|1', 'Safran|']],
+      ['Gyros mit Tzatziki', '🥒', ['Gyros|600 g', 'Joghurt|500 g', 'Gurke|1', 'Knoblauch|2 Zehen', 'Pita|4']],
+      ['Ratatouille', '🍆', ['Aubergine|1', 'Zucchini|2', 'Paprika|2', 'Gehackte Tomaten|1 Dose', 'Baguette|1']],
+      ['Quiche', '🥧', ['Quicheteig|1', 'Eier|3', 'Sahne|200 ml', 'Speck|150 g', 'Lauch|1']]]],
+    ['Amerika', [
+      ['Burger', '🍔', ['Burgerbrötchen|4', 'Hackfleisch|500 g', 'Salat|1', 'Tomaten|2', 'Käsescheiben|4']],
+      ['Tacos', '🌮', ['Taco-Schalen|1 Packung', 'Hackfleisch|400 g', 'Salat|1', 'Tomaten|2', 'Käse|150 g', 'Salsa|1 Glas']],
+      ['Wraps', '🌯', ['Tortilla-Wraps|8', 'Hähnchen|400 g', 'Paprika|1', 'Salat|1', 'Schmand|1 Becher']],
+      ['Chili sin Carne', '🌶️', ['Kidneybohnen|1 Dose', 'Mais|1 Dose', 'Gehackte Tomaten|2 Dosen', 'Paprika|2', 'Zwiebel|1', 'Reis|250 g']],
+      ['Mac and Cheese', '🧀', ['Makkaroni|400 g', 'Cheddar|300 g', 'Milch|400 ml', 'Butter|', 'Mehl|']],
+      ['Ceviche', '🍋', ['Weißfisch (sehr frisch)|400 g', 'Limetten|6', 'Rote Zwiebel|1', 'Koriander|', 'Süßkartoffel|1']]]],
+    ['Afrika', [
+      ['Couscous mit Gemüse', '🥣', ['Couscous|300 g', 'Kichererbsen|1 Dose', 'Zucchini|1', 'Möhren|2', 'Harissa|']],
+      ['Hähnchen-Tajine', '🫖', ['Hähnchenschenkel|4', 'Zwiebel|2', 'Oliven|1 Glas', 'Salzzitrone|1', 'Couscous|250 g']],
+      ['Jollof-Reis', '🔥', ['Langkornreis|400 g', 'Gehackte Tomaten|1 Dose', 'Paprika|2', 'Zwiebel|2', 'Hähnchen|500 g', 'Scotch Bonnet oder Chili|1']],
+      ['Erdnusseintopf', '🥜', ['Erdnussbutter|150 g', 'Süßkartoffel|2', 'Gehackte Tomaten|1 Dose', 'Spinat|200 g', 'Reis|250 g']]]],
+    ['Suppen & Salate', [
+      ['Tomatensuppe', '🍅', ['Gehackte Tomaten|2 Dosen', 'Zwiebel|1', 'Sahne|200 ml', 'Baguette|1']],
+      ['Kartoffelsuppe', '🥔', ['Kartoffeln|1 kg', 'Möhren|3', 'Lauch|1', 'Würstchen|4']],
+      ['Kürbissuppe', '🎃', ['Hokkaido-Kürbis|1', 'Kokosmilch|1 Dose', 'Zwiebel|1', 'Ingwer|', 'Brot|']],
+      ['Linseneintopf', '🥫', ['Linsen|300 g', 'Suppengrün|1 Bund', 'Kartoffeln|500 g', 'Würstchen|4', 'Essig|']],
+      ['Caesar Salad', '🥗', ['Römersalat|2', 'Hähnchen|400 g', 'Parmesan|', 'Croûtons|', 'Caesar-Dressing|']],
+      ['Poke Bowl', '🥑', ['Reis|300 g', 'Lachs|300 g', 'Avocado|1', 'Gurke|1', 'Edamame|150 g', 'Sojasoße|']]]],
+    ['Süßes & Frühstück', [
+      ['Pfannkuchen', '🥞', ['Mehl|250 g', 'Milch|500 ml', 'Eier|3', 'Apfelmus|1 Glas']],
+      ['Waffeln', '🧇', ['Mehl|250 g', 'Butter|125 g', 'Zucker|80 g', 'Eier|3', 'Milch|250 ml', 'Puderzucker|']],
+      ['Milchreis', '🍒', ['Milchreis|250 g', 'Milch|1 l', 'Zucker|', 'Kirschen|1 Glas', 'Zimt|']],
+      ['Kaiserschmarrn', '🍓', ['Mehl|200 g', 'Eier|4', 'Milch|300 ml', 'Rosinen|', 'Zwetschgenkompott|1 Glas']],
+      ['Brunch', '🥐', ['Brötchen|8', 'Croissants|4', 'Eier|6', 'Aufschnitt|', 'Käse|', 'Marmelade|', 'Orangensaft|1 l']]]],
+    ['Schnell & Abendbrot', [
+      ['Abendbrot', '🍞', ['Brot|1', 'Butter|', 'Aufschnitt|', 'Käse|', 'Gurke|1', 'Tomaten|3']],
+      ['Flammkuchen', '🫓', ['Flammkuchenteig|2', 'Schmand|1 Becher', 'Speck|150 g', 'Zwiebel|2']],
+      ['Toast Hawaii', '🍍', ['Toast|8 Scheiben', 'Kochschinken|8 Scheiben', 'Ananas|1 Dose', 'Käsescheiben|8']],
+      ['Fischstäbchen', '🐠', ['Fischstäbchen|1 Packung', 'Kartoffeln|800 g', 'Spinat|400 g']],
+      ['Raclette', '🫕', ['Raclettekäse|800 g', 'Kartoffeln|1 kg', 'Paprika|2', 'Champignons|250 g', 'Mais|1 Dose', 'Aufschnitt|']],
+      ['Grillen', '🔥', ['Grillwürste|8', 'Grillfleisch|600 g', 'Baguette|2', 'Salat|1', 'Grillsoße|', 'Grillkohle|']]]]];
+  var IDEAS = [];
+  IDEA_GROUPS.forEach(function (g, gi) { g[1].forEach(function (x) { IDEAS.push([x[0], x[1], x[2], gi]); }); });
+  var ideaGroup = 0, ideasOpen = false;
 
   // ---------------------------------------------------------------- Datum (Tage als 'YYYY-MM-DD', gerechnet zur Mittagszeit in UTC)
   function dt(s) { return new Date(s + 'T12:00:00Z'); }
@@ -142,7 +209,7 @@
       // Gerichte
       '<section><div class="sec-h"><h2>Gerichte</h2><span>' + E.meals.length + '</span></div><div class="ess-cards">' +
         E.meals.map(mealCard).join('') + '<button class="ess-card add" type="button" data-e="new"><span class="em">＋</span><b>Neues Gericht</b><small>Name, Symbol, grobe Zutaten</small></button></div>' +
-        (E.meals.length < 6 ? ideasHtml() : '') + '</section></div>';
+        ideasHtml() + '</section></div>';
   }
 
   function dayCard(s, t) {
@@ -166,12 +233,21 @@
       '<small>' + (m.ingredients.length ? esc(m.ingredients.slice(0, 4).map(function (i) { return i.n; }).join(', ')) + (m.ingredients.length > 4 ? ' …' : '') : 'ohne Zutaten') + '</small>' +
       (next ? '<span class="when gold">' + (next.day === t ? 'heute' : WS[wdi(next.day)] + ' ' + short(next.day)) + '</span>' : last ? '<span class="when">zuletzt ' + short(last.day) + '</span>' : '') + '</button>';
   }
+  // Vorschlaege: unter 6 Gerichten offen, danach hinter einem Knopf. Immer nur eine Gruppe, damit die Seite kurz bleibt.
   function ideasHtml() {
     var have = E.meals.map(function (m) { return keyOf(m.name); });
-    var list = IDEAS.map(function (x, i) { return [x, i]; }).filter(function (p) { return have.indexOf(keyOf(p[0][0])) < 0; });
-    if (!list.length) return '';
-    return '<div class="ess-ideas"><p class="muted small">Schnellstart: antippen übernimmt das Gericht mit Zutaten (danach frei änderbar).</p><div class="chips">' +
-      list.map(function (p) { return '<button class="chip" type="button" data-e="idea" data-i="' + p[1] + '">' + esc(p[0][1] + ' ' + p[0][0]) + '</button>'; }).join('') + '</div></div>';
+    var fresh = IDEAS.map(function (x, i) { return [x, i]; }).filter(function (p) { return have.indexOf(keyOf(p[0][0])) < 0; });
+    if (!fresh.length) return '';
+    var open = ideasOpen || E.meals.length < 6;
+    if (!open) return '<div class="ess-ideas"><button class="btn ghost small" type="button" data-e="ideas" aria-expanded="false">Ideen für neue Gerichte (' + fresh.length + ')</button></div>';
+    var groups = IDEA_GROUPS.map(function (g, i) { return i; }).filter(function (i) { return fresh.some(function (p) { return p[0][3] === i; }); });
+    if (groups.indexOf(ideaGroup) < 0) ideaGroup = groups[0];
+    return '<div class="ess-ideas"><p class="muted small">Ideen: antippen übernimmt das Gericht mit Zutaten (danach frei änderbar).</p>' +
+      '<div class="ess-groups" role="group" aria-label="Art oder Küche">' + groups.map(function (i) {
+        return '<button class="chip' + (i === ideaGroup ? ' on' : '') + '" type="button" data-e="group" data-i="' + i + '" aria-pressed="' + (i === ideaGroup) + '">' + esc(IDEA_GROUPS[i][0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="ess-idealist">' + fresh.filter(function (p) { return p[0][3] === ideaGroup; }).map(function (p) {
+        return '<button type="button" data-e="idea" data-i="' + p[1] + '"><span class="em" aria-hidden="true">' + p[0][1] + '</span><span>' + esc(p[0][0]) + '</span></button>'; }).join('') + '</div>' +
+      (E.meals.length < 6 ? '' : '<p style="margin:8px 0 0"><button class="btn ghost small" type="button" data-e="ideas" aria-expanded="true">Ideen schließen</button></p>') + '</div>';
   }
 
   // ---------------------------------------------------------------- Shuffle
@@ -270,20 +346,28 @@
     return '<div class="ess-ingrow" data-ing><input class="inp" data-n maxlength="40" placeholder="Zutat" value="' + esc(i.n) + '" aria-label="Zutat">' +
       '<input class="inp q" data-q maxlength="20" placeholder="Menge" value="' + esc(i.q) + '" aria-label="Menge"><button class="icon-btn" type="button" data-rm aria-label="Zutat entfernen">×</button></div>';
   }
+  // Symbolauswahl in Gruppen; jedes Symbol nur einmal, ein fremdes (aelteres) Symbol bleibt waehlbar
+  function symbolsHtml(sel) {
+    var seen = {}, groups = FOODS.map(function (g) { return [g[0], g[1].split(' ').filter(function (e) { if (seen[e]) return false; seen[e] = 1; return true; })]; });
+    if (sel && !seen[sel]) groups.unshift(['Gewählt', [sel]]);
+    return groups.map(function (g) {
+      return '<p>' + esc(g[0]) + '</p><div class="emojis">' + g[1].map(function (e) {
+        return '<button type="button" class="' + (e === sel ? 'on' : '') + '" aria-pressed="' + (e === sel) + '">' + esc(e) + '</button>'; }).join('') + '</div>'; }).join('');
+  }
   function mealDialog(m, pre) {
     var isNew = !m; m = m || pre || { name: '', emoji: '🍝', ingredients: [], note: '' };
     var rows = m.ingredients.length ? m.ingredients : [{ n: '', q: '' }, { n: '', q: '' }, { n: '', q: '' }];
     var t = today(), next = !isNew && E.days.filter(function (d) { return d.meal_id === m.id && d.day >= t; }).map(function (d) { return WS[wdi(d.day)] + ' ' + short(d.day); });
     H.openDlg({ eyebrow: 'Gericht' + (next && next.length ? ' · geplant ' + next.join(', ') : ''), title: m.name || 'Neues Gericht',
       body: '<div class="field"><label for="mN">Name</label><input class="inp" id="mN" maxlength="50" required value="' + esc(m.name) + '" placeholder="z. B. Spaghetti Bolognese"' + (isNew ? ' autofocus' : '') + '></div>' +
-        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + FOOD.map(function (e) { return '<button type="button" class="' + (e === m.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="ess-symbols" data-emoji>' + symbolsHtml(m.emoji) + '</div></div>' +
         '<div class="field"><span class="lb">Zutaten (grob reicht)</span><div class="ess-ings" data-ings>' + rows.map(ingRow).join('') + '</div>' +
           '<p style="margin:6px 0 0"><button class="btn ghost small" type="button" data-addrow>+ Zutat</button></p></div>' +
         '<div class="field"><label for="mT">Notiz (optional)</label><textarea class="inp" id="mT" maxlength="300" placeholder="z. B. Rezept-Link, für 4 Personen, dauert 30 Minuten">' + esc(m.note) + '</textarea></div>',
       foot: (isNew ? '' : '<button class="btn danger left" type="button" data-del>Löschen</button>') + '<button class="btn ghost" type="button" data-close>Abbrechen</button><button class="btn" type="button" data-submit>' + (isNew ? 'Anlegen' : 'Speichern') + '</button>',
       init: function (b) {
         b.addEventListener('click', function (e) {
-          var em = e.target.closest('[data-emoji] button'); if (em) em.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === em); });
+          var em = e.target.closest('[data-emoji] button'); if (em) b.querySelectorAll('[data-emoji] button').forEach(function (x) { x.classList.toggle('on', x === em); x.setAttribute('aria-pressed', x === em); });
           var rm = e.target.closest('[data-rm]'); if (rm) { var r = rm.closest('[data-ing]'); if (b.querySelectorAll('[data-ing]').length > 1) r.remove(); else r.querySelectorAll('input').forEach(function (x) { x.value = ''; }); }
           if (e.target.closest('[data-addrow]')) { b.querySelector('[data-ings]').insertAdjacentHTML('beforeend', ingRow({ n: '', q: '' })); var l = b.querySelectorAll('[data-ing] [data-n]'); l[l.length - 1].focus(); }
         });
@@ -293,6 +377,9 @@
           e.preventDefault(); var all = b.querySelectorAll('[data-ing]'), row = e.target.closest('[data-ing]');
           if (row === all[all.length - 1]) b.querySelector('[data-addrow]').click(); else row.nextElementSibling.querySelector('[data-n]').focus();
         });
+        // gewaehltes Symbol in den sichtbaren Teil holen
+        var box = b.querySelector('[data-emoji]'), cur = box.querySelector('.on');
+        if (cur) requestAnimationFrame(function () { box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - 40; });
         b.querySelector('#mN').addEventListener('input', function () { document.getElementById('dlgTitle').textContent = this.value || 'Neues Gericht'; });
         var del = document.querySelector('#dlgFoot [data-del]');
         if (del) del.onclick = function () { H.confirmDlg(m.name + ' löschen?', 'Die Karte verschwindet; Tage, an denen sie ab heute geplant ist, werden frei.', 'Löschen', function () {
@@ -344,6 +431,8 @@
     if (a === 'day') return spinning ? null : dayDialog(b.dataset.day);
     if (a === 'new') return mealDialog(null);
     if (a === 'meal') return mealDialog(meal(b.dataset.id));
+    if (a === 'ideas') { ideasOpen = b.getAttribute('aria-expanded') !== 'true'; return paint(); }
+    if (a === 'group') { ideaGroup = +b.dataset.i; paint(); var g = mainEl.querySelector('.ess-groups .on'); return g && g.focus({ preventScroll: true }); }
     if (a === 'idea') { var x = IDEAS[+b.dataset.i]; return mealDialog(null, { name: x[0], emoji: x[1], note: '', ingredients: x[2].map(function (s) { var p = s.split('|'); return { n: p[0], q: p[1] }; }) }); }
     if (a === 'tick') return tick(b.dataset.k);
     if (a === 'always') return always(b.dataset.k).catch(function () {});
