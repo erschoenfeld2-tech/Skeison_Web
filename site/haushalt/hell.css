@@ -1,0 +1,19 @@
+/* Heller Modus der Haushalt-App (assets/mode.js setzt html[data-mode="light"]).
+   Nur Ueberschreibungen: der dunkle Auftritt bleibt unveraendert. Farben wie auf der Hauptseite. */
+html[data-mode="light"] {
+  --bg: #f5f4f0; --panel: #ffffff; --panel2: #eeede8; --panel3: #e4e2da; --line: #d9d7cf; --text: #151513; --muted: #5d5c56; --faint: #77756d;
+  --accent: #f2bd00; --gold-line: rgba(176, 124, 0, .5); --gold-soft: rgba(242, 189, 0, .2); --on-accent: #151513;
+  --ink: #7d5800; /* gelb als Schrift: dunkles Goldbraun, sonst nicht lesbar auf Hell */
+  --ok: #13804a; --warn: #b45f06; --bad: #c62f2f; --shadow: rgba(0, 0, 0, .14);
+  color-scheme: light;
+}
+/* gelbe Schrift und Linien-Akzente -> Goldbraun */
+html[data-mode="light"] :is(.sec-h h2, .sect > summary h2, .check:hover, .check.plus, .check.part:hover, .log .p, .code, .menu-list .end, .toast button,
+  .mineduty, .ts-foot button, .order .nr, .order li.drag .grip, .ess-day.today .wd, .ess-item .q, .ess-inf.on, .ess-card.add .em) { color: var(--ink); }
+html[data-mode="light"] .ring .fgc { stroke: #d79a00; }
+/* Haken auf gruenem Grund: weiss statt dunkelgruen */
+html[data-mode="light"] :is(.check.on, .ts-step.on .box, .ess-day .ok, .ess-item.on .ess-tick) { color: #fff; }
+/* Grundriss: Waende dunkel, Fenster kraeftig blau */
+html[data-mode="light"] .dw .wl { stroke: #4a4944; }
+html[data-mode="light"] :is(.dw .wf, .dw .wm) { stroke: #2f86d6; }
+html[data-mode="light"] .dlg::backdrop { background: rgba(40, 38, 30, .45); }

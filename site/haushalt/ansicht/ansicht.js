@@ -132,13 +132,13 @@
       (offen.length ? offen.map(function (t) {
         var m = t.who && member(t.who), ort = [t.place, t.rooms_total ? t.rooms_done + '/' + t.rooms_total + ' Räume' : ''].filter(Boolean).join(' · ');
         var wer = t.mode === 'frei' || !m ? '<span class="wer frei">' + (t.mode === 'frei' ? '🙋 wer Zeit hat' : 'niemand') + '</span>' : '<span class="wer">' + av(m) + esc(m.name) + '</span>';
-        return '<div class="aufgabe' + (t.due_in < 0 ? ' ueber' : '') + (t.urgent ? ' dringend' : '') + '"><span class="em">' + esc(t.emoji) + '</span>' +
+        return '<div class="aufgabe' + (t.due_in < 0 ? ' ueber' : '') + (t.urgent ? ' dringend' : '') + '"><span class="em">' + hhSymbol(t.emoji) + '</span>' +
           '<span class="was"><b>' + esc(t.title) + '</b><small>' + faellig(t) + (ort ? ' · ' + esc(ort) : '') + '</small></span>' + wer + '</div>';
       }).join('') : '<div class="leer"><b>Alles erledigt</b>Für heute ist nichts mehr offen.</div>') + '</div></div>' +
       '<div class="block erledigt-box"><div class="sec-h"><h2>Zuletzt erledigt</h2><span>heute</span></div><div class="liste" data-passen>' +
       (D.done_today.length ? D.done_today.map(function (l) {
         var m = member(l.who);
-        return '<div class="erledigt"><span class="em">' + esc(l.emoji) + '</span><s>' + esc(l.title) + '</s><span class="wann">' + hhmm(l.at) + (m ? ' · <b>' + esc(m.name) + '</b>' : '') + '</span></div>';
+        return '<div class="erledigt"><span class="em">' + hhSymbol(l.emoji) + '</span><s>' + esc(l.title) + '</s><span class="wann">' + hhmm(l.at) + (m ? ' · <b>' + esc(m.name) + '</b>' : '') + '</span></div>';
       }).join('') : '<p class="mehr">Heute noch nichts.</p>') + '</div></div>';
   }
 
