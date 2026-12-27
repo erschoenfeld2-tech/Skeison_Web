@@ -525,11 +525,12 @@
       var b = e.target.closest('[data-rb], [data-f], [data-edit]'); if (!b) return;
       var x = get(); if (!x || !x.d) return;
       if (b.hasAttribute('data-f')) { x.st.filter = b.getAttribute('data-f'); paint(box, x.d, x.st); return; }
-      if (b.hasAttribute('data-edit')) { var r = x.d.rueckblicke.filter(function (y) { return y.id === b.getAttribute('data-edit'); })[0]; if (r) formular(JSON.parse(JSON.stringify(r)), { onSaved: reload }); return; }
+      var roh = x.roh || x.d;   // Bearbeiten und Hochladen nie mit der gefilterten Kopie (ausgeblendete Spiele, ohne.js)
+      if (b.hasAttribute('data-edit')) { var r = roh.rueckblicke.filter(function (y) { return y.id === b.getAttribute('data-edit'); })[0]; if (r) formular(JSON.parse(JSON.stringify(r)), { onSaved: reload }); return; }
       var a = b.getAttribute('data-rb');
-      if (a === 'upload') hochladen(x.d, reload);
+      if (a === 'upload') hochladen(roh, reload);
       else if (a === 'hand') formular({}, { onSaved: reload });
-      else if (a === 'freigabe') freigabe(x.d, function () { paint(box, x.d, x.st); });
+      else if (a === 'freigabe') freigabe(roh, function () { var y = get(); if (y && y.d) paint(box, y.d, y.st); });
     });
   }
 
@@ -545,10 +546,11 @@
       p.innerHTML = '<div class="info"><div class="info-head"><h2>Rückblicke</h2><span class="muted small">Wrapped &amp; Jahresrückblicke</span></div><div class="rb" id="rbBox"><div class="sk sk-block"></div></div></div>';
       var team = document.getElementById('p-team'), panels = document.querySelector('.stage .panels');
       panels.insertBefore(p, team && team.parentNode === panels ? team : null);
-      wire(p.querySelector('#rbBox'), function () { var v = G.u.view(), id = v && v.owner && v.owner.id, c = id && cache[id]; return c && c.d ? { d: view(c.d, v), st: st } : null; }, reloadMine);
+      wire(p.querySelector('#rbBox'), function () { var v = G.u.view(), id = v && v.owner && v.owner.id, c = id && cache[id]; if (!c || !c.d) return null; var roh = view(c.d, v); return { d: gefiltert(roh, v), roh: roh, st: st }; }, reloadMine);
       return p;
     }
     // Ansicht fuer das gerade gezeigte Profil ("Ansehen als": wie Freunde/Bekannte es sehen)
+    function gefiltert(d, v) { return d && window.Ohne ? Ohne.rueckblicke(d, v && v.ohne ? v.ohne : d.ohne) : d; }
     function view(d, v) { return v && v.mine && v.badge && v.tier && v.tier !== 'owner' && v.tier !== 'me' ? asSeen(d, v.tier) : d; }
     function reloadMine() { var me = Api.user.id; load(me, true).then(function () { var v = G.u.view(); if (v && v.owner && v.owner.id === me) G.render(v); }); }
     var prevExtra = G.extra;
@@ -563,7 +565,7 @@
         return;
       }
       if (c.status !== 'ok' || !c.d) return;
-      var d = view(c.d, v);
+      var d = gefiltert(view(c.d, v), v);
       if (!d || (!d.mine && !(d.rueckblicke || []).length)) return;   // andere: Reiter nur mit Freigabe und Inhalt
       var s = stats(d.rueckblicke);
       tabs.push({ key: 'rb', title: 'Rückblicke', sub: d.rueckblicke.length ? (s.est ? '≈ ' : '') + nf.format(hours(s.total)) + ' Std. · ' + s.years.length + (s.years.length === 1 ? ' Jahr' : ' Jahre') : 'Wrapped sammeln',

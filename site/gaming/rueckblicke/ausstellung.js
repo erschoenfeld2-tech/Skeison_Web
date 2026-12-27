@@ -17,7 +17,7 @@
   if (id !== me) $('axBack').href = '../?u=' + encodeURIComponent(id) + '#rueckblicke';
   R.load(id, true).then(function (x) {
     if (!x) return fail('Nicht freigegeben', 'Diese Rückblicke sind nicht für dich freigegeben.', ['Zum Gaming-Profil', '../']);
-    d = x;
+    d = window.Ohne ? window.Ohne.rueckblicke(x, x.ohne) : x;
     var o = d.owner || {};
     $('axHead').innerHTML = '<span class="rb-badge" style="--c:' + esc(/^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#ffcb05') + ';width:52px;height:52px;font-size:1.5rem;border-radius:14px" aria-hidden="true">' + esc(o.avatar || '🎮') + '</span>' +
       '<h1>' + (d.mine ? 'Deine Ausstellung' : 'Ausstellung von ' + esc(o.name || '')) + '</h1>';

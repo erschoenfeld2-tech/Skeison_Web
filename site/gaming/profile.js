@@ -335,6 +335,7 @@
       showValue: p.mine || sec.value !== false, statsPick: (pr.layout && pr.layout.stats) || null,
       tabs: tabsOf(p)
     };
+    if (window.Ohne) Ohne.view(v, (pr.layout && pr.layout.ohne) || []);
     Gaming.render(v);
     // Valorant-Katalog: ausgewaehlte Skins/Bundles und Lieblingsagent (eine Woche im Browser zwischengespeichert)
     if ((p.val_items || []).length || pr.val_agent) window.ValCat.load().then(function (cat) {
@@ -487,7 +488,20 @@
   window.SkKontoArea = { title: 'Gaming', rows: [
     { ic: '🎮', t: 'Gaming-Profil bearbeiten', sub: 'Konten, Reiter, Skins, Kreise, Sichtbarkeit', run: function () { if (Api.user) edit(); } },
     { ic: '↗', t: 'Gaming-Profil teilen', sub: 'Link und QR-Code', run: function () { if (Api.user) Editor.share(); } }] };
-  window.GProfile = { edit: edit, reload: function () { return open(current || me); } };
+  // Ausgeblendete Spiele (ohne.js) speichern: gp_profiles.layout.ohne; nacheinander, damit die letzte Wahl gewinnt
+  var ohneKette = Promise.resolve();
+  function saveOhne(liste) {
+    var p = shown;
+    if (!p || !p.mine || p.preview) return Promise.reject(new Error('no_access'));
+    var vorher = (p.profile && p.profile.layout) || {}, lay = Object.assign({}, vorher, { ohne: liste });
+    if (new Blob([JSON.stringify(lay)]).size > 3600) return Promise.reject(new Error('zu_viele'));   // Grenze der Spalte: 4000
+    var setze = function (l) { p.profile = Object.assign({}, p.profile, { layout: l }); if (shown === p) draw(p); };
+    setze(lay);
+    var job = ohneKette.then(function () { return Api.upsert('gp_profiles', [{ id: me, layout: lay, updated_at: new Date().toISOString() }]); });
+    ohneKette = job.catch(function () {});
+    return job.catch(function (e) { if (p.profile.layout === lay) setze(vorher); throw e; });
+  }
+  window.GProfile = { edit: edit, saveOhne: saveOhne, reload: function () { return open(current || me); } };
 
   if (Api.user) app(); else gate();
 })();

@@ -705,9 +705,10 @@
     if (s.private) box.appendChild(el('p', 'muted val-note', 'Die Spieldetails sind auf Steam nicht öffentlich, deshalb fehlen Spielzeiten.'));
     var w = s.value;
     if (w && w.eur > 0) {
-      var rows = (w.top || []).map(function (g) { return [g.name, eur(g.eur)]; });
+      var rows = (w.top || []).slice(0, 8).map(function (g) { return [g.name, eur(g.eur)]; });
       if (w.priced > rows.length) rows.push(['… und ' + (w.priced - rows.length) + ' weitere Spiele', '']);
       if (w.eurNow && w.eurNow !== w.eur) rows.push(['Zu den Preisen von heute (Angebote)', eur(w.eurNow)]);
+      if (w.ungenau) rows.push(['Ausgeblendete Spiele zählen ab dem nächsten Abgleich ganz heraus', '']);
       if (w.perHour != null) rows.push(['Pro gespielter Stunde', String(w.perHour.toFixed(2)).replace('.', ',') + ' €']);
       box.appendChild(valueBox(w.eur, w.priced + ' von ' + w.count + ' Spielen mit Preis', rows,
         'Summe der regulären Shop-Preise von heute (deutscher Steam-Shop). Kostenlose und nicht mehr verkaufte Spiele zählen nicht mit, DLCs und Gegenstände auch nicht. Bezahlt wurde im Angebot oft weniger; das ist kein Verkaufswert.'));
@@ -1014,6 +1015,8 @@
   // Konten-Arten ohne Zweitkonto-Endung, jede nur einmal
   function baseKinds(kinds) { var out = []; (kinds || []).forEach(function (k) { var b = String(k).replace(/-[2-5]$/, ''); if (out.indexOf(b) < 0) out.push(b); }); return out; }
   function teamGames(p) {
+    // ausgeblendete Spiele (ohne.js): p.ohne liefert gp_games, fuer mich auch ohne das aus dem eigenen Profil
+    if (window.Ohne) p = Ohne.person(p, p.me && view && view.mine ? view.ohne : p.ohne);
     var map = {};
     (p.library || []).forEach(function (g) { if (g && g.appid && g.name) map['s' + g.appid] = { key: 's' + g.appid, appid: g.appid, name: g.name, hours: g.hours || 0 }; });
     (p.favs || []).forEach(function (g) { var k = 's' + g.appid; map[k] = Object.assign(map[k] || { key: k, appid: g.appid, name: g.name, hours: null }, { fav: true }); });
