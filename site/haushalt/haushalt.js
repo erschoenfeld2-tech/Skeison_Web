@@ -282,7 +282,7 @@
     var log = (t.today_log || []).map(function (l) { var m = member(l.user); return (m ? first(m.name) + ' ' : '') + hm(l.at); }).join(' · ');
     var pts = '+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte');
     return '<div class="drow' + (dutyMine(t) ? ' hot' : '') + '" data-t="' + t.id + '"><div class="t-main" data-open="' + t.id + '">' +
-      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta"><span>' + esc(dutyText(t)) + '</span><span>' + pts + '</span></div>' +
       '<div class="t-meta log">' + esc(log || dauerInfo(t)) + '</div></div>' + dauerCount(t) + dauerBtn(t, 'plus') + '</div>';
   }
@@ -292,7 +292,7 @@
     var btn = m && m.run ? '<span class="check plus run">⏱</span>' : m ? '<button class="check" type="button" data-mstart="' + m.id + '" aria-label="' + esc(m.name) + ' starten">▶</button>'
       : '<button class="check" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + ' erledigt">✓</button>';
     return '<div class="task duty" data-t="' + t.id + '">' + btn + '<div class="t-main" data-open="' + t.id + '">' +
-      '<div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta"><span class="mineduty">Deine Pflicht ' + dutySpan(t) + '</span><span>+' + t.level + ' ' + (t.level === 1 ? 'Punkt' : 'Punkte') + '</span></div></div>' +
       '<div class="t-side"><button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
   }
@@ -300,7 +300,7 @@
   function dauerTile(t) {
     var by = member(t.today_by), sub = t.duty && t.duty_open ? dutyText(t).split(' · ')[0] : t.today_n ? (by ? first(by.name) + ' · ' : '') + hm(t.today_last) : 'noch nicht';
     return '<div class="tile" data-t="' + t.id + '"><button class="tile-main" type="button" data-open="' + t.id + '">' +
-      '<span class="tile-top"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span>' + dauerCount(t) + '</span>' +
+      '<span class="tile-top"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span>' + dauerCount(t) + '</span>' +
       '<b>' + esc(t.title) + '</b><small>' + esc(sub) + '</small></button>' + dauerBtn(t, 'tile-go') + '</div>';
   }
   function dauerSort(a, b) { return (a.today_n || 0) - (b.today_n || 0) || a.title.localeCompare(b.title, 'de'); }
@@ -342,13 +342,13 @@
     }
     return '<div class="task' + (t.urgent ? ' urgent' : '') + '" data-t="' + t.id + '">' +
       '<button class="check' + (t.split && t.rooms && t.rooms.length ? ' part' : '') + '" type="button" data-done="' + t.id + '" aria-label="' + esc(t.title) + (t.split && t.rooms && t.rooms.length ? ' Raum für Raum abhaken' : ' erledigt') + '">' + (t.split && t.rooms && t.rooms.length ? '▦' : '✓') + '</button>' +
-      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+      '<div class="t-main" data-open="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
       '<div class="t-meta">' + meta.join('') + (t.urgent ? '<span class="tag bad">dringend</span>' : '') + '</div></div>' +
       '<div class="t-side">' + lvl(t) + '<button class="icon-btn more" type="button" data-open="' + t.id + '" aria-label="Mehr zu ' + esc(t.title) + '">⋯</button></div></div>';
   }
   function doneRow(l) {
     return '<div class="task done"><button class="check on" type="button" data-undo="' + l.id + '" aria-label="' + esc(l.title) + ' wieder offen">✓</button>' +
-      '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + esc(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
+      '<div class="t-main"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(l.emoji || '✅') + '</span><span>' + esc(l.title || 'Aufgabe') + '</span></div>' +
       '<div class="t-meta"><span>+' + l.points + (l.points === 1 ? ' Punkt · ' : ' Punkte · ') + new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span></div></div><span></span></div>';
   }
 
@@ -560,7 +560,7 @@
     return '<section class="area"><div class="sec-h"><h2>Wartet auf die Maschine</h2><span>' + w.length + '</span></div><div class="tasks">' + w.map(function (t) {
       var m = machineOf(t);
       return '<div class="task waiting" data-t="' + t.id + '"><span class="check wait" aria-hidden="true">⏸</span>' +
-        '<div class="t-main" data-wedit="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + esc(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
+        '<div class="t-main" data-wedit="' + t.id + '"><div class="t-title"><span class="em" aria-hidden="true">' + hhSymbol(t.emoji) + '</span><span>' + esc(t.title) + '</span></div>' +
         '<div class="t-meta"><span>fällig, sobald ' + esc(m ? m.name : 'die Maschine') + ' läuft</span>' + who(t) + '</div></div>' +
         '<div class="t-side"><button class="icon-btn more" type="button" data-wedit="' + t.id + '" aria-label="' + esc(t.title) + ' bearbeiten">⋯</button></div></div>';
     }).join('') + '</div></section>';
@@ -712,7 +712,7 @@
       body: (mach ? '<div class="row mach-link"><span class="av lg">' + esc(mach.emoji) + '</span><div class="grow"><b>Gehört zur Maschine „' + esc(mach.name) + '“</b><small>' +
           (unload ? 'Wird fällig, sobald die Maschine gestartet wurde, am Tag, an dem sie fertig ist. Abhaken beendet den Timer.' : 'Wird automatisch abgehakt, wenn jemand die Maschine startet.') + '</small></div></div>' : '') +
         '<div class="field"><label for="fT">Was ist zu tun?</label><input class="inp" id="fT" maxlength="60" value="' + esc(t.title) + '" placeholder="z. B. Bad putzen" autofocus></div>' +
-        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" class="' + (e === t.emoji ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><span class="lb">Symbol</span><div class="emojis" data-emoji>' + TASK_EMOJI.map(function (e) { return '<button type="button" data-e="' + e + '" class="' + (e === t.emoji ? 'on' : '') + '">' + hhSymbol(e) + '</button>'; }).join('') + '</div></div>' +
         '<div class="field"><label for="fA">Bereich</label><input class="inp" id="fA" maxlength="30" list="areas" value="' + esc(t.area) + '" placeholder="z. B. Küche"><datalist id="areas">' +
           areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></div>' +
         (fl.length ? '<div class="field"><label for="fP">Ort im Etagenplan</label><select class="inp" id="fP"><option value="">Kein bestimmter Ort</option>' +
@@ -869,7 +869,7 @@
         if (mode === 'fest' && !who) throw userErr('Bitte auswählen, wer die Aufgabe macht.');
         var n = Math.max(1, Math.min(365, parseInt($('fN').value, 10) || 1));
         var dueV = $('fD').value || S.today;
-        var p = { title: title, emoji: (b.querySelector('[data-emoji] .on') || {}).textContent || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
+        var p = { title: title, emoji: ((b.querySelector('[data-emoji] .on') || {}).dataset || {}).e || '🧹', area: $('fA').value.trim(), note: $('fNote').value.trim(),
           effort: +segVal(b, 'effort'), freq_unit: unit, freq_n: unit === 'einmal' || unit === 'dauer' ? 1 : n, weekdays: unit === 'woche' ? wd : 0, mode: mode,
           group_id: mode === 'fest' ? null : (grp && grp.dataset.id) || null, assignee: mode === 'frei' ? null : who ? who.dataset.id : null, due: dueV };
         if (unit === 'dauer' && !unload) { p.mode = 'frei'; p.assignee = null; if (isNew || !isDauer(t)) p.due = S.today; }
@@ -921,7 +921,7 @@
   function templates() {
     var have = S.tasks.map(function (t) { return t.title; });
     openDlg({ eyebrow: 'Schneller Start', title: 'Vorlagen', body: '<p class="hint" style="margin-top:0">Antippen, anpassen, anlegen. Rhythmus und Intensität sind Vorschläge.</p><div class="tpl">' +
-      TEMPLATES.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (have.indexOf(x[0]) >= 0 ? ' disabled style="opacity:.45"' : '') + '><span style="font-size:1.3rem">' + x[1] + '</span><span>' + esc(x[0]) +
+      TEMPLATES.map(function (x, i) { return '<button type="button" data-i="' + i + '"' + (have.indexOf(x[0]) >= 0 ? ' disabled style="opacity:.45"' : '') + '><span style="font-size:1.3rem">' + hhSymbol(x[1]) + '</span><span>' + esc(x[0]) +
         '<small>' + esc(rhythm({ freq_unit: x[3], freq_n: x[4], weekdays: 0 })) + ' · ' + EFF[x[5]] + '</small></span></button>'; }).join('') + '</div>',
       foot: '<button class="btn ghost" type="button" data-own>Eigene Aufgabe</button>',
       init: function (b) {
@@ -1449,11 +1449,11 @@
       body: (ms.length ? '<div class="machs" style="margin-bottom:16px">' + ms.map(machineCard).join('') + '</div>' : '') +
         '<div class="sec-h"><h2>Aufgaben hier</h2><span>' + own.length + '</span></div><div class="rows">' +
         (own.length ? own.map(function (t) {
-          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + esc(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
+          return '<div class="row click" data-topen="' + t.id + '"><span class="av lg">' + hhSymbol(t.emoji) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' + esc(dueText(t.due_in)) + ' · ' + esc(rhythm(t)) + '</small></div><span class="muted">›</span></div>';
         }).join('') : '<p class="hint" style="margin:0">Noch keine Aufgabe nur für diesen Raum.</p>') + '</div>' +
         (wide.length ? '<div class="sec-h" style="margin-top:18px"><h2>Gehört zu</h2></div><div class="rows">' + wide.map(function (t) {
           var ok = (t.rooms_done || []).some(function (x) { return x.room === r.id; });
-          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : esc(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
+          return '<div class="row click" data-ttick="' + t.id + '"><span class="av lg">' + (ok ? '✅' : hhSymbol(t.emoji)) + '</span><div class="grow"><b>' + esc(t.title) + '</b><small>' +
             (ok ? 'Hier schon erledigt' : esc(dueText(t.due_in))) + ' · ' + t.rooms_done.length + '/' + t.rooms.length + ' Räume</small></div><span class="muted">›</span></div>';
         }).join('') + '</div>' : ''),
       foot: '<button class="btn ghost" type="button" data-close>Schließen</button><button class="btn" type="button" data-here>+ Aufgabe für den Raum</button>',
