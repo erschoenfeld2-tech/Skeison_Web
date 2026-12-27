@@ -93,6 +93,16 @@
 .ess-idealist button span:last-child { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .ess-idealist .em { font-size: 2.1rem; line-height: 1.1; }
 
+/* Suche ueber den Gerichten */
+.ess-such { position: relative; margin-bottom: 12px; }
+.ess-such .inp { padding-right: 52px; border-radius: 14px; }
+.ess-such button { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; cursor: pointer; font-size: 1.3rem; color: var(--muted); background: transparent; border: 0; border-radius: 10px; }
+.ess-such button:hover { color: var(--text); background: var(--panel2); }
+.ess-such button[hidden] { display: none; }
+.ess-nix { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 18px 14px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; }
+.ess-nix p { flex-basis: 100%; margin: 0 0 4px; color: var(--muted); overflow-wrap: anywhere; }
+.ess-nix b { color: var(--text); }
+
 /* Fenster */
 .ess-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px; }
 .ess-pick button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; cursor: pointer; text-align: left; font-weight: 600; font-size: .88rem; color: var(--text);
