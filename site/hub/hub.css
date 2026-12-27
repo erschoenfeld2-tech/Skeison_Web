@@ -202,6 +202,9 @@ html[data-mode="light"] .pf-sec h3 { color: #7a5c00; }
   .spiel { display: flex; align-items: center; } .spiel img { width: 104px; flex: none; }
   .jahre { gap: 4px; } .jahre b { font-size: .68rem; }
 }
+/* Kapsel-Design Pixel: skons.css verkleinert jede h2 (auch den grossen Namen) und faerbt die Schrift in der Karte dunkel */
+html[data-sks-wl="pixel"] body .hub .prow h2.gross { font-size: clamp(1.8rem, 4.2vw, 3.2rem) !important; line-height: 1.25 !important; }
+html[data-sks-wl="pixel"] body .hub .werk .mod, html[data-sks-wl="pixel"] body .hub .werk .m-stage { background: var(--panel2); }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tour-hl { transition: none; } .hub-dlg[open] { animation: none; }
   .gleiten .prow .pc, .gleiten .prow .side { opacity: 1; transform: none; transition: none; } }
