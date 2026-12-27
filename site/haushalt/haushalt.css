@@ -596,3 +596,13 @@ main.wrap:has(.fab) { padding-bottom: 96px; }
 @media (max-width: 420px) {
   .t-title span:last-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 }
+
+/* Eigene Aufgaben-Symbole (symbole.js): gelbe Plakette, dunkle Linie */
+.hs { width: var(--hs, 34px); height: var(--hs, 34px); flex: none; display: block; box-sizing: border-box; padding: 3px; border-radius: 30%; background: #ffcb05; fill: none; overflow: visible; }
+.hs .a { fill: #fff3bd; stroke: none; }
+.hs .l { fill: none; stroke: #141410; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.t-title .em:has(> .hs), .tile-top .em:has(> .hs) { display: block; font-size: 0; }
+.tile-top .hs { --hs: 40px; }
+.emojis button:has(> .hs) { display: grid; place-items: center; }
+.emojis .hs { --hs: 32px; }
+.av:has(> .hs) { background: none; border-color: transparent; }

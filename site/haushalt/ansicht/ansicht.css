@@ -185,3 +185,9 @@ body.ist-nacht .nacht { opacity: .8; }
   .fuss { flex-direction: column; gap: .2rem; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Eigene Aufgaben-Symbole (../symbole.js) */
+.hs { display: block; box-sizing: border-box; width: 2.4rem; height: 2.4rem; padding: .2rem; border-radius: 30%; background: #ffcb05; fill: none; overflow: visible; }
+.hs .a { fill: #fff3bd; stroke: none; }
+.hs .l { fill: none; stroke: #141410; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.erledigt .hs { width: 1.6rem; height: 1.6rem; margin: 0 auto; }
