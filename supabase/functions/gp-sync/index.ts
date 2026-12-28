@@ -255,10 +255,16 @@ async function achievements(key: string) {
   if (!STEAM_KEY) throw new Fail('not_configured');
   if (!/^7656\d{13}$/.test(id || '') || !/^\d{1,9}$/.test(appid || '')) throw new Fail('bad_handle');
   const base = 'https://api.steampowered.com/ISteamUserStats/';
-  const [mine, schema] = await Promise.all([
+  // Seltenheit: Anteil aller Spieler mit dieser Errungenschaft (ohne Schluessel); Fehler: ohne Prozent weiter
+  const [mine, schema, global] = await Promise.all([
     getJson(`${base}GetPlayerAchievements/v1/?key=${STEAM_KEY}&steamid=${id}&appid=${appid}&l=german`),
     getJson(`${base}GetSchemaForGame/v2/?key=${STEAM_KEY}&appid=${appid}&l=german`).catch(() => null),
+    getJson(`${base}GetGlobalAchievementPercentagesForApp/v2/?gameid=${appid}`).catch(() => null),
   ]);
+  // deno-lint-ignore no-explicit-any
+  const rar: Record<string, number> = {};
+  // deno-lint-ignore no-explicit-any
+  ((global?.achievementpercentages?.achievements || []) as any[]).forEach((a) => { const v = Number(a.percent); if (isFinite(v)) rar[a.name] = Math.round(v * 10) / 10; });
   // deno-lint-ignore no-explicit-any
   const got: any[] = mine?.playerstats?.achievements || [];
   if (!mine?.playerstats?.success && !got.length) throw new Fail('not_found');
@@ -269,10 +275,10 @@ async function achievements(key: string) {
   const list = got.map((a) => {
     const i = info[a.apiname] || {};
     return { n: String(i.displayName || a.name || a.apiname).slice(0, 80), d: String(i.description || a.description || '').slice(0, 140),
-      i: (a.achieved ? i.icon : i.icongray) || '', done: !!a.achieved, at: a.achieved && a.unlocktime ? new Date(a.unlocktime * 1000).toISOString().slice(0, 10) : '' };
+      i: (a.achieved ? i.icon : i.icongray) || '', p: rar[a.apiname] ?? null, done: !!a.achieved, at: a.achieved && a.unlocktime ? new Date(a.unlocktime * 1000).toISOString().slice(0, 10) : '' };
   });
   list.sort((a, b) => Number(b.done) - Number(a.done) || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return { appid: Number(appid), game: mine?.playerstats?.gameName || '', total: list.length, done: list.filter((a) => a.done).length, list: list.slice(0, 200) };
+  return { appid: Number(appid), game: mine?.playerstats?.gameName || '', total: list.length, done: list.filter((a) => a.done).length, list: list.slice(0, 200).concat(list.slice(200).filter((a) => a.done && a.p != null).sort((a, b) => a.p! - b.p!).slice(0, 3)) };
 }
 
 // ---------------------------------------------------------------- Minecraft (Mojang) und Server (mcsrvstat.us)
@@ -477,10 +483,12 @@ Deno.serve(async (req: Request) => {
       // Konten, Server und eigene Reiter mit Service-Role (echte Namen; gp_view kuerzt sie fuer oeffentliche Profile)
       // deno-lint-ignore no-explicit-any
       const sel = (q: string): Promise<any[]> => rest(q).then((r) => r.json()).then((x) => (Array.isArray(x) ? x : [])).catch(() => []);
-      const [accs, profs, customs] = await Promise.all([
+      const [accs, profs, customs, favs] = await Promise.all([
         sel(`gp_accounts?owner=eq.${owner}&select=kind,handle,extra&order=sort,created_at`),
         sel(`gp_profiles?id=eq.${owner}&select=mc_server`),
         sel(`gp_custom_games?owner=eq.${owner}&appid=not.is.null&select=appid&order=sort&limit=8`),
+        // Lieblingsspiele: ihre Errungenschaften zeigt der Hub
+        sel(`gp_steam_favs?owner=eq.${owner}&select=appid&order=sort,appid&limit=3`),
       ]);
       // deno-lint-ignore no-explicit-any
       const jobs: { kind: string; handle: string; extra: any }[] = accs
@@ -495,7 +503,7 @@ Deno.serve(async (req: Request) => {
       rows.forEach((c) => { cache[c.kind] = c; });
       // Errungenschaften: Steam-ID aus dem Cache des ersten Steam-Kontos
       const sid = String(cache.steam?.data?.steamId || '');
-      if (STEAM_KEY && /^7656\d{13}$/.test(sid)) customs.forEach((c) => { if (c.appid) jobs.push({ kind: 'ach:' + c.appid, handle: sid + '|' + c.appid, extra: {} }); });
+      if (STEAM_KEY && /^7656\d{13}$/.test(sid)) [...new Set([...customs, ...favs].map((c) => Number(c.appid)).filter(Boolean))].forEach((id) => jobs.push({ kind: 'ach:' + id, handle: sid + '|' + id, extra: {} }));
       const ts = (v: unknown) => (v ? Date.parse(String(v)) : 0);
       // Spiel (HoYoverse) gehoert zum Schluessel; ohne game bleibt er wie bisher
       const keyOf = (j: { handle: string; extra: { region?: string; game?: string } }) => j.handle.trim() + '|' + String(j.extra?.region || '') + (j.extra?.game ? '|' + j.extra.game : '');

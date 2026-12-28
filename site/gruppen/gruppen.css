@@ -18,8 +18,8 @@ body[data-theme] .grp-bar button { color: var(--text); }
 .grp-login { display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: #161615; border: 1px solid var(--line); border-top: 2px solid var(--accent); }
 .grp-login h2 { margin: 0; }
 .grp-login p { margin: 0; }
-.grp-login label { display: grid; gap: 4px; font-weight: 700; font-size: .9rem; }
-.grp-login input { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1e1e1c; color: var(--text); font: inherit; color-scheme: dark; }
+.grp-login label { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; font-weight: 700; font-size: .9rem; }
+.grp-login input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1e1e1c; color: var(--text); font: inherit; color-scheme: dark; }
 .grp-login input:focus { outline: none; border-color: var(--accent); }
 .grp-msg { min-height: 1.2em; color: #ff6b6b; font-weight: 700; }
 .grp .small { font-size: .85rem; }

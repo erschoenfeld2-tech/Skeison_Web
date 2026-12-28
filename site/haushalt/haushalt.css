@@ -454,8 +454,11 @@ textarea.inp { min-height: 74px; resize: vertical; }
   .tabs .badge { position: absolute; margin: -2px 0 0 26px; }
   .tabs button { position: relative; }
   .top-in .me-btn, .top-in .skk-slot { margin-left: auto; }
+}
 
 @media (min-width: 701px) and (max-width: 1000px) { .tabs .badge { margin-left: 34px; } }
+header.top .skk-ea-long { display: none; }
+header.top .skk-ea-short { display: inline; }
 @media (max-width: 700px) {
   .top-in { min-height: 58px; gap: 8px; }
   .brand span, .brand small { display: none; }
@@ -601,7 +604,7 @@ main.wrap:has(.fab) { padding-bottom: 96px; }
 .hs { width: var(--hs, 34px); height: var(--hs, 34px); flex: none; display: block; box-sizing: border-box; padding: 3px; border-radius: 30%; background: #ffcb05; fill: none; overflow: visible; }
 .hs .a { fill: #fff3bd; stroke: none; }
 .hs .l { fill: none; stroke: #141410; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.t-title .em:has(> .hs), .tile-top .em:has(> .hs) { display: block; font-size: 0; }
+.t-title .em:has(> .hs), .tile-top .em:has(> .hs) { display: block; font-size: 0; font-size-adjust: none; }
 .tile-top .hs { --hs: 40px; }
 .emojis button:has(> .hs) { display: grid; place-items: center; }
 .emojis .hs { --hs: 32px; }

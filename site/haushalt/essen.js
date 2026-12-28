@@ -90,7 +90,7 @@
       ['Grillen', '🔥', ['Grillwürste|8', 'Grillfleisch|600 g', 'Baguette|2', 'Salat|1', 'Grillsoße|', 'Grillkohle|']]]]];
   var IDEAS = [];
   IDEA_GROUPS.forEach(function (g, gi) { g[1].forEach(function (x) { IDEAS.push([x[0], x[1], x[2], gi]); }); });
-  var ideaGroup = 0, ideasOpen = false;
+  var ideaGroup = 0, ideasOpen = false, such = '', suchHid = null;
 
   // ---------------------------------------------------------------- Datum (Tage als 'YYYY-MM-DD', gerechnet zur Mittagszeit in UTC)
   function dt(s) { return new Date(s + 'T12:00:00Z'); }
@@ -156,6 +156,47 @@
       .sort(function (a, b) { return a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : a.name.localeCompare(b.name, 'de'); });
   }
 
+  // ---------------------------------------------------------------- Suche (Name, Zutaten, Kueche/Art, Notiz)
+  // Gross/klein egal; "kaese", "kase" und "K\u00e4se" finden dasselbe, ebenso "Croutons" die Cro\u00fbtons
+  function plain(x) { return String(x || '').toLowerCase().replace(/\u00df/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function umschrift(x) { return plain(String(x || '').toLowerCase().replace(/\u00e4/g, 'ae').replace(/\u00f6/g, 'oe').replace(/\u00fc/g, 'ue')); }
+  function words() { return such.trim().split(/\s+/).filter(Boolean); }
+  function hit(texts) {
+    var t = texts.join(' | '), a = plain(t), b = umschrift(t);
+    return words().every(function (w) { return a.indexOf(plain(w)) >= 0 || b.indexOf(umschrift(w)) >= 0; });
+  }
+  function ideaTexts(x) { return [x[0], IDEA_GROUPS[x[3]][0]].concat(x[2].map(function (i) { return i.split('|')[0]; })); }
+  function mealHit(m) {
+    var idea = IDEAS.filter(function (x) { return keyOf(x[0]) === keyOf(m.name); })[0];
+    return hit([m.name, m.note, idea ? IDEA_GROUPS[idea[3]][0] : ''].concat(m.ingredients.map(function (i) { return i.n; })));
+  }
+  function freshIdeas() {
+    var have = E.meals.map(function (m) { return keyOf(m.name); });
+    return IDEAS.map(function (x, i) { return [x, i]; }).filter(function (p) { return have.indexOf(keyOf(p[0][0])) < 0; });
+  }
+  function ideaBtn(p) { return '<button type="button" data-e="idea" data-i="' + p[1] + '"><span class="em" aria-hidden="true">' + p[0][1] + '</span><span>' + esc(p[0][0]) + '</span></button>'; }
+  function mealCount() { return words().length ? E.meals.filter(mealHit).length + ' von ' + E.meals.length : String(E.meals.length); }
+  // Alles unter dem Suchfeld; wird beim Tippen allein neu gezeichnet, damit das Feld den Fokus behaelt
+  function dishesHtml() {
+    var add = '<button class="ess-card add" type="button" data-e="new"><span class="em">\uff0b</span><b>Neues Gericht</b><small>Name, Symbol, grobe Zutaten</small></button>';
+    if (!words().length) return '<div class="ess-cards">' + E.meals.map(mealCard).join('') + add + '</div>' + ideasHtml();
+    var own = E.meals.filter(mealHit), ideas = freshIdeas().filter(function (p) { return hit(ideaTexts(p[0])); });
+    if (!own.length && !ideas.length) return '<div class="ess-nix"><p><b>Nichts gefunden f\u00fcr \u201e' + esc(such.trim()) + '\u201c.</b><br>Vielleicht anders geschrieben? Oder leg es als eigenes Gericht an.</p>' +
+      '<button class="btn ghost small" type="button" data-e="suchweg">Suche l\u00f6schen</button><button class="btn small" type="button" data-e="new">Neues Gericht</button></div>';
+    return (own.length ? '<div class="ess-cards">' + own.map(mealCard).join('') + '</div>' : '<p class="ess-none">Noch nicht bei euren Gerichten.</p>') +
+      (ideas.length ? '<div class="ess-ideas"><p class="muted small">Passende Ideen (' + ideas.length + '): antippen \u00fcbernimmt das Gericht mit Zutaten.</p><div class="ess-idealist">' + ideas.map(ideaBtn).join('') + '</div></div>' : '');
+  }
+  function searchPaint() {
+    var box = mainEl.querySelector('[data-treffer]'); if (!box) return;
+    box.innerHTML = dishesHtml();
+    mainEl.querySelector('[data-zahl]').textContent = mealCount();
+    mainEl.querySelector('.ess-such button').hidden = !such;
+  }
+  function searchClear() {
+    such = ''; var i = mainEl.querySelector('#essSuche'); if (!i) return;
+    i.value = ''; searchPaint(); i.focus({ preventScroll: true });
+  }
+
   // ---------------------------------------------------------------- Ansicht
   function render(main) {
     mainEl = main;
@@ -177,6 +218,8 @@
     var days = []; for (var i = 0; i < 7; i++) days.push(add(mon, i));
     var open = days.filter(function (s) { return s >= t; }), planned = open.filter(function (s) { var d = dayEntry(s); return d && (d.meal_id || d.label); }).length;
     var r = shopRange();
+    if (suchHid !== eHid) { such = ''; suchHid = eHid; }
+    var si = mainEl.querySelector('#essSuche'), caret = si && si === document.activeElement ? [si.selectionStart, si.selectionEnd] : null;
 
     mainEl.innerHTML = '<div class="view ess">' +
       // Kopf: heute und morgen
@@ -206,10 +249,12 @@
               return item({ key: x.key, name: x.name, q: nd ? nd.q : x.qty, days: nd ? nd.days : [], meals: nd ? nd.meals : [], always: x.always, until: x.have_until }, true);
             }).join('') + '</ul>' : '<p class="ess-none">Abgehakt Gekauftes landet hier. Salz, Öl und Co. einmal auf ♾ „immer da“ stellen.</p>') + '</div>' +
         '</div></section>' +
-      // Gerichte
-      '<section><div class="sec-h"><h2>Gerichte</h2><span>' + E.meals.length + '</span></div><div class="ess-cards">' +
-        E.meals.map(mealCard).join('') + '<button class="ess-card add" type="button" data-e="new"><span class="em">＋</span><b>Neues Gericht</b><small>Name, Symbol, grobe Zutaten</small></button></div>' +
-        ideasHtml() + '</section></div>';
+      // Gerichte mit Suche
+      '<section><div class="sec-h"><h2>Gerichte</h2><span data-zahl>' + mealCount() + '</span></div>' +
+        '<div class="ess-such"><input class="inp" id="essSuche" type="text" inputmode="search" enterkeyhint="search" maxlength="50" autocomplete="off" spellcheck="false" placeholder="Gericht oder Zutat suchen" aria-label="Gerichte durchsuchen" value="' + esc(such) + '">' +
+          '<button type="button" data-e="suchweg" aria-label="Suche l\u00f6schen"' + (such ? '' : ' hidden') + '>\u00d7</button></div>' +
+        '<div data-treffer>' + dishesHtml() + '</div></section></div>';
+    if (caret) { si = mainEl.querySelector('#essSuche'); si.focus({ preventScroll: true }); si.setSelectionRange(caret[0], caret[1]); }
   }
 
   function dayCard(s, t) {
@@ -235,8 +280,7 @@
   }
   // Vorschlaege: unter 6 Gerichten offen, danach hinter einem Knopf. Immer nur eine Gruppe, damit die Seite kurz bleibt.
   function ideasHtml() {
-    var have = E.meals.map(function (m) { return keyOf(m.name); });
-    var fresh = IDEAS.map(function (x, i) { return [x, i]; }).filter(function (p) { return have.indexOf(keyOf(p[0][0])) < 0; });
+    var fresh = freshIdeas();
     if (!fresh.length) return '';
     var open = ideasOpen || E.meals.length < 6;
     if (!open) return '<div class="ess-ideas"><button class="btn ghost small" type="button" data-e="ideas" aria-expanded="false">Ideen für neue Gerichte (' + fresh.length + ')</button></div>';
@@ -245,8 +289,7 @@
     return '<div class="ess-ideas"><p class="muted small">Ideen: antippen übernimmt das Gericht mit Zutaten (danach frei änderbar).</p>' +
       '<div class="ess-groups" role="group" aria-label="Art oder Küche">' + groups.map(function (i) {
         return '<button class="chip' + (i === ideaGroup ? ' on' : '') + '" type="button" data-e="group" data-i="' + i + '" aria-pressed="' + (i === ideaGroup) + '">' + esc(IDEA_GROUPS[i][0]) + '</button>'; }).join('') + '</div>' +
-      '<div class="ess-idealist">' + fresh.filter(function (p) { return p[0][3] === ideaGroup; }).map(function (p) {
-        return '<button type="button" data-e="idea" data-i="' + p[1] + '"><span class="em" aria-hidden="true">' + p[0][1] + '</span><span>' + esc(p[0][0]) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="ess-idealist">' + fresh.filter(function (p) { return p[0][3] === ideaGroup; }).map(ideaBtn).join('') + '</div>' +
       (E.meals.length < 6 ? '' : '<p style="margin:8px 0 0"><button class="btn ghost small" type="button" data-e="ideas" aria-expanded="true">Ideen schließen</button></p>') + '</div>';
   }
 
@@ -429,6 +472,7 @@
     if (a === 'wk') { week = Math.max(-2, Math.min(5, week + +b.dataset.n)); return paint(); }
     if (a === 'shuffle') return shuffle().catch(function () {});
     if (a === 'day') return spinning ? null : dayDialog(b.dataset.day);
+    if (a === 'suchweg') return searchClear();
     if (a === 'new') return mealDialog(null);
     if (a === 'meal') return mealDialog(meal(b.dataset.id));
     if (a === 'ideas') { ideasOpen = b.getAttribute('aria-expanded') !== 'true'; return paint(); }
@@ -448,6 +492,15 @@
       return H.confirmDlg('Woche leeren?', ds7.length + (ds7.length === 1 ? ' Tag wird' : ' Tage werden') + ' frei. Festgehaltene 📌 Tage bleiben.', 'Leeren', function () {
         return save(function () { return Api.rpc('hh_meal_days_set', { p_household: hid(), p_days: ds7.map(function (s) { return { day: s, meal: null, label: '', locked: false }; }) }); }, 'Woche geleert'); });
     }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id !== 'essSuche' || !E || !mainEl) return;
+    such = e.target.value; searchPaint();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.id !== 'essSuche') return;
+    if (e.key === 'Escape' && such) { e.preventDefault(); searchClear(); }
+    else if (e.key === 'Enter') e.target.blur(); // Handy: Tastatur schliessen, Treffer ansehen
   });
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('[data-e-add]'); if (!f || !E) return;

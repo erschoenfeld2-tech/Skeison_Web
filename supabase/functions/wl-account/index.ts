@@ -1,6 +1,6 @@
 // Passwoerter der Wunschliste: eigenes Passwort aendern (hebt den Zwang zum Aendern auf),
 // fuer Admins ausserdem Einmal-/Standardpasswort vergeben und Konten loeschen
-// (samt Dateien in <konto-id>/ der Buckets sc-photos, avatars und rb-bilder und dem geschriebenen Feedback).
+// (samt Dateien in <konto-id>/ der Buckets sc-photos, avatars, rb-bilder, hub-modelle und hub-vorschau und dem geschriebenen Feedback).
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -25,10 +25,10 @@ async function isAdminId(id: string) {
   const rows = await admin(`/rest/v1/wl_admins?user_id=eq.${id}&select=user_id`).then((r) => r.json()).catch(() => []);
   return Array.isArray(rows) && rows.length > 0;
 }
-// Dateien eines Kontos (Kartenfotos, Profilbild, Rueckblick-Bilder) beim Loeschen mitnehmen.
+// Dateien eines Kontos (Kartenfotos, Profilbild, Rueckblick-Bilder, 3D-Modelle) beim Loeschen mitnehmen.
 // Die Tabellen loeschen sich per on delete cascade, Storage-Objekte nicht. In Portionen, bis der Ordner leer ist;
 // Unterordner (Eintraege ohne id) zuerst.
-const BUCKETS = ['sc-photos', 'avatars', 'rb-bilder'];
+const BUCKETS = ['sc-photos', 'avatars', 'rb-bilder', 'hub-modelle', 'hub-vorschau'];
 async function clearFolder(bucket: string, folder: string, depth = 0): Promise<boolean> {
   for (let i = 0; i < 50; i++) {
     const r = await admin('/storage/v1/object/list/' + bucket, { method: 'POST', body: JSON.stringify({ prefix: folder + '/', limit: 1000, offset: 0 }) });

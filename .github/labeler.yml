@@ -64,6 +64,8 @@
           - 3d-server/**
           - supabase/druck3d*.sql
           - supabase/*_p3d_*.sql
+          - supabase/*_hub_*.sql
+          - supabase/functions/hub-*/**
 
 # Anmeldung und Konten (heute noch Teil der Wunschliste, spaeter fuer alle Apps)
 "bereich: skeison-account":

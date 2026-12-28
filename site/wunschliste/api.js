@@ -110,6 +110,21 @@
         headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'true' } });
       return URL_ + '/storage/v1/object/public/' + bucket + '/' + path;
     },
+    // Neue Datei in einen Bucket ohne Ueberschreiben (Hub-Modelle)
+    uploadNeu: async function (bucket, path, blob, type) {
+      var t = await token();
+      return call('/storage/v1/object/' + bucket + '/' + path, { method: 'POST', body: blob,
+        headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': type } });
+    },
+    // Datei aus einem privaten Bucket als Blob; ohne Anmeldung nur, was die Regeln anon erlauben
+    download: async function (bucket, path) {
+      var headers = { apikey: KEY };
+      if (session) headers.Authorization = 'Bearer ' + await token();
+      var r;
+      try { r = await fetch(URL_ + '/storage/v1/object/authenticated/' + bucket + '/' + path, { headers: headers }); } catch (e) { throw fail('network'); }
+      if (!r.ok) throw fail('not_found', r.status);
+      return r.blob();
+    },
     publicUrl: function (bucket, path) { return URL_ + '/storage/v1/object/public/' + bucket + '/' + path; },
     // Private Buckets (z. B. sc-photos): zeitlich begrenzte Adressen; liefert { pfad: adresse }, fehlende fehlen
     signedUrls: async function (bucket, paths, expiresIn) {
