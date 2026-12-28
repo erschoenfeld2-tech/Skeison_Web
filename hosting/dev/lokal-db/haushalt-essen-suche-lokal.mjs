@@ -34,6 +34,9 @@ async function seite(breite, hoehe, modus) {
   const ctx = await browser.newContext({ locale: 'de-DE', timezoneId: 'Europe/Berlin', colorScheme: modus, viewport: { width: breite, height: hoehe }, deviceScaleFactor: 2, hasTouch: breite < 700 });
   await ctx.addInitScript(m => { try { localStorage.setItem('wl-mode', m); } catch (e) {} }, modus);
   const p = await ctx.newPage();
+  // Das Skons-Tagesfenster geht kurz nach dem Laden auf und nimmt dabei den Fokus: mitten im Tippen fehlen dann
+  // Buchstaben (Ursache der wackelnden Laeufe). Hier unterdruecken, geprueft wird die Suche.
+  await ctx.addInitScript(() => { const s = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function () { if (!this.classList.contains('sks-ask')) s.call(this); }; const a = HTMLDialogElement.prototype.setAttribute; HTMLDialogElement.prototype.setAttribute = function (n, v) { if (!(n === 'open' && this.classList.contains('sks-ask'))) a.call(this, n, v); }; });
   p.on('pageerror', e => pfehler.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) pfehler.push(m.text()); });
   await p.goto(BASIS + '?h=' + hid);
@@ -41,7 +44,6 @@ async function seite(breite, hoehe, modus) {
   await p.fill('#em', 'eric@skeison.test'); await p.fill('#pw', 'lokal-test-1');
   await p.click('#login button[type=submit]');
   await p.waitForSelector('#tabs:not([hidden])');
-  await p.addLocatorHandler(p.locator('dialog.sks-ask[open]'), d => d.evaluate(x => x.close()));
   if (!(await p.locator('#hhName').textContent()).includes('Suchtest')) throw new Error('falscher Haushalt');
   await p.click('#tabs [data-v="essen"]');
   await p.waitForSelector('#essSuche');
