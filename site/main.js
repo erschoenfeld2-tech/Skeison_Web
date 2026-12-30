@@ -202,11 +202,9 @@
   // ---- Minecraft-Server ----
   // Neuer Server: oben in die Liste mit main: true, den bisherigen Main-Server auf main: false setzen (er rutscht ins Archiv).
   // Felder: name, text, href (Seite), zeit (Zeitraum), version, adresse, status ('online' | 'bald' | 'archiv'), look ('cb' = Cobblemon-Design), logo (Bild statt Block-Zeichen)
-  // PLATZHALTER: Der aktuelle Main-Server ist noch nicht festgelegt; Name, Version und Adresse hier eintragen, sobald klar.
   var MC_SERVERS = [
-    { main: true, name: 'Malochcraft 4', status: 'online', version: 'Vanilla 26.4', adresse: 'maloche-nummer-vier.g-portal.game',
-      text: 'Der Vanilla-Server vom Kröten-Discord. Normales Minecraft reicht, ein paar Client-Mods sind erlaubt. Mit Ranglisten, Regeln und Handbuch.',
-      href: 'malocha-craft/', linkText: 'Zur Server-Seite', logo: 'malocha-craft/logo.svg' },
+    { name: 'Malochcraft 4', status: 'archiv', zeit: 'Dezember 2026', version: 'Vanilla 26.4',
+      text: 'Der Vanilla-Server vom Kröten-Discord. Ranglisten und alle Statistiken bleiben mit dem letzten Stand.', href: 'malocha-craft/', logo: 'malocha-craft/logo.svg' },
     { name: 'Cobblemon Server', look: 'cb', status: 'archiv', zeit: '30.10. – 06.12.2026', version: 'NeoForge 1.21.1',
       text: 'Pokémon-Modpack mit Ranglisten, Wochenwertung und Handbuch.', href: 'cobblemon/' }
   ];

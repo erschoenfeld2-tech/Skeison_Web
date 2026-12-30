@@ -217,11 +217,4 @@
   $('alle-spieler').addEventListener('change', function () { waehleSpieler($('alle-spieler').value); });
   $('alle-sort').addEventListener('change', function () { S.sort = $('alle-sort').value; zeichne(); });
   $('alle-mehr').addEventListener('click', function () { S.limit += 120; zeichne(); });
-  Array.prototype.forEach.call($('alle-zr').querySelectorAll('button'), function (b) {
-    b.addEventListener('click', function () {
-      S.zr = b.getAttribute('data-z');
-      Array.prototype.forEach.call($('alle-zr').querySelectorAll('button'), function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
-      baueIndex(); zeichne();
-    });
-  });
 })();

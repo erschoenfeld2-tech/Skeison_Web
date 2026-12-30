@@ -1,10 +1,9 @@
-// Malochcraft 4: Bereiche per Anker, Status, Termine, Ranglisten, Spieler-Popup. Statistik/Status aus data/*.json (siehe data/README.md),
-// Termine, Regeln, Brett und Mods aus der Datenbank (supabase/malochcraft_bearbeiten.sql), Ersatz data/brett.json. Bearbeiten: bearbeiten.js.
+// Malochcraft 4 (Archiv seit Dezember 2026): Bereiche per Anker, Ranglisten, Spieler-Popup. Die Statistik liegt als Endstand
+// fest in data/stats.json; nur die Verlaeufe und die Favoriten kommen noch aus der Datenbank.
 (function () {
   'use strict';
   // Name des Servers: nur hier aendern (Titel, Kopf, Hero und alle [data-name] uebernehmen ihn)
   var NAME = 'Malochcraft 4', SEITE = 'malochcraft-4';
-  var ADRESSE = 'maloche-nummer-vier.g-portal.game';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function laden(datei) { return fetch('data/' + datei, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -30,19 +29,8 @@
   window.addEventListener('hashchange', zeige); zeige();
   menuBtn.addEventListener('click', function () { var o = nav.classList.toggle('offen'); menuBtn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
 
-  // ---------- Adresse kopieren ----------
   var toastT;
   function toast(t) { var e = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (e.parentNode !== host) host.appendChild(e); e.textContent = t; e.classList.add('zeigen'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('zeigen'); }, 1800); }
-  function kopiere(text) {
-    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-    return new Promise(function (ok, fail) {
-      var t = el('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
-      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(e); } document.body.removeChild(t);
-    });
-  }
-  $('kopieren').addEventListener('click', function () {
-    kopiere(ADRESSE).then(function () { toast('Adresse kopiert'); }, function () { toast('Kopieren ging nicht – bitte markieren'); });
-  });
 
   // ---------- Zeit-Helfer ----------
   function uhr(d) { return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
@@ -53,109 +41,7 @@
     return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + uhr(d);
   }
 
-  // ---------- Status ----------
-  laden('status.json').then(function (s) {
-    var p = $('status'), t = p.querySelector('.status-text'), alt = Date.now() - new Date(s.geprueft) > 2 * 3600e3;
-    t.textContent = '';
-    if (s.online) {
-      p.classList.add(alt ? 'alt' : 'on');
-      var b = el('b', '', alt ? 'Zuletzt online' : 'Online'); t.appendChild(b);
-      t.appendChild(document.createTextNode(' · ' + s.spieler.online + '/' + s.spieler.max + ' Spieler · Version ' + s.version));
-      if (!alt && s.spieler.sample && s.spieler.sample.length) t.appendChild(document.createTextNode(' · dabei: ' + s.spieler.sample.join(', ')));
-    } else {
-      p.classList.add('off'); t.appendChild(el('b', '', 'Nicht erreichbar'));
-    }
-    t.appendChild(document.createTextNode(' · geprüft ' + vor(s.geprueft)));
-    if (s.version) Array.prototype.forEach.call(document.querySelectorAll('[data-version]'), function (e) { e.textContent = s.version; });
-  }).catch(function () { /* Fallback "Status unbekannt" bleibt stehen */ });
-
-  // ---------- Inhalte der Admins (Termine, Regeln, Brett, Mods) ----------
-  // Quelle: Datenbank (mc_seite_lesen, von den Admins ueber "Seite bearbeiten" gepflegt), Ersatz: data/brett.json
-  var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-  var MC = window.MC = { seite: SEITE, inhalt: null, stand: null, quelle: null, toast: toast, el: el, vor: vor };
-  var cdTimer = {};
-  function zielZeit(t) { return t && t.datum ? new Date(t.datum + 'T' + (t.uhrzeit || '00:00') + ':00') : null; }
-  function datumText(t) { var d = zielZeit(t); return d ? TAGE[d.getDay()] + ', ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : ''; }
-  function termin(key, label, t) {
-    var card = $('termin-' + key), box = card.querySelector('.cd'), titel = card.querySelector('.t-titel'), notiz = card.querySelector('.t-notiz');
-    clearInterval(cdTimer[key]); t = t || {};
-    var offen = t.status === 'offen', versch = t.status === 'verschoben', ziel = zielZeit(t);
-    card.classList.toggle('gruen', offen || !!ziel);
-    card.querySelector('.kicker').textContent = offen ? label + ' · offen' : versch ? label + ' · verschoben' : ziel ? label + ' · Countdown' : label;
-    titel.textContent = offen ? 'Der ' + label + ' ist offen!' : versch ? label + (ziel ? ' verschoben auf ' + datumText(t) : ' verschoben, neuer Termin folgt') : ziel ? label + (key === 'end' ? '-Event am ' : ' öffnet ') + datumText(t) : (key === 'end' ? 'End: gemeinsames Event' : 'Nether: Termin folgt');
-    notiz.textContent = (!offen && ziel ? (t.uhrzeit ? 'Ab ' + t.uhrzeit + ' Uhr. ' : 'Uhrzeit folgt. ') : '') + (t.notiz || '');
-    box.textContent = ''; box.className = 'cd';
-    if (offen || !ziel) { box.hidden = true; return; }
-    box.hidden = false;
-    function tick() {
-      var ms = ziel - Date.now(); box.textContent = '';
-      if (ms <= 0) { box.className = 'cd offen'; box.textContent = 'Es geht los – sobald die Admins öffnen.'; clearInterval(cdTimer[key]); return; }
-      var s = Math.floor(ms / 1000);
-      [[Math.floor(s / 86400), 'Tage'], [Math.floor(s / 3600) % 24, 'Std'], [Math.floor(s / 60) % 60, 'Min'], [s % 60, 'Sek']].forEach(function (x) {
-        var d = el('div'); d.appendChild(el('b', '', String(x[0]).padStart(2, '0'))); d.appendChild(el('span', '', x[1])); box.appendChild(d);
-      });
-    }
-    tick(); cdTimer[key] = setInterval(tick, 1000);
-  }
-  // Text mit "mod-whitelist" verlinkt auf den Mod-Bereich (wie in Regel 3)
-  function mitLinks(text) {
-    var f = document.createDocumentFragment(), teile = String(text).split(/(mod-whitelist)/i);
-    teile.forEach(function (t, i) { if (i % 2) { var a = el('a', '', t); a.href = '#mods'; f.appendChild(a); } else if (t) f.appendChild(document.createTextNode(t)); });
-    return f;
-  }
-  function zeichneInhalt(x) {
-    x = x || {};
-    var tm = x.termine || {};
-    MC.inhalt = x;
-    termin('nether', 'Nether', tm.nether); termin('end', 'End', tm.end);
-    // Brett
-    var ul = $('brett-liste'); ul.textContent = '';
-    (x.hinweise || []).slice().sort(function (a, c) { return (c.angepinnt ? 1 : 0) - (a.angepinnt ? 1 : 0) || String(c.datum || '').localeCompare(String(a.datum || '')); }).forEach(function (h) {
-      var li = el('li', h.angepinnt ? 'pin' : ''), h3 = el('h3');
-      if (h.angepinnt) { var pi = el('span', 'pin-ic', '📌'); pi.setAttribute('aria-label', 'angepinnt'); h3.appendChild(pi); }
-      h3.appendChild(document.createTextNode(h.titel || '')); li.appendChild(h3); if (h.text) li.appendChild(el('p', 'muted', h.text));
-      li.appendChild(el('small', '', (h.von || 'Admins') + (h.datum ? ' · ' + new Date(h.datum).toLocaleDateString('de-DE') : ''))); ul.appendChild(li);
-    });
-    if (!ul.children.length) ul.appendChild(el('li', 'muted', 'Gerade keine Hinweise.'));
-    // Regeln
-    if (x.regeln && x.regeln.length) {
-      var ol = $('regeln-liste'); ol.textContent = '';
-      x.regeln.forEach(function (r, i) {
-        var li = el('li', 'karte'); li.appendChild(el('h2', '', (i + 1) + '. ' + (r.titel || '')));
-        var u = el('ul'); (r.punkte || []).forEach(function (p) { var pl = el('li'); pl.appendChild(mitLinks(p)); u.appendChild(pl); });
-        li.appendChild(u); ol.appendChild(li);
-      });
-    }
-    // Mods
-    if (x.mods && x.mods.length) {
-      var ml = $('mods-liste'); ml.textContent = '';
-      x.mods.forEach(function (m) { var li = el('li', 'karte'); li.appendChild(el('b', '', m.name || '')); if (m.text) li.appendChild(el('span', 'muted', m.text)); ml.appendChild(li); });
-    }
-    // Handbuch: jede Zeile ein Absatz
-    if (x.handbuch && x.handbuch.length) {
-      var hb = $('handbuch-liste'); hb.textContent = '';
-      x.handbuch.forEach(function (k, i) {
-        var d = el('details', 'karte'); if (!i) d.open = true; d.appendChild(el('summary', '', k.titel || ''));
-        String(k.text || '').split('\n').filter(function (z) { return z.trim(); }).forEach(function (z) { var p = el('p'); p.appendChild(mitLinks(z)); d.appendChild(p); });
-        hb.appendChild(d);
-      });
-    }
-    if (x.handbuchEntwurf != null) $('handbuch-entwurf').hidden = !x.handbuchEntwurf;
-    if (x.modsHinweis != null) { $('mods-hinweis').textContent = x.modsHinweis; $('mods-hinweis').hidden = !x.modsHinweis; }
-  }
-  MC.zeichne = zeichneInhalt;
-  // Erst die Datei (schnell, auch ohne Netz zur Datenbank), dann die Datenbank
-  var ausDb = false;
-  laden('brett.json').then(function (b) { if (!ausDb) { MC.quelle = 'datei'; zeichneInhalt(b); } })
-    .catch(function () { if (!ausDb) zeichneInhalt({ termine: { nether: { status: 'geplant', datum: '2026-12-16', notiz: 'Termin kann verlegt werden.' } } }); });
-  MC.neuLaden = function () {
-    if (!window.SkKonto) return Promise.reject(new Error('konto'));
-    return SkKonto.api().then(function (A) { return A.pub('mc_seite_lesen', { p_seite: SEITE }); }).then(function (r) {
-      if (!r || !r.inhalt) return null;
-      ausDb = true; MC.quelle = 'db'; MC.stand = r.geaendert_am; zeichneInhalt(r.inhalt); return r;
-    });
-  };
-  MC.neuLaden().catch(function () { /* Datenbank nicht erreichbar: Datei bleibt */ });
+  var MC = window.MC = { seite: SEITE, toast: toast, el: el, vor: vor };
 
 // ---------- Name ----------
   (function () {
@@ -165,50 +51,18 @@
       var m = NAME.match(/^(.*\S)\s+(\S+)$/); e.textContent = '';
       if (m) { e.appendChild(document.createTextNode(m[1] + ' ')); e.appendChild(el('span', 'nummer', m[2])); } else e.textContent = NAME;
     });
-    document.title = NAME + ' · Minecraft-Vanilla-Server';
+    document.title = NAME + ' · Archiv';
     var og = document.querySelector('meta[property="og:title"]'); if (og) og.content = NAME;
   })();
 
-  // ---------- Anmeldung und Rechte ----------
+  // ---------- Anmeldung (Favoriten im Konto) ----------
   var kk = $('konto-knopf');
-  MC.rechte = { bearbeiten: false, admin: false };
-  function rechtePruefen(profil) {
-    var u = window.SkKonto && SkKonto.user();
+  document.addEventListener('sk:konto', function (e) {
+    var u = window.SkKonto && SkKonto.user(), profil = e.detail;
     kk.textContent = u ? (profil && profil.name ? profil.name : 'Konto') : 'Anmelden';
     kk.setAttribute('data-skk-open', u ? 'konto' : 'login');
     kk.classList.toggle('an', !!u);
-    zeigeCode();
-    if (!u) { MC.rechte = { bearbeiten: false, admin: false }; $('bearbeiten-leiste').hidden = true; document.dispatchEvent(new CustomEvent('mc:rechte')); return; }
-    SkKonto.api().then(function (A) { return A.rpc('mc_meine_rechte', { p_seite: SEITE }); }).then(function (r) {
-      MC.rechte = r || { bearbeiten: false };
-      $('bearbeiten-leiste').hidden = !MC.rechte.bearbeiten;
-      document.dispatchEvent(new CustomEvent('mc:rechte'));
-    }).catch(function () { $('bearbeiten-leiste').hidden = true; });
-  }
-  // Freundescode im Hilfe-Bereich (zum Freischalten an Eric schicken)
-  function zeigeCode() {
-    var box = $('mein-code'), u = window.SkKonto && SkKonto.user(), x = window.SkKonto && SkKonto.extra && SkKonto.extra();
-    if (!u || !x || !x.code) { box.hidden = !u; if (u) { $('mein-code-wert').textContent = '…'; setTimeout(zeigeCode, 800); } return; }
-    box.hidden = false; $('mein-code-wert').textContent = '#' + x.code;
-    $('mein-code-text').textContent = MC.rechte.bearbeiten ? 'Du bist schon freigeschaltet. Oben in der grünen Leiste geht es zum Bearbeiten.'
-      : 'Schick diesen Code an Eric (Skeison), dann schaltet er dich zum Bearbeiten frei.';
-  }
-  $('mein-code-kopieren').addEventListener('click', function () {
-    var x = SkKonto.extra(); if (x && x.code) kopiere(x.code).then(function () { toast('Code kopiert'); });
   });
-  document.addEventListener('sk:konto', function (e) { rechtePruefen(e.detail); });
-  document.addEventListener('mc:rechte', zeigeCode);
-
-  // ---------- Ticker ----------
-  function zeigeTicker(t) {
-    $('ticker-hinweis').textContent = (t.beispiel ? 'Beispiel. ' : '') + (t.hinweis || '');
-    $('ticker-hinweis').hidden = !t.beispiel && !t.hinweis;
-    var ul = $('ticker'), IC = { tod: '✝', advancement: '★', beitritt: '→' };
-    (t.eintraege || []).slice(0, 8).forEach(function (e) {
-      var li = el('li'), ic = el('span', 'ic ' + e.art, IC[e.art] || '•'); ic.setAttribute('aria-hidden', 'true');
-      if (e.name) { var kk = ava(e.name); kk.appendChild(ic); li.appendChild(kk); } else li.appendChild(ic); li.appendChild(el('span', '', e.text)); var tm = el('time', '', vor(e.zeit)); tm.dateTime = e.zeit; li.appendChild(tm); ul.appendChild(li);
-    });
-  }
 
   // ---------- Statistik ----------
   var MOB = { zombie: 'Zombie', skeleton: 'Skelett', creeper: 'Creeper', spider: 'Spinne', enderman: 'Enderman', drowned: 'Ertrunkener', witch: 'Hexe', slime: 'Schleim', phantom: 'Phantom', cow: 'Kuh', pig: 'Schwein', sheep: 'Schaf', chicken: 'Huhn', cod: 'Kabeljau', husk: 'Wüstenzombie', stray: 'Eiswanderer', pillager: 'Plünderer', blaze: 'Lohe', ghast: 'Ghast', player: 'andere Spieler' };
@@ -242,15 +96,15 @@
     { id: 'abgebaut', reihe: ['mined/*'], label: 'Blöcke abgebaut', wert: abgebaut, fmt: fZahl },
     { id: 'platziert', reihe: ['abgeleitet/platziert'], label: 'Blöcke platziert', wert: platziert, fmt: fZahl, info: 'Gezählt über benutzte Block-Items (Vanilla zählt Platzieren nicht direkt).' },
     { id: 'tode', reihe: ['custom/deaths'], label: 'Tode', wert: function (z) { return c(z, 'deaths'); }, fmt: fZahl },
-    { id: 'pvp', reihe: ['custom/player_kills'], label: 'Spieler-Kills', wert: function (z) { return c(z, 'player_kills'); }, fmt: fZahl, leer: 'Noch keine Spieler-Kills. PvP nur im Rahmen von Roleplay.' },
+    { id: 'pvp', reihe: ['custom/player_kills'], label: 'Spieler-Kills', wert: function (z) { return c(z, 'player_kills'); }, fmt: fZahl, leer: 'Keine Spieler-Kills. PvP nur im Rahmen von Roleplay.' },
     { id: 'mobs', reihe: ['custom/mob_kills'], label: 'Mob-Kills', wert: function (z) { return c(z, 'mob_kills'); }, fmt: fZahl },
     { id: 'strecke', label: 'Strecke', unter: [{ id: 'gesamt', reihe: ['abgeleitet/strecke'], label: 'Gesamt', wert: strecke, fmt: fKm }].concat(BEWEGUNG.map(function (b) {
-      return { id: b[0], reihe: ['custom/' + b[0] + '_one_cm'], label: b[1], wert: function (z) { return c(z, b[0] + '_one_cm'); }, fmt: fKm, leer: b[0] === 'aviate' ? 'Noch niemand mit Elytra unterwegs – die gibt es erst im End.' : null };
+      return { id: b[0], reihe: ['custom/' + b[0] + '_one_cm'], label: b[1], wert: function (z) { return c(z, b[0] + '_one_cm'); }, fmt: fKm, leer: b[0] === 'aviate' ? 'Niemand war mit Elytra unterwegs.' : null };
     })) },
     { id: 'spruenge', reihe: ['custom/jump'], label: 'Sprünge', wert: function (z) { return c(z, 'jump'); }, fmt: fZahl },
     { id: 'erze', label: 'Diamanten & Trümmer', unter: [
       { id: 'diamanten', reihe: ['mined/diamond_ore','mined/deepslate_diamond_ore'], label: 'Diamanten', wert: function (z) { return erz(z, ['diamond_ore', 'deepslate_diamond_ore']); }, fmt: fZahl, info: 'Abgebaute Diamanterze (normal und Tiefenschiefer).' },
-      { id: 'truemmer', reihe: ['mined/ancient_debris'], label: 'Antike Trümmer', wert: function (z) { return erz(z, ['ancient_debris']); }, fmt: fZahl, leer: 'Noch keine Antiken Trümmer – der Nether öffnet erst am 16.12.' }] },
+      { id: 'truemmer', reihe: ['mined/ancient_debris'], label: 'Antike Trümmer', wert: function (z) { return erz(z, ['ancient_debris']); }, fmt: fZahl, leer: 'Niemand hat Antike Trümmer abgebaut.' }] },
     { id: 'adv', reihe: ['abgeleitet/adv'], label: 'Advancements', wert: null, fmt: fZahl, info: 'Erzielte Fortschritte insgesamt (ohne Rezepte), unabhängig vom Zeitraum.' },
     { id: 'fischen', reihe: ['custom/fish_caught'], label: 'Fischen', wert: function (z) { return c(z, 'fish_caught'); }, fmt: fZahl },
     { id: 'handel', reihe: ['custom/traded_with_villager'], label: 'Handel', wert: function (z) { return c(z, 'traded_with_villager'); }, fmt: fZahl, info: 'Handel mit Dorfbewohnern.' },
@@ -333,22 +187,14 @@
     $('umdrehen').setAttribute('aria-pressed', AUFSTEIGEND ? 'true' : 'false');
     rangliste($('rang'), k, DATEN.spieler, { auf: AUFSTEIGEND });
     if (MC.verlauf && !$('v-statistik').hidden) MC.verlauf($('rang-verlauf'), k.reihe, k.fmt);
-    $('zeitraum-info').textContent = (DATEN.zeitraeume && DATEN.zeitraeume[ZR]) || '';
     verhaeltnisse(); rekorde(); tabelle();
   }
   window.addEventListener('hashchange', function () { if (DATEN && MC.verlauf && !$('v-statistik').hidden) { var k = aktiv(KAT); MC.verlauf($('rang-verlauf'), k.reihe, k.fmt); } });
   $('umdrehen').addEventListener('click', function () { AUFSTEIGEND = !AUFSTEIGEND; if (DATEN) statistik(); });
-  Array.prototype.forEach.call($('zeitraum').querySelectorAll('button'), function (b) {
-    b.addEventListener('click', function () {
-      ZR = b.getAttribute('data-z');
-      Array.prototype.forEach.call($('zeitraum').querySelectorAll('button'), function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
-      if (DATEN) statistik();
-    });
-  });
 
   function verhaeltnisse() {
     var box = $('ratio'); box.textContent = '';
-    var min = ZR === 'heute' ? 0.25 : 1;
+    var min = 1;
     var basis = DATEN.spieler.filter(function (p) { return stunden(zr(p)) >= min; });
     [{ t: 'Tode pro Spielstunde', f: function (z) { return c(z, 'deaths') / stunden(z); }, fmt: nf2.format },
      { t: 'Blöcke pro Stunde', s: 'abgebaut + platziert', f: function (z) { return (abgebaut(z) + platziert(z)) / stunden(z); }, fmt: function (v) { return nf.format(Math.round(v)); } },
@@ -360,7 +206,6 @@
       l.forEach(function (x) { var li = el('li'), b = el('button', 'mit-kopf'); b.appendChild(ava(x[0])); b.appendChild(el('span', '', x[0].name)); b.type = 'button'; b.addEventListener('click', function () { spielerPopup(x[0]); }); li.appendChild(b); li.appendChild(el('b', '', r.fmt(x[1]))); ol.appendChild(li); });
       box.appendChild(d);
     });
-    if (min < 1) box.previousElementSibling.querySelector('span').textContent = 'ab 15 Minuten Spielzeit'; else box.previousElementSibling.querySelector('span').textContent = 'ab 1 Stunde Spielzeit';
   }
 
   function serverSumme(kat, filter) {
@@ -451,8 +296,7 @@
     var box = $('pop-inhalt'); box.textContent = '';
     var z = zr(p), kopf = el('div', 'pop-kopf'); kopf.appendChild(ava(p));
     var t = el('div'), h = el('h2', '', p.name); h.id = 'pop-name'; t.appendChild(h);
-    var zl = { gesamt: 'Gesamt', woche: 'Diese Woche', heute: 'Heute' }[ZR];
-    t.appendChild(el('p', 'muted klein', zl + ' · zuletzt online ' + vor(p.zuletztOnline) + (DATEN.beispiel ? ' · Beispieldaten' : ''))); kopf.appendChild(t); box.appendChild(kopf);
+    t.appendChild(el('p', 'muted klein', 'Zuletzt online am ' + new Date(p.zuletztOnline).toLocaleDateString('de-DE'))); kopf.appendChild(t); box.appendChild(kopf);
     var lw = top(teil(z, 'used'), istWerkzeug), kb = top(teil(z, 'killed_by'));
     werte('Allgemein', [['Spielzeit', fZeit(c(z, 'play_time'))], ['Tode', fZahl(c(z, 'deaths'))], ['Sprünge', fZahl(c(z, 'jump'))], ['Fische', fZahl(c(z, 'fish_caught'))],
       ['Handel', fZahl(c(z, 'traded_with_villager'))], ['Gezüchtet', fZahl(c(z, 'animals_bred'))], ['Geschlafen', fZahl(c(z, 'sleep_in_bed'))], ['Truhen geöffnet', fZahl(c(z, 'open_chest'))]], box);
@@ -491,20 +335,11 @@
     dlg.querySelector('.pop-in').scrollTop = 0;
   }
 
-  // Statistik: erst die Datenbank (mc_stats_lesen, vom Collector befuellt, supabase/malochcraft_stats.sql), sonst data/*.json
-  function statsLaden() {
-    var ausDatei = function () { return Promise.all([laden('stats.json'), laden('ticker.json').catch(function () { return null; })]).then(function (x) { return { daten: x[0], ticker: x[1] }; }); };
-    if (!window.SkKonto) return ausDatei();
-    return SkKonto.api().then(function (A) { return A.pub('mc_stats_lesen', { p_seite: SEITE }); })
-      .then(function (r) { return r && r.daten ? r : ausDatei(); }, ausDatei);
-  }
-  statsLaden().then(function (q) {
-    var d = q.daten;
+  // Endstand aus der Datei (Archiv): nichts wird mehr aktualisiert
+  laden('stats.json').then(function (d) {
     DATEN = d; MC.daten = d;
     (d.spieler || []).forEach(function (p) { if (p.kopf) KOEPFE[String(p.name).toLowerCase()] = p.kopf; });
-    if (q.ticker) zeigeTicker(q.ticker); else $('ticker-hinweis').textContent = 'Noch keine Daten.';
-    if (d.beispiel) Array.prototype.forEach.call(document.querySelectorAll('[data-beispiel]'), function (e) { e.hidden = false; });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-stand]'), function (e) { e.textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-stand]'), function (e) { e.textContent = 'Letzter Stand: ' + new Date(d.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; });
     uebersicht(); statistik();
     document.dispatchEvent(new CustomEvent('mc:daten', { detail: d }));
   }).catch(function () {
